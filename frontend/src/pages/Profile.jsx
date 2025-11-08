@@ -1,0 +1,787 @@
+// src/pages/Profile.jsx
+import React, { useState, useEffect } from 'react';
+import {
+    Box,
+    Paper,
+    Typography,
+    TextField,
+    Button,
+    Avatar,
+    Grid,
+    IconButton,
+    CircularProgress,
+    Select,
+    MenuItem,
+    FormControl,
+    InputLabel,
+} from '@mui/material';
+import {
+    PhotoCamera,
+    Save as SaveIcon,
+    Edit as EditIcon,
+    Cancel as CancelIcon,
+} from '@mui/icons-material';
+import { useTranslation } from 'react-i18next';
+import { toast, ToastContainer } from 'react-toastify';
+import Sidebar from '../components/Sidebar';
+import DashboardHeader from '../components/DashboardHeader';
+import api from '../api/axios';
+
+export default function Profile() {
+    const { t } = useTranslation();
+    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [activeItem, setActiveItem] = useState('profile');
+    const [loading, setLoading] = useState(true);
+    const [editMode, setEditMode] = useState(false);
+    const [userData, setUserData] = useState(null);
+    const [formData, setFormData] = useState({
+        login: '',
+        firstname: '',
+        lastname: '',
+        middlename: '',
+        email: '',
+        phone: '',
+        address: '',
+        gender: '',
+        passport_no: '',
+        pinfl: '',
+        userType: '',
+        description: '',
+        passwordOpen: '',
+    });
+    const [photoPreview, setPhotoPreview] = useState(null);
+
+    useEffect(() => {
+        fetchUserData();
+    }, []);
+
+    const fetchUserData = async () => {
+        try {
+            setLoading(true);
+            const storedUserData = localStorage.getItem('userData');
+            if (storedUserData) {
+                const user = JSON.parse(storedUserData);
+                setUserData(user);
+                
+                // Fetch full user data from API
+                const response = await api.post('/api/user/userById', null, {
+                    params: { userId: user.id }
+                });
+                
+                if (response.data.resultStatus === 0) {
+                    const fullUserData = response.data.user;
+                    setUserData(fullUserData);
+                    setFormData({
+                        login: fullUserData.login || '',
+                        firstname: fullUserData.firstname || '',
+                        lastname: fullUserData.lastname || '',
+                        middlename: fullUserData.middlename || '',
+                        email: fullUserData.email || '',
+                        phone: fullUserData.phone || '',
+                        address: fullUserData.address || '',
+                        gender: fullUserData.gender || '',
+                        passport_no: fullUserData.passport_no || '',
+                        pinfl: fullUserData.pinfl || '',
+                        userType: fullUserData.userType || '',
+                        description: fullUserData.description || '',
+                        passwordOpen: fullUserData.passwordOpen || '',
+                    });
+                    setPhotoPreview(fullUserData.photo || null);
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching user data:', error);
+            toast.error('Ma\'lumotlarni yuklashda xatolik');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleInputChange = (e) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handleSelectChange = (e) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handlePhotoChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setPhotoPreview(reader.result);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const handleSave = async () => {
+        try {
+            const updatedUser = {
+                ...userData,
+                ...formData
+            };
+            
+            const response = await api.post('/api/user/saveUser', updatedUser);
+            
+            if (response.data.resultStatus === 0) {
+                setUserData(response.data.user);
+                localStorage.setItem('userData', JSON.stringify(response.data.user));
+                setEditMode(false);
+                toast.success('Ma\'lumotlar muvaffaqiyatli saqlandi!');
+            } else {
+                toast.error('Saqlashda xatolik yuz berdi');
+            }
+        } catch (error) {
+            console.error('Error saving user data:', error);
+            toast.error('Saqlashda xatolik yuz berdi');
+        }
+    };
+
+    const handleCancel = () => {
+        setEditMode(false);
+        setFormData({
+            login: userData?.login || '',
+            firstname: userData?.firstname || '',
+            lastname: userData?.lastname || '',
+            middlename: userData?.middlename || '',
+            email: userData?.email || '',
+            phone: userData?.phone || '',
+            address: userData?.address || '',
+            gender: userData?.gender || '',
+            passport_no: userData?.passport_no || '',
+            pinfl: userData?.pinfl || '',
+            userType: userData?.userType || '',
+            description: userData?.description || '',
+            passwordOpen: userData?.passwordOpen || '',
+        });
+        setPhotoPreview(userData?.photo || null);
+    };
+
+    const handleMenuItemClick = (itemId) => {
+        setActiveItem(itemId);
+    };
+
+    const handleSidebarToggle = () => {
+        setSidebarOpen(!sidebarOpen);
+    };
+
+    if (loading) {
+        return (
+            <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
+                <Sidebar
+                    user={userData}
+                    onMenuItemClick={handleMenuItemClick}
+                    activeItem={activeItem}
+                    open={sidebarOpen}
+                    onToggle={handleSidebarToggle}
+                />
+                <Box
+                    component="main"
+                    sx={{
+                        flexGrow: 1,
+                        p: 3,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}
+                >
+                    <CircularProgress />
+                </Box>
+            </Box>
+        );
+    }
+
+    return (
+        <>
+            <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
+                <Sidebar
+                    user={userData}
+                    onMenuItemClick={handleMenuItemClick}
+                    activeItem={activeItem}
+                    open={sidebarOpen}
+                    onToggle={handleSidebarToggle}
+                />
+
+                <Box
+                    component="main"
+                    sx={{
+                        flexGrow: 1,
+                        width: '100%',
+                        maxWidth: '100%',
+                        overflow: 'hidden',
+                        backgroundColor: '#f8f9fa',
+                    }}
+                >
+                {/* Subtle Gradient Header */}
+                <Box
+                    sx={{
+                        background: 'linear-gradient(135deg, #e8f4f8 0%, #f5e8ff 100%)',
+                        height: '120px',
+                    }}
+                />
+
+                {/* Profile Content */}
+                <Box sx={{ px: { xs: 2, md: 4 }, pb: 4 }}>
+                    {/* Profile Header Card */}
+                    <Paper
+                        elevation={3}
+                        sx={{
+                            p: 4,
+                            borderRadius: '20px',
+                            backgroundColor: '#fff',
+                            mt: -6,
+                            mb: 4,
+                        }}
+                    >
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                            {/* Left: Profile Info */}
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                                <Box sx={{ position: 'relative' }}>
+                                    <Avatar
+                                        src={photoPreview}
+                                        sx={{
+                                            width: 100,
+                                            height: 100,
+                                            border: '4px solid #fff',
+                                            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                                        }}
+                                    >
+                                        {userData?.firstname?.[0]?.toUpperCase()}
+                                    </Avatar>
+                                    {editMode && (
+                                        <IconButton
+                                            component="label"
+                                            sx={{
+                                                position: 'absolute',
+                                                bottom: 0,
+                                                right: 0,
+                                                backgroundColor: '#667eea',
+                                                color: 'white',
+                                                width: 36,
+                                                height: 36,
+                                                '&:hover': {
+                                                    backgroundColor: '#764ba2',
+                                                },
+                                            }}
+                                        >
+                                            <PhotoCamera fontSize="small" />
+                                            <input
+                                                type="file"
+                                                hidden
+                                                accept="image/*"
+                                                onChange={handlePhotoChange}
+                                            />
+                                        </IconButton>
+                                    )}
+                                </Box>
+                                <Box>
+                                    <Typography variant="h4" fontWeight="bold" sx={{ color: '#2d3748', mb: 0.5 }}>
+                                        {[userData?.lastname, userData?.firstname, userData?.middlename]
+                                            .filter(Boolean)
+                                            .join(' ')}
+                                    </Typography>
+                                    <Typography variant="body1" sx={{ color: '#667eea', fontWeight: 600, mb: 0.5 }}>
+                                        {userData?.userType}
+                                    </Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                        {userData?.email}
+                                    </Typography>
+                                </Box>
+                            </Box>
+
+                            {/* Right: Edit Button */}
+                            {!editMode ? (
+                                <Button
+                                    variant="contained"
+                                    startIcon={<EditIcon />}
+                                    onClick={() => setEditMode(true)}
+                                    sx={{
+                                        borderRadius: '12px',
+                                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                        textTransform: 'none',
+                                        fontSize: '15px',
+                                        fontWeight: 600,
+                                        px: 3,
+                                        py: 1.2,
+                                    }}
+                                >
+                                    Tahrirlash
+                                </Button>
+                            ) : (
+                                <Box sx={{ display: 'flex', gap: 2 }}>
+                                    <Button
+                                        variant="outlined"
+                                        startIcon={<CancelIcon />}
+                                        onClick={handleCancel}
+                                        sx={{
+                                            borderRadius: '12px',
+                                            textTransform: 'none',
+                                            borderColor: '#e0e0e0',
+                                            color: '#718096',
+                                            '&:hover': {
+                                                borderColor: '#cbd5e0',
+                                                backgroundColor: '#f7fafc',
+                                            },
+                                        }}
+                                    >
+                                        Bekor qilish
+                                    </Button>
+                                    <Button
+                                        variant="contained"
+                                        startIcon={<SaveIcon />}
+                                        onClick={handleSave}
+                                        sx={{
+                                            borderRadius: '12px',
+                                            textTransform: 'none',
+                                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                            fontWeight: 600,
+                                        }}
+                                    >
+                                        Saqlash
+                                    </Button>
+                                </Box>
+                            )}
+                        </Box>
+                    </Paper>
+
+                    {/* Profile Details Card */}
+                    <Grid container spacing={3}>
+
+                        {/* Profile Details */}
+                        <Grid item xs={12}>
+                            <Paper
+                                elevation={3}
+                                sx={{
+                                    p: 4,
+                                    borderRadius: '20px',
+                                    backgroundColor: '#fff',
+                                }}
+                            >
+                                <Typography variant="h5" fontWeight="bold" sx={{ color: '#2d3748', mb: 4 }}>
+                                    Shaxsiy Ma'lumotlar
+                                </Typography>
+
+                                    <Grid container spacing={3}>
+                                        {/* Login */}
+                                        <Grid item xs={12} sm={6}>
+                                            <TextField
+                                                fullWidth
+                                                label="Login"
+                                                name="login"
+                                                value={formData.login}
+                                                onChange={handleInputChange}
+                                                disabled={!editMode}
+                                                variant="filled"
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+
+                                        {/* User Type */}
+                                        <Grid item xs={12} sm={6}>
+                                            <TextField
+                                                fullWidth
+                                                label="Foydalanuvchi turi"
+                                                name="userType"
+                                                value={formData.userType}
+                                                disabled={true}
+                                                variant="filled"
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+
+                                        {/* Lastname */}
+                                        <Grid item xs={12} sm={6}>
+                                            <TextField
+                                                fullWidth
+                                                label="Familiya"
+                                                name="lastname"
+                                                value={formData.lastname}
+                                                onChange={handleInputChange}
+                                                disabled={!editMode}
+                                                variant="filled"
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+
+                                        {/* Firstname */}
+                                        <Grid item xs={12} sm={6}>
+                                            <TextField
+                                                fullWidth
+                                                label="Ism"
+                                                name="firstname"
+                                                value={formData.firstname}
+                                                onChange={handleInputChange}
+                                                disabled={!editMode}
+                                                variant="filled"
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+
+                                        {/* Middlename */}
+                                        <Grid item xs={12} sm={6}>
+                                            <TextField
+                                                fullWidth
+                                                label="Otasining ismi"
+                                                name="middlename"
+                                                value={formData.middlename}
+                                                onChange={handleInputChange}
+                                                disabled={!editMode}
+                                                variant="filled"
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+
+                                        {/* Email */}
+                                        <Grid item xs={12} sm={6}>
+                                            <TextField
+                                                fullWidth
+                                                label="Email"
+                                                name="email"
+                                                type="email"
+                                                value={formData.email}
+                                                onChange={handleInputChange}
+                                                disabled={!editMode}
+                                                variant="filled"
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+
+                                        {/* Phone */}
+                                        <Grid item xs={12} sm={6}>
+                                            <TextField
+                                                fullWidth
+                                                label="Telefon"
+                                                name="phone"
+                                                value={formData.phone}
+                                                onChange={handleInputChange}
+                                                disabled={!editMode}
+                                                variant="filled"
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+
+                                        {/* Gender */}
+                                        <Grid item xs={12} sm={6}>
+                                            <FormControl fullWidth variant="filled" disabled={!editMode}>
+                                                <InputLabel>Jinsi</InputLabel>
+                                                <Select
+                                                    name="gender"
+                                                    value={formData.gender}
+                                                    onChange={handleSelectChange}
+                                                    sx={{
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    }}
+                                                >
+                                                    <MenuItem value="male">Erkak</MenuItem>
+                                                    <MenuItem value="female">Ayol</MenuItem>
+                                                </Select>
+                                            </FormControl>
+                                        </Grid>
+
+                                        {/* Passport */}
+                                        <Grid item xs={12} sm={6}>
+                                            <TextField
+                                                fullWidth
+                                                label="Pasport raqami"
+                                                name="passport_no"
+                                                value={formData.passport_no}
+                                                onChange={handleInputChange}
+                                                disabled={!editMode}
+                                                variant="filled"
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+
+                                        {/* PINFL */}
+                                        <Grid item xs={12} sm={6}>
+                                            <TextField
+                                                fullWidth
+                                                label="PINFL"
+                                                name="pinfl"
+                                                value={formData.pinfl}
+                                                onChange={handleInputChange}
+                                                disabled={!editMode}
+                                                variant="filled"
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+
+                                        {/* Password Open */}
+                                        <Grid item xs={12} sm={6}>
+                                            <TextField
+                                                fullWidth
+                                                label="Parol"
+                                                name="passwordOpen"
+                                                value={formData.passwordOpen}
+                                                onChange={handleInputChange}
+                                                disabled={!editMode}
+                                                variant="filled"
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+
+                                        {/* Address */}
+                                        <Grid item xs={12}>
+                                            <TextField
+                                                fullWidth
+                                                label="Manzil"
+                                                name="address"
+                                                value={formData.address}
+                                                onChange={handleInputChange}
+                                                disabled={!editMode}
+                                                variant="filled"
+                                                multiline
+                                                rows={3}
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+
+                                        {/* Description */}
+                                        <Grid item xs={12}>
+                                            <TextField
+                                                fullWidth
+                                                label="Tavsif"
+                                                name="description"
+                                                value={formData.description}
+                                                onChange={handleInputChange}
+                                                disabled={!editMode}
+                                                variant="filled"
+                                                multiline
+                                                rows={3}
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+                                    </Grid>
+                                </Paper>
+                            </Grid>
+                        </Grid>
+                    </Box>
+
+                    {/* Email Section */}
+                    <Paper
+                        elevation={3}
+                        sx={{
+                            p: 4,
+                            borderRadius: '20px',
+                            backgroundColor: '#fff',
+                            mt: 3,
+                        }}
+                    >
+                        <Typography variant="h6" fontWeight="bold" sx={{ color: '#2d3748', mb: 3 }}>
+                            Email Manzilim
+                        </Typography>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, bgcolor: '#f7fafc', borderRadius: '12px', mb: 2 }}>
+                            <Box
+                                sx={{
+                                    width: 40,
+                                    height: 40,
+                                    borderRadius: '8px',
+                                    backgroundColor: '#667eea',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    color: 'white',
+                                }}
+                            >
+                                📧
+                            </Box>
+                            <Box sx={{ flex: 1 }}>
+                                <Typography variant="body1" fontWeight="600">
+                                    {userData?.email || formData.email}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                    Asosiy email manzil
+                                </Typography>
+                            </Box>
+                        </Box>
+                    </Paper>
+                </Box>
+            </Box>
+            
+            <ToastContainer position="top-right" autoClose={3000} />
+        </>
+    );
+}
+

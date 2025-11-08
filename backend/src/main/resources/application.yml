@@ -1,0 +1,25 @@
+# src/main/resources/application.yml
+spring:
+  application:
+    name: Education Admin Panel
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/deklarant
+    username: postgres
+    password: 00229005
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+
+# JWT Config - PLAIN TEXT SECRET (32+ chars)
+jwt:
+  secret: c2VjcmV0LWtleS1mb3ItdGVzdGluZy1qd3Qtd2l0aC1zcHJpbmctYm9vdA==
+  expiration: 86400000  # 24 hours

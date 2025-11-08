@@ -1,0 +1,88 @@
+import axios from 'axios';
+import i18n from '../i18n';
+
+// Determine base URL based on environment
+const getBaseURL = () => {
+    // Explicit API URL via env takes precedence
+    if (process.env.REACT_APP_API_URL) {
+        return process.env.REACT_APP_API_URL;
+    }
+    // In development, use the proxy defined in package.json
+    if (process.env.NODE_ENV === 'development') {
+        return '';  // Uses proxy to localhost:8080
+    }
+    // In production, API calls go through nginx proxy
+    return '';  // Uses current host with nginx routing
+};
+
+// Utility function to check if JWT token is expired
+const isTokenExpired = (token) => {
+    if (!token) return true;
+    
+    try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const currentTime = Date.now() / 1000;
+        return payload.exp < currentTime;
+    } catch (error) {
+        return true; // If we can't parse it, consider it expired
+    }
+};
+
+// Clear expired tokens on app startup
+const clearExpiredToken = () => {
+    const token = localStorage.getItem('token');
+    if (token && isTokenExpired(token)) {
+        console.log('Clearing expired token on startup');
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        localStorage.removeItem('userData');
+    }
+};
+
+// Call this immediately
+clearExpiredToken();
+
+const api = axios.create({
+    baseURL: getBaseURL(),
+    // Do not set a global Content-Type; let axios choose per request
+    withCredentials: true,
+});
+
+// Add JWT token to every request
+api.interceptors.request.use(config => {
+    const token = localStorage.getItem('token');
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+    // Pass current UI language to backend
+    config.headers['Accept-Language'] = i18n?.language || 'uz';
+    // If sending FormData, ensure Content-Type is not forced to JSON
+    if (config.data instanceof FormData) {
+        if (config.headers && config.headers['Content-Type']) {
+            delete config.headers['Content-Type'];
+        }
+    }
+    return config;
+});
+
+// Handle response errors (like expired tokens)
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        // If we get 401 (Unauthorized), clear the expired/invalid token
+        if (error.response && error.response.status === 401) {
+            console.log('Token expired or invalid, clearing localStorage');
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            localStorage.removeItem('userData');
+            
+            // Only redirect to login if we're not already on the login page
+            if (window.location.pathname !== '/login' && window.location.pathname !== '/') {
+                window.location.href = '/login';
+            }
+        }
+        return Promise.reject(error);
+    }
+);
+
+export default api;
