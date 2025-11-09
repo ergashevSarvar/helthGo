@@ -3,13 +3,13 @@ import React, { useState, useEffect } from 'react';
 import {
     Box, Button, Container, TextField, Typography, Link, Stack
 } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import backgroundImage from '../assets/background.jpg';
 import { styled } from '@mui/material/styles';
 import api from '../api/axios';
-import { getUrlParams } from '../utils/telegram';
+import { getUrlParams, isTelegramWebApp } from '../utils/telegram';
 
 const BackgroundBox = styled(Box)(({ theme }) => ({
     backgroundImage: `linear-gradient(rgba(59, 7, 255, 0.35), rgba(59, 7, 255, 0.35)), url(${backgroundImage})`,
@@ -45,16 +45,25 @@ export default function Login() {
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
+    const location = useLocation();
 
     // Check if this is a Telegram user and redirect to Telegram login
     useEffect(() => {
+        const searchQuery = location.search || '';
+
+        // Automatically redirect Telegram WebApp visitors to Telegram login flow
+        if (isTelegramWebApp()) {
+            navigate(`/telegram/login${searchQuery}`, { replace: true });
+            return;
+        }
+        
         const urlParams = getUrlParams();
         
         // If we have Telegram parameters, redirect to Telegram login page
         if (urlParams.phone && urlParams.telegram_id) {
-            navigate(`/telegram/login?phone=${urlParams.phone}&telegram_id=${urlParams.telegram_id}`);
+            navigate(`/telegram/login?phone=${urlParams.phone}&telegram_id=${urlParams.telegram_id}`, { replace: true });
         }
-    }, [navigate]);
+    }, [location.search, navigate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
