@@ -4,13 +4,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import TelegramLogin from '../pages/TelegramLogin';
 import TelegramDashboard from '../pages/TelegramDashboard';
 import TelegramProfile from '../pages/TelegramProfile';
-
-const isProfileComplete = (user) => {
-    if (!user) return false;
-    const first = user.firstname?.trim();
-    const last = user.lastname?.trim();
-    return Boolean(first && last);
-};
+import { isTelegramProfileComplete } from '../../utils/telegram';
 
 // Protected Route for Telegram users
 const TelegramProtectedRoute = ({ children, requireProfileComplete = false }) => {
@@ -31,7 +25,9 @@ const TelegramProtectedRoute = ({ children, requireProfileComplete = false }) =>
         return <Navigate to="/telegram/login" replace />;
     }
 
-    if (requireProfileComplete && !isProfileComplete(userData)) {
+    const profileComplete = isTelegramProfileComplete(userData);
+    
+    if (requireProfileComplete && !profileComplete) {
         return <Navigate to="/telegram/profile" replace />;
     }
     

@@ -100,3 +100,18 @@ export const showTelegramConfirm = (message, callback) => {
         callback(result);
     }
 };
+
+const isFilled = (value) => typeof value === 'string' && value.trim().length > 0;
+
+export const isTelegramProfileComplete = (user) => {
+    if (!user) {
+        return false;
+    }
+    
+    const requiredFields = ['firstname', 'lastname', 'phone', 'email', 'address', 'gender'];
+    return requiredFields.every((field) => {
+        const current = user[field];
+        // Gender can be stored as non-string (e.g., numbers), so normalize to string
+        return isFilled(typeof current === 'number' ? String(current) : current);
+    });
+};
