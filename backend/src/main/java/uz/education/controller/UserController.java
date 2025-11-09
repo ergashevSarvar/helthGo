@@ -12,7 +12,7 @@ import uz.education.services.UserService;
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
-@CrossOrigin(origins = {"http://localhost:3000", "http://45.138.159.62:3000", "https://mermaidclinks.netlify.app"})
+@CrossOrigin(origins = {"http://localhost:3000", "http://45.138.159.62:3000","http://45.138.159.62:8080", "https://mermaidclinks.netlify.app"})
 public class UserController {
 
     private final UserService userService;

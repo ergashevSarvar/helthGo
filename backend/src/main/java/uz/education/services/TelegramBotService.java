@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
+import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
@@ -72,7 +73,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
         message.setText("🏥 Mermaid Clinics botiga xush kelibsiz!\n\n" +
                        "Davom etish uchun telefon raqamingizni ulashing:");
 
-        // Use inline keyboard for phone request
+        // Use inline keyboard for better UI (like in the image)
         InlineKeyboardMarkup keyboardMarkup = new InlineKeyboardMarkup();
         List<List<InlineKeyboardButton>> keyboard = new ArrayList<>();
         
@@ -107,7 +108,24 @@ public class TelegramBotService extends TelegramLongPollingBot {
         // Clean phone number (remove + and spaces)
         String cleanPhone = phoneNumber.replaceAll("[^0-9]", "");
         
+<<<<<<< HEAD
         removeRequestKeyboard(chatId);
+=======
+        // Store user's phone and telegram info for later authentication
+        // Remove the keyboard after contact is received
+        SendMessage removeKeyboard = new SendMessage();
+        removeKeyboard.setChatId(chatId);
+        removeKeyboard.setText("✅ Telefon raqam qabul qilindi: " + cleanPhone);
+        removeKeyboard.setReplyMarkup(new ReplyKeyboardRemove(true));
+        
+        try {
+            execute(removeKeyboard);
+        } catch (TelegramApiException e) {
+            e.printStackTrace();
+        }
+        
+        // This will be used when user opens the web app
+>>>>>>> 5f5607e0f94a90c7e12f56674cac826b26894c44
         sendWebAppButton(chatId, cleanPhone, telegramId);
     }
 
@@ -180,13 +198,24 @@ public class TelegramBotService extends TelegramLongPollingBot {
         String chatId = callbackQuery.getMessage().getChatId().toString();
         String data = callbackQuery.getData();
         
+        // Answer callback query to remove loading state
+        AnswerCallbackQuery answerCallbackQuery = new AnswerCallbackQuery();
+        answerCallbackQuery.setCallbackQueryId(callbackQuery.getId());
+        
+        try {
+            execute(answerCallbackQuery);
+        } catch (TelegramApiException e) {
+            e.printStackTrace();
+        }
+        
+        // Handle different callback data
         if (data.startsWith("request_phone_")) {
-            // Handle phone request - send contact request message
+            // Handle phone request - send contact request message with ReplyKeyboard
             SendMessage contactMessage = new SendMessage();
             contactMessage.setChatId(chatId);
             contactMessage.setText("📱 Telefon raqamingizni ulashish uchun quyidagi tugmani bosing:");
             
-            // Create contact request keyboard
+            // Create contact request keyboard (this must be ReplyKeyboard)
             ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
             List<KeyboardRow> keyboard = new ArrayList<>();
             
@@ -208,7 +237,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
             }
             
         } else if (data.startsWith("open_webapp_")) {
-            // Parse callback data: open_webapp_phoneNumber_chatId
+            // Parse callback data: open_webapp_phoneNumber_telegramId
             String[] parts = data.split("_");
             if (parts.length >= 4) {
                 String phoneNumber = parts[2];
