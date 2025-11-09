@@ -108,10 +108,6 @@ public class TelegramBotService extends TelegramLongPollingBot {
         // Clean phone number (remove + and spaces)
         String cleanPhone = phoneNumber.replaceAll("[^0-9]", "");
         
-<<<<<<< HEAD
-        removeRequestKeyboard(chatId);
-=======
-        // Store user's phone and telegram info for later authentication
         // Remove the keyboard after contact is received
         SendMessage removeKeyboard = new SendMessage();
         removeKeyboard.setChatId(chatId);
@@ -125,26 +121,9 @@ public class TelegramBotService extends TelegramLongPollingBot {
         }
         
         // This will be used when user opens the web app
->>>>>>> 5f5607e0f94a90c7e12f56674cac826b26894c44
         sendWebAppButton(chatId, cleanPhone, telegramId);
     }
 
-    private void removeRequestKeyboard(String chatId) {
-        SendMessage removeKeyboardMessage = new SendMessage();
-        removeKeyboardMessage.setChatId(chatId);
-        removeKeyboardMessage.setText("✅ Telefon raqam qabul qilindi.");
-
-        ReplyKeyboardRemove keyboardRemove = new ReplyKeyboardRemove();
-        keyboardRemove.setRemoveKeyboard(true);
-        keyboardRemove.setSelective(false);
-        removeKeyboardMessage.setReplyMarkup(keyboardRemove);
-
-        try {
-            execute(removeKeyboardMessage);
-        } catch (TelegramApiException e) {
-            System.err.println("Failed to remove reply keyboard: " + e.getMessage());
-        }
-    }
 
     private void sendWebAppButton(String chatId, String phoneNumber, String telegramId) {
         SendMessage message = new SendMessage();
