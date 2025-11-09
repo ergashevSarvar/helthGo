@@ -5,13 +5,34 @@ import TelegramLogin from '../pages/TelegramLogin';
 import TelegramDashboard from '../pages/TelegramDashboard';
 import TelegramProfile from '../pages/TelegramProfile';
 
+const isProfileComplete = (user) => {
+    if (!user) return false;
+    const first = user.firstname?.trim();
+    const last = user.lastname?.trim();
+    return Boolean(first && last);
+};
+
 // Protected Route for Telegram users
-const TelegramProtectedRoute = ({ children }) => {
+const TelegramProtectedRoute = ({ children, requireProfileComplete = false }) => {
     const isTelegramUser = localStorage.getItem('telegramUser');
     const token = localStorage.getItem('token');
+    let userData = null;
+    
+    try {
+        const stored = localStorage.getItem('userData');
+        if (stored) {
+            userData = JSON.parse(stored);
+        }
+    } catch (e) {
+        console.warn('Failed to parse userData from localStorage', e);
+    }
     
     if (!isTelegramUser || !token) {
         return <Navigate to="/telegram/login" replace />;
+    }
+
+    if (requireProfileComplete && !isProfileComplete(userData)) {
+        return <Navigate to="/telegram/profile" replace />;
     }
     
     return children;
@@ -33,7 +54,7 @@ export default function TelegramRoutes() {
             <Route 
                 path="/dashboard" 
                 element={
-                    <TelegramProtectedRoute>
+                    <TelegramProtectedRoute requireProfileComplete>
                         <TelegramDashboard />
                     </TelegramProtectedRoute>
                 } 
