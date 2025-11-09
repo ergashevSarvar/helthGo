@@ -8,7 +8,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { styled } from '@mui/material/styles';
 import api from '../../api/axios';
-import { isTelegramWebApp, getTelegramInitData, getUrlParams, initTelegramWebApp } from '../../utils/telegram';
+import { isTelegramWebApp, getTelegramInitData, getUrlParams, initTelegramWebApp, showTelegramAlert } from '../../utils/telegram';
 
 const TelegramContainer = styled(Box)(({ theme }) => ({
     minHeight: '100vh',

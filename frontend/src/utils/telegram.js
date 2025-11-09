@@ -50,6 +50,21 @@ export const initTelegramWebApp = () => {
         webApp.ready();
         webApp.expand();
         
+        // Set theme colors
+        try {
+            webApp.setHeaderColor('#667eea');
+            webApp.setBackgroundColor('#ffffff');
+        } catch (e) {
+            console.log('Theme colors not supported in this Telegram version');
+        }
+        
+        // Enable closing confirmation
+        try {
+            webApp.enableClosingConfirmation();
+        } catch (e) {
+            console.log('Closing confirmation not supported in this Telegram version');
+        }
+        
         // Set theme
         if (webApp.colorScheme === 'dark') {
             document.body.classList.add('dark-theme');
@@ -58,10 +73,30 @@ export const initTelegramWebApp = () => {
         console.log('Telegram WebApp initialized:', {
             user: webApp.initDataUnsafe?.user,
             platform: webApp.platform,
-            version: webApp.version
+            version: webApp.version,
+            initData: webApp.initData
         });
         
         return true;
     }
     return false;
+};
+
+export const showTelegramAlert = (message) => {
+    const webApp = getTelegramWebApp();
+    if (webApp && webApp.showAlert) {
+        webApp.showAlert(message);
+    } else {
+        alert(message);
+    }
+};
+
+export const showTelegramConfirm = (message, callback) => {
+    const webApp = getTelegramWebApp();
+    if (webApp && webApp.showConfirm) {
+        webApp.showConfirm(message, callback);
+    } else {
+        const result = confirm(message);
+        callback(result);
+    }
 };
