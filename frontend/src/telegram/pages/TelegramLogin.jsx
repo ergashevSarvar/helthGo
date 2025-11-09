@@ -55,14 +55,14 @@ export default function TelegramLogin() {
 
                 // Get Telegram user data if available
                 const telegramData = getTelegramInitData();
-                const user = telegramData?.user;
+                const telegramUser = telegramData?.user;
                 
                 // Authenticate with backend
                 const res = await api.post('/api/auth/telegram-login', {
                     phone: urlParams.phone,
                     telegramId: urlParams.telegram_id,
-                    firstName: user?.first_name || '',
-                    lastName: user?.last_name || ''
+                    firstName: telegramUser?.first_name || '',
+                    lastName: telegramUser?.last_name || ''
                 });
                 
                 // Store token and user data
@@ -77,8 +77,8 @@ export default function TelegramLogin() {
                 console.log('Telegram auth successful:', res.data);
                 
                 // Check if user needs to complete profile
-                const user = res.data.user;
-                const needsProfile = !user.firstname || !user.lastname || user.firstname.trim() === '' || user.lastname.trim() === '';
+                const backendUser = res.data.user;
+                const needsProfile = !backendUser.firstname || !backendUser.lastname || backendUser.firstname.trim() === '' || backendUser.lastname.trim() === '';
                 
                 if (needsProfile) {
                     setStatus('Profil ma\'lumotlarini to\'ldiring...');

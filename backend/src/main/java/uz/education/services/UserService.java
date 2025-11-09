@@ -181,4 +181,26 @@ public class UserService implements UserDetailsService {
             return userRepository.save(newUser);
         }
     }
+
+    @Transactional
+    public User updateUserProfile(String userId, uz.education.dto.UserUpdateRequest request) {
+        Optional<User> userOpt = userRepository.findById(userId);
+        if (userOpt.isEmpty()) {
+            throw new RuntimeException("User not found");
+        }
+
+        User user = userOpt.get();
+        
+        // Update user fields
+        if (request.firstname() != null) user.setFirstname(request.firstname());
+        if (request.lastname() != null) user.setLastname(request.lastname());
+        if (request.middlename() != null) user.setMiddlename(request.middlename());
+        if (request.email() != null) user.setEmail(request.email());
+        if (request.address() != null) user.setAddress(request.address());
+        if (request.gender() != null) user.setGender(request.gender());
+        if (request.phone1() != null) user.setPhone1(request.phone1());
+        if (request.phone2() != null) user.setPhone2(request.phone2());
+
+        return userRepository.save(user);
+    }
 }
