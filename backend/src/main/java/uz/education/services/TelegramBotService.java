@@ -73,20 +73,18 @@ public class TelegramBotService extends TelegramLongPollingBot {
         message.setText("🏥 Mermaid Clinics botiga xush kelibsiz!\n\n" +
                        "Davom etish uchun telefon raqamingizni ulashing:");
 
-        // Use ReplyKeyboard for contact sharing (inline buttons can't request contact)
-        ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
-        List<KeyboardRow> keyboard = new ArrayList<>();
+        // Use inline keyboard for better UI (like in the image)
+        InlineKeyboardMarkup keyboardMarkup = new InlineKeyboardMarkup();
+        List<List<InlineKeyboardButton>> keyboard = new ArrayList<>();
         
-        KeyboardRow row = new KeyboardRow();
-        KeyboardButton phoneButton = new KeyboardButton("📱 Telefon raqamni ulashish");
-        phoneButton.setRequestContact(true);
+        List<InlineKeyboardButton> row = new ArrayList<>();
+        InlineKeyboardButton phoneButton = new InlineKeyboardButton();
+        phoneButton.setText("📱 Telefon raqamni ulashish");
+        phoneButton.setCallbackData("request_phone_" + chatId);
         row.add(phoneButton);
         keyboard.add(row);
         
         keyboardMarkup.setKeyboard(keyboard);
-        keyboardMarkup.setOneTimeKeyboard(true);
-        keyboardMarkup.setResizeKeyboard(true);
-        
         message.setReplyMarkup(keyboardMarkup);
 
         try {
@@ -190,7 +188,34 @@ public class TelegramBotService extends TelegramLongPollingBot {
         }
         
         // Handle different callback data
-        if (data.startsWith("open_webapp_")) {
+        if (data.startsWith("request_phone_")) {
+            // Handle phone request - send contact request message with ReplyKeyboard
+            SendMessage contactMessage = new SendMessage();
+            contactMessage.setChatId(chatId);
+            contactMessage.setText("📱 Telefon raqamingizni ulashish uchun quyidagi tugmani bosing:");
+            
+            // Create contact request keyboard (this must be ReplyKeyboard)
+            ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
+            List<KeyboardRow> keyboard = new ArrayList<>();
+            
+            KeyboardRow row = new KeyboardRow();
+            KeyboardButton phoneButton = new KeyboardButton("📱 Telefon raqamni ulashish");
+            phoneButton.setRequestContact(true);
+            row.add(phoneButton);
+            keyboard.add(row);
+            
+            keyboardMarkup.setKeyboard(keyboard);
+            keyboardMarkup.setOneTimeKeyboard(true);
+            keyboardMarkup.setResizeKeyboard(true);
+            contactMessage.setReplyMarkup(keyboardMarkup);
+            
+            try {
+                execute(contactMessage);
+            } catch (TelegramApiException e) {
+                e.printStackTrace();
+            }
+            
+        } else if (data.startsWith("open_webapp_")) {
             // Parse callback data: open_webapp_phoneNumber_telegramId
             String[] parts = data.split("_");
             if (parts.length >= 4) {
