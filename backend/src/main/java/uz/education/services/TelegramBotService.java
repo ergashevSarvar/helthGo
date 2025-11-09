@@ -98,6 +98,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
         if (contact == null) {
             return;
         }
+
         String phoneNumber = contact.getPhoneNumber();
         String telegramId = contact.getUserId() != null
                 ? contact.getUserId().toString()
@@ -106,17 +107,31 @@ public class TelegramBotService extends TelegramLongPollingBot {
         // Clean phone number (remove + and spaces)
         String cleanPhone = phoneNumber.replaceAll("[^0-9]", "");
         
-        // Store user's phone and telegram info for later authentication
-        // This will be used when user opens the web app
-        
+        removeRequestKeyboard(chatId);
         sendWebAppButton(chatId, cleanPhone, telegramId);
+    }
+
+    private void removeRequestKeyboard(String chatId) {
+        SendMessage removeKeyboardMessage = new SendMessage();
+        removeKeyboardMessage.setChatId(chatId);
+        removeKeyboardMessage.setText("✅ Telefon raqam qabul qilindi.");
+
+        ReplyKeyboardRemove keyboardRemove = new ReplyKeyboardRemove();
+        keyboardRemove.setRemoveKeyboard(true);
+        keyboardRemove.setSelective(false);
+        removeKeyboardMessage.setReplyMarkup(keyboardRemove);
+
+        try {
+            execute(removeKeyboardMessage);
+        } catch (TelegramApiException e) {
+            System.err.println("Failed to remove reply keyboard: " + e.getMessage());
+        }
     }
 
     private void sendWebAppButton(String chatId, String phoneNumber, String telegramId) {
         SendMessage message = new SendMessage();
         message.setChatId(chatId);
-        message.setText("✅ Telefon raqam muvaffaqiyatli qabul qilindi!\n\n" +
-                       "Web ilovani ochish uchun quyidagi tugmani bosing:");
+        message.setText("\uD83C\uDF10 Web ilovani ochish uchun quyidagi tugmani bosing:");
 
         // Use InlineKeyboard with WebApp URL for better Telegram integration
         InlineKeyboardMarkup keyboardMarkup = new InlineKeyboardMarkup();
@@ -124,7 +139,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
         
         List<InlineKeyboardButton> row = new ArrayList<>();
         InlineKeyboardButton webAppButton = new InlineKeyboardButton();
-        webAppButton.setText("🌐 Web Ilovani Ochish");
+        webAppButton.setText("\uD83C\uDF10 Web Ilovani Ochish");
         
         // Create WebApp URL with parameters
         String fullWebAppUrl = this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + telegramId;
@@ -149,9 +164,9 @@ public class TelegramBotService extends TelegramLongPollingBot {
             // Fallback: send the direct URL as text
             SendMessage fallbackMessage = new SendMessage();
             fallbackMessage.setChatId(chatId);
-            fallbackMessage.setText("Web ilovani ochish uchun quyidagi havolani bosing:\n\n" +
+            fallbackMessage.setText("\uD83C\uDF10 Web ilovani ochish uchun quyidagi havolani bosing:\n\n" +
                                    this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + telegramId + "\n\n" +
-                                   "📱 Havolani brauzeringizda oching.");
+                                   "Agar tugma ishlamasa, havolani brauzerida oching.");
             
             try {
                 execute(fallbackMessage);
@@ -203,7 +218,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
                 EditMessageText editMessage = new EditMessageText();
                 editMessage.setChatId(chatId);
                 editMessage.setMessageId(callbackQuery.getMessage().getMessageId());
-                editMessage.setText("🌐 Web ilovani ochish:\n\n" +
+                editMessage.setText("\uD83C\uDF10 Web ilovani ochish:\n\n" +
                                   "👆 Quyidagi havolani bosing:\n" +
                                   webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + telegramId + "\n\n" +
                                   "📱 Havolani bosganingizdan so'ng avtomatik tizimga kirasiz!\n\n" +
