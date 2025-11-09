@@ -8,7 +8,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { styled } from '@mui/material/styles';
 import api from '../../api/axios';
-import { isTelegramWebApp, getTelegramInitData, getUrlParams, initTelegramWebApp, showTelegramAlert } from '../../utils/telegram';
+import { isTelegramWebApp, getTelegramInitData, getUrlParams, initTelegramWebApp, isTelegramProfileComplete } from '../../utils/telegram';
 
 const TelegramContainer = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
@@ -70,19 +70,31 @@ export default function TelegramLogin() {
                 localStorage.setItem('user', res.data.fullName || res.data.firstName || 'User');
                 localStorage.setItem('telegramUser', 'true'); // Mark as Telegram user
                 
-                if (res.data.user) {
-                    localStorage.setItem('userData', JSON.stringify(res.data.user));
-                }
+                const userWasMissing = !res.data.user;
+                const normalizedUser = res.data.user ? { ...res.data.user } : {
+                    firstname: telegramUser?.first_name || '',
+                    lastname: telegramUser?.last_name || '',
+                    middlename: '',
+                    phone: urlParams.phone || '',
+                    email: '',
+                    address: '',
+                    gender: ''
+                };
+                
+                localStorage.setItem('userData', JSON.stringify(normalizedUser));
                 
                 console.log('Telegram auth successful:', res.data);
                 
                 // Check if user needs to complete profile
-                const backendUser = res.data.user;
-                const needsProfile = !backendUser.firstname || !backendUser.lastname || backendUser.firstname.trim() === '' || backendUser.lastname.trim() === '';
+                const needsProfile = !isTelegramProfileComplete(normalizedUser);
                 
                 if (needsProfile) {
-                    setStatus('Profil ma\'lumotlarini to\'ldiring...');
-                    toast.success('Telegram orqali muvaffaqiyatli kirish! Profil ma\'lumotlarini to\'ldiring.');
+                    setStatus(userWasMissing 
+                        ? 'Yangi profil yaratildi. Ma\'lumotlarni to\'ldiring...' 
+                        : 'Profil ma\'lumotlarini to\'ldiring...');
+                    toast.success(userWasMissing 
+                        ? 'Telegram orqali yangi foydalanuvchi yaratildi. Profil ma\'lumotlarini to\'ldiring.' 
+                        : 'Telegram orqali muvaffaqiyatli kirish! Profil ma\'lumotlarini to\'ldiring.');
                     setTimeout(() => {
                         navigate('/telegram/profile');
                     }, 1000);

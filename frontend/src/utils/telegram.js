@@ -21,7 +21,17 @@ export const getTelegramInitData = () => {
 };
 
 export const getUrlParams = () => {
-    const urlParams = new URLSearchParams(window.location.search);
+    let query = window.location.search;
+    
+    if (!query && window.location.hash) {
+        const hash = window.location.hash;
+        const questionIndex = hash.indexOf('?');
+        if (questionIndex !== -1) {
+            query = hash.substring(questionIndex);
+        }
+    }
+    
+    const urlParams = new URLSearchParams(query);
     return {
         phone: urlParams.get('phone'),
         telegram_id: urlParams.get('telegram_id')
@@ -87,7 +97,7 @@ export const showTelegramAlert = (message) => {
     if (webApp && webApp.showAlert) {
         webApp.showAlert(message);
     } else {
-        alert(message);
+        window.alert(message);
     }
 };
 
@@ -96,7 +106,22 @@ export const showTelegramConfirm = (message, callback) => {
     if (webApp && webApp.showConfirm) {
         webApp.showConfirm(message, callback);
     } else {
-        const result = confirm(message);
+        const result = window.confirm(message);
         callback(result);
     }
+};
+
+const isFilled = (value) => typeof value === 'string' && value.trim().length > 0;
+
+export const isTelegramProfileComplete = (user) => {
+    if (!user) {
+        return false;
+    }
+    
+    const requiredFields = ['firstname', 'lastname', 'phone', 'email', 'address', 'gender'];
+    return requiredFields.every((field) => {
+        const current = user[field];
+        // Gender can be stored as non-string (e.g., numbers), so normalize to string
+        return isFilled(typeof current === 'number' ? String(current) : current);
+    });
 };

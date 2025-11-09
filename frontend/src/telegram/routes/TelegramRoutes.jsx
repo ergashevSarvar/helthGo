@@ -4,14 +4,31 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import TelegramLogin from '../pages/TelegramLogin';
 import TelegramDashboard from '../pages/TelegramDashboard';
 import TelegramProfile from '../pages/TelegramProfile';
+import { isTelegramProfileComplete } from '../../utils/telegram';
 
 // Protected Route for Telegram users
-const TelegramProtectedRoute = ({ children }) => {
+const TelegramProtectedRoute = ({ children, requireProfileComplete = false }) => {
     const isTelegramUser = localStorage.getItem('telegramUser');
     const token = localStorage.getItem('token');
+    let userData = null;
+    
+    try {
+        const stored = localStorage.getItem('userData');
+        if (stored) {
+            userData = JSON.parse(stored);
+        }
+    } catch (e) {
+        console.warn('Failed to parse userData from localStorage', e);
+    }
     
     if (!isTelegramUser || !token) {
         return <Navigate to="/telegram/login" replace />;
+    }
+
+    const profileComplete = isTelegramProfileComplete(userData);
+    
+    if (requireProfileComplete && !profileComplete) {
+        return <Navigate to="/telegram/profile" replace />;
     }
     
     return children;
@@ -33,7 +50,7 @@ export default function TelegramRoutes() {
             <Route 
                 path="/dashboard" 
                 element={
-                    <TelegramProtectedRoute>
+                    <TelegramProtectedRoute requireProfileComplete>
                         <TelegramDashboard />
                     </TelegramProtectedRoute>
                 } 
