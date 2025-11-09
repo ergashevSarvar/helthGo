@@ -1,134 +1,49 @@
-# Telegram WebApp Setup Guide
+# Telegram WebApp sozlash yo'riqnomasi
 
-## Issue: Bot Shows URL Instead of Opening WebApp Automatically
+## 1. BotFather da WebApp sozlash:
 
-The current bot shows a clickable URL instead of opening the web app inside Telegram automatically. Here's how to fix this:
+1. **Telegram da @BotFather ga boring**
+2. **/mybots** buyrug'ini yuboring
+3. **@mermaid_clinics_bot** ni tanlang
+4. **Bot Settings** ni bosing
+5. **Menu Button** ni tanlang
+6. **Configure Menu Button** ni bosing
+7. **Edit Menu Button URL** ni tanlang
+8. **URL ni kiriting**: `https://mermaidclinks.netlify.app`
+9. **Edit Menu Button Text** ni tanlang  
+10. **Text ni kiriting**: `🌐 Web Ilovani Ochish`
 
-## Solution 1: Configure WebApp via BotFather (Recommended)
+## 2. Yoki WebApp Commands sozlash:
 
-### Step 1: Set up WebApp with BotFather
-
-1. **Open BotFather** in Telegram: `@BotFather`
-
-2. **Create WebApp**:
+1. **@BotFather ga boring**
+2. **/mybots** buyrug'ini yuboring
+3. **@mermaid_clinics_bot** ni tanlang
+4. **Bot Settings** ni bosing
+5. **Commands** ni bosing
+6. **Edit Commands** ni bosing
+7. **Quyidagi buyruqlarni qo'shing**:
    ```
-   /newapp
+   start - Botni ishga tushirish
+   webapp - Web ilovani ochish
    ```
 
-3. **Select your bot**: `@mermaid_clinics_bot`
+## 3. WebApp Domain sozlash:
 
-4. **Enter app details**:
-   - **Title**: `Mermaid Clinics`
-   - **Description**: `Education Center Management System`
-   - **Photo**: Upload a logo (optional)
-   - **Web App URL**: `http://localhost:3000` (for development)
+1. **@BotFather ga boring**
+2. **/mybots** buyrug'ini yuboring  
+3. **@mermaid_clinics_bot** ni tanlang
+4. **Bot Settings** ni bosing
+5. **Domain** ni bosing
+6. **Set Domain** ni bosing
+7. **Domain ni kiriting**: `mermaidclinks.netlify.app`
 
-5. **Get WebApp URL**: BotFather will give you a special WebApp URL
+## 4. Test qilish:
 
-### Step 2: Update Bot Code to Use WebApp
+1. **Bot ga `/start` yuboring**
+2. **Telefon raqamni ulashing**
+3. **"🌐 Web Ilovani Ochish" tugmasini bosing**
+4. **WebApp Telegram ichida ochilishi kerak**
 
-Replace the current button implementation with:
+---
 
-```java
-// Use inline keyboard with WebApp
-InlineKeyboardMarkup keyboardMarkup = new InlineKeyboardMarkup();
-List<List<InlineKeyboardButton>> keyboard = new ArrayList<>();
-
-List<InlineKeyboardButton> row = new ArrayList<>();
-InlineKeyboardButton webAppButton = new InlineKeyboardButton();
-webAppButton.setText("🌐 Web Ilovani Ochish");
-
-// Use the WebApp URL from BotFather
-webAppButton.setUrl("https://t.me/mermaid_clinics_bot/app?startapp=" + phoneNumber + "_" + chatId);
-
-row.add(webAppButton);
-keyboard.add(row);
-keyboardMarkup.setKeyboard(keyboard);
-```
-
-## Solution 2: Use Menu Button (Alternative)
-
-### Set Menu Button via BotFather:
-
-1. Go to `@BotFather`
-2. Send `/mybots`
-3. Select your bot
-4. Choose `Bot Settings` → `Menu Button`
-5. Set URL: `http://localhost:3000`
-
-This adds a permanent "Menu" button that opens your web app.
-
-## Solution 3: Use HTTPS for Production
-
-For production, Telegram requires HTTPS URLs:
-
-### Step 1: Deploy with HTTPS
-- Use services like Vercel, Netlify, or Heroku for frontend
-- Use Railway, Render, or similar for backend
-
-### Step 2: Update Configuration
-```yaml
-telegram:
-  bot:
-    web-app-url: https://your-domain.com
-```
-
-### Step 3: Use Direct WebApp Button
-```java
-InlineKeyboardButton webAppButton = new InlineKeyboardButton();
-webAppButton.setText("🌐 Open Web App");
-webAppButton.setUrl("https://your-domain.com?phone=" + phoneNumber + "&telegram_id=" + chatId);
-```
-
-## Current Bot Flow (What You Have Now)
-
-```
-1. User: /start
-2. Bot: Phone request keyboard
-3. User: *shares phone*
-4. Bot: Shows clickable URL link ❌
-```
-
-## Desired Bot Flow (What We Want)
-
-```
-1. User: /start
-2. Bot: Phone request keyboard  
-3. User: *shares phone*
-4. Bot: Shows WebApp button ✅
-5. User: *clicks button*
-6. WebApp opens inside Telegram ✅
-```
-
-## Quick Fix for Development
-
-Since you're using localhost (HTTP), the easiest solution is:
-
-### Option A: Use ngrok for HTTPS
-1. Install ngrok: `https://ngrok.com/`
-2. Run: `ngrok http 3000`
-3. Use the HTTPS URL in bot configuration
-
-### Option B: Configure WebApp via BotFather
-1. Follow "Solution 1" above
-2. Use the special WebApp URL format
-
-## Testing the Fix
-
-1. **Stop current bot instance**
-2. **Update bot code** with one of the solutions above
-3. **Restart bot**
-4. **Test flow**:
-   - Send `/start`
-   - Share phone
-   - Click the button → Should open inside Telegram
-
-## Expected Result
-
-After implementing the fix:
-- ✅ Button opens web app **inside Telegram**
-- ✅ No manual URL copying needed
-- ✅ Seamless user experience
-- ✅ Automatic authentication works
-
-Choose the solution that works best for your setup!
+**Muhim**: WebApp faqat HTTPS domainlarda ishlaydi!
