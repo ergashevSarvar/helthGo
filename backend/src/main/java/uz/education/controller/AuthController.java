@@ -18,7 +18,7 @@ import uz.education.services.UserService;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@CrossOrigin(origins = {"http://localhost:3000", "http://45.138.159.62:3000"})
+@CrossOrigin(origins = {"http://localhost:3000", "http://45.138.159.62:3000", "https://mermaidclinics.netlify.app"})
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
