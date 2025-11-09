@@ -24,7 +24,7 @@ import java.io.IOException;
 @RestController
 @RequestMapping("/api/course")
 @RequiredArgsConstructor
-@CrossOrigin(origins = {"http://localhost:3000", "http://45.138.159.62:3000"})
+@CrossOrigin(origins = {"http://localhost:3000", "http://45.138.159.62:3000", "http://45.138.159.62:8080"})
 public class CourseController {
 
     private final String SAVE = "/save";
