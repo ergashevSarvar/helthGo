@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
+import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
@@ -72,18 +73,20 @@ public class TelegramBotService extends TelegramLongPollingBot {
         message.setText("🏥 Mermaid Clinics botiga xush kelibsiz!\n\n" +
                        "Davom etish uchun telefon raqamingizni ulashing:");
 
-        // Use inline keyboard for phone request
-        InlineKeyboardMarkup keyboardMarkup = new InlineKeyboardMarkup();
-        List<List<InlineKeyboardButton>> keyboard = new ArrayList<>();
+        // Use ReplyKeyboard for contact sharing (inline buttons can't request contact)
+        ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
+        List<KeyboardRow> keyboard = new ArrayList<>();
         
-        List<InlineKeyboardButton> row = new ArrayList<>();
-        InlineKeyboardButton phoneButton = new InlineKeyboardButton();
-        phoneButton.setText("📱 Telefon raqamni ulashish");
-        phoneButton.setCallbackData("request_phone_" + chatId);
+        KeyboardRow row = new KeyboardRow();
+        KeyboardButton phoneButton = new KeyboardButton("📱 Telefon raqamni ulashish");
+        phoneButton.setRequestContact(true);
         row.add(phoneButton);
         keyboard.add(row);
         
         keyboardMarkup.setKeyboard(keyboard);
+        keyboardMarkup.setOneTimeKeyboard(true);
+        keyboardMarkup.setResizeKeyboard(true);
+        
         message.setReplyMarkup(keyboardMarkup);
 
         try {
@@ -107,8 +110,19 @@ public class TelegramBotService extends TelegramLongPollingBot {
         String cleanPhone = phoneNumber.replaceAll("[^0-9]", "");
         
         // Store user's phone and telegram info for later authentication
-        // This will be used when user opens the web app
+        // Remove the keyboard after contact is received
+        SendMessage removeKeyboard = new SendMessage();
+        removeKeyboard.setChatId(chatId);
+        removeKeyboard.setText("✅ Telefon raqam qabul qilindi: " + cleanPhone);
+        removeKeyboard.setReplyMarkup(new ReplyKeyboardRemove(true));
         
+        try {
+            execute(removeKeyboard);
+        } catch (TelegramApiException e) {
+            e.printStackTrace();
+        }
+        
+        // This will be used when user opens the web app
         sendWebAppButton(chatId, cleanPhone, telegramId);
     }
 
@@ -165,35 +179,19 @@ public class TelegramBotService extends TelegramLongPollingBot {
         String chatId = callbackQuery.getMessage().getChatId().toString();
         String data = callbackQuery.getData();
         
-        if (data.startsWith("request_phone_")) {
-            // Handle phone request - send contact request message
-            SendMessage contactMessage = new SendMessage();
-            contactMessage.setChatId(chatId);
-            contactMessage.setText("📱 Telefon raqamingizni ulashish uchun quyidagi tugmani bosing:");
-            
-            // Create contact request keyboard
-            ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
-            List<KeyboardRow> keyboard = new ArrayList<>();
-            
-            KeyboardRow row = new KeyboardRow();
-            KeyboardButton phoneButton = new KeyboardButton("📱 Telefon raqamni ulashish");
-            phoneButton.setRequestContact(true);
-            row.add(phoneButton);
-            keyboard.add(row);
-            
-            keyboardMarkup.setKeyboard(keyboard);
-            keyboardMarkup.setOneTimeKeyboard(true);
-            keyboardMarkup.setResizeKeyboard(true);
-            contactMessage.setReplyMarkup(keyboardMarkup);
-            
-            try {
-                execute(contactMessage);
-            } catch (TelegramApiException e) {
-                e.printStackTrace();
-            }
-            
-        } else if (data.startsWith("open_webapp_")) {
-            // Parse callback data: open_webapp_phoneNumber_chatId
+        // Answer callback query to remove loading state
+        AnswerCallbackQuery answerCallbackQuery = new AnswerCallbackQuery();
+        answerCallbackQuery.setCallbackQueryId(callbackQuery.getId());
+        
+        try {
+            execute(answerCallbackQuery);
+        } catch (TelegramApiException e) {
+            e.printStackTrace();
+        }
+        
+        // Handle different callback data
+        if (data.startsWith("open_webapp_")) {
+            // Parse callback data: open_webapp_phoneNumber_telegramId
             String[] parts = data.split("_");
             if (parts.length >= 4) {
                 String phoneNumber = parts[2];
