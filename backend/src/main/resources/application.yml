@@ -4,7 +4,7 @@ spring:
     name: Education Admin Panel
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/deklarant
+    url: jdbc:postgresql://localhost:5432/mermaid
     username: postgres
     password: 00229005
     driver-class-name: org.postgresql.Driver
