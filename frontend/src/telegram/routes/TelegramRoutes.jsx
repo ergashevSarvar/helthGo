@@ -3,6 +3,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import TelegramLogin from '../pages/TelegramLogin';
 import TelegramDashboard from '../pages/TelegramDashboard';
+import TelegramProfile from '../pages/TelegramProfile';
 
 // Protected Route for Telegram users
 const TelegramProtectedRoute = ({ children }) => {
@@ -21,6 +22,14 @@ export default function TelegramRoutes() {
         // TEST
         <Routes>
             <Route path="/login" element={<TelegramLogin />} />
+            <Route 
+                path="/profile" 
+                element={
+                    <TelegramProtectedRoute>
+                        <TelegramProfile />
+                    </TelegramProtectedRoute>
+                } 
+            />
             <Route 
                 path="/dashboard" 
                 element={

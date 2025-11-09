@@ -7,12 +7,19 @@ const getBaseURL = () => {
     if (process.env.REACT_APP_API_URL) {
         return process.env.REACT_APP_API_URL;
     }
+    
+    // Check if we're on Netlify (production)
+    if (window.location.hostname === 'mermaidclinks.netlify.app') {
+        return 'http://45.138.159.62:8080';
+    }
+    
     // In development, use the proxy defined in package.json
     if (process.env.NODE_ENV === 'development') {
         return '';  // Uses proxy to localhost:8080
     }
-    // In production, API calls go through nginx proxy
-    return '';  // Uses current host with nginx routing
+    
+    // Default fallback
+    return 'http://45.138.159.62:8080';
 };
 
 // Utility function to check if JWT token is expired
@@ -42,8 +49,14 @@ const clearExpiredToken = () => {
 // Call this immediately
 clearExpiredToken();
 
+// Debug: Log the API URL being used
+const baseURL = getBaseURL();
+console.log('API Base URL:', baseURL);
+console.log('Current hostname:', window.location.hostname);
+console.log('Environment:', process.env.NODE_ENV);
+
 const api = axios.create({
-    baseURL: getBaseURL(),
+    baseURL: baseURL,
     // Do not set a global Content-Type; let axios choose per request
     withCredentials: true,
 });

@@ -8,7 +8,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { styled } from '@mui/material/styles';
 import api from '../../api/axios';
-import { isTelegramWebApp, getTelegramInitData, getUrlParams, expandTelegramWebApp } from '../../utils/telegram';
+import { isTelegramWebApp, getTelegramInitData, getUrlParams, initTelegramWebApp } from '../../utils/telegram';
 
 const TelegramContainer = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
@@ -37,9 +37,9 @@ export default function TelegramLogin() {
     useEffect(() => {
         const handleTelegramAuth = async () => {
             try {
-                // Expand Telegram WebApp if available
+                // Initialize Telegram WebApp if available
                 if (isTelegramWebApp()) {
-                    expandTelegramWebApp();
+                    initTelegramWebApp();
                 }
 
                 // Check if we have URL parameters from Telegram bot
@@ -75,13 +75,24 @@ export default function TelegramLogin() {
                 }
                 
                 console.log('Telegram auth successful:', res.data);
-                setStatus('Muvaffaqiyatli! Dashboard ochilmoqda...');
-                toast.success('Telegram orqali muvaffaqiyatli kirish!');
                 
-                // Redirect to Telegram dashboard
-                setTimeout(() => {
-                    navigate('/telegram/dashboard');
-                }, 1000);
+                // Check if user needs to complete profile
+                const user = res.data.user;
+                const needsProfile = !user.firstname || !user.lastname || user.firstname.trim() === '' || user.lastname.trim() === '';
+                
+                if (needsProfile) {
+                    setStatus('Profil ma\'lumotlarini to\'ldiring...');
+                    toast.success('Telegram orqali muvaffaqiyatli kirish! Profil ma\'lumotlarini to\'ldiring.');
+                    setTimeout(() => {
+                        navigate('/telegram/profile');
+                    }, 1000);
+                } else {
+                    setStatus('Muvaffaqiyatli! Dashboard ochilmoqda...');
+                    toast.success('Telegram orqali muvaffaqiyatli kirish!');
+                    setTimeout(() => {
+                        navigate('/telegram/dashboard');
+                    }, 1000);
+                }
                 
             } catch (err) {
                 console.error('Telegram auth error:', err);

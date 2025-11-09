@@ -39,5 +39,29 @@ export const expandTelegramWebApp = () => {
     const webApp = getTelegramWebApp();
     if (webApp) {
         webApp.expand();
+        webApp.ready(); // Tell Telegram the WebApp is ready
     }
+};
+
+// Initialize Telegram WebApp
+export const initTelegramWebApp = () => {
+    const webApp = getTelegramWebApp();
+    if (webApp) {
+        webApp.ready();
+        webApp.expand();
+        
+        // Set theme
+        if (webApp.colorScheme === 'dark') {
+            document.body.classList.add('dark-theme');
+        }
+        
+        console.log('Telegram WebApp initialized:', {
+            user: webApp.initDataUnsafe?.user,
+            platform: webApp.platform,
+            version: webApp.version
+        });
+        
+        return true;
+    }
+    return false;
 };
