@@ -87,7 +87,7 @@ export const showTelegramAlert = (message) => {
     if (webApp && webApp.showAlert) {
         webApp.showAlert(message);
     } else {
-        alert(message);
+        window.alert(message);
     }
 };
 
@@ -96,7 +96,7 @@ export const showTelegramConfirm = (message, callback) => {
     if (webApp && webApp.showConfirm) {
         webApp.showConfirm(message, callback);
     } else {
-        const result = confirm(message);
+        const result = window.confirm(message);
         callback(result);
     }
 };
