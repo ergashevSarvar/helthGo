@@ -18,6 +18,7 @@ const TelegramProtectedRoute = ({ children }) => {
 
 export default function TelegramRoutes() {
     return (
+        // TEST
         <Routes>
             <Route path="/login" element={<TelegramLogin />} />
             <Route 
