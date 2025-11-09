@@ -1,5 +1,5 @@
 // src/pages/Login.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Box, Button, Container, TextField, Typography, Link, Stack
 } from '@mui/material';
@@ -9,6 +9,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import backgroundImage from '../assets/background.jpg';
 import { styled } from '@mui/material/styles';
 import api from '../api/axios';
+import { getUrlParams } from '../utils/telegram';
 
 const BackgroundBox = styled(Box)(({ theme }) => ({
     backgroundImage: `linear-gradient(rgba(59, 7, 255, 0.35), rgba(59, 7, 255, 0.35)), url(${backgroundImage})`,
@@ -45,6 +46,16 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
+    // Check if this is a Telegram user and redirect to Telegram login
+    useEffect(() => {
+        const urlParams = getUrlParams();
+        
+        // If we have Telegram parameters, redirect to Telegram login page
+        if (urlParams.phone && urlParams.telegram_id) {
+            navigate(`/telegram/login?phone=${urlParams.phone}&telegram_id=${urlParams.telegram_id}`);
+        }
+    }, [navigate]);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
@@ -79,6 +90,7 @@ export default function Login() {
             setLoading(false);
         }
     };
+
 
     return (
         <>

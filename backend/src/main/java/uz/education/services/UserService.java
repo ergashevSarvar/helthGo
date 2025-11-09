@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -27,8 +27,7 @@ import java.util.UUID;
 public class UserService implements UserDetailsService {
 
     private final UserRepository userRepository;
-
-    private BCryptPasswordEncoder passwordEncoder; // Configure in SecurityConfig
+    private final PasswordEncoder passwordEncoder;
 
     private static final String UPLOAD_DIR = "src/main/resources/static/photos/"; // Or use application.properties
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -143,6 +142,43 @@ public class UserService implements UserDetailsService {
             return fileName;
         } catch (IOException e) {
             throw new RuntimeException("Failed to save photo: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Authenticate or register user via Telegram
+     * If user exists with phone, return existing user
+     * If user doesn't exist, create new user with phone as login and phone+* as password
+     */
+    @Transactional
+    public User authenticateOrRegisterTelegramUser(String phone, String telegramId, String firstName, String lastName) {
+        // Clean phone number
+        String cleanPhone = phone.replaceAll("[^0-9]", "");
+        
+        // Try to find existing user by phone
+        Optional<User> existingUser = userRepository.findByPhone(cleanPhone);
+        
+        if (existingUser.isPresent()) {
+            // User exists, return existing user
+            return existingUser.get();
+        } else {
+            // Create new user
+            User newUser = User.builder()
+                    .login(cleanPhone) // Use phone as login
+                    .password(cleanPhone + "*") // Phone + * as password (will be encoded)
+                    .phone(cleanPhone)
+                    .firstname(firstName != null ? firstName : "")
+                    .lastname(lastName != null ? lastName : "")
+                    .userType("student") // Default user type for Telegram users
+                    .state(0)
+                    .emailConfirmed(0)
+                    .lang("uz")
+                    .build();
+            
+            // Encode password
+            newUser.setPassword(passwordEncoder.encode(newUser.getPassword()));
+            
+            return userRepository.save(newUser);
         }
     }
 }

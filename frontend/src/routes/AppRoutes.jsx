@@ -5,6 +5,7 @@ import Profile from '../pages/Profile';
 import ProtectedRoute from '../components/ProtectedRoute';
 import RoleProtectedRoute from '../components/RoleProtectedRoute';
 import Courses from '../pages/Courses';
+import TelegramRoutes from '../telegram/routes/TelegramRoutes';
 
 export default function AppRoutes() {
     return (
@@ -21,6 +22,8 @@ export default function AppRoutes() {
                     <Courses />
                 </RoleProtectedRoute>
             } />
+            {/* Telegram Bot Routes */}
+            <Route path="/telegram/*" element={<TelegramRoutes />} />
             <Route path="/" element={<Login />} />
         </Routes>
     );

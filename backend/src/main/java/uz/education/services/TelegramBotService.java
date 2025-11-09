@@ -1,0 +1,199 @@
+package uz.education.services;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
+import org.telegram.telegrambots.bots.TelegramLongPollingBot;
+import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
+import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
+import org.telegram.telegrambots.meta.api.objects.Contact;
+import org.telegram.telegrambots.meta.api.objects.Message;
+import org.telegram.telegrambots.meta.api.objects.Update;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardButton;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRemove;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
+import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+@ConditionalOnProperty(name = "telegram.bot.enabled", havingValue = "true", matchIfMissing = true)
+public class TelegramBotService extends TelegramLongPollingBot {
+
+    @Value("${telegram.bot.token}")
+    private String botToken;
+
+    @Value("${telegram.bot.username}")
+    private String botUsername;
+
+    @Value("${telegram.bot.web-app-url}")
+    private String webAppUrl;
+
+
+    @Override
+    public String getBotToken() {
+        return botToken;
+    }
+
+    @Override
+    public String getBotUsername() {
+        return botUsername;
+    }
+
+    @Override
+    public void onUpdateReceived(Update update) {
+        if (update.hasMessage()) {
+            Message message = update.getMessage();
+            String chatId = message.getChatId().toString();
+
+            if (message.hasText()) {
+                String messageText = message.getText();
+                
+                if (messageText.equals("/start")) {
+                    sendPhoneRequestMessage(chatId);
+                }
+            } else if (message.hasContact()) {
+                handleContactReceived(chatId, message.getContact());
+            }
+        } else if (update.hasCallbackQuery()) {
+            handleCallbackQuery(update.getCallbackQuery());
+        }
+    }
+
+    private void sendPhoneRequestMessage(String chatId) {
+        SendMessage message = new SendMessage();
+        message.setChatId(chatId);
+        message.setText("🏥 Mermaid Clinics botiga xush kelibsiz!\n\n" +
+                       "Davom etish uchun telefon raqamingizni ulashing:");
+
+        // Create keyboard with phone request button (keeping ReplyKeyboard for contact sharing)
+        ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
+        List<KeyboardRow> keyboard = new ArrayList<>();
+        
+        KeyboardRow row = new KeyboardRow();
+        KeyboardButton phoneButton = new KeyboardButton("📱 Telefon raqamni ulashish");
+        phoneButton.setRequestContact(true);
+        row.add(phoneButton);
+        keyboard.add(row);
+        
+        keyboardMarkup.setKeyboard(keyboard);
+        keyboardMarkup.setOneTimeKeyboard(true);
+        keyboardMarkup.setResizeKeyboard(true);
+        
+        message.setReplyMarkup(keyboardMarkup);
+
+        try {
+            execute(message);
+        } catch (TelegramApiException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void handleContactReceived(String chatId, Contact contact) {
+        String phoneNumber = contact.getPhoneNumber();
+        
+        // Clean phone number (remove + and spaces)
+        String cleanPhone = phoneNumber.replaceAll("[^0-9]", "");
+        
+        // Store user's phone and telegram info for later authentication
+        // This will be used when user opens the web app
+        
+        sendWebAppButton(chatId, cleanPhone);
+    }
+
+    private void sendWebAppButton(String chatId, String phoneNumber) {
+        SendMessage message = new SendMessage();
+        message.setChatId(chatId);
+        message.setText("✅ Telefon raqam muvaffaqiyatli qabul qilindi!\n\n" +
+                       "Web ilovani ochish uchun quyidagi tugmani bosing:");
+
+        // Use ReplyKeyboard with WebApp button (this works better for native WebApp)
+        ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
+        List<KeyboardRow> keyboard = new ArrayList<>();
+        
+        KeyboardRow row = new KeyboardRow();
+        KeyboardButton webAppButton = new KeyboardButton("🌐 Web Ilovani Ochish");
+        
+        // Try to create WebApp object using reflection (for compatibility)
+        try {
+            // Create WebApp object
+            Class<?> webAppClass = Class.forName("org.telegram.telegrambots.meta.api.objects.webapp.WebApp");
+            Object webApp = webAppClass.getDeclaredConstructor().newInstance();
+            
+            // Set URL
+            String webAppUrl = this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + chatId;
+            webAppClass.getMethod("setUrl", String.class).invoke(webApp, webAppUrl);
+            
+            // Set WebApp to button
+            webAppButton.getClass().getMethod("setWebApp", webAppClass).invoke(webAppButton, webApp);
+            
+            System.out.println("WebApp button created successfully with URL: " + webAppUrl);
+            
+        } catch (Exception e) {
+            System.out.println("WebApp not supported in this version: " + e.getMessage());
+            // Keep the button as regular button - user will need to set up Menu Button via BotFather
+        }
+        
+        row.add(webAppButton);
+        keyboard.add(row);
+        
+        keyboardMarkup.setKeyboard(keyboard);
+        keyboardMarkup.setOneTimeKeyboard(true);
+        keyboardMarkup.setResizeKeyboard(true);
+        message.setReplyMarkup(keyboardMarkup);
+
+        try {
+            execute(message);
+        } catch (TelegramApiException e) {
+            System.err.println("Failed to send WebApp button: " + e.getMessage());
+            
+            // Fallback: send the direct URL as text
+            SendMessage fallbackMessage = new SendMessage();
+            fallbackMessage.setChatId(chatId);
+            fallbackMessage.setText("Web ilovani ochish uchun quyidagi havolani bosing:\n\n" +
+                                   this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + chatId + "\n\n" +
+                                   "📱 Havolani brauzeringizda oching.");
+            
+            try {
+                execute(fallbackMessage);
+            } catch (TelegramApiException ex) {
+                ex.printStackTrace();
+            }
+        }
+    }
+
+    private void handleCallbackQuery(CallbackQuery callbackQuery) {
+        String chatId = callbackQuery.getMessage().getChatId().toString();
+        String data = callbackQuery.getData();
+        
+        if (data.startsWith("open_webapp_")) {
+            // Parse callback data: open_webapp_phoneNumber_chatId
+            String[] parts = data.split("_");
+            if (parts.length >= 4) {
+                String phoneNumber = parts[2];
+                String telegramId = parts[3];
+                
+                // Edit the message to show the web app link with clear instructions
+                EditMessageText editMessage = new EditMessageText();
+                editMessage.setChatId(chatId);
+                editMessage.setMessageId(callbackQuery.getMessage().getMessageId());
+                editMessage.setText("🌐 Web ilovani ochish:\n\n" +
+                                  "👆 Quyidagi havolani bosing:\n" +
+                                  webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + telegramId + "\n\n" +
+                                  "📱 Havolani bosganingizdan so'ng avtomatik tizimga kirasiz!\n\n" +
+                                  "💡 Agar ishlamasa, havolani nusxa olib brauzeringizda oching.");
+                
+                try {
+                    execute(editMessage);
+                } catch (TelegramApiException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
+}

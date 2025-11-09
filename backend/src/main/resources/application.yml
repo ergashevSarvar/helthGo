@@ -2,6 +2,8 @@
 spring:
   application:
     name: Education Admin Panel
+  main:
+    allow-circular-references: true
 
   datasource:
     url: jdbc:postgresql://localhost:5432/mermaid
@@ -23,3 +25,12 @@ spring:
 jwt:
   secret: c2VjcmV0LWtleS1mb3ItdGVzdGluZy1qd3Qtd2l0aC1zcHJpbmctYm9vdA==
   expiration: 86400000  # 24 hours
+
+# Telegram Bot Config
+telegram:
+  bot:
+    enabled: true
+    token: 8558392381:AAEtFP1QFiIrnLawdMhoXj2MZT6S9vp-bd0
+    username: mermaid_clinics_bot
+    webhook-url: http://localhost:8080/api/telegram/webhook
+    web-app-url: http://localhost:3000

@@ -23,58 +23,87 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     private String id;
 
     @Column(nullable = false, name = "login", length = 100, unique = true)
+    @Builder.Default
     private String login = "";
 
     @Column(nullable = false, length = 255)
     private String password;
 
     @Column(name = "pinfl")
+    @Builder.Default
     private String pinfl = "";
 
     @Column(name = "firstname", length = 600)
+    @Builder.Default
     private String firstname = "";
 
     @Column(name = "lastname", length = 600)
+    @Builder.Default
     private String lastname = "";
 
     @Column(name = "middlename", length = 600)
+    @Builder.Default
     private String middlename = "";
 
     @Column(name = "password_open", length = 150)
+    @Builder.Default
     private String passwordOpen = "";
 
     @Column(name = "address", length = 1000)
+    @Builder.Default
     private String address = "";
 
     @Column(name = "phone", length = 20)
+    @Builder.Default
     private String phone = "";
 
     @Column(name = "email", length = 150)
+    @Builder.Default
     private String email = "";
 
     @Column(name = "user_type", length = 50)
+    @Builder.Default
     private String userType = "user";
 
     @Column(name = "gender", length = 20)
+    @Builder.Default
     private String gender = "";
 
     @Column(name = "passport_no", length = 20)
+    @Builder.Default
     private String passport_no = "";
 
     @Column(name = "email_confirmed", length = 20)
+    @Builder.Default
     private Integer emailConfirmed = 0;
 
     @Column(name = "photo", length = 100)
+    @Builder.Default
     private String photo = "";
 
     @Column(name = "state", length = 5, nullable = false, columnDefinition = "integer DEFAULT 0 NOT NULL")
+    @Builder.Default
     private Integer state = 0;
 
     @Column(name = "description", length = 500)
+    @Builder.Default
     private String description = "";
 
     @Column(name = "lang", length = 10)
+    @Builder.Default
     private String lang = "";
+
+    @Column(name = "phone1", length = 15)
+    @Builder.Default
+    private String phone1 = "";
+
+    @Column(name = "phone2", length = 15)
+    @Builder.Default
+    private String phone2 = "";
+
+    @Column(name = "experience", length = 15)
+    @Builder.Default
+    private String experience = "";
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
@@ -91,6 +120,31 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Override public boolean isAccountNonLocked() { return true; }
     @Override public boolean isCredentialsNonExpired() { return true; }
     @Override public boolean isEnabled() { return true; }
+
+
+    public String getPhone1() {
+        return phone1;
+    }
+
+    public void setPhone1(String phone1) {
+        this.phone1 = phone1;
+    }
+
+    public String getPhone2() {
+        return phone2;
+    }
+
+    public void setPhone2(String phone2) {
+        this.phone2 = phone2;
+    }
+
+    public String getExperience() {
+        return experience;
+    }
+
+    public void setExperience(String experience) {
+        this.experience = experience;
+    }
 
     public String getLang() {
         return lang;
