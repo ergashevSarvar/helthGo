@@ -21,7 +21,17 @@ export const getTelegramInitData = () => {
 };
 
 export const getUrlParams = () => {
-    const urlParams = new URLSearchParams(window.location.search);
+    let query = window.location.search;
+    
+    if (!query && window.location.hash) {
+        const hash = window.location.hash;
+        const questionIndex = hash.indexOf('?');
+        if (questionIndex !== -1) {
+            query = hash.substring(questionIndex);
+        }
+    }
+    
+    const urlParams = new URLSearchParams(query);
     return {
         phone: urlParams.get('phone'),
         telegram_id: urlParams.get('telegram_id')

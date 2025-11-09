@@ -14,8 +14,9 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMar
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardButton;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
-import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRemove;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRemove;
+import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.util.ArrayList;
@@ -58,7 +59,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
                     sendPhoneRequestMessage(chatId);
                 }
             } else if (message.hasContact()) {
-                handleContactReceived(chatId, message.getContact());
+                handleContactReceived(chatId, message);
             }
         } else if (update.hasCallbackQuery()) {
             handleCallbackQuery(update.getCallbackQuery());
@@ -92,8 +93,15 @@ public class TelegramBotService extends TelegramLongPollingBot {
         }
     }
 
-    private void handleContactReceived(String chatId, Contact contact) {
+    private void handleContactReceived(String chatId, Message message) {
+        Contact contact = message.getContact();
+        if (contact == null) {
+            return;
+        }
         String phoneNumber = contact.getPhoneNumber();
+        String telegramId = contact.getUserId() != null
+                ? contact.getUserId().toString()
+                : (message.getFrom() != null ? message.getFrom().getId().toString() : chatId);
         
         // Clean phone number (remove + and spaces)
         String cleanPhone = phoneNumber.replaceAll("[^0-9]", "");
@@ -101,10 +109,10 @@ public class TelegramBotService extends TelegramLongPollingBot {
         // Store user's phone and telegram info for later authentication
         // This will be used when user opens the web app
         
-        sendWebAppButton(chatId, cleanPhone);
+        sendWebAppButton(chatId, cleanPhone, telegramId);
     }
 
-    private void sendWebAppButton(String chatId, String phoneNumber) {
+    private void sendWebAppButton(String chatId, String phoneNumber, String telegramId) {
         SendMessage message = new SendMessage();
         message.setChatId(chatId);
         message.setText("✅ Telefon raqam muvaffaqiyatli qabul qilindi!\n\n" +
@@ -121,8 +129,9 @@ public class TelegramBotService extends TelegramLongPollingBot {
         // Create WebApp URL with parameters
         String fullWebAppUrl = this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + telegramId;
         
-        // Use direct URL for WebApp button (Telegram will handle WebApp opening if configured in BotFather)
-        webAppButton.setUrl(fullWebAppUrl);
+        WebAppInfo webAppInfo = new WebAppInfo();
+        webAppInfo.setUrl(fullWebAppUrl);
+        webAppButton.setWebApp(webAppInfo);
         
         System.out.println("Created WebApp button with URL: " + fullWebAppUrl);
         
@@ -141,7 +150,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
             SendMessage fallbackMessage = new SendMessage();
             fallbackMessage.setChatId(chatId);
             fallbackMessage.setText("Web ilovani ochish uchun quyidagi havolani bosing:\n\n" +
-                                   this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + chatId + "\n\n" +
+                                   this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + telegramId + "\n\n" +
                                    "📱 Havolani brauzeringizda oching.");
             
             try {
