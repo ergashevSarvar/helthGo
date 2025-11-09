@@ -120,11 +120,25 @@ public class TelegramBotService extends TelegramLongPollingBot {
         InlineKeyboardButton webAppButton = new InlineKeyboardButton();
         webAppButton.setText("🌐 Web Ilovani Ochish");
         
-        // Create the WebApp URL with parameters
-        String webAppUrl = this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + chatId;
-        webAppButton.setUrl(webAppUrl);
+        // Try to create WebApp object for native Telegram WebApp
+        String fullWebAppUrl = this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + chatId;
         
-        System.out.println("Creating WebApp button with URL: " + webAppUrl);
+        try {
+            // Try to use WebApp object (for newer Telegram versions)
+            Class<?> webAppClass = Class.forName("org.telegram.telegrambots.meta.api.objects.webapp.WebApp");
+            Object webApp = webAppClass.getDeclaredConstructor().newInstance();
+            webAppClass.getMethod("setUrl", String.class).invoke(webApp, fullWebAppUrl);
+            
+            // Set WebApp to button
+            webAppButton.getClass().getMethod("setWebApp", webAppClass).invoke(webAppButton, webApp);
+            
+            System.out.println("Created WebApp button with native WebApp object: " + fullWebAppUrl);
+            
+        } catch (Exception e) {
+            // Fallback to regular URL button
+            webAppButton.setUrl(fullWebAppUrl);
+            System.out.println("Created WebApp button with URL fallback: " + fullWebAppUrl);
+        }
         
         row.add(webAppButton);
         keyboard.add(row);
