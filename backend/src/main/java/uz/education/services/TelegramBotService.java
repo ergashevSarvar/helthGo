@@ -17,7 +17,6 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.Keyboard
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRemove;
-import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.util.ArrayList;
@@ -162,9 +161,8 @@ public class TelegramBotService extends TelegramLongPollingBot {
         // Create WebApp URL with parameters
         String fullWebAppUrl = this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + telegramId;
         
-        WebAppInfo webAppInfo = new WebAppInfo();
-        webAppInfo.setUrl(fullWebAppUrl);
-        webAppButton.setWebApp(webAppInfo);
+        // Use direct URL so query params survive inside Telegram WebView
+        webAppButton.setUrl(fullWebAppUrl);
         
         System.out.println("Created WebApp button with URL: " + fullWebAppUrl);
         
