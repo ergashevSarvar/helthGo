@@ -32,7 +32,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())  // ← CRITICAL: Disable CSRF for API
                 .cors(cors -> cors.configurationSource(request -> {
                     CorsConfiguration config = new CorsConfiguration();
-                    config.setAllowedOriginPatterns(List.of("http://localhost:*", "http://45.138.159.62:*", "https://45.138.159.62:*", "https://mermaidclinics.netlify.app", "https://*.netlify.app"));
+                    config.setAllowedOriginPatterns(List.of("http://localhost:*", "http://45.138.159.62:*", "https://45.138.159.62:*", "https://mermaidclinks.netlify.app", "https://*.netlify.app"));
                     config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                     config.setAllowedHeaders(List.of("*"));
                     config.setAllowCredentials(true);

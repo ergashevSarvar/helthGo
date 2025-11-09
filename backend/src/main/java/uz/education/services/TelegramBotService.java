@@ -112,39 +112,24 @@ public class TelegramBotService extends TelegramLongPollingBot {
         message.setText("✅ Telefon raqam muvaffaqiyatli qabul qilindi!\n\n" +
                        "Web ilovani ochish uchun quyidagi tugmani bosing:");
 
-        // Use ReplyKeyboard with WebApp button (this works better for native WebApp)
-        ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
-        List<KeyboardRow> keyboard = new ArrayList<>();
+        // Use InlineKeyboard with WebApp URL for better Telegram integration
+        InlineKeyboardMarkup keyboardMarkup = new InlineKeyboardMarkup();
+        List<List<InlineKeyboardButton>> keyboard = new ArrayList<>();
         
-        KeyboardRow row = new KeyboardRow();
-        KeyboardButton webAppButton = new KeyboardButton("🌐 Web Ilovani Ochish");
+        List<InlineKeyboardButton> row = new ArrayList<>();
+        InlineKeyboardButton webAppButton = new InlineKeyboardButton();
+        webAppButton.setText("🌐 Web Ilovani Ochish");
         
-        // Try to create WebApp object using reflection (for compatibility)
-        try {
-            // Create WebApp object
-            Class<?> webAppClass = Class.forName("org.telegram.telegrambots.meta.api.objects.webapp.WebApp");
-            Object webApp = webAppClass.getDeclaredConstructor().newInstance();
-            
-            // Set URL
-            String webAppUrl = this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + chatId;
-            webAppClass.getMethod("setUrl", String.class).invoke(webApp, webAppUrl);
-            
-            // Set WebApp to button
-            webAppButton.getClass().getMethod("setWebApp", webAppClass).invoke(webAppButton, webApp);
-            
-            System.out.println("WebApp button created successfully with URL: " + webAppUrl);
-            
-        } catch (Exception e) {
-            System.out.println("WebApp not supported in this version: " + e.getMessage());
-            // Keep the button as regular button - user will need to set up Menu Button via BotFather
-        }
+        // Create the WebApp URL with parameters
+        String webAppUrl = this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + chatId;
+        webAppButton.setUrl(webAppUrl);
+        
+        System.out.println("Creating WebApp button with URL: " + webAppUrl);
         
         row.add(webAppButton);
         keyboard.add(row);
         
         keyboardMarkup.setKeyboard(keyboard);
-        keyboardMarkup.setOneTimeKeyboard(true);
-        keyboardMarkup.setResizeKeyboard(true);
         message.setReplyMarkup(keyboardMarkup);
 
         try {

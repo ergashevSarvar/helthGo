@@ -33,4 +33,4 @@ telegram:
     token: 8558392381:AAEtFP1QFiIrnLawdMhoXj2MZT6S9vp-bd0
     username: mermaid_clinics_bot
     webhook-url: http://45.138.159.62:8080/api/telegram/webhook
-    web-app-url: https://mermaidclinics.netlify.app
+    web-app-url: https://mermaidclinks.netlify.app
