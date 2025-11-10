@@ -13,14 +13,19 @@ const getBaseURL = () => {
         return process.env.REACT_APP_DEV_API_URL || '';  // Uses proxy when empty
     }
 
+    // Production: Use API subdomain
     if (typeof window !== 'undefined') {
-        const { origin } = window.location;
-        // Use same-origin calls when served behind nginx (https://mermaid.uz)
-        return origin;
+        const hostname = window.location.hostname;
+        // If on mermaid.uz domain, use api.mermaid.uz for API calls
+        if (hostname === 'mermaid.uz' || hostname === 'www.mermaid.uz') {
+            return 'https://api.mermaid.uz';
+        }
+        // Fallback to same origin
+        return window.location.origin;
     }
 
     // Default fallback (non-browser contexts)
-    return 'https://mermaid.uz';
+    return 'https://api.mermaid.uz';
 };
 
 // Utility function to check if JWT token is expired

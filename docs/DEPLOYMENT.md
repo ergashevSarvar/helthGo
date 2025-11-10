@@ -47,13 +47,13 @@ SPRING_DATASOURCE_PASSWORD=<postgres_password>
 JWT_SECRET=<64-char-random-string>
 JWT_EXPIRATION=86400000
 TELEGRAM_BOT_TOKEN=<telegram_bot_token>
-TELEGRAM_BOT_WEBHOOK_URL=https://mermaid.uz/api/telegram/webhook
+TELEGRAM_BOT_WEBHOOK_URL=https://api.mermaid.uz/api/telegram/webhook
 TELEGRAM_BOT_WEB_APP_URL=https://mermaid.uz
 ```
 
 Load these vars when starting the backend (systemd example below).
 
-If you need the React app to talk to a different API endpoint, export `REACT_APP_API_URL`, otherwise it will auto-use `https://mermaid.uz`.
+The frontend automatically uses `https://api.mermaid.uz` when running on `mermaid.uz` domain. To override, set `REACT_APP_API_URL` environment variable.
 
 ### 4. Install dependencies
 
@@ -127,12 +127,20 @@ Use `journalctl -u mermaid-backend.service -f` (or `frontend`) to tail logs.
 
 ### 6. Nginx reverse proxy
 
+**IMPORTANT**: Do NOT edit `/etc/nginx/nginx.conf` directly. Use site-specific configuration files.
+
 Copy the provided config:
 
 ```bash
 sudo mkdir -p /etc/nginx/snippets
 sudo cp /var/www/mermaid/deploy/nginx/mermaid.conf /etc/nginx/sites-available/mermaid.conf
 sudo ln -s /etc/nginx/sites-available/mermaid.conf /etc/nginx/sites-enabled/
+```
+
+Remove default nginx site if it exists:
+
+```bash
+sudo rm -f /etc/nginx/sites-enabled/default
 ```
 
 Ensure `/var/www/certbot` exists (for HTTP-01 challenges):
@@ -151,11 +159,22 @@ sudo systemctl reload nginx
 
 ### 7. TLS with Certbot
 
+Request certificates for both main domain and API subdomain:
+
 ```bash
-sudo certbot --nginx -d mermaid.uz -d www.mermaid.uz
+sudo certbot --nginx -d mermaid.uz -d www.mermaid.uz -d api.mermaid.uz
 ```
 
-Certbot updates the nginx file with SSL blocks. Reload nginx after issuance if prompted.
+Certbot will automatically update the nginx configuration with SSL blocks. After certificates are issued, you can optionally replace the config with the pre-configured SSL version:
+
+```bash
+# Backup the certbot-modified config
+sudo cp /etc/nginx/sites-available/mermaid.conf /etc/nginx/sites-available/mermaid.conf.certbot-backup
+
+# Use the pre-configured SSL version (optional, certbot already configured it)
+# sudo cp /var/www/mermaid/deploy/nginx/mermaid-ssl.conf /etc/nginx/sites-available/mermaid.conf
+# sudo nginx -t && sudo systemctl reload nginx
+```
 
 Automatic renewal is handled by the systemd timer installed with certbot. Test with `sudo certbot renew --dry-run`.
 
@@ -168,7 +187,15 @@ sudo systemctl status mermaid-backend.service
 sudo journalctl -u mermaid-frontend.service -f
 ```
 
-### 9. DNS reminder
+### 9. DNS Configuration
 
-Point `mermaid.uz` and `www.mermaid.uz` A records to `45.138.159.62`. Remove outdated Netlify and cPanel records once the site is live to avoid conflicts.
+You need to add/update the following DNS A records to point to `45.138.159.62`:
+
+- `mermaid.uz` → `45.138.159.62`
+- `www.mermaid.uz` → `45.138.159.62` (or use CNAME to `mermaid.uz`)
+- `api.mermaid.uz` → `45.138.159.62`
+
+Remove outdated Netlify and cPanel records once the site is live to avoid conflicts.
+
+**Note**: DNS changes can take up to 48 hours to propagate, but usually happen within a few minutes to hours.
 
