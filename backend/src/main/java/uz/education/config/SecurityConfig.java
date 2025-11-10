@@ -36,7 +36,9 @@ public class SecurityConfig {
                             "http://localhost:*",
                             "http://127.0.0.1:*",
                             "https://mermaid.uz",
-                            "https://*.mermaid.uz"
+                            "https://*.mermaid.uz",
+                            "https://www.mctac.uz",
+                            "http://www.mctac.uz"
                     ));
                     config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                     config.setAllowedHeaders(List.of("*"));

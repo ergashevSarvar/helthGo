@@ -47,7 +47,7 @@ export default function Login() {
     const navigate = useNavigate();
     const location = useLocation();
 
-    // Check if this is a Telegram user and redirect to Telegram login
+    // Check if this is a Telegram user and automatically sign in
     useEffect(() => {
         const searchQuery = location.search || '';
 
@@ -59,11 +59,46 @@ export default function Login() {
         
         const urlParams = getUrlParams();
         
-        // If we have Telegram parameters, redirect to Telegram login page
+        // If we have Telegram parameters (phone and telegram_id), automatically sign in
         if (urlParams.phone && urlParams.telegram_id) {
-            navigate(`/telegram/login?phone=${urlParams.phone}&telegram_id=${urlParams.telegram_id}`, { replace: true });
+            handleTelegramAutoLogin(urlParams.phone, urlParams.telegram_id);
         }
     }, [location.search, navigate]);
+
+    const handleTelegramAutoLogin = async (phone, telegramId) => {
+        setLoading(true);
+        try {
+            // Authenticate with backend using Telegram login endpoint
+            const res = await api.post('/api/auth/telegram-login', {
+                phone: phone,
+                telegramId: telegramId,
+                firstName: '',
+                lastName: ''
+            });
+            
+            // Store token and user data
+            localStorage.setItem('token', res.data.token);
+            localStorage.setItem('user', res.data.fullName || 'User');
+            localStorage.setItem('telegramUser', 'true');
+            
+            if (res.data.user) {
+                localStorage.setItem('userData', JSON.stringify(res.data.user));
+            }
+            
+            console.log('Telegram auto-login successful:', res.data);
+            toast.success('Muvaffaqiyatli kirish!');
+            
+            // Redirect to dashboard
+            navigate('/dashboard');
+        } catch (err) {
+            console.error('Telegram auto-login error:', err);
+            toast.error(err.response?.data?.message || 'Avtomatik kirish xato');
+            // If auto-login fails, redirect to telegram login page for manual handling
+            navigate(`/telegram/login?phone=${phone}&telegram_id=${telegramId}`, { replace: true });
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();

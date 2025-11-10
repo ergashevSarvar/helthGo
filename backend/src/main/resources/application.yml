@@ -32,5 +32,5 @@ telegram:
     enabled: ${TELEGRAM_BOT_ENABLED:true}
     token: "${TELEGRAM_BOT_TOKEN:8558392381:AAEtFP1QFiIrnLawdMhoXj2MZT6S9vp-bd0}"
     username: ${TELEGRAM_BOT_USERNAME:mermaid_clinics_bot}
-    webhook-url: ${TELEGRAM_BOT_WEBHOOK_URL:https://mermaid.uz/api/telegram/webhook}
-    web-app-url: ${TELEGRAM_BOT_WEB_APP_URL:https://mermaid.uz}
+    webhook-url: ${TELEGRAM_BOT_WEBHOOK_URL:https://www.mctac.uz/api/telegram/webhook}
+    web-app-url: ${TELEGRAM_BOT_WEB_APP_URL:https://www.mctac.uz}
