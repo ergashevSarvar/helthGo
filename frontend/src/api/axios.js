@@ -20,12 +20,16 @@ const getBaseURL = () => {
         if (hostname === 'mermaid.uz' || hostname === 'www.mermaid.uz') {
             return 'https://api.mermaid.uz';
         }
+        // If on mctac.uz domain, use api.mctac.uz for API calls
+        if (hostname === 'mctac.uz' || hostname === 'www.mctac.uz') {
+            return 'https://api.mctac.uz';
+        }
         // Fallback to same origin
         return window.location.origin;
     }
 
     // Default fallback (non-browser contexts)
-    return 'https://api.mermaid.uz';
+    return 'https://api.mctac.uz';
 };
 
 // Utility function to check if JWT token is expired
