@@ -147,25 +147,63 @@ public class UserService implements UserDetailsService {
 
     /**
      * Authenticate or register user via Telegram
-     * If user exists with phone, return existing user
+     * If user exists with phone or login (phone number), update password if needed and return user
      * If user doesn't exist, create new user with phone as login and phone+* as password
      */
     @Transactional
     public User authenticateOrRegisterTelegramUser(String phone, String telegramId, String firstName, String lastName) {
         // Clean phone number
         String cleanPhone = phone.replaceAll("[^0-9]", "");
+        String expectedPassword = cleanPhone + "*"; // Phone + * as password
         
-        // Try to find existing user by phone
-        Optional<User> existingUser = userRepository.findByPhone(cleanPhone);
+        // Try to find existing user by phone OR by login (phone number)
+        Optional<User> existingUserByPhone = userRepository.findByPhone(cleanPhone);
+        Optional<User> existingUserByLogin = userRepository.findByLogin(cleanPhone);
         
-        if (existingUser.isPresent()) {
-            // User exists, return existing user
-            return existingUser.get();
+        User user;
+        
+        if (existingUserByPhone.isPresent()) {
+            // User exists by phone
+            user = existingUserByPhone.get();
+            
+            // Ensure login is set to phone number
+            if (!cleanPhone.equals(user.getLogin())) {
+                user.setLogin(cleanPhone);
+            }
+            
+            // Update password to phone+* if it's different (ensure consistency)
+            // Verify current password matches expected pattern
+            if (!passwordEncoder.matches(expectedPassword, user.getPassword())) {
+                // Password doesn't match, update it
+                user.setPassword(passwordEncoder.encode(expectedPassword));
+                user = userRepository.save(user);
+            }
+            
+            System.out.println("Found existing user by phone: " + cleanPhone);
+            
+        } else if (existingUserByLogin.isPresent()) {
+            // User exists by login (phone number)
+            user = existingUserByLogin.get();
+            
+            // Ensure phone is set
+            if (!cleanPhone.equals(user.getPhone())) {
+                user.setPhone(cleanPhone);
+            }
+            
+            // Update password to phone+* if it's different
+            if (!passwordEncoder.matches(expectedPassword, user.getPassword())) {
+                user.setPassword(passwordEncoder.encode(expectedPassword));
+                user = userRepository.save(user);
+            }
+            
+            System.out.println("Found existing user by login: " + cleanPhone);
+            
         } else {
             // Create new user
-            User newUser = User.builder()
+            System.out.println("Creating new user with phone: " + cleanPhone);
+            user = User.builder()
                     .login(cleanPhone) // Use phone as login
-                    .password(cleanPhone + "*") // Phone + * as password (will be encoded)
+                    .password(passwordEncoder.encode(expectedPassword)) // Phone + * as password (encoded)
                     .phone(cleanPhone)
                     .firstname(firstName != null ? firstName : "")
                     .lastname(lastName != null ? lastName : "")
@@ -175,11 +213,11 @@ public class UserService implements UserDetailsService {
                     .lang("uz")
                     .build();
             
-            // Encode password
-            newUser.setPassword(passwordEncoder.encode(newUser.getPassword()));
-            
-            return userRepository.save(newUser);
+            user = userRepository.save(user);
+            System.out.println("New user created with ID: " + user.getId());
         }
+        
+        return user;
     }
 
     @Transactional

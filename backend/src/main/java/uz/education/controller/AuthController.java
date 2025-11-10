@@ -51,7 +51,12 @@ public class AuthController {
         System.out.println("Telegram login attempt for phone: " + request.phone());
         
         try {
+            // Clean phone number
+            String cleanPhone = request.phone().replaceAll("[^0-9]", "");
+            String password = cleanPhone + "*"; // Phone + * as password
+            
             // Authenticate or register user via Telegram
+            // This will find existing user or create new one with phone as login and phone+* as password
             User user = userService.authenticateOrRegisterTelegramUser(
                 request.phone(), 
                 request.telegramId(), 
@@ -59,18 +64,34 @@ public class AuthController {
                 request.lastName()
             );
             
+            // Reload user from database to ensure we have the latest password
+            user = (User) userService.loadUserByUsername(cleanPhone);
+            
+            // Authenticate through Spring Security to verify password and get proper authentication
+            Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(cleanPhone, password)
+            );
+            
+            System.out.println("Spring Security authentication successful for phone: " + cleanPhone);
+            
             // Generate JWT token
             String token = jwtConfig.generateToken(user);
             
-            String fullName = user.getFirstname() + " " + user.getLastname();
-            System.out.println("Telegram login successful for phone: " + request.phone());
+            String fullName = (user.getFirstname() != null ? user.getFirstname() : "") + 
+                            (user.getLastname() != null ? " " + user.getLastname() : "");
+            if (fullName.trim().isEmpty()) {
+                fullName = "User";
+            }
             
-            return ResponseEntity.ok(new LoginResponse(token, fullName, user));
+            System.out.println("Telegram login successful for phone: " + cleanPhone + ", User ID: " + user.getId());
+            
+            return ResponseEntity.ok(new LoginResponse(token, fullName.trim(), user));
             
         } catch (Exception e) {
             System.err.println("Telegram auth failed for phone " + request.phone() + ": " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(new LoginResponse(null, "Telegram authentication failed", null));
+                    .body(new LoginResponse(null, "Telegram authentication failed: " + e.getMessage(), null));
         }
     }
 }
