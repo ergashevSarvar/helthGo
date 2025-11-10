@@ -162,6 +162,11 @@ public class UserService implements UserDetailsService {
         
         User user;
         
+        // Also try to find by telegram_id
+        Optional<User> existingUserByTelegramId = telegramId != null && !telegramId.isEmpty()
+            ? userRepository.findByTelegramId(telegramId)
+            : Optional.empty();
+        
         if (existingUserByPhone.isPresent()) {
             // User exists by phone
             user = existingUserByPhone.get();
@@ -169,6 +174,12 @@ public class UserService implements UserDetailsService {
             // Ensure login is set to phone number
             if (!cleanPhone.equals(user.getLogin())) {
                 user.setLogin(cleanPhone);
+            }
+            
+            // Update telegram_id if not set
+            if (telegramId != null && !telegramId.isEmpty() && 
+                (user.getTelegramId() == null || user.getTelegramId().isEmpty())) {
+                user.setTelegramId(telegramId);
             }
             
             // Update password to phone+* if it's different (ensure consistency)
@@ -181,6 +192,26 @@ public class UserService implements UserDetailsService {
             
             System.out.println("Found existing user by phone: " + cleanPhone);
             
+        } else if (existingUserByTelegramId.isPresent()) {
+            // User exists by telegram_id
+            user = existingUserByTelegramId.get();
+            
+            // Ensure phone and login are set
+            if (!cleanPhone.equals(user.getPhone())) {
+                user.setPhone(cleanPhone);
+            }
+            if (!cleanPhone.equals(user.getLogin())) {
+                user.setLogin(cleanPhone);
+            }
+            
+            // Update password to phone+* if it's different
+            if (!passwordEncoder.matches(expectedPassword, user.getPassword())) {
+                user.setPassword(passwordEncoder.encode(expectedPassword));
+                user = userRepository.save(user);
+            }
+            
+            System.out.println("Found existing user by telegram_id: " + telegramId);
+            
         } else if (existingUserByLogin.isPresent()) {
             // User exists by login (phone number)
             user = existingUserByLogin.get();
@@ -188,6 +219,12 @@ public class UserService implements UserDetailsService {
             // Ensure phone is set
             if (!cleanPhone.equals(user.getPhone())) {
                 user.setPhone(cleanPhone);
+            }
+            
+            // Update telegram_id if not set
+            if (telegramId != null && !telegramId.isEmpty() && 
+                (user.getTelegramId() == null || user.getTelegramId().isEmpty())) {
+                user.setTelegramId(telegramId);
             }
             
             // Update password to phone+* if it's different
@@ -205,6 +242,7 @@ public class UserService implements UserDetailsService {
                     .login(cleanPhone) // Use phone as login
                     .password(passwordEncoder.encode(expectedPassword)) // Phone + * as password (encoded)
                     .phone(cleanPhone)
+                    .telegramId(telegramId != null ? telegramId : "")
                     .firstname(firstName != null ? firstName : "")
                     .lastname(lastName != null ? lastName : "")
                     .userType("student") // Default user type for Telegram users
@@ -215,6 +253,13 @@ public class UserService implements UserDetailsService {
             
             user = userRepository.save(user);
             System.out.println("New user created with ID: " + user.getId());
+        }
+        
+        // Update telegram_id if not set (for all cases)
+        if (telegramId != null && !telegramId.isEmpty() && 
+            (user.getTelegramId() == null || user.getTelegramId().isEmpty())) {
+            user.setTelegramId(telegramId);
+            user = userRepository.save(user);
         }
         
         return user;

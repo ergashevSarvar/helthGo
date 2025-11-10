@@ -57,6 +57,10 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Builder.Default
     private String phone = "";
 
+    @Column(name = "telegram_id", length = 50)
+    @Builder.Default
+    private String telegramId = "";
+
     @Column(name = "email", length = 150)
     @Builder.Default
     private String email = "";
@@ -244,6 +248,14 @@ public class User extends AbstractAuditingEntity implements UserDetails {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getTelegramId() {
+        return telegramId;
+    }
+
+    public void setTelegramId(String telegramId) {
+        this.telegramId = telegramId;
     }
 
     public String getEmail() {
