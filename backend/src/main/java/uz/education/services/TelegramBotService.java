@@ -17,6 +17,7 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.Keyboard
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRemove;
+import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.util.ArrayList;
@@ -129,7 +130,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
         message.setChatId(chatId);
         message.setText("\uD83C\uDF10 Web ilovani ochish uchun quyidagi tugmani bosing:");
 
-        // Use InlineKeyboard with WebApp URL for better Telegram integration
+        // Use InlineKeyboard with WebApp button (not URL) for Telegram built-in Web App
         InlineKeyboardMarkup keyboardMarkup = new InlineKeyboardMarkup();
         List<List<InlineKeyboardButton>> keyboard = new ArrayList<>();
         
@@ -138,10 +139,17 @@ public class TelegramBotService extends TelegramLongPollingBot {
         webAppButton.setText("\uD83C\uDF10 Web Ilovani Ochish");
         
         // Create WebApp URL with parameters
-        String fullWebAppUrl = this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + telegramId;
+        // Format: www.mctac.uz/?phone=...&telegram_id=... (stored without https://)
+        // But Telegram Web Apps require HTTPS, so we add it here
+        String webAppUrlWithProtocol = this.webAppUrl.startsWith("http") 
+            ? this.webAppUrl 
+            : "https://" + this.webAppUrl;
+        String fullWebAppUrl = webAppUrlWithProtocol + "/?phone=" + phoneNumber + "&telegram_id=" + telegramId;
         
-        // Use direct URL so query params survive inside Telegram WebView
-        webAppButton.setUrl(fullWebAppUrl);
+        // Use setWebApp() instead of setUrl() to open as Telegram Web App (built-in)
+        WebAppInfo webAppInfo = new WebAppInfo();
+        webAppInfo.setUrl(fullWebAppUrl);
+        webAppButton.setWebApp(webAppInfo);
         
         System.out.println("Created WebApp button with URL: " + fullWebAppUrl);
         
@@ -155,12 +163,13 @@ public class TelegramBotService extends TelegramLongPollingBot {
             execute(message);
         } catch (TelegramApiException e) {
             System.err.println("Failed to send WebApp button: " + e.getMessage());
+            e.printStackTrace();
             
             // Fallback: send the direct URL as text
             SendMessage fallbackMessage = new SendMessage();
             fallbackMessage.setChatId(chatId);
             fallbackMessage.setText("\uD83C\uDF10 Web ilovani ochish uchun quyidagi havolani bosing:\n\n" +
-                                   this.webAppUrl + "?phone=" + phoneNumber + "&telegram_id=" + telegramId + "\n\n" +
+                                   fullWebAppUrl + "\n\n" +
                                    "Agar tugma ishlamasa, havolani brauzerida oching.");
             
             try {
