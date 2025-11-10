@@ -7,19 +7,20 @@ const getBaseURL = () => {
     if (process.env.REACT_APP_API_URL) {
         return process.env.REACT_APP_API_URL;
     }
-    
-    // Check if we're on Netlify (production)
-    if (window.location.hostname === 'mermaidclinks.netlify.app') {
-        return 'http://45.138.159.62:8080';
-    }
-    
+
     // In development, use the proxy defined in package.json
     if (process.env.NODE_ENV === 'development') {
-        return '';  // Uses proxy to localhost:8080
+        return process.env.REACT_APP_DEV_API_URL || '';  // Uses proxy when empty
     }
-    
-    // Default fallback
-    return 'http://45.138.159.62:8080';
+
+    if (typeof window !== 'undefined') {
+        const { origin } = window.location;
+        // Use same-origin calls when served behind nginx (https://mermaid.uz)
+        return origin;
+    }
+
+    // Default fallback (non-browser contexts)
+    return 'https://mermaid.uz';
 };
 
 // Utility function to check if JWT token is expired

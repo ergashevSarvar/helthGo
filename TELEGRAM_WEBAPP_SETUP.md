@@ -9,7 +9,7 @@
 5. **Menu Button** ni tanlang
 6. **Configure Menu Button** ni bosing
 7. **Edit Menu Button URL** ni tanlang
-8. **URL ni kiriting**: `https://mermaidclinks.netlify.app`
+8. **URL ni kiriting**: `https://mermaid.uz`
 9. **Edit Menu Button Text** ni tanlang  
 10. **Text ni kiriting**: `🌐 Web Ilovani Ochish`
 
@@ -35,7 +35,7 @@
 4. **Bot Settings** ni bosing
 5. **Domain** ni bosing
 6. **Set Domain** ni bosing
-7. **Domain ni kiriting**: `mermaidclinks.netlify.app`
+7. **Domain ni kiriting**: `mermaid.uz`
 
 ## 4. Test qilish:
 

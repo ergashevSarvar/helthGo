@@ -10,7 +10,7 @@ import uz.education.services.TelegramBotService;
 @RestController
 @RequestMapping("/api/telegram")
 @RequiredArgsConstructor
-@CrossOrigin(origins = {"http://localhost:3000", "http://45.138.159.62:3000", "http://45.138.159.62:8080", "https://mermaidclinks.netlify.app"})
+@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000", "https://mermaid.uz", "https://www.mermaid.uz"})
 @ConditionalOnProperty(name = "telegram.bot.enabled", havingValue = "true", matchIfMissing = true)
 public class TelegramController {
 

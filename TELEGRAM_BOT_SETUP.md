@@ -74,8 +74,8 @@ telegram:
   bot:
     token: 8558392381:AAEtFP1QFiIrnLawdMhoXj2MZT6S9vp-bd0
     username: mermaid_clinics_bot
-    webhook-url: http://localhost:8080/api/telegram/webhook
-    web-app-url: http://localhost:3000
+    webhook-url: https://mermaid.uz/api/telegram/webhook
+    web-app-url: https://mermaid.uz
 ```
 
 ### Security Configuration:
