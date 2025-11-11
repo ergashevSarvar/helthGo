@@ -248,7 +248,7 @@ public class UserService implements UserDetailsService {
                     .userType("student") // Default user type for Telegram users
                     .state(0)
                     .emailConfirmed(0)
-                    .lang("uz")
+                    .lang("uz") // Default language
                     .build();
             
             user = userRepository.save(user);

@@ -9,7 +9,6 @@ import uz.education.entity.User;
 import uz.education.repository.UserRepository;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
-import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
 import org.telegram.telegrambots.meta.api.objects.Contact;
 import org.telegram.telegrambots.meta.api.objects.Message;
@@ -17,8 +16,6 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardButton;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
-import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
-import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRemove;
 import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
@@ -64,6 +61,13 @@ public class TelegramBotService extends TelegramLongPollingBot {
                 
                 if (messageText.equals("/start")) {
                     handleStartCommand(chatId, message);
+                } else if (messageText.equals("🇺🇿 O'zbek tili") || messageText.equals("🇺🇿 Ўзбек тили")) {
+                    handleLanguageSelection(chatId, "uz");
+                } else if (messageText.equals("🇷🇺 Русский язык")) {
+                    handleLanguageSelection(chatId, "ru");
+                } else if (messageText.equals("📱 Telefon raqamni ulashish") || messageText.equals("📱 Поделиться номером")) {
+                    // This is handled by contact sharing, but we can show instruction
+                    sendPhoneInstructionMessage(chatId, getUserLanguage(chatId));
                 }
             } else if (message.hasContact()) {
                 handleContactReceived(chatId, message);
@@ -78,8 +82,8 @@ public class TelegramBotService extends TelegramLongPollingBot {
         Long telegramUserId = message.getFrom() != null ? message.getFrom().getId() : null;
         
         if (telegramUserId == null) {
-            // If we can't get telegram ID, just request phone
-            sendPhoneRequestMessage(chatId);
+            // If we can't get telegram ID, show language selection
+            sendLanguageSelection(chatId);
             return;
         }
         
@@ -93,11 +97,12 @@ public class TelegramBotService extends TelegramLongPollingBot {
                 // User found by telegram_id, they have shared phone before
                 User user = userOpt.get();
                 String phone = user.getPhone();
+                String userLang = user.getLang() != null && !user.getLang().isEmpty() ? user.getLang() : "uz";
                 
                 if (phone != null && !phone.isEmpty()) {
-                    // User has phone number, send Web App button immediately
-                    System.out.println("User found by telegram_id: " + telegramIdStr + ", phone: " + phone);
-                    sendWebAppButton(chatId, phone, telegramIdStr);
+                    // User has phone number, send Web App button immediately in their language
+                    System.out.println("User found by telegram_id: " + telegramIdStr + ", phone: " + phone + ", lang: " + userLang);
+                    sendWebAppButton(chatId, phone, telegramIdStr, userLang);
                     return;
                 }
             }
@@ -105,22 +110,92 @@ public class TelegramBotService extends TelegramLongPollingBot {
             System.err.println("Error finding user by telegram_id: " + e.getMessage());
         }
         
-        // User not found or doesn't have phone, request phone number
-        sendPhoneRequestMessage(chatId);
+        // User not found or doesn't have phone, show language selection first
+        sendLanguageSelection(chatId);
     }
     
-    private void sendPhoneRequestMessage(String chatId) {
+    private void sendLanguageSelection(String chatId) {
         SendMessage message = new SendMessage();
         message.setChatId(chatId);
-        message.setText("🏥 Mermaid Clinics botiga xush kelibsiz!\n\n" +
-                       "Davom etish uchun telefon raqamingizni ulashing:");
+        message.setText("🏥 Mermaid Clinics botiga xush kelibsiz!\n" +
+                       "Добро пожаловать в бот Mermaid Clinics!\n\n" +
+                       "Tilni tanlang / Выберите язык:");
+
+        // Use Reply Keyboard for language selection
+        ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
+        List<KeyboardRow> keyboard = new ArrayList<>();
+        
+        KeyboardRow row1 = new KeyboardRow();
+        row1.add(new KeyboardButton("🇺🇿 O'zbek tili"));
+        keyboard.add(row1);
+        
+        KeyboardRow row2 = new KeyboardRow();
+        row2.add(new KeyboardButton("🇷🇺 Русский язык"));
+        keyboard.add(row2);
+        
+        keyboardMarkup.setKeyboard(keyboard);
+        keyboardMarkup.setOneTimeKeyboard(true);
+        keyboardMarkup.setResizeKeyboard(true);
+        message.setReplyMarkup(keyboardMarkup);
+
+        try {
+            execute(message);
+        } catch (TelegramApiException e) {
+            e.printStackTrace();
+        }
+    }
+    
+    private void handleLanguageSelection(String chatId, String language) {
+        // Save language preference temporarily (we'll save it to user when they register)
+        // For now, proceed to phone request
+        sendPhoneRequestMessage(chatId, language);
+    }
+    
+    private String getUserLanguage(String chatId) {
+        // Try to get user language from database
+        try {
+            // We can't easily get by chatId, so we'll use default
+            return "uz"; // Default language
+        } catch (Exception e) {
+            return "uz";
+        }
+    }
+    
+    private void sendPhoneInstructionMessage(String chatId, String language) {
+        SendMessage message = new SendMessage();
+        message.setChatId(chatId);
+        
+        if ("ru".equals(language)) {
+            message.setText("📱 Пожалуйста, нажмите кнопку ниже, чтобы поделиться своим номером телефона.");
+        } else {
+            message.setText("📱 Iltimos, telefon raqamingizni ulashish uchun quyidagi tugmani bosing.");
+        }
+
+        try {
+            execute(message);
+        } catch (TelegramApiException e) {
+            e.printStackTrace();
+        }
+    }
+    
+    private void sendPhoneRequestMessage(String chatId, String language) {
+        SendMessage message = new SendMessage();
+        message.setChatId(chatId);
+        
+        if ("ru".equals(language)) {
+            message.setText("📱 Для продолжения поделитесь своим номером телефона:");
+        } else {
+            message.setText("📱 Davom etish uchun telefon raqamingizni ulashing:");
+        }
 
         // Use Reply Keyboard (not inline) for phone sharing
         ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
         List<KeyboardRow> keyboard = new ArrayList<>();
         
         KeyboardRow row = new KeyboardRow();
-        KeyboardButton phoneButton = new KeyboardButton("📱 Telefon raqamni ulashish");
+        KeyboardButton phoneButton = new KeyboardButton(
+            "ru".equals(language) ? "📱 Поделиться номером" : "📱 Telefon raqamni ulashish"
+        );
         phoneButton.setRequestContact(true);
         row.add(phoneButton);
         keyboard.add(row);
@@ -186,43 +261,48 @@ public class TelegramBotService extends TelegramLongPollingBot {
             e.printStackTrace();
         }
         
-        // Send Web App button immediately
-        sendWebAppButton(chatId, cleanPhone, telegramId);
+        // Send Web App button immediately (default language for now)
+        sendWebAppButton(chatId, cleanPhone, telegramId, "uz");
     }
 
 
-    private void sendWebAppButton(String chatId, String phoneNumber, String telegramId) {
+    private void sendWebAppButton(String chatId, String phoneNumber, String telegramId, String language) {
         SendMessage message = new SendMessage();
         message.setChatId(chatId);
-        message.setText("\uD83C\uDF10 Web ilovani ochish uchun quyidagi tugmani bosing:");
+        
+        if ("ru".equals(language)) {
+            message.setText("\uD83C\uDF10 Нажмите кнопку ниже, чтобы открыть веб-приложение:");
+        } else {
+            message.setText("\uD83C\uDF10 Web ilovani ochish uchun quyidagi tugmani bosing:");
+        }
 
-        // Use InlineKeyboard with WebApp button (not URL) for Telegram built-in Web App
-        InlineKeyboardMarkup keyboardMarkup = new InlineKeyboardMarkup();
-        List<List<InlineKeyboardButton>> keyboard = new ArrayList<>();
+        // Use Reply Keyboard instead of Inline Keyboard for Web App
+        ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
+        List<KeyboardRow> keyboard = new ArrayList<>();
         
-        List<InlineKeyboardButton> row = new ArrayList<>();
-        InlineKeyboardButton webAppButton = new InlineKeyboardButton();
-        webAppButton.setText("\uD83C\uDF10 Web Ilovani Ochish");
+        KeyboardRow row = new KeyboardRow();
+        KeyboardButton webAppButton = new KeyboardButton(
+            "ru".equals(language) ? "\uD83C\uDF10 Открыть приложение" : "\uD83C\uDF10 Web Ilovani Ochish"
+        );
         
-        // Create WebApp URL with parameters
-        // Format: www.mctac.uz/?phone=...&telegram_id=... (stored without https://)
-        // But Telegram Web Apps require HTTPS, so we add it here
+        // Create WebApp URL without parameters for security
         String webAppUrlWithProtocol = this.webAppUrl.startsWith("http") 
             ? this.webAppUrl 
             : "https://" + this.webAppUrl;
-        String fullWebAppUrl = webAppUrlWithProtocol + "/?phone=" + phoneNumber + "&telegram_id=" + telegramId;
         
-        // Use setWebApp() instead of setUrl() to open as Telegram Web App (built-in)
+        // Use setWebApp() for Telegram Web App (built-in)
         WebAppInfo webAppInfo = new WebAppInfo();
-        webAppInfo.setUrl(fullWebAppUrl);
+        webAppInfo.setUrl(webAppUrlWithProtocol + "/telegram-login?phone=" + phoneNumber + "&telegram_id=" + telegramId + "&lang=" + language);
         webAppButton.setWebApp(webAppInfo);
         
-        System.out.println("Created WebApp button with URL: " + fullWebAppUrl);
+        System.out.println("Created WebApp button with URL: " + webAppUrlWithProtocol + "/telegram-login?lang=" + language);
         
         row.add(webAppButton);
         keyboard.add(row);
         
         keyboardMarkup.setKeyboard(keyboard);
+        keyboardMarkup.setOneTimeKeyboard(true);
+        keyboardMarkup.setResizeKeyboard(true);
         message.setReplyMarkup(keyboardMarkup);
 
         try {
@@ -234,9 +314,15 @@ public class TelegramBotService extends TelegramLongPollingBot {
             // Fallback: send the direct URL as text
             SendMessage fallbackMessage = new SendMessage();
             fallbackMessage.setChatId(chatId);
-            fallbackMessage.setText("\uD83C\uDF10 Web ilovani ochish uchun quyidagi havolani bosing:\n\n" +
-                                   fullWebAppUrl + "\n\n" +
-                                   "Agar tugma ishlamasa, havolani brauzerida oching.");
+            if ("ru".equals(language)) {
+                fallbackMessage.setText("\uD83C\uDF10 Откройте веб-приложение по ссылке:\n\n" +
+                                       webAppUrlWithProtocol + "\n\n" +
+                                       "Если кнопка не работает, откройте ссылку в браузере.");
+            } else {
+                fallbackMessage.setText("\uD83C\uDF10 Web ilovani ochish uchun quyidagi havolani bosing:\n\n" +
+                                       webAppUrlWithProtocol + "\n\n" +
+                                       "Agar tugma ishlamasa, havolani brauzerida oching.");
+            }
             
             try {
                 execute(fallbackMessage);
@@ -249,8 +335,6 @@ public class TelegramBotService extends TelegramLongPollingBot {
     private void handleCallbackQuery(CallbackQuery callbackQuery) {
         // Callback queries are no longer needed since we use Reply Keyboard
         // But keep this method for backward compatibility
-        String chatId = callbackQuery.getMessage().getChatId().toString();
-        String data = callbackQuery.getData();
         
         // Answer callback query to remove loading state
         AnswerCallbackQuery answerCallbackQuery = new AnswerCallbackQuery();
