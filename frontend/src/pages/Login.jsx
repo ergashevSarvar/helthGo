@@ -9,7 +9,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import backgroundImage from '../assets/background.jpg';
 import { styled } from '@mui/material/styles';
 import api from '../api/axios';
-import { getUrlParams, isTelegramWebApp } from '../utils/telegram';
+import { getUrlParams, isTelegramWebApp, isTelegramBotUser } from '../utils/telegram';
 
 const BackgroundBox = styled(Box)(({ theme }) => ({
     backgroundImage: `linear-gradient(rgba(59, 7, 255, 0.35), rgba(59, 7, 255, 0.35)), url(${backgroundImage})`,
@@ -47,20 +47,19 @@ export default function Login() {
     const navigate = useNavigate();
     const location = useLocation();
 
-    // Check if this is a Telegram user and automatically sign in
+    // Check if this is a Telegram WebApp user and redirect accordingly
     useEffect(() => {
         const searchQuery = location.search || '';
 
-        // Automatically redirect Telegram WebApp visitors to Telegram login flow
+        // Only redirect to Telegram login if this is actually a Telegram WebApp
         if (isTelegramWebApp()) {
             navigate(`/telegram/login${searchQuery}`, { replace: true });
             return;
         }
         
-        const urlParams = getUrlParams();
-        
-        // If we have Telegram parameters (phone and telegram_id), automatically sign in
-        if (urlParams.phone && urlParams.telegram_id) {
+        // For regular web users, only handle Telegram auto-login if they came from Telegram bot
+        if (isTelegramBotUser()) {
+            const urlParams = getUrlParams();
             handleTelegramAutoLogin(urlParams.phone, urlParams.telegram_id);
         }
     }, [location.search, navigate]);
@@ -126,6 +125,7 @@ export default function Login() {
             
             console.log(res.data);
             toast.success('Muvaffaqiyatli kirish!');
+            // Regular web users always go to main dashboard, not Telegram dashboard
             navigate('/dashboard');
         } catch (err) {
             console.error('Login error:', err);  // Add for debug

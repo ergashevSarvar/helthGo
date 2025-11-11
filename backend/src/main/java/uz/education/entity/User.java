@@ -65,6 +65,14 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Builder.Default
     private String email = "";
 
+    @Column(name = "tg_user_id", length = 150)
+    @Builder.Default
+    private String tgUserId = "";
+
+    @Column(name = "tg_username", length = 150)
+    @Builder.Default
+    private String tgUsername = "";
+
     @Column(name = "user_type", length = 50)
     @Builder.Default
     private String userType = "user";
@@ -125,6 +133,21 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Override public boolean isCredentialsNonExpired() { return true; }
     @Override public boolean isEnabled() { return true; }
 
+    public String getTgUserId() {
+        return tgUserId;
+    }
+
+    public void setTgUserId(String tgUserId) {
+        this.tgUserId = tgUserId;
+    }
+
+    public String getTgUsername() {
+        return tgUsername;
+    }
+
+    public void setTgUsername(String tgUsername) {
+        this.tgUsername = tgUsername;
+    }
 
     public String getPhone1() {
         return phone1;

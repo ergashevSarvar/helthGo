@@ -17,7 +17,7 @@ export const saveCourse = async (payload) => {
     id,
     nameUz,
     nameRU,
-    nameOz,
+    nameRu,
     descriptionUz,
     descriptionRu,
     descriptionOz,
@@ -32,7 +32,7 @@ export const saveCourse = async (payload) => {
     // also send camel-case variant in case binder expects it
     fd.append('nameRu', nameRU);
   }
-  if (nameOz != null) fd.append('nameOz', nameOz);
+  if (nameRu != null) fd.append('nameRu', nameRu);
   if (descriptionUz != null) fd.append('descriptionUz', descriptionUz);
   if (descriptionRu != null) fd.append('descriptionRu', descriptionRu);
   if (descriptionOz != null) fd.append('descriptionOz', descriptionOz);

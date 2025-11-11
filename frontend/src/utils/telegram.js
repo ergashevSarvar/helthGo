@@ -1,7 +1,13 @@
 // Utility functions for Telegram Web App integration
 
 export const isTelegramWebApp = () => {
-    return window.Telegram && window.Telegram.WebApp;
+    // Check if we're actually running inside Telegram WebApp
+    return !!(
+        window.Telegram && 
+        window.Telegram.WebApp && 
+        window.Telegram.WebApp.initData &&
+        window.Telegram.WebApp.platform
+    );
 };
 
 export const getTelegramWebApp = () => {
@@ -36,6 +42,24 @@ export const getUrlParams = () => {
         phone: urlParams.get('phone'),
         telegram_id: urlParams.get('telegram_id')
     };
+};
+
+// Check if user came from Telegram bot (not WebApp)
+export const isTelegramBotUser = () => {
+    const urlParams = getUrlParams();
+    const searchQuery = window.location.search || '';
+    
+    // Has Telegram parameters and came from Telegram context
+    return !!(
+        urlParams.phone && 
+        urlParams.telegram_id && 
+        (
+            document.referrer.includes('telegram') || 
+            searchQuery.includes('tgWebAppStartParam') ||
+            searchQuery.includes('telegram_id') ||
+            navigator.userAgent.includes('Telegram')
+        )
+    );
 };
 
 export const closeTelegramWebApp = () => {

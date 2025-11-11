@@ -18,18 +18,17 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) throws Exception {
         // Create admin user if not exists
         if (userRepository.findByLogin("admin").isEmpty()) {
-            User admin = User.builder()
-                    .login("admin")
-                    .password(passwordEncoder.encode("admin"))
-                    .firstname("Admin")
-                    .lastname("User")
-                    .userType("admin")
-                    .state(1)
-                    .emailConfirmed(1)
-                    .lang("uz")
-                    .phone("998901234567")
-                    .email("admin@example.com")
-                    .build();
+            User admin = new User();
+            admin.setLogin("admin");
+            admin.setPassword(passwordEncoder.encode("admin"));
+            admin.setFirstname("Admin");
+            admin.setLastname("User");
+            admin.setUserType("admin");
+            admin.setState(1);
+            admin.setEmailConfirmed(1);
+            admin.setLang("uz");
+            admin.setPhone("998901234567");
+            admin.setEmail("admin@example.com");
             
             userRepository.save(admin);
             System.out.println("✅ Admin user created: login=admin, password=admin");
@@ -39,18 +38,17 @@ public class DataInitializer implements CommandLineRunner {
 
         // Create test user if not exists
         if (userRepository.findByLogin("test").isEmpty()) {
-            User test = User.builder()
-                    .login("test")
-                    .password(passwordEncoder.encode("test"))
-                    .firstname("Test")
-                    .lastname("User")
-                    .userType("student")
-                    .state(1)
-                    .emailConfirmed(1)
-                    .lang("uz")
-                    .phone("998901234568")
-                    .email("test@example.com")
-                    .build();
+            User test = new User();
+            test.setLogin("test");
+            test.setPassword(passwordEncoder.encode("test"));
+            test.setFirstname("Test");
+            test.setLastname("User");
+            test.setUserType("student");
+            test.setState(1);
+            test.setEmailConfirmed(1);
+            test.setLang("uz");
+            test.setPhone("998901234568");
+            test.setEmail("test@example.com");
             
             userRepository.save(test);
             System.out.println("✅ Test user created: login=test, password=test");

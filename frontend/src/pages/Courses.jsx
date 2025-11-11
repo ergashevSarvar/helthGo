@@ -50,7 +50,7 @@ import * as Yup from 'yup';
 const CourseSchema = Yup.object().shape({
   nameUz: Yup.string().min(2).max(300).required('Majburiy'),
   nameRU: Yup.string().min(0).max(300),
-  nameOz: Yup.string().min(0).max(300),
+  nameRu: Yup.string().min(0).max(300),
   descriptionUz: Yup.string().min(0).max(300),
   descriptionRu: Yup.string().min(0).max(300),
   descriptionOz: Yup.string().min(0).max(300),
@@ -116,7 +116,7 @@ const loadCourses = async (newPage = page, newSize = size) => {
       const searchable = [
         r.nameUz,
         (r.nameRU || r.nameRu),
-        r.nameOz,
+        r.nameRu,
         r.descriptionUz,
         r.descriptionRu,
         r.descriptionOz,
@@ -277,10 +277,10 @@ const loadCourses = async (newPage = page, newSize = size) => {
                             localStorage.getItem('i18nextLng')) || 'uz';
                         const nameRuVal = row.nameRU || row.nameRu;
                         if (lang.startsWith('ru'))
-                          return nameRuVal || row.nameUz || row.nameOz;
+                          return nameRuVal || row.nameUz || row.nameRu;
                         if (lang.startsWith('oz'))
-                          return row.nameOz || row.nameUz || nameRuVal;
-                        return row.nameUz || nameRuVal || row.nameOz;
+                          return row.nameRu || row.nameUz || nameRuVal;
+                        return row.nameUz || nameRuVal || row.nameRu;
                       })()}
                     </TableCell>
                     <TableCell>
@@ -477,7 +477,7 @@ function CourseDialog({ open, onClose, initial, onSaved }) {
     id: initial?.id || undefined,
     nameUz: initial?.nameUz || '',
     nameRU: initial?.nameRU || initial?.nameRu || '',
-    nameOz: initial?.nameOz || '',
+    nameRu: initial?.nameRu || '',
     descriptionUz: initial?.descriptionUz || '',
     descriptionRu: initial?.descriptionRu || '',
     descriptionOz: initial?.descriptionOz || '',
@@ -626,9 +626,9 @@ function CourseDialog({ open, onClose, initial, onSaved }) {
                 {langTab === 'oz' && (
                   <Stack spacing={2}>
                     <TextField
-                      name="nameOz"
+                      name="nameRu"
                       label="Nom (OZ)"
-                      value={values.nameOz}
+                      value={values.nameRu}
                       onChange={handleChange}
                     />
                     <TextField
