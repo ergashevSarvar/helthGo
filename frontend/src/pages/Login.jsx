@@ -151,7 +151,7 @@ export default function Login() {
                     </Typography>
                     <Typography variant="caption"
                                 sx={{ mt: 'auto', pt: { xs: 6, md: 10 }, fontSize: { xs: '0.75rem', md: '0.875rem' } }}>
-                        © 2025 O'quv Markaz!!!
+                        © 2025 O'quv Markaz
                     </Typography>
                 </BackgroundBox>
 
