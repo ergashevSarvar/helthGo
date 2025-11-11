@@ -92,8 +92,19 @@ export const initTelegramWebApp = () => {
             console.log('Theme colors not supported in this Telegram version');
         }
         
-        // Enable closing confirmation
+        // Custom Uzbek closing confirmation
         try {
+            // Add custom beforeunload event for Uzbek warning
+            window.addEventListener('beforeunload', (event) => {
+                // This message will be shown in the user's browser language, not our custom text
+                // But we can at least try to set a custom message
+                const message = "O'zgarishlar saqlanmagan bo'lishi mumkin. Chiqishni xohlaysizmi?";
+                event.preventDefault();
+                event.returnValue = message; // For older browsers
+                return message; // For modern browsers
+            });
+            
+            // Also enable Telegram's built-in confirmation as backup
             webApp.enableClosingConfirmation();
         } catch (e) {
             console.log('Closing confirmation not supported in this Telegram version');
