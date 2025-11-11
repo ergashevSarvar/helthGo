@@ -1,0 +1,181 @@
+package uz.education.services;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import uz.education.dto.DoctorsWHRequest;
+import uz.education.dto.DoctorsWHResponse;
+import uz.education.entity.DoctorsWH;
+import uz.education.entity.User;
+import uz.education.repository.DoctorsWHRepository;
+import uz.education.repository.UserRepository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Service
+@Transactional
+public class DoctorsWHService {
+
+    @Autowired
+    private DoctorsWHRepository doctorsWHRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    /**
+     * Create new doctor working hours
+     */
+    public DoctorsWHResponse createDoctorWorkingHours(DoctorsWHRequest request) {
+        // Check if user exists
+        Optional<User> userOpt = userRepository.findById(request.userId());
+        if (userOpt.isEmpty()) {
+            throw new RuntimeException("User not found with ID: " + request.userId());
+        }
+
+        // Check if working hours already exist for this user
+        if (doctorsWHRepository.existsByUserId(request.userId())) {
+            throw new RuntimeException("Working hours already exist for user ID: " + request.userId());
+        }
+
+        DoctorsWH doctorsWH = DoctorsWH.builder()
+                .userId(request.userId())
+                .monday(request.monday() != null ? request.monday() : 0)
+                .tuesday(request.tuesday() != null ? request.tuesday() : 0)
+                .wednesday(request.wednesday() != null ? request.wednesday() : 0)
+                .thursday(request.thursday() != null ? request.thursday() : 0)
+                .friday(request.friday() != null ? request.friday() : 0)
+                .saturday(request.saturday() != null ? request.saturday() : 0)
+                .sunday(request.sunday() != null ? request.sunday() : 0)
+                .mondayStartTime(request.mondayStartTime())
+                .tuesdayStartTime(request.tuesdayStartTime())
+                .wednesdayStartTime(request.wednesdayStartTime())
+                .thursdayStartTime(request.thursdayStartTime())
+                .fridayStartTime(request.fridayStartTime())
+                .saturdayStartTime(request.saturdayStartTime())
+                .sundayStartTime(request.sundayStartTime())
+                .mondayEndTime(request.mondayEndTime())
+                .tuesdayEndTime(request.tuesdayEndTime())
+                .wednesdayEndTime(request.wednesdayEndTime())
+                .thursdayEndTime(request.thursdayEndTime())
+                .fridayEndTime(request.fridayEndTime())
+                .saturdayEndTime(request.saturdayEndTime())
+                .sundayEndTime(request.sundayEndTime())
+                .build();
+
+        DoctorsWH saved = doctorsWHRepository.save(doctorsWH);
+        
+        // Fetch with user data for response
+        Optional<DoctorsWH> withUser = doctorsWHRepository.findById(saved.getId());
+        return DoctorsWHResponse.fromEntity(withUser.orElse(saved));
+    }
+
+    /**
+     * Get all doctors working hours
+     */
+    @Transactional(readOnly = true)
+    public List<DoctorsWHResponse> getAllDoctorsWorkingHours() {
+        return doctorsWHRepository.findAllWithUsers()
+                .stream()
+                .map(DoctorsWHResponse::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Get doctor working hours by ID
+     */
+    @Transactional(readOnly = true)
+    public DoctorsWHResponse getDoctorWorkingHoursById(String id) {
+        DoctorsWH doctorsWH = doctorsWHRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Doctor working hours not found with ID: " + id));
+        return DoctorsWHResponse.fromEntity(doctorsWH);
+    }
+
+    /**
+     * Get doctor working hours by user ID
+     */
+    @Transactional(readOnly = true)
+    public DoctorsWHResponse getDoctorWorkingHoursByUserId(String userId) {
+        DoctorsWH doctorsWH = doctorsWHRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Doctor working hours not found for user ID: " + userId));
+        return DoctorsWHResponse.fromEntity(doctorsWH);
+    }
+
+    /**
+     * Update doctor working hours
+     */
+    public DoctorsWHResponse updateDoctorWorkingHours(String id, DoctorsWHRequest request) {
+        DoctorsWH existing = doctorsWHRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Doctor working hours not found with ID: " + id));
+
+        // Update fields
+        existing.setMonday(request.monday() != null ? request.monday() : existing.getMonday());
+        existing.setTuesday(request.tuesday() != null ? request.tuesday() : existing.getTuesday());
+        existing.setWednesday(request.wednesday() != null ? request.wednesday() : existing.getWednesday());
+        existing.setThursday(request.thursday() != null ? request.thursday() : existing.getThursday());
+        existing.setFriday(request.friday() != null ? request.friday() : existing.getFriday());
+        existing.setSaturday(request.saturday() != null ? request.saturday() : existing.getSaturday());
+        existing.setSunday(request.sunday() != null ? request.sunday() : existing.getSunday());
+
+        // Update start times
+        if (request.mondayStartTime() != null) existing.setMondayStartTime(request.mondayStartTime());
+        if (request.tuesdayStartTime() != null) existing.setTuesdayStartTime(request.tuesdayStartTime());
+        if (request.wednesdayStartTime() != null) existing.setWednesdayStartTime(request.wednesdayStartTime());
+        if (request.thursdayStartTime() != null) existing.setThursdayStartTime(request.thursdayStartTime());
+        if (request.fridayStartTime() != null) existing.setFridayStartTime(request.fridayStartTime());
+        if (request.saturdayStartTime() != null) existing.setSaturdayStartTime(request.saturdayStartTime());
+        if (request.sundayStartTime() != null) existing.setSundayStartTime(request.sundayStartTime());
+
+        // Update end times
+        if (request.mondayEndTime() != null) existing.setMondayEndTime(request.mondayEndTime());
+        if (request.tuesdayEndTime() != null) existing.setTuesdayEndTime(request.tuesdayEndTime());
+        if (request.wednesdayEndTime() != null) existing.setWednesdayEndTime(request.wednesdayEndTime());
+        if (request.thursdayEndTime() != null) existing.setThursdayEndTime(request.thursdayEndTime());
+        if (request.fridayEndTime() != null) existing.setFridayEndTime(request.fridayEndTime());
+        if (request.saturdayEndTime() != null) existing.setSaturdayEndTime(request.saturdayEndTime());
+        if (request.sundayEndTime() != null) existing.setSundayEndTime(request.sundayEndTime());
+
+        DoctorsWH updated = doctorsWHRepository.save(existing);
+        return DoctorsWHResponse.fromEntity(updated);
+    }
+
+    /**
+     * Delete doctor working hours
+     */
+    public void deleteDoctorWorkingHours(String id) {
+        if (!doctorsWHRepository.existsById(id)) {
+            throw new RuntimeException("Doctor working hours not found with ID: " + id);
+        }
+        doctorsWHRepository.deleteById(id);
+    }
+
+    /**
+     * Delete doctor working hours by user ID
+     */
+    public void deleteDoctorWorkingHoursByUserId(String userId) {
+        if (!doctorsWHRepository.existsByUserId(userId)) {
+            throw new RuntimeException("Doctor working hours not found for user ID: " + userId);
+        }
+        doctorsWHRepository.deleteByUserId(userId);
+    }
+
+    /**
+     * Get doctors working on a specific day
+     */
+    @Transactional(readOnly = true)
+    public List<DoctorsWHResponse> getDoctorsWorkingOnDay(String day) {
+        List<DoctorsWH> doctors = doctorsWHRepository.findDoctorsWorkingOnDay(day.toLowerCase());
+        return doctors.stream()
+                .map(DoctorsWHResponse::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Check if doctor has working hours configured
+     */
+    @Transactional(readOnly = true)
+    public boolean hasDoctorWorkingHours(String userId) {
+        return doctorsWHRepository.existsByUserId(userId);
+    }
+}
