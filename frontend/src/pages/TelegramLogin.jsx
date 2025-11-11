@@ -52,8 +52,8 @@ export default function TelegramLogin() {
                 toast.success('Muvaffaqiyatli kirish!');
             }
             
-            // Redirect to dashboard
-            navigate('/dashboard', { replace: true });
+            // Redirect to telegram dashboard
+            navigate('/telegram/dashboard', { replace: true });
         } catch (err) {
             console.error('Telegram auto-login error:', err);
             

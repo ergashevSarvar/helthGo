@@ -63,6 +63,7 @@ export default function TelegramDashboard() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [userData, setUserData] = useState(null);
+    const [language, setLanguage] = useState('uz');
 
     useEffect(() => {
         // Check if user is authenticated via Telegram
@@ -73,6 +74,10 @@ export default function TelegramDashboard() {
             navigate('/telegram/login');
             return;
         }
+
+        // Get user language from localStorage
+        const userLanguage = localStorage.getItem('userLanguage') || 'uz';
+        setLanguage(userLanguage);
 
         // Get user data from localStorage
         const storedUserData = localStorage.getItem('userData');
@@ -97,46 +102,68 @@ export default function TelegramDashboard() {
         navigate('/telegram/login');
     };
 
-    const studentStats = [
+    const getStudentStats = (lang) => [
         {
-            title: 'Faol Kurslar',
-            value: '3',
+            title: lang === 'ru' ? 'Активные курсы' : 'Faol Kurslar',
+            value: '5',
             icon: <SchoolIcon />,
             color: '#4CAF50',
         },
         {
-            title: 'Keyingi Dars',
-            value: 'Bugun 14:00',
+            title: lang === 'ru' ? 'Следующий урок' : 'Keyingi Dars',
+            value: lang === 'ru' ? 'Сегодня 14:00' : 'Bugun 14:00',
             icon: <ScheduleIcon />,
             color: '#2196F3',
         },
         {
-            title: 'To\'lovlar',
+            title: lang === 'ru' ? 'Платежи' : 'To\'lovlar',
             value: '85%',
-            subtitle: 'to\'langan',
+            subtitle: lang === 'ru' ? 'оплачено' : 'to\'langan',
             icon: <PaymentIcon />,
             color: '#FF9800',
         },
         {
-            title: 'Baholar',
-            value: '4.7',
-            subtitle: 'o\'rtacha',
+            title: lang === 'ru' ? 'Оценки' : 'Baholar',
+            value: '96%',
+            subtitle: lang === 'ru' ? 'средняя' : 'o\'rtacha',
             icon: <PersonIcon />,
             color: '#9C27B0',
         },
     ];
 
-    const recentActivities = [
-        { title: 'Java asoslari darsi yakunlandi', date: '09/11/2024', type: 'lesson' },
-        { title: 'Yangi vazifa berildi', date: '08/11/2024', type: 'assignment' },
-        { title: 'To\'lov amalga oshirildi', date: '07/11/2024', type: 'payment' },
-        { title: 'Imtihon natijalari e\'lon qilindi', date: '06/11/2024', type: 'result' },
+    const studentStats = getStudentStats(language);
+
+    const getRecentActivities = (lang) => [
+        { 
+            title: lang === 'ru' ? 'Урок Java завершен' : 'Java asoslari darsi yakunlandi', 
+            date: '09/11/2024', 
+            type: lang === 'ru' ? 'урок' : 'dars' 
+        },
+        { 
+            title: lang === 'ru' ? 'Новое задание получено' : 'Yangi vazifa berildi', 
+            date: '08/11/2024', 
+            type: lang === 'ru' ? 'задание' : 'vazifa' 
+        },
+        { 
+            title: lang === 'ru' ? 'Платеж выполнен' : 'To\'lov amalga oshirildi', 
+            date: '07/11/2024', 
+            type: lang === 'ru' ? 'платеж' : 'to\'lov' 
+        },
+        { 
+            title: lang === 'ru' ? 'Результаты экзамена опубликованы' : 'Imtihon natijalari e\'lon qilindi', 
+            date: '06/11/2024', 
+            type: lang === 'ru' ? 'результат' : 'natija' 
+        },
     ];
+
+    const recentActivities = getRecentActivities(language);
 
     if (!userData) {
         return (
             <TelegramContainer>
-                <Typography>Ma'lumotlar yuklanmoqda...</Typography>
+                <Typography>
+                    {language === 'ru' ? 'Загрузка данных...' : 'Ma\'lumotlar yuklanmoqda...'}
+                </Typography>
             </TelegramContainer>
         );
     }
@@ -159,10 +186,13 @@ export default function TelegramDashboard() {
                         </Avatar>
                         <Box>
                             <Typography variant="h5" fontWeight="bold">
-                                Xush kelibsiz, {userData.firstname || 'Foydalanuvchi'}!
+                                {language === 'ru' 
+                                    ? `Добро пожаловать, ${userData.firstname || 'Пользователь'}!`
+                                    : `Xush kelibsiz, ${userData.firstname || 'Foydalanuvchi'}!`
+                                }
                             </Typography>
                             <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                                Telegram Web App orqali
+                                {language === 'ru' ? 'Через Telegram Web App' : 'Telegram Web App orqali'}
                             </Typography>
                         </Box>
                     </Box>
@@ -218,7 +248,7 @@ export default function TelegramDashboard() {
             {/* User Info */}
             <InfoCard>
                 <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
-                    Shaxsiy Ma'lumotlar
+                    {language === 'ru' ? 'Личная информация' : 'Shaxsiy Ma\'lumotlar'}
                 </Typography>
                 <List dense>
                     <ListItem>
@@ -226,8 +256,8 @@ export default function TelegramDashboard() {
                             <PersonIcon color="primary" />
                         </ListItemIcon>
                         <ListItemText 
-                            primary={`${userData.firstname || ''} ${userData.lastname || ''}`.trim() || 'Noma\'lum'}
-                            secondary="To'liq ism"
+                            primary={`${userData.firstname || ''} ${userData.lastname || ''}`.trim() || (language === 'ru' ? 'Неизвестно' : 'Noma\'lum')}
+                            secondary={language === 'ru' ? 'Полное имя' : 'To\'liq ism'}
                         />
                     </ListItem>
                     <ListItem>
@@ -235,8 +265,8 @@ export default function TelegramDashboard() {
                             <PhoneIcon color="primary" />
                         </ListItemIcon>
                         <ListItemText 
-                            primary={userData.phone || 'Noma\'lum'}
-                            secondary="Telefon raqam"
+                            primary={userData.phone || (language === 'ru' ? 'Неизвестно' : 'Noma\'lum')}
+                            secondary={language === 'ru' ? 'Номер телефона' : 'Telefon raqam'}
                         />
                     </ListItem>
                     {userData.email && (
@@ -246,7 +276,7 @@ export default function TelegramDashboard() {
                             </ListItemIcon>
                             <ListItemText 
                                 primary={userData.email}
-                                secondary="Email"
+                                secondary={language === 'ru' ? 'Электронная почта' : 'Email'}
                             />
                         </ListItem>
                     )}
@@ -257,7 +287,7 @@ export default function TelegramDashboard() {
                             </ListItemIcon>
                             <ListItemText 
                                 primary={userData.address}
-                                secondary="Manzil"
+                                secondary={language === 'ru' ? 'Адрес' : 'Manzil'}
                             />
                         </ListItem>
                     )}
@@ -267,7 +297,7 @@ export default function TelegramDashboard() {
             {/* Recent Activities */}
             <InfoCard>
                 <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
-                    So'nggi Faoliyat
+                    {language === 'ru' ? 'Последняя активность' : 'So\'nggi Faoliyat'}
                 </Typography>
                 <List>
                     {recentActivities.map((activity, index) => (
@@ -298,7 +328,7 @@ export default function TelegramDashboard() {
                     onClick={handleLogout}
                     sx={{ borderRadius: '8px' }}
                 >
-                    Chiqish
+                    {language === 'ru' ? 'Выйти' : 'Chiqish'}
                 </Button>
             </Box>
         </TelegramContainer>
