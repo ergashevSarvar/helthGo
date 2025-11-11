@@ -143,7 +143,7 @@ export default function Login() {
                 <BackgroundBox flex={1}>
                     <Typography variant="h1" fontWeight="bold"
                                 sx={{ fontSize: { xs: '2.2rem', sm: '3rem', md: '4rem' }, lineHeight: 1.2 }}>
-                        Xush kelibsiz
+                        Xush kelibsiz !
                     </Typography>
                     <Typography variant="h4" fontWeight="medium"
                                 sx={{ fontSize: { xs: '1.4rem', sm: '1.8rem', md: '2rem' }, mt: 1 }}>
