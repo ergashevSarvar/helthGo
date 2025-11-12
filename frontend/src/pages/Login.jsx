@@ -147,7 +147,7 @@ export default function Login() {
                     </Typography>
                     <Typography variant="h4" fontWeight="medium"
                                 sx={{ fontSize: { xs: '1.4rem', sm: '1.8rem', md: '2rem' }, mt: 1 }}>
-                        O'quv Markaz
+                        Hadicha Medical
                     </Typography>
                     <Typography variant="caption"
                                 sx={{ mt: 'auto', pt: { xs: 6, md: 10 }, fontSize: { xs: '0.75rem', md: '0.875rem' } }}>
@@ -160,7 +160,7 @@ export default function Login() {
                     <Container maxWidth="sm">
                         <Typography variant="h4" fontWeight="bold" gutterBottom
                                     sx={{ fontSize: { xs: '1.8rem', md: '2.125rem' } }}>
-                            O'quv Markaz
+                            Hadicha Medical
                         </Typography>
                         <Typography variant="h5" gutterBottom
                                     sx={{ fontSize: { xs: '1.4rem', md: '1.75rem' } }}>
@@ -170,7 +170,7 @@ export default function Login() {
                                     sx={{ fontSize: { xs: '0.875rem', md: '1rem' }, lineHeight: 1.5 }}>
                             Tizimda profilingiz yo'qmi? <br />
                             <Link href="#" underline="none" color="primary">
-                                O'quv markaz menejeri bilan bog'laning
+                                Admin bilan bog'laning
                             </Link>
                         </Typography>
 
