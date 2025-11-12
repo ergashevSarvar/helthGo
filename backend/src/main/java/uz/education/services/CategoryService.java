@@ -15,11 +15,11 @@ public class CategoryService {
     private CategoryRepository categoryRepository;
 
     public List<Category> getAllCategories() {
-        return categoryRepository.findAll();
+        return categoryRepository.findAllActive();
     }
 
     public Optional<Category> getCategoryById(Long id) {
-        return categoryRepository.findById(id);
+        return categoryRepository.findActiveById(id);
     }
 
     public Category createCategory(Category category) {
@@ -27,18 +27,18 @@ public class CategoryService {
     }
 
     public Category updateCategory(Long id, Category categoryDetails) {
-        Optional<Category> optionalCategory = categoryRepository.findById(id);
+        Optional<Category> optionalCategory = categoryRepository.findActiveById(id);
         if (optionalCategory.isPresent()) {
             Category category = optionalCategory.get();
             category.setNameUz(categoryDetails.getNameUz());
-            category.setnameRu(categoryDetails.getnameRu());
+            category.setNameRu(categoryDetails.getNameRu());
             return categoryRepository.save(category);
         }
         return null;
     }
 
     public boolean deleteCategory(Long id) {
-        Optional<Category> optionalCategory = categoryRepository.findById(id);
+        Optional<Category> optionalCategory = categoryRepository.findActiveById(id);
         if (optionalCategory.isPresent()) {
             Category category = optionalCategory.get();
             category.setDeleted(1); // Soft delete

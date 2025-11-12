@@ -15,11 +15,11 @@ public class LowCategoryService {
     private LowCategoryRepository lowCategoryRepository;
 
     public List<LowCategory> getAllLowCategories() {
-        return lowCategoryRepository.findAll();
+        return lowCategoryRepository.findAllActive();
     }
 
     public Optional<LowCategory> getLowCategoryById(Long id) {
-        return lowCategoryRepository.findById(id);
+        return lowCategoryRepository.findActiveById(id);
     }
 
     public LowCategory createLowCategory(LowCategory lowCategory) {
@@ -27,11 +27,11 @@ public class LowCategoryService {
     }
 
     public LowCategory updateLowCategory(Long id, LowCategory lowCategoryDetails) {
-        Optional<LowCategory> optionalLowCategory = lowCategoryRepository.findById(id);
+        Optional<LowCategory> optionalLowCategory = lowCategoryRepository.findActiveById(id);
         if (optionalLowCategory.isPresent()) {
             LowCategory lowCategory = optionalLowCategory.get();
             lowCategory.setNameUz(lowCategoryDetails.getNameUz());
-            lowCategory.setnameRu(lowCategoryDetails.getnameRu());
+            lowCategory.setNameRu(lowCategoryDetails.getNameRu());
             lowCategory.setCategoryId(lowCategoryDetails.getCategoryId());
             lowCategory.setPrice1(lowCategoryDetails.getPrice1());
             lowCategory.setPrice2(lowCategoryDetails.getPrice2());
@@ -41,7 +41,7 @@ public class LowCategoryService {
     }
 
     public boolean deleteLowCategory(Long id) {
-        Optional<LowCategory> optionalLowCategory = lowCategoryRepository.findById(id);
+        Optional<LowCategory> optionalLowCategory = lowCategoryRepository.findActiveById(id);
         if (optionalLowCategory.isPresent()) {
             LowCategory lowCategory = optionalLowCategory.get();
             lowCategory.setDeleted(1); // Soft delete

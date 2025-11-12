@@ -31,7 +31,7 @@ public class TopCategoryService {
         if (optionalTopCategory.isPresent()) {
             TopCategory topCategory = optionalTopCategory.get();
             topCategory.setNameUz(topCategoryDetails.getNameUz());
-            topCategory.setnameRu(topCategoryDetails.getnameRu());
+            topCategory.setNameRu(topCategoryDetails.getNameRu());
             return topCategoryRepository.save(topCategory);
         }
         return null;

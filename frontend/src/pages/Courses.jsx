@@ -53,7 +53,6 @@ const CourseSchema = Yup.object().shape({
   nameRu: Yup.string().min(0).max(300),
   descriptionUz: Yup.string().min(0).max(300),
   descriptionRu: Yup.string().min(0).max(300),
-  descriptionOz: Yup.string().min(0).max(300),
   state: Yup.number().oneOf([0, 1]).required('Majburiy'),
 });
 
@@ -119,7 +118,6 @@ const loadCourses = async (newPage = page, newSize = size) => {
         r.nameRu,
         r.descriptionUz,
         r.descriptionRu,
-        r.descriptionOz,
       ]
         .filter(Boolean)
         .join(' ')
@@ -278,8 +276,6 @@ const loadCourses = async (newPage = page, newSize = size) => {
                         const nameRuVal = row.nameRU || row.nameRu;
                         if (lang.startsWith('ru'))
                           return nameRuVal || row.nameUz || row.nameRu;
-                        if (lang.startsWith('oz'))
-                          return row.nameRu || row.nameUz || nameRuVal;
                         return row.nameUz || nameRuVal || row.nameRu;
                       })()}
                     </TableCell>
@@ -289,10 +285,8 @@ const loadCourses = async (newPage = page, newSize = size) => {
                           (typeof window !== 'undefined' &&
                             localStorage.getItem('i18nextLng')) || 'uz';
                         if (lang.startsWith('ru'))
-                          return row.descriptionRu || row.descriptionUz || row.descriptionOz;
-                        if (lang.startsWith('oz'))
-                          return row.descriptionOz || row.descriptionUz || row.descriptionRu;
-                        return row.descriptionUz || row.descriptionRu || row.descriptionOz;
+                          return row.descriptionRu || row.descriptionUz;
+                        return row.descriptionUz || row.descriptionRu;
                       })()}
                     </TableCell>
                     <TableCell>
@@ -480,7 +474,6 @@ function CourseDialog({ open, onClose, initial, onSaved }) {
     nameRu: initial?.nameRu || '',
     descriptionUz: initial?.descriptionUz || '',
     descriptionRu: initial?.descriptionRu || '',
-    descriptionOz: initial?.descriptionOz || '',
     state: Number(initial?.state ?? 1),
     photo: null,
   };
@@ -576,9 +569,8 @@ function CourseDialog({ open, onClose, initial, onSaved }) {
                     onChange={(_, v) => setLangTab(v)}
                     variant="scrollable"
                   >
-                    <Tab value="uz" label="Lotin" icon={<UzbekistanFlag />} iconPosition="start" />
+                    <Tab value="uz" label="O'zbekcha" icon={<UzbekistanFlag />} iconPosition="start" />
                     <Tab value="ru" label="Русский" icon={<RussiaFlag />} iconPosition="start" />
-                    <Tab value="oz" label="Кирил" icon={<UzbekistanFlag />} iconPosition="start" />
                   </Tabs>
                 </Box>
 
@@ -623,24 +615,6 @@ function CourseDialog({ open, onClose, initial, onSaved }) {
                   </Stack>
                 )}
 
-                {langTab === 'oz' && (
-                  <Stack spacing={2}>
-                    <TextField
-                      name="nameRu"
-                      label="Nom (OZ)"
-                      value={values.nameRu}
-                      onChange={handleChange}
-                    />
-                    <TextField
-                      name="descriptionOz"
-                      label="Tavsif (OZ)"
-                      value={values.descriptionOz}
-                      onChange={handleChange}
-                      multiline
-                      minRows={3}
-                    />
-                  </Stack>
-                )}
               </Stack>
             </DialogContent>
 

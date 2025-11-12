@@ -191,4 +191,13 @@ i18n
         }
     });
 
+// Clean up any old 'oz' language preference and set to 'uz'
+if (typeof window !== 'undefined') {
+    const currentLang = localStorage.getItem('i18nextLng');
+    if (currentLang === 'oz') {
+        localStorage.setItem('i18nextLng', 'uz');
+        i18n.changeLanguage('uz');
+    }
+}
+
 export default i18n;

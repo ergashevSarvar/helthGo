@@ -36,11 +36,11 @@ public class TopCategory {
         this.nameUz = nameUz;
     }
 
-    public String getnameRu() {
+    public String getNameRu() {
         return nameRu;
     }
 
-    public void setnameRu(String nameRu) {
+    public void setNameRu(String nameRu) {
         this.nameRu = nameRu;
     }
 }

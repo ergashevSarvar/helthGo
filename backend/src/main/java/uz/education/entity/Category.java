@@ -1,11 +1,8 @@
 package uz.education.entity;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 @Table(name = "CATEGORY", indexes = {@Index(columnList = "id", unique = true)})
@@ -39,11 +36,11 @@ public class Category extends AbstractAuditingEntity{
         this.nameUz = nameUz;
     }
 
-    public String getnameRu() {
+    public String getNameRu() {
         return nameRu;
     }
 
-    public void setnameRu(String nameRu) {
+    public void setNameRu(String nameRu) {
         this.nameRu = nameRu;
     }
 }
