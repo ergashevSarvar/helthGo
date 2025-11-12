@@ -1,5 +1,6 @@
 package uz.education.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.security.core.GrantedAuthority;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -16,6 +17,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class User extends AbstractAuditingEntity implements UserDetails {
     @Id
     @UuidGenerator(style = UuidGenerator.Style.RANDOM)
