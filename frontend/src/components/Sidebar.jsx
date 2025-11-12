@@ -46,60 +46,115 @@ import {
 
 const drawerWidth = 260;
 
-// Define menu items based on user type
-const getMenuItems = (userType, t) => {
-    const commonItems = [
-        { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+// Define menu items based on user type - grouped by sections
+const getMenuSections = (userType, t) => {
+    const commonSections = [
+        {
+            title: 'MAIN',
+            items: [
+                { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
+                { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+            ]
+        }
     ];
 
-    const superAdminItems = [
-        { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
-        { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
-        { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
-        { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
-        { text: t('top_categories'), icon: <TopCategoryIcon />, id: 'top_categories' },
-        { text: t('categories'), icon: <CategoryIcon />, id: 'categories' },
-        { text: t('low_categories'), icon: <LowCategoryIcon />, id: 'low_categories' },
-        { text: t('settings'), icon: <SettingsIcon />, id: 'settings' },
-        { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+    const superAdminSections = [
+        {
+            title: 'MAIN',
+            items: [
+                { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
+                { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
+                { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
+                { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
+                { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
+            ]
+        },
+        {
+            title: 'CATEGORIES',
+            items: [
+                { text: t('top_categories'), icon: <TopCategoryIcon />, id: 'top_categories' },
+                { text: t('categories'), icon: <CategoryIcon />, id: 'categories' },
+                { text: t('low_categories'), icon: <LowCategoryIcon />, id: 'low_categories' },
+            ]
+        },
+        {
+            title: 'SETTINGS',
+            items: [
+                { text: t('settings'), icon: <SettingsIcon />, id: 'settings' },
+                { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+            ]
+        }
     ];
 
-    const adminItems = [
-        { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
-        { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
-        { text: t('top_categories'), icon: <TopCategoryIcon />, id: 'top_categories' },
-        { text: t('categories'), icon: <CategoryIcon />, id: 'categories' },
-        { text: t('low_categories'), icon: <LowCategoryIcon />, id: 'low_categories' },
-        { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+    const adminSections = [
+        {
+            title: 'MAIN',
+            items: [
+                { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
+                { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
+                { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
+            ]
+        },
+        {
+            title: 'CATEGORIES',
+            items: [
+                { text: t('top_categories'), icon: <TopCategoryIcon />, id: 'top_categories' },
+                { text: t('categories'), icon: <CategoryIcon />, id: 'categories' },
+                { text: t('low_categories'), icon: <LowCategoryIcon />, id: 'low_categories' },
+            ]
+        },
+        {
+            title: 'PROFILE',
+            items: [
+                { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+            ]
+        }
     ];
 
-    const doctorItems = [
-        { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
-        { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
-        { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+    const doctorSections = [
+        {
+            title: 'MAIN',
+            items: [
+                { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
+                { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
+                { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
+            ]
+        },
+        {
+            title: 'PROFILE',
+            items: [
+                { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+            ]
+        }
     ];
 
-    const userItems = [
-        { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
-        { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+    const userSections = [
+        {
+            title: 'MAIN',
+            items: [
+                { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
+                { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
+            ]
+        },
+        {
+            title: 'PROFILE',
+            items: [
+                { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+            ]
+        }
     ];
 
     switch (userType?.toLowerCase()) {
         case 'superadmin':
-            return superAdminItems;
+            return superAdminSections;
         case 'admin':
-            return adminItems;
+            return adminSections;
         case 'doctor':
-            return doctorItems;
+            return doctorSections;
         case 'user':
-            return userItems;
+            return userSections;
         default:
-            return commonItems;
+            return commonSections;
     }
 };
 
@@ -107,7 +162,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
     const { t } = useTranslation();
     const navigate = useNavigate();
     const userRole = (user?.userType || user?.user_type);
-    const menuItems = getMenuItems(userRole, t);
+    const menuSections = getMenuSections(userRole, t);
 
     const handleMenuClick = (itemId) => {
         onMenuItemClick(itemId);
@@ -245,67 +300,77 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
 
             {/* Menu Items */}
             <List sx={{ px: 1, pt: 2 }}>
-                {open && (
-                    <Typography
-                        variant="caption"
-                        sx={{
-                            px: 2,
-                            py: 1,
-                            color: 'text.secondary',
-                            fontWeight: 600,
-                            fontSize: '0.7rem',
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.5px',
-                        }}
-                    >
-                        Main
-                    </Typography>
-                )}
-                {menuItems.map((item) => (
-                    <ListItem key={item.id} disablePadding sx={{ mb: 0.5 }}>
-                        <ListItemButton
-                            onClick={() => handleMenuClick(item.id)}
-                            sx={{
-                                borderRadius: '8px',
-                                mx: 1,
-                                px: open ? 2 : 1.5,
-                                justifyContent: open ? 'initial' : 'center',
-                                backgroundColor:
-                                    activeItem === item.id ? 'primary.main' : 'transparent',
-                                color: activeItem === item.id ? 'white' : 'text.primary',
-                                '&:hover': {
-                                    backgroundColor:
-                                        activeItem === item.id ? 'primary.dark' : 'action.hover',
-                                },
-                            }}
-                        >
-                            <ListItemIcon
+                {menuSections.map((section, sectionIndex) => (
+                    <Box key={sectionIndex}>
+                        {open && (
+                            <Typography
+                                variant="caption"
                                 sx={{
-                                    minWidth: 0,
-                                    mr: open ? 2 : 'auto',
-                                    justifyContent: 'center',
-                                    color: activeItem === item.id ? 'white' : 'text.secondary',
+                                    px: 2,
+                                    py: 1,
+                                    color: 'text.secondary',
+                                    fontWeight: 600,
+                                    fontSize: '0.7rem',
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.5px',
+                                    display: 'block',
                                 }}
                             >
-                                {item.badge ? (
-                                    <Badge badgeContent={item.badge} color="error">
-                                        {item.icon}
-                                    </Badge>
-                                ) : (
-                                    item.icon
-                                )}
-                            </ListItemIcon>
-                            {open && (
-                                <ListItemText
-                                    primary={item.text}
-                                    primaryTypographyProps={{
-                                        fontSize: '0.95rem',
-                                        fontWeight: activeItem === item.id ? 600 : 500,
+                                {section.title}
+                            </Typography>
+                        )}
+                        {section.items.map((item) => (
+                            <ListItem key={item.id} disablePadding sx={{ mb: 0.5 }}>
+                                <ListItemButton
+                                    onClick={() => handleMenuClick(item.id)}
+                                    sx={{
+                                        borderRadius: '8px',
+                                        mx: 1,
+                                        px: open ? 2 : 1.5,
+                                        justifyContent: open ? 'initial' : 'center',
+                                        backgroundColor:
+                                            activeItem === item.id ? 'primary.main' : 'transparent',
+                                        color: activeItem === item.id ? 'white' : 'text.primary',
+                                        '&:hover': {
+                                            backgroundColor:
+                                                activeItem === item.id ? 'primary.dark' : 'action.hover',
+                                        },
                                     }}
-                                />
-                            )}
-                        </ListItemButton>
-                    </ListItem>
+                                >
+                                    <ListItemIcon
+                                        sx={{
+                                            minWidth: 0,
+                                            mr: open ? 2 : 'auto',
+                                            justifyContent: 'center',
+                                            color: activeItem === item.id ? 'white' : 'text.secondary',
+                                        }}
+                                    >
+                                        {item.badge ? (
+                                            <Badge badgeContent={item.badge} color="error">
+                                                {item.icon}
+                                            </Badge>
+                                        ) : (
+                                            item.icon
+                                        )}
+                                    </ListItemIcon>
+                                    {open && (
+                                        <ListItemText
+                                            primary={item.text}
+                                            primaryTypographyProps={{
+                                                fontSize: '0.95rem',
+                                                fontWeight: activeItem === item.id ? 600 : 500,
+                                            }}
+                                        />
+                                    )}
+                                </ListItemButton>
+                            </ListItem>
+                        ))}
+                        {sectionIndex < menuSections.length - 1 && (
+                            <Box sx={{ py: 2 }}>
+                                <Divider sx={{ mx: 2 }} />
+                            </Box>
+                        )}
+                    </Box>
                 ))}
             </List>
 

@@ -55,6 +55,9 @@ const resources = {
 
             // Footer
             "medical_center": "Tibbiy markaz",
+            
+            // Dashboard Welcome
+            "dashboard_welcome_message": "Hadicha Medical tizimiga xush kelibsiz. Barcha xizmatlar va ma'lumotlar bu yerda.",
 
             // Profile
             "edit": "Tahrirlash",
@@ -140,6 +143,9 @@ const resources = {
 
             // Footer
             "medical_center": "Медицинский центр",
+            
+            // Dashboard Welcome
+            "dashboard_welcome_message": "Добро пожаловать в систему Hadicha Medical. Все услуги и информация здесь.",
 
             // Profile
             "edit": "Редактировать",

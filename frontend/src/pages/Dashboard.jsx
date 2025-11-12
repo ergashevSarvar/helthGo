@@ -2,7 +2,6 @@
 import React, { useState, useEffect } from 'react';
 import {
     Box,
-    Grid,
     Paper,
     Typography,
     Table,
@@ -262,7 +261,7 @@ export default function Dashboard() {
                             {t('welcome')}, {[userData?.lastname, userData?.firstname, userData?.middlename].filter(Boolean).join(' ') || 'User'}!
                         </Typography>
                         <Typography variant="body1" sx={{ opacity: 0.9 }}>
-                            {t('dashboard_welcome_message') || 'Hadicha Medical tizimiga xush kelibsiz. Barcha xizmatlar va ma\'lumotlar bu yerda.'}
+                            {t('dashboard_welcome_message')}
                         </Typography>
                     </Box>
                 </Paper>
