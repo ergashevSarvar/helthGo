@@ -21,7 +21,6 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
-import logoImage from '../assets/logo.png';
 
 export default function DashboardHeader({ user, title }) {
     const navigate = useNavigate();
@@ -55,25 +54,13 @@ export default function DashboardHeader({ user, title }) {
                 borderBottom: '1px solid #e0e0e0',
             }}
         >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Box
-                    component="img"
-                    src={logoImage}
-                    alt="Hadicha Medical Logo"
-                    sx={{
-                        width: { xs: '40px', sm: '50px', md: '60px' },
-                        height: 'auto',
-                        filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.1))',
-                    }}
-                />
-                <Box>
-                    <Typography variant="h4" fontWeight="bold" gutterBottom>
-                        {title || t('dashboard')}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                        {t('welcome')}, {[user?.lastname, user?.firstname, user?.middlename].filter(Boolean).join(' ') || 'User'}!
-                    </Typography>
-                </Box>
+            <Box>
+                <Typography variant="h4" fontWeight="bold" gutterBottom>
+                    {title || t('dashboard')}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                    {t('welcome')}, {[user?.lastname, user?.firstname, user?.middlename].filter(Boolean).join(' ') || 'User'}!
+                </Typography>
             </Box>
 
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>

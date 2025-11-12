@@ -167,20 +167,33 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             }}
         >
             {/* Header */}
-            <Box sx={{ p: 2.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 }}>
                 {open && (
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1, minWidth: 0 }}>
                         <Box
                             component="img"
                             src={logoImage}
                             alt="Hadicha Medical Logo"
                             sx={{
-                                width: 36,
-                                height: 36,
+                                width: 28,
+                                height: 28,
                                 objectFit: 'contain',
+                                flexShrink: 0,
                             }}
                         />
-                        <Typography variant="h6" fontWeight="bold" color="primary">
+                        <Typography 
+                            variant="h6" 
+                            fontWeight="bold" 
+                            color="primary"
+                            sx={{
+                                fontSize: { xs: '0.9rem', sm: '1rem' },
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                flex: 1,
+                                minWidth: 0,
+                            }}
+                        >
                             Hadicha Medical
                         </Typography>
                     </Box>
@@ -191,14 +204,14 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                         src={logoImage}
                         alt="Hadicha Medical Logo"
                         sx={{
-                            width: 36,
-                            height: 36,
+                            width: 28,
+                            height: 28,
                             objectFit: 'contain',
                             mx: 'auto',
                         }}
                     />
                 )}
-                <IconButton onClick={onToggle} size="small">
+                <IconButton onClick={onToggle} size="small" sx={{ flexShrink: 0 }}>
                     {open ? <MenuOpenIcon /> : <MenuIcon />}
                 </IconButton>
             </Box>
