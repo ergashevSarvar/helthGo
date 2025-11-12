@@ -1,0 +1,26 @@
+// API functions for Category management
+import api from './axios';
+
+// TopCategory API calls
+export const topCategoryAPI = {
+    getAll: () => api.post('/api/topcat/all'),
+    create: (data) => api.post('/api/topcat/create', data),
+    update: (data) => api.post('/api/topcat/update', data),
+    delete: (id) => api.post('/api/topcat/delete', { id })
+};
+
+// Category API calls  
+export const categoryAPI = {
+    getAll: () => api.post('/api/cat/all'),
+    create: (data) => api.post('/api/cat/create', data),
+    update: (data) => api.post('/api/cat/update', data),
+    delete: (id) => api.post('/api/cat/delete', { id })
+};
+
+// LowCategory API calls
+export const lowCategoryAPI = {
+    getAll: () => api.post('/api/lowcat/all'),
+    create: (data) => api.post('/api/lowcat/create', data),
+    update: (data) => api.post('/api/lowcat/update', data),
+    delete: (id) => api.post('/api/lowcat/delete', { id })
+};

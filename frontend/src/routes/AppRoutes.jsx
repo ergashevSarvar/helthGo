@@ -5,8 +5,10 @@ import Profile from '../pages/Profile';
 import ProtectedRoute from '../components/ProtectedRoute';
 import RoleProtectedRoute from '../components/RoleProtectedRoute';
 import Courses from '../pages/Courses';
+import TopCategories from '../pages/TopCategories';
+import Categories from '../pages/Categories';
+import LowCategories from '../pages/LowCategories';
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
-import TelegramLogin from '../pages/TelegramLogin';
 
 export default function AppRoutes() {
     return (
@@ -23,9 +25,23 @@ export default function AppRoutes() {
                     <Courses />
                 </RoleProtectedRoute>
             } />
+            <Route path="/top-categories" element={
+                <RoleProtectedRoute roles={["superadmin", "admin"]}>
+                    <TopCategories />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/categories" element={
+                <RoleProtectedRoute roles={["superadmin", "admin"]}>
+                    <Categories />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/low-categories" element={
+                <RoleProtectedRoute roles={["superadmin", "admin"]}>
+                    <LowCategories />
+                </RoleProtectedRoute>
+            } />
             {/* Telegram Bot Routes */}
             <Route path="/telegram/*" element={<TelegramRoutes />} />
-            <Route path="/telegram-login" element={<TelegramLogin />} />
             <Route path="/" element={<Login />} />
         </Routes>
     );
