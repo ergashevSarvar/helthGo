@@ -224,12 +224,13 @@ export default function Login() {
 
                 {/* Right Form */}
                 <FormBox flex={1} sx={{ maxWidth: { xs: '100%', md: '500px' }, overflow: 'auto' }}>
-                    <Container maxWidth="sm" sx={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                    <Container maxWidth="sm" sx={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', pt: { xs: 4, md: 6 } }}>
                         <Box sx={{ 
                             display: 'flex', 
                             flexDirection: 'column', 
                             alignItems: 'center',
-                            mb: 3
+                            mb: 4,
+                            mt: { xs: 2, md: 0 }
                         }}>
                             <Box
                                 component="img"

@@ -15,6 +15,7 @@ import {
     Badge,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import logoImage from '../assets/logo.png';
 import { useNavigate } from 'react-router-dom';
 import {
     Dashboard as DashboardIcon,
@@ -168,27 +169,34 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             {/* Header */}
             <Box sx={{ p: 2.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 {open && (
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                         <Box
+                            component="img"
+                            src={logoImage}
+                            alt="Hadicha Medical Logo"
                             sx={{
                                 width: 36,
                                 height: 36,
-                                background: 'linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%)',
-                                borderRadius: '8px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                color: 'white',
-                                fontWeight: 'bold',
-                                fontSize: '1.2rem',
+                                objectFit: 'contain',
                             }}
-                        >
-                            H
-                        </Box>
+                        />
                         <Typography variant="h6" fontWeight="bold" color="primary">
-                            Hadicha
+                            Hadicha Medical
                         </Typography>
                     </Box>
+                )}
+                {!open && (
+                    <Box
+                        component="img"
+                        src={logoImage}
+                        alt="Hadicha Medical Logo"
+                        sx={{
+                            width: 36,
+                            height: 36,
+                            objectFit: 'contain',
+                            mx: 'auto',
+                        }}
+                    />
                 )}
                 <IconButton onClick={onToggle} size="small">
                     {open ? <MenuOpenIcon /> : <MenuIcon />}
