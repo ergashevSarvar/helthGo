@@ -48,6 +48,7 @@ public class UserController {
         try {
             // Parse JSON string to User object
             com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            objectMapper.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
             User user = objectMapper.readValue(userJson, User.class);
             
             if (user == null) {

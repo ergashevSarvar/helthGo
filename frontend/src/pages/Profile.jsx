@@ -145,34 +145,49 @@ export default function Profile() {
 
     const handleSave = async () => {
         try {
+            // Clean user data - only include fields that exist in User entity
             const updatedUser = {
-                ...userData,
-                ...formData
+                id: userData?.id || null,
+                login: formData.login || userData?.login || '',
+                firstname: formData.firstname || '',
+                lastname: formData.lastname || '',
+                middlename: formData.middlename || '',
+                email: formData.email || '',
+                phone: formData.phone || '',
+                address: formData.address || '',
+                gender: formData.gender || '',
+                passport_no: formData.passport_no || '',
+                pinfl: formData.pinfl || '',
+                userType: formData.userType || userData?.userType || '',
+                description: formData.description || '',
+                passwordOpen: formData.passwordOpen || '',
             };
             
-            // Create FormData if photo is included, otherwise send JSON
-            let response;
-            if (photoFile) {
-                const formData = new FormData();
-                formData.append('user', JSON.stringify(updatedUser));
-                formData.append('photo', photoFile);
-                
-                response = await api.post('/api/user/saveUser', formData, {
-                    headers: {
-                        'Content-Type': 'multipart/form-data',
-                    },
-                });
-            } else {
-                // Send as JSON when no photo
-                const formData = new FormData();
-                formData.append('user', JSON.stringify(updatedUser));
-                
-                response = await api.post('/api/user/saveUser', formData, {
-                    headers: {
-                        'Content-Type': 'multipart/form-data',
-                    },
-                });
+            // Only include password if it was changed (not empty)
+            if (formData.passwordOpen && formData.passwordOpen.trim() !== '') {
+                updatedUser.password = formData.passwordOpen;
             }
+            
+            // Remove undefined values to avoid sending unnecessary data (but keep null for id)
+            Object.keys(updatedUser).forEach(key => {
+                if (updatedUser[key] === undefined) {
+                    delete updatedUser[key];
+                }
+            });
+            
+            // Create FormData
+            const formDataToSend = new FormData();
+            formDataToSend.append('user', JSON.stringify(updatedUser));
+            
+            if (photoFile) {
+                formDataToSend.append('photo', photoFile);
+            }
+            
+            const response = await api.post('/api/user/saveUser', formDataToSend, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                },
+            });
             
             if (response.data.resultCode === 0) {
                 const savedUser = response.data.data;
