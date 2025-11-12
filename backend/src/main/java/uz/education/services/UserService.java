@@ -43,21 +43,12 @@ public class UserService implements UserDetailsService {
         if (userOpt.isPresent()) {
             User user = userOpt.get();
             System.out.println("Found user with photo field: " + user.getPhoto());
-            // Convert photo to base64 if exists
-            if (user.getPhoto() != null && !user.getPhoto().trim().isEmpty()) {
-                System.out.println("Converting photo to base64: " + user.getPhoto());
-                String base64Photo = convertPhotoToBase64(user.getPhoto());
-                if (base64Photo != null) {
-                    user.setPhoto(base64Photo);
-                    System.out.println("Photo converted to base64 successfully");
-                } else {
-                    System.out.println("Failed to convert photo to base64");
-                }
-            } else {
-                System.out.println("No photo to convert");
-            }
+            
+            // Create response user with base64 photo
+            User responseUser = createResponseUser(user);
+            return Optional.of(responseUser);
         }
-        return userOpt;
+        return Optional.empty();
     }
 
 
@@ -123,16 +114,9 @@ public class UserService implements UserDetailsService {
             User savedUser = userRepository.save(existing);
             System.out.println("User saved to database with photo: " + savedUser.getPhoto());
             
-            // Convert photo to base64 for frontend display (only for response, not for database)
-            if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
-                String originalFileName = savedUser.getPhoto(); // Keep original filename
-                String base64Photo = convertPhotoToBase64(originalFileName);
-                if (base64Photo != null) {
-                    savedUser.setPhoto(base64Photo); // Only change for response
-                    System.out.println("Photo converted to base64 for frontend response");
-                }
-            }
-            return savedUser;
+            // Create a copy for response to avoid modifying the saved entity
+            User responseUser = createResponseUser(savedUser);
+            return responseUser;
         } else {
             // Create new user
             if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
@@ -148,16 +132,9 @@ public class UserService implements UserDetailsService {
             User savedUser = userRepository.save(user);
             System.out.println("New user saved to database with photo: " + savedUser.getPhoto());
             
-            // Convert photo to base64 for frontend display (only for response, not for database)
-            if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
-                String originalFileName = savedUser.getPhoto(); // Keep original filename
-                String base64Photo = convertPhotoToBase64(originalFileName);
-                if (base64Photo != null) {
-                    savedUser.setPhoto(base64Photo); // Only change for response
-                    System.out.println("Photo converted to base64 for frontend response");
-                }
-            }
-            return savedUser;
+            // Create a copy for response to avoid modifying the saved entity
+            User responseUser = createResponseUser(savedUser);
+            return responseUser;
         }
     }
 
@@ -371,16 +348,9 @@ public class UserService implements UserDetailsService {
         User savedUser = userRepository.save(user);
         System.out.println("User profile updated in database with photo: " + savedUser.getPhoto());
         
-        // Convert photo to base64 for frontend display (only for response, not for database)
-        if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
-            String originalFileName = savedUser.getPhoto(); // Keep original filename
-            String base64Photo = convertPhotoToBase64(originalFileName);
-            if (base64Photo != null) {
-                savedUser.setPhoto(base64Photo); // Only change for response
-                System.out.println("Photo converted to base64 for frontend response");
-            }
-        }
-        return savedUser;
+        // Create a copy for response to avoid modifying the saved entity
+        User responseUser = createResponseUser(savedUser);
+        return responseUser;
     }
 
     /**
@@ -431,5 +401,51 @@ public class UserService implements UserDetailsService {
             System.err.println("Error converting photo to base64: " + e.getMessage());
         }
         return null;
+    }
+
+    /**
+     * Create a response user object with base64 photo for frontend
+     */
+    private User createResponseUser(User savedUser) {
+        User responseUser = new User();
+        // Copy all fields from savedUser to responseUser
+        responseUser.setId(savedUser.getId());
+        responseUser.setLogin(savedUser.getLogin());
+        responseUser.setFirstname(savedUser.getFirstname());
+        responseUser.setLastname(savedUser.getLastname());
+        responseUser.setMiddlename(savedUser.getMiddlename());
+        responseUser.setEmail(savedUser.getEmail());
+        responseUser.setPhone(savedUser.getPhone());
+        responseUser.setAddress(savedUser.getAddress());
+        responseUser.setGender(savedUser.getGender());
+        responseUser.setPassport_no(savedUser.getPassport_no());
+        responseUser.setPinfl(savedUser.getPinfl());
+        responseUser.setUserType(savedUser.getUserType());
+        responseUser.setDescription(savedUser.getDescription());
+        responseUser.setLang(savedUser.getLang());
+        responseUser.setPasswordOpen(savedUser.getPasswordOpen());
+        responseUser.setTelegramId(savedUser.getTelegramId());
+        responseUser.setState(savedUser.getState());
+        responseUser.setEmailConfirmed(savedUser.getEmailConfirmed());
+        responseUser.setPhone1(savedUser.getPhone1());
+        responseUser.setPhone2(savedUser.getPhone2());
+        responseUser.setExperience(savedUser.getExperience());
+        responseUser.setTgUserId(savedUser.getTgUserId());
+        responseUser.setTgUsername(savedUser.getTgUsername());
+        
+        // Convert photo to base64 for frontend display (only for response)
+        if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
+            String base64Photo = convertPhotoToBase64(savedUser.getPhoto());
+            if (base64Photo != null) {
+                responseUser.setPhoto(base64Photo); // Set base64 for response
+                System.out.println("Photo converted to base64 for frontend response");
+            } else {
+                responseUser.setPhoto(savedUser.getPhoto()); // Fallback to filename
+            }
+        } else {
+            responseUser.setPhoto("");
+        }
+        
+        return responseUser;
     }
 }
