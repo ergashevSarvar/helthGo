@@ -39,6 +39,12 @@ const resources = {
             "top_categories": "Yuqori kategoriyalar",
             "categories": "Kategoriyalar", 
             "low_categories": "Quyi kategoriyalar",
+            
+            // Menu Section Titles
+            "menu_main": "ASOSIY",
+            "menu_categories": "KATEGORIYALAR",
+            "menu_profile": "PROFIL",
+            "menu_settings": "SOZLAMALAR",
 
             // Recent Activity
             "recent_activity": "So'nggi Faoliyat",
@@ -127,6 +133,12 @@ const resources = {
             "top_categories": "Верхние категории",
             "categories": "Категории",
             "low_categories": "Подкатегории",
+            
+            // Menu Section Titles
+            "menu_main": "ОСНОВНОЕ",
+            "menu_categories": "КАТЕГОРИИ",
+            "menu_profile": "ПРОФИЛЬ",
+            "menu_settings": "НАСТРОЙКИ",
 
             // Recent Activity
             "recent_activity": "Последняя активность",

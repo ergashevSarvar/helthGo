@@ -5,17 +5,71 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import uz.education.dto.ApiResponse;
 import uz.education.dto.UserUpdateRequest;
 import uz.education.entity.User;
 import uz.education.services.UserService;
 
+import java.util.Map;
+import java.util.Optional;
+
 @RestController
-@RequestMapping("/api/users")
+@RequestMapping("/api/user")
 @RequiredArgsConstructor
 @CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000", "https://mermaid.uz", "https://www.mermaid.uz", "https://www.mctac.uz", "http://www.mctac.uz"})
 public class UserController {
 
     private final UserService userService;
+
+    @PostMapping("/userById")
+    public ResponseEntity<ApiResponse<User>> getUserById(@RequestBody Map<String, String> request) {
+        try {
+            String userId = request.get("userId");
+            if (userId == null || userId.trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(1, "Foydalanuvchi ID kiritilishi shart"));
+            }
+            
+            Optional<User> userOpt = userService.findByUserId(userId);
+            if (userOpt.isPresent()) {
+                return ResponseEntity.ok(ApiResponse.success(userOpt.get(), "Foydalanuvchi ma'lumotlari muvaffaqiyatli olindi"));
+            } else {
+                return ResponseEntity.ok(ApiResponse.error(2, "Foydalanuvchi topilmadi"));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(3, "Foydalanuvchi ma'lumotlarini olishda xatolik yuz berdi"));
+        }
+    }
+
+    @PostMapping(value = "/saveUser", consumes = {"multipart/form-data"})
+    public ResponseEntity<ApiResponse<User>> saveUser(
+            @RequestPart(value = "user") String userJson,
+            @RequestPart(value = "photo", required = false) MultipartFile photo) {
+        try {
+            // Parse JSON string to User object
+            com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            User user = objectMapper.readValue(userJson, User.class);
+            
+            if (user == null) {
+                return ResponseEntity.ok(ApiResponse.error(4, "Foydalanuvchi ma'lumotlari kiritilishi shart"));
+            }
+            
+            User savedUser;
+            if (photo != null && !photo.isEmpty()) {
+                // Save with photo
+                savedUser = userService.saveUserWithPhoto(user, photo);
+            } else {
+                // Save without photo (photo field in user object will be preserved if not null)
+                savedUser = userService.saveUser(user);
+            }
+            
+            return ResponseEntity.ok(ApiResponse.success(savedUser, "Foydalanuvchi ma'lumotlari muvaffaqiyatli saqlandi"));
+        } catch (Exception e) {
+            System.err.println("Save user error: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.ok(ApiResponse.error(5, "Foydalanuvchi ma'lumotlarini saqlashda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
 
     @GetMapping("/profile")
     public ResponseEntity<User> getProfile(Authentication authentication) {

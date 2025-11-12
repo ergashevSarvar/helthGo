@@ -1,9 +1,6 @@
 package uz.education.services;
 
-import jakarta.persistence.Query;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -18,9 +15,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -53,14 +51,9 @@ public class UserService implements UserDetailsService {
         if (user.getLogin() == null || user.getLogin().trim().isEmpty()) {
             throw new RuntimeException("Login is required");
         }
-        if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
-            throw new RuntimeException("Password is required");
-        }
-
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-
+        
         Optional<User> existingUser = Optional.empty();
-        if (user.getId() != null) {
+        if (user.getId() != null && !user.getId().trim().isEmpty()) {
             existingUser = userRepository.findById(user.getId());
         }
         if (existingUser.isEmpty()) {
@@ -68,36 +61,43 @@ public class UserService implements UserDetailsService {
         }
 
         if (existingUser.isPresent()) {
-            // Update: Merge fields, preserve ID
+            // Update: Merge fields, preserve ID and password if not provided
             User existing = existingUser.get();
             existing.setLogin(user.getLogin());
-            existing.setFirstname(user.getFirstname());
-            existing.setLastname(user.getLastname());
-            existing.setMiddlename(user.getMiddlename());
-            existing.setPasswordOpen(user.getPasswordOpen()); // Plain password if needed
-            existing.setAddress(user.getAddress());
-            existing.setPhone(user.getPhone());
-            existing.setEmail(user.getEmail());
-            existing.setUserType(user.getUserType() != null ? user.getUserType() : "user");
-            existing.setGender(user.getGender());
-            existing.setPassport_no(user.getPassport_no());
-            existing.setPinfl(user.getPinfl());
-            existing.setEmailConfirmed(user.getEmailConfirmed() != null ? user.getEmailConfirmed() : 0);
-            existing.setDescription(user.getDescription());
-            existing.setLang(user.getLang() != null ? user.getLang() : "");
-
-            if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
-                existing.setPassword(existing.getPassword()); // Retain old
+            existing.setFirstname(user.getFirstname() != null ? user.getFirstname() : existing.getFirstname());
+            existing.setLastname(user.getLastname() != null ? user.getLastname() : existing.getLastname());
+            existing.setMiddlename(user.getMiddlename() != null ? user.getMiddlename() : existing.getMiddlename());
+            existing.setPasswordOpen(user.getPasswordOpen() != null ? user.getPasswordOpen() : existing.getPasswordOpen());
+            existing.setAddress(user.getAddress() != null ? user.getAddress() : existing.getAddress());
+            existing.setPhone(user.getPhone() != null ? user.getPhone() : existing.getPhone());
+            existing.setEmail(user.getEmail() != null ? user.getEmail() : existing.getEmail());
+            existing.setUserType(user.getUserType() != null ? user.getUserType() : existing.getUserType());
+            existing.setGender(user.getGender() != null ? user.getGender() : existing.getGender());
+            existing.setPassport_no(user.getPassport_no() != null ? user.getPassport_no() : existing.getPassport_no());
+            existing.setPinfl(user.getPinfl() != null ? user.getPinfl() : existing.getPinfl());
+            existing.setDescription(user.getDescription() != null ? user.getDescription() : existing.getDescription());
+            existing.setLang(user.getLang() != null ? user.getLang() : existing.getLang());
+            
+            // Only update password if provided and not empty
+            if (user.getPassword() != null && !user.getPassword().trim().isEmpty()) {
+                existing.setPassword(passwordEncoder.encode(user.getPassword()));
             }
+            
+            // Photo is handled separately in saveUserWithPhoto, so don't overwrite here
+            // existing.setPhoto() is only set in saveUserWithPhoto when photo is provided
 
-            // Photo handled separately in saveUserWithPhoto
             return userRepository.save(existing);
         } else {
+            // Create new user
+            if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
+                throw new RuntimeException("Password is required for new users");
+            }
+            user.setPassword(passwordEncoder.encode(user.getPassword()));
             user.setId(null);
-            user.setUserType("user");
+            user.setUserType(user.getUserType() != null ? user.getUserType() : "user");
             user.setState(0);
             user.setEmailConfirmed(0);
-            user.setLang("");
+            user.setLang(user.getLang() != null ? user.getLang() : "");
             return userRepository.save(user);
         }
     }
@@ -132,15 +132,36 @@ public class UserService implements UserDetailsService {
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
+            
+            // Calculate MD5 hash of file content
+            byte[] fileBytes = file.getBytes();
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            byte[] hashBytes = md.digest(fileBytes);
+            
+            // Convert bytes to hex string
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hashBytes) {
+                sb.append(String.format("%02x", b));
+            }
+            String md5Hash = sb.toString();
+            
+            // Get file extension
             String originalName = file.getOriginalFilename();
             String extension = (originalName != null && originalName.contains("."))
                     ? originalName.substring(originalName.lastIndexOf('.'))
                     : ".jpg";
-            String fileName = UUID.randomUUID().toString() + extension.toLowerCase();
+            
+            // Use MD5 hash as filename
+            String fileName = md5Hash + extension.toLowerCase();
             Path filePath = uploadPath.resolve(fileName);
-            file.transferTo(filePath);
+            
+            // Only save if file doesn't already exist (avoid duplicates)
+            if (!Files.exists(filePath)) {
+                file.transferTo(filePath);
+            }
+            
             return fileName;
-        } catch (IOException e) {
+        } catch (IOException | NoSuchAlgorithmException e) {
             throw new RuntimeException("Failed to save photo: " + e.getMessage());
         }
     }

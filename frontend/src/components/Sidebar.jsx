@@ -50,7 +50,7 @@ const drawerWidth = 260;
 const getMenuSections = (userType, t) => {
     const commonSections = [
         {
-            title: 'MAIN',
+            title: t('menu_main'),
             items: [
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
@@ -60,7 +60,7 @@ const getMenuSections = (userType, t) => {
 
     const superAdminSections = [
         {
-            title: 'MAIN',
+            title: t('menu_main'),
             items: [
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
                 { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
@@ -70,7 +70,7 @@ const getMenuSections = (userType, t) => {
             ]
         },
         {
-            title: 'CATEGORIES',
+            title: t('menu_categories'),
             items: [
                 { text: t('top_categories'), icon: <TopCategoryIcon />, id: 'top_categories' },
                 { text: t('categories'), icon: <CategoryIcon />, id: 'categories' },
@@ -78,7 +78,7 @@ const getMenuSections = (userType, t) => {
             ]
         },
         {
-            title: 'SETTINGS',
+            title: t('menu_settings'),
             items: [
                 { text: t('settings'), icon: <SettingsIcon />, id: 'settings' },
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
@@ -88,7 +88,7 @@ const getMenuSections = (userType, t) => {
 
     const adminSections = [
         {
-            title: 'MAIN',
+            title: t('menu_main'),
             items: [
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
                 { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
@@ -96,7 +96,7 @@ const getMenuSections = (userType, t) => {
             ]
         },
         {
-            title: 'CATEGORIES',
+            title: t('menu_categories'),
             items: [
                 { text: t('top_categories'), icon: <TopCategoryIcon />, id: 'top_categories' },
                 { text: t('categories'), icon: <CategoryIcon />, id: 'categories' },
@@ -104,7 +104,7 @@ const getMenuSections = (userType, t) => {
             ]
         },
         {
-            title: 'PROFILE',
+            title: t('menu_profile'),
             items: [
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
             ]
@@ -113,7 +113,7 @@ const getMenuSections = (userType, t) => {
 
     const doctorSections = [
         {
-            title: 'MAIN',
+            title: t('menu_main'),
             items: [
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
                 { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
@@ -121,7 +121,7 @@ const getMenuSections = (userType, t) => {
             ]
         },
         {
-            title: 'PROFILE',
+            title: t('menu_profile'),
             items: [
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
             ]
@@ -130,14 +130,14 @@ const getMenuSections = (userType, t) => {
 
     const userSections = [
         {
-            title: 'MAIN',
+            title: t('menu_main'),
             items: [
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
                 { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
             ]
         },
         {
-            title: 'PROFILE',
+            title: t('menu_profile'),
             items: [
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
             ]

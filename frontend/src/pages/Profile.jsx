@@ -21,14 +21,11 @@ import {
     Edit as EditIcon,
     Cancel as CancelIcon,
 } from '@mui/icons-material';
-import { useTranslation } from 'react-i18next';
 import { toast, ToastContainer } from 'react-toastify';
 import Sidebar from '../components/Sidebar';
-import DashboardHeader from '../components/DashboardHeader';
 import api from '../api/axios';
 
 export default function Profile() {
-    const { t } = useTranslation();
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('profile');
     const [loading, setLoading] = useState(true);
@@ -50,6 +47,7 @@ export default function Profile() {
         passwordOpen: '',
     });
     const [photoPreview, setPhotoPreview] = useState(null);
+    const [photoFile, setPhotoFile] = useState(null);
 
     useEffect(() => {
         fetchUserData();
@@ -64,12 +62,10 @@ export default function Profile() {
                 setUserData(user);
                 
                 // Fetch full user data from API
-                const response = await api.post('/api/user/userById', null, {
-                    params: { userId: user.id }
-                });
+                const response = await api.post('/api/user/userById', { userId: user.id });
                 
-                if (response.data.resultStatus === 0) {
-                    const fullUserData = response.data.user;
+                if (response.data.resultCode === 0) {
+                    const fullUserData = response.data.data;
                     setUserData(fullUserData);
                     setFormData({
                         login: fullUserData.login || '',
@@ -86,7 +82,19 @@ export default function Profile() {
                         description: fullUserData.description || '',
                         passwordOpen: fullUserData.passwordOpen || '',
                     });
-                    setPhotoPreview(fullUserData.photo || null);
+                    // Set photo preview if photo exists
+                    if (fullUserData.photo) {
+                        // Construct photo URL - photos are served from static/photos folder
+                        // Use full URL with API base URL for production, or relative for development
+                        const photoUrl = fullUserData.photo.startsWith('http') 
+                            ? fullUserData.photo 
+                            : `${api.defaults.baseURL || ''}/photos/${fullUserData.photo}`;
+                        setPhotoPreview(photoUrl);
+                    } else {
+                        setPhotoPreview(null);
+                    }
+                } else {
+                    toast.error(response.data.resultNote || 'Ma\'lumotlarni yuklashda xatolik');
                 }
             }
         } catch (error) {
@@ -116,6 +124,17 @@ export default function Profile() {
     const handlePhotoChange = (e) => {
         const file = e.target.files[0];
         if (file) {
+            // Validate file type
+            if (!file.type.startsWith('image/')) {
+                toast.error('Faqat rasm fayllari qabul qilinadi');
+                return;
+            }
+            // Validate file size (5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                toast.error('Fayl hajmi 5MB dan katta bo\'lmasligi kerak');
+                return;
+            }
+            setPhotoFile(file);
             const reader = new FileReader();
             reader.onloadend = () => {
                 setPhotoPreview(reader.result);
@@ -131,19 +150,51 @@ export default function Profile() {
                 ...formData
             };
             
-            const response = await api.post('/api/user/saveUser', updatedUser);
-            
-            if (response.data.resultStatus === 0) {
-                setUserData(response.data.user);
-                localStorage.setItem('userData', JSON.stringify(response.data.user));
-                setEditMode(false);
-                toast.success('Ma\'lumotlar muvaffaqiyatli saqlandi!');
+            // Create FormData if photo is included, otherwise send JSON
+            let response;
+            if (photoFile) {
+                const formData = new FormData();
+                formData.append('user', JSON.stringify(updatedUser));
+                formData.append('photo', photoFile);
+                
+                response = await api.post('/api/user/saveUser', formData, {
+                    headers: {
+                        'Content-Type': 'multipart/form-data',
+                    },
+                });
             } else {
-                toast.error('Saqlashda xatolik yuz berdi');
+                // Send as JSON when no photo
+                const formData = new FormData();
+                formData.append('user', JSON.stringify(updatedUser));
+                
+                response = await api.post('/api/user/saveUser', formData, {
+                    headers: {
+                        'Content-Type': 'multipart/form-data',
+                    },
+                });
+            }
+            
+            if (response.data.resultCode === 0) {
+                const savedUser = response.data.data;
+                setUserData(savedUser);
+                localStorage.setItem('userData', JSON.stringify(savedUser));
+                setEditMode(false);
+                setPhotoFile(null);
+                toast.success(response.data.resultNote || 'Ma\'lumotlar muvaffaqiyatli saqlandi!');
+                
+                // Update photo preview if photo was saved
+                if (savedUser.photo) {
+                    const photoUrl = savedUser.photo.startsWith('http') 
+                        ? savedUser.photo 
+                        : `${api.defaults.baseURL || ''}/photos/${savedUser.photo}`;
+                    setPhotoPreview(photoUrl);
+                }
+            } else {
+                toast.error(response.data.resultNote || 'Saqlashda xatolik yuz berdi');
             }
         } catch (error) {
             console.error('Error saving user data:', error);
-            toast.error('Saqlashda xatolik yuz berdi');
+            toast.error(error.response?.data?.resultNote || 'Saqlashda xatolik yuz berdi');
         }
     };
 
@@ -164,7 +215,15 @@ export default function Profile() {
             description: userData?.description || '',
             passwordOpen: userData?.passwordOpen || '',
         });
-        setPhotoPreview(userData?.photo || null);
+        setPhotoFile(null);
+        if (userData?.photo) {
+            const photoUrl = userData.photo.startsWith('http') 
+                ? userData.photo 
+                : `${api.defaults.baseURL || ''}/photos/${userData.photo}`;
+            setPhotoPreview(photoUrl);
+        } else {
+            setPhotoPreview(null);
+        }
     };
 
     const handleMenuItemClick = (itemId) => {
@@ -739,44 +798,6 @@ export default function Profile() {
                         </Grid>
                     </Box>
 
-                    {/* Email Section */}
-                    <Paper
-                        elevation={3}
-                        sx={{
-                            p: 4,
-                            borderRadius: '20px',
-                            backgroundColor: '#fff',
-                            mt: 3,
-                        }}
-                    >
-                        <Typography variant="h6" fontWeight="bold" sx={{ color: '#2d3748', mb: 3 }}>
-                            Email Manzilim
-                        </Typography>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, bgcolor: '#f7fafc', borderRadius: '12px', mb: 2 }}>
-                            <Box
-                                sx={{
-                                    width: 40,
-                                    height: 40,
-                                    borderRadius: '8px',
-                                    backgroundColor: '#667eea',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    color: 'white',
-                                }}
-                            >
-                                📧
-                            </Box>
-                            <Box sx={{ flex: 1 }}>
-                                <Typography variant="body1" fontWeight="600">
-                                    {userData?.email || formData.email}
-                                </Typography>
-                                <Typography variant="caption" color="text.secondary">
-                                    Asosiy email manzil
-                                </Typography>
-                            </Box>
-                        </Box>
-                    </Paper>
                 </Box>
             </Box>
             
