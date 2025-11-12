@@ -86,18 +86,18 @@ export default function Profile() {
                     });
                     // Set photo preview if photo exists
                     if (fullUserData.photo && fullUserData.photo.trim() !== '') {
-                        // Construct photo URL - photos are served from static/photos folder
-                        // Photo is stored as MD5 hash + extension (e.g., c4ca4238a0b923820dcc509a6f75849b.jpg)
-                        let photoUrl;
-                        if (fullUserData.photo.startsWith('http://') || fullUserData.photo.startsWith('https://')) {
-                            // Already a full URL
-                            photoUrl = fullUserData.photo;
+                        // Photo comes as base64 string from backend
+                        if (fullUserData.photo.startsWith('data:image/')) {
+                            // Already base64 format from backend
+                            setPhotoPreview(fullUserData.photo);
+                        } else if (fullUserData.photo.startsWith('http://') || fullUserData.photo.startsWith('https://')) {
+                            // Legacy URL format
+                            setPhotoPreview(fullUserData.photo);
                         } else {
-                            // Construct full URL using API base URL
+                            // Fallback: construct URL (for backward compatibility)
                             const baseURL = api.defaults.baseURL || '';
-                            photoUrl = `${baseURL}/photos/${fullUserData.photo}`;
+                            setPhotoPreview(`${baseURL}/photos/${fullUserData.photo}`);
                         }
-                        setPhotoPreview(photoUrl);
                     } else {
                         setPhotoPreview(null);
                     }
@@ -240,15 +240,18 @@ export default function Profile() {
                 
                 // Update photo preview if photo was saved
                 if (savedUser.photo && savedUser.photo.trim() !== '') {
-                    // Photo is stored as MD5 hash + extension (e.g., c4ca4238a0b923820dcc509a6f75849b.jpg)
-                    let photoUrl;
-                    if (savedUser.photo.startsWith('http://') || savedUser.photo.startsWith('https://')) {
-                        photoUrl = savedUser.photo;
+                    // Photo comes as base64 string from backend
+                    if (savedUser.photo.startsWith('data:image/')) {
+                        // Already base64 format from backend
+                        setPhotoPreview(savedUser.photo);
+                    } else if (savedUser.photo.startsWith('http://') || savedUser.photo.startsWith('https://')) {
+                        // Legacy URL format
+                        setPhotoPreview(savedUser.photo);
                     } else {
+                        // Fallback: construct URL (for backward compatibility)
                         const baseURL = api.defaults.baseURL || '';
-                        photoUrl = `${baseURL}/photos/${savedUser.photo}`;
+                        setPhotoPreview(`${baseURL}/photos/${savedUser.photo}`);
                     }
-                    setPhotoPreview(photoUrl);
                 } else {
                     setPhotoPreview(null);
                 }
@@ -281,15 +284,18 @@ export default function Profile() {
         });
         setPhotoFile(null);
         if (userData?.photo && userData.photo.trim() !== '') {
-            // Photo is stored as MD5 hash + extension (e.g., c4ca4238a0b923820dcc509a6f75849b.jpg)
-            let photoUrl;
-            if (userData.photo.startsWith('http://') || userData.photo.startsWith('https://')) {
-                photoUrl = userData.photo;
+            // Photo comes as base64 string from backend
+            if (userData.photo.startsWith('data:image/')) {
+                // Already base64 format from backend
+                setPhotoPreview(userData.photo);
+            } else if (userData.photo.startsWith('http://') || userData.photo.startsWith('https://')) {
+                // Legacy URL format
+                setPhotoPreview(userData.photo);
             } else {
+                // Fallback: construct URL (for backward compatibility)
                 const baseURL = api.defaults.baseURL || '';
-                photoUrl = `${baseURL}/photos/${userData.photo}`;
+                setPhotoPreview(`${baseURL}/photos/${userData.photo}`);
             }
-            setPhotoPreview(photoUrl);
         } else {
             setPhotoPreview(null);
         }

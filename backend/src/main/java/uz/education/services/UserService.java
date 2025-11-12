@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
@@ -38,7 +39,16 @@ public class UserService implements UserDetailsService {
     }
 
     public Optional<User> findByUserId(String userId) {
-        return userRepository.findById(userId);
+        Optional<User> userOpt = userRepository.findById(userId);
+        if (userOpt.isPresent()) {
+            User user = userOpt.get();
+            // Convert photo to base64 if exists
+            if (user.getPhoto() != null && !user.getPhoto().trim().isEmpty()) {
+                String base64Photo = convertPhotoToBase64(user.getPhoto());
+                user.setPhoto(base64Photo);
+            }
+        }
+        return userOpt;
     }
 
 
@@ -98,7 +108,15 @@ public class UserService implements UserDetailsService {
             // Photo is handled separately in saveUserWithPhoto, so don't overwrite here
             // existing.setPhoto() is only set in saveUserWithPhoto when photo is provided
 
-            return userRepository.save(existing);
+            User savedUser = userRepository.save(existing);
+            // Convert photo to base64 for frontend display
+            if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
+                String base64Photo = convertPhotoToBase64(savedUser.getPhoto());
+                if (base64Photo != null) {
+                    savedUser.setPhoto(base64Photo);
+                }
+            }
+            return savedUser;
         } else {
             // Create new user
             if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
@@ -111,7 +129,15 @@ public class UserService implements UserDetailsService {
             user.setState(0);
             user.setEmailConfirmed(0);
             user.setLang(user.getLang() != null ? user.getLang() : "");
-            return userRepository.save(user);
+            User savedUser = userRepository.save(user);
+            // Convert photo to base64 for frontend display
+            if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
+                String base64Photo = convertPhotoToBase64(savedUser.getPhoto());
+                if (base64Photo != null) {
+                    savedUser.setPhoto(base64Photo);
+                }
+            }
+            return savedUser;
         }
     }
 
@@ -318,7 +344,15 @@ public class UserService implements UserDetailsService {
         if (request.phone1() != null) user.setPhone1(request.phone1());
         if (request.phone2() != null) user.setPhone2(request.phone2());
 
-        return userRepository.save(user);
+        User savedUser = userRepository.save(user);
+        // Convert photo to base64 for frontend display
+        if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
+            String base64Photo = convertPhotoToBase64(savedUser.getPhoto());
+            if (base64Photo != null) {
+                savedUser.setPhoto(base64Photo);
+            }
+        }
+        return savedUser;
     }
 
     /**
@@ -341,5 +375,33 @@ public class UserService implements UserDetailsService {
                 // If already in M/F format or unknown, return as is
                 return gender.toUpperCase().trim();
         }
+    }
+
+    /**
+     * Convert photo file to base64 string for frontend display
+     */
+    private String convertPhotoToBase64(String fileName) {
+        try {
+            Path photoPath = Paths.get(UPLOAD_DIR + fileName);
+            if (Files.exists(photoPath)) {
+                byte[] fileBytes = Files.readAllBytes(photoPath);
+                String base64 = Base64.getEncoder().encodeToString(fileBytes);
+                
+                // Determine MIME type based on file extension
+                String extension = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase();
+                String mimeType = switch (extension) {
+                    case "jpg", "jpeg" -> "image/jpeg";
+                    case "png" -> "image/png";
+                    case "gif" -> "image/gif";
+                    case "webp" -> "image/webp";
+                    default -> "image/jpeg";
+                };
+                
+                return "data:" + mimeType + ";base64," + base64;
+            }
+        } catch (IOException e) {
+            System.err.println("Error converting photo to base64: " + e.getMessage());
+        }
+        return null;
     }
 }
