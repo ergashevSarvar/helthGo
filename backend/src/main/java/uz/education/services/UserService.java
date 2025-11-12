@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
@@ -66,12 +67,13 @@ public class UserService implements UserDetailsService {
             existing.setLogin(user.getLogin());
             existing.setFirstname(user.getFirstname() != null ? user.getFirstname() : existing.getFirstname());
             existing.setLastname(user.getLastname() != null ? user.getLastname() : existing.getLastname());
+            existing.setUpdTime(new Date());
             existing.setMiddlename(user.getMiddlename() != null ? user.getMiddlename() : existing.getMiddlename());
             existing.setAddress(user.getAddress() != null ? user.getAddress() : existing.getAddress());
             existing.setPhone(user.getPhone() != null ? user.getPhone() : existing.getPhone());
             existing.setEmail(user.getEmail() != null ? user.getEmail() : existing.getEmail());
             existing.setUserType(user.getUserType() != null ? user.getUserType() : existing.getUserType());
-            existing.setGender(user.getGender() != null ? user.getGender() : existing.getGender());
+            existing.setGender(user.getGender() != null ? convertGenderToDatabase(user.getGender()) : existing.getGender());
             existing.setPassport_no(user.getPassport_no() != null ? user.getPassport_no() : existing.getPassport_no());
             existing.setPinfl(user.getPinfl() != null ? user.getPinfl() : existing.getPinfl());
             existing.setDescription(user.getDescription() != null ? user.getDescription() : existing.getDescription());
@@ -105,6 +107,7 @@ public class UserService implements UserDetailsService {
             user.setPassword(passwordEncoder.encode(user.getPassword()));
             user.setId(null);
             user.setUserType(user.getUserType() != null ? user.getUserType() : "user");
+            user.setGender(user.getGender() != null ? convertGenderToDatabase(user.getGender()) : "");
             user.setState(0);
             user.setEmailConfirmed(0);
             user.setLang(user.getLang() != null ? user.getLang() : "");
@@ -311,10 +314,32 @@ public class UserService implements UserDetailsService {
         if (request.middlename() != null) user.setMiddlename(request.middlename());
         if (request.email() != null) user.setEmail(request.email());
         if (request.address() != null) user.setAddress(request.address());
-        if (request.gender() != null) user.setGender(request.gender());
+        if (request.gender() != null) user.setGender(convertGenderToDatabase(request.gender()));
         if (request.phone1() != null) user.setPhone1(request.phone1());
         if (request.phone2() != null) user.setPhone2(request.phone2());
 
         return userRepository.save(user);
+    }
+
+    /**
+     * Convert gender from frontend format to database format
+     * Frontend: male/female -> Database: M/F
+     */
+    private String convertGenderToDatabase(String gender) {
+        if (gender == null || gender.trim().isEmpty()) {
+            return "";
+        }
+        
+        switch (gender.toLowerCase().trim()) {
+            case "male":
+            case "erkak":
+                return "M";
+            case "female":
+            case "ayol":
+                return "F";
+            default:
+                // If already in M/F format or unknown, return as is
+                return gender.toUpperCase().trim();
+        }
     }
 }
