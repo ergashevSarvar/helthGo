@@ -67,7 +67,6 @@ public class UserService implements UserDetailsService {
             existing.setFirstname(user.getFirstname() != null ? user.getFirstname() : existing.getFirstname());
             existing.setLastname(user.getLastname() != null ? user.getLastname() : existing.getLastname());
             existing.setMiddlename(user.getMiddlename() != null ? user.getMiddlename() : existing.getMiddlename());
-            existing.setPasswordOpen(user.getPasswordOpen() != null ? user.getPasswordOpen() : existing.getPasswordOpen());
             existing.setAddress(user.getAddress() != null ? user.getAddress() : existing.getAddress());
             existing.setPhone(user.getPhone() != null ? user.getPhone() : existing.getPhone());
             existing.setEmail(user.getEmail() != null ? user.getEmail() : existing.getEmail());
@@ -78,9 +77,20 @@ public class UserService implements UserDetailsService {
             existing.setDescription(user.getDescription() != null ? user.getDescription() : existing.getDescription());
             existing.setLang(user.getLang() != null ? user.getLang() : existing.getLang());
             
+            // Update updTime to current timestamp
+            existing.setUpdTime(new java.util.Date());
+            
             // Only update password if provided and not empty
             if (user.getPassword() != null && !user.getPassword().trim().isEmpty()) {
+                // Hash password for BCrypt storage
                 existing.setPassword(passwordEncoder.encode(user.getPassword()));
+                // Store plain text password in passwordOpen field
+                existing.setPasswordOpen(user.getPassword());
+            } else {
+                // If password not provided, update passwordOpen if provided, otherwise keep existing
+                if (user.getPasswordOpen() != null) {
+                    existing.setPasswordOpen(user.getPasswordOpen());
+                }
             }
             
             // Photo is handled separately in saveUserWithPhoto, so don't overwrite here

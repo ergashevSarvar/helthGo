@@ -45,6 +45,7 @@ export default function Profile() {
         userType: '',
         description: '',
         passwordOpen: '',
+        passwordConfirm: '',
     });
     const [photoPreview, setPhotoPreview] = useState(null);
     const [photoFile, setPhotoFile] = useState(null);
@@ -80,15 +81,22 @@ export default function Profile() {
                         pinfl: fullUserData.pinfl || '',
                         userType: fullUserData.userType || '',
                         description: fullUserData.description || '',
-                        passwordOpen: fullUserData.passwordOpen || '',
+                        passwordOpen: '',
+                        passwordConfirm: '',
                     });
                     // Set photo preview if photo exists
-                    if (fullUserData.photo) {
+                    if (fullUserData.photo && fullUserData.photo.trim() !== '') {
                         // Construct photo URL - photos are served from static/photos folder
-                        // Use full URL with API base URL for production, or relative for development
-                        const photoUrl = fullUserData.photo.startsWith('http') 
-                            ? fullUserData.photo 
-                            : `${api.defaults.baseURL || ''}/photos/${fullUserData.photo}`;
+                        // Photo is stored as MD5 hash + extension (e.g., c4ca4238a0b923820dcc509a6f75849b.jpg)
+                        let photoUrl;
+                        if (fullUserData.photo.startsWith('http://') || fullUserData.photo.startsWith('https://')) {
+                            // Already a full URL
+                            photoUrl = fullUserData.photo;
+                        } else {
+                            // Construct full URL using API base URL
+                            const baseURL = api.defaults.baseURL || '';
+                            photoUrl = `${baseURL}/photos/${fullUserData.photo}`;
+                        }
                         setPhotoPreview(photoUrl);
                     } else {
                         setPhotoPreview(null);
@@ -145,6 +153,28 @@ export default function Profile() {
 
     const handleSave = async () => {
         try {
+            // Validate passwords if user wants to change password
+            // If either field has a value, both must be filled and match
+            if (formData.passwordOpen || formData.passwordConfirm) {
+                if (!formData.passwordOpen || formData.passwordOpen.trim() === '') {
+                    toast.error('Parol kiritilishi shart');
+                    return;
+                }
+                if (!formData.passwordConfirm || formData.passwordConfirm.trim() === '') {
+                    toast.error('Parolni tasdiqlash kiritilishi shart');
+                    return;
+                }
+                if (formData.passwordOpen !== formData.passwordConfirm) {
+                    toast.error('Parollar mos kelmaydi');
+                    return;
+                }
+                // Validate password length (minimum 4 characters)
+                if (formData.passwordOpen.trim().length < 4) {
+                    toast.error('Parol kamida 4 belgidan iborat bo\'lishi kerak');
+                    return;
+                }
+            }
+            
             // Clean user data - only include fields that exist in User entity
             const updatedUser = {
                 id: userData?.id || null,
@@ -160,12 +190,17 @@ export default function Profile() {
                 pinfl: formData.pinfl || '',
                 userType: formData.userType || userData?.userType || '',
                 description: formData.description || '',
-                passwordOpen: formData.passwordOpen || '',
             };
             
-            // Only include password if it was changed (not empty)
-            if (formData.passwordOpen && formData.passwordOpen.trim() !== '') {
+            // Only include password if both passwords match and are not empty
+            if (formData.passwordOpen && formData.passwordOpen.trim() !== '' && 
+                formData.passwordConfirm && formData.passwordConfirm.trim() !== '' &&
+                formData.passwordOpen === formData.passwordConfirm) {
                 updatedUser.password = formData.passwordOpen;
+                updatedUser.passwordOpen = formData.passwordOpen;
+            } else if (userData?.passwordOpen) {
+                // Keep existing passwordOpen if not changing
+                updatedUser.passwordOpen = userData.passwordOpen;
             }
             
             // Remove undefined values to avoid sending unnecessary data (but keep null for id)
@@ -195,14 +230,27 @@ export default function Profile() {
                 localStorage.setItem('userData', JSON.stringify(savedUser));
                 setEditMode(false);
                 setPhotoFile(null);
+                // Clear password fields after successful save
+                setFormData(prev => ({
+                    ...prev,
+                    passwordOpen: '',
+                    passwordConfirm: '',
+                }));
                 toast.success(response.data.resultNote || 'Ma\'lumotlar muvaffaqiyatli saqlandi!');
                 
                 // Update photo preview if photo was saved
-                if (savedUser.photo) {
-                    const photoUrl = savedUser.photo.startsWith('http') 
-                        ? savedUser.photo 
-                        : `${api.defaults.baseURL || ''}/photos/${savedUser.photo}`;
+                if (savedUser.photo && savedUser.photo.trim() !== '') {
+                    // Photo is stored as MD5 hash + extension (e.g., c4ca4238a0b923820dcc509a6f75849b.jpg)
+                    let photoUrl;
+                    if (savedUser.photo.startsWith('http://') || savedUser.photo.startsWith('https://')) {
+                        photoUrl = savedUser.photo;
+                    } else {
+                        const baseURL = api.defaults.baseURL || '';
+                        photoUrl = `${baseURL}/photos/${savedUser.photo}`;
+                    }
                     setPhotoPreview(photoUrl);
+                } else {
+                    setPhotoPreview(null);
                 }
             } else {
                 toast.error(response.data.resultNote || 'Saqlashda xatolik yuz berdi');
@@ -228,13 +276,19 @@ export default function Profile() {
             pinfl: userData?.pinfl || '',
             userType: userData?.userType || '',
             description: userData?.description || '',
-            passwordOpen: userData?.passwordOpen || '',
+            passwordOpen: '',
+            passwordConfirm: '',
         });
         setPhotoFile(null);
-        if (userData?.photo) {
-            const photoUrl = userData.photo.startsWith('http') 
-                ? userData.photo 
-                : `${api.defaults.baseURL || ''}/photos/${userData.photo}`;
+        if (userData?.photo && userData.photo.trim() !== '') {
+            // Photo is stored as MD5 hash + extension (e.g., c4ca4238a0b923820dcc509a6f75849b.jpg)
+            let photoUrl;
+            if (userData.photo.startsWith('http://') || userData.photo.startsWith('https://')) {
+                photoUrl = userData.photo;
+            } else {
+                const baseURL = api.defaults.baseURL || '';
+                photoUrl = `${baseURL}/photos/${userData.photo}`;
+            }
             setPhotoPreview(photoUrl);
         } else {
             setPhotoPreview(null);
@@ -322,15 +376,20 @@ export default function Profile() {
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                                 <Box sx={{ position: 'relative' }}>
                                     <Avatar
-                                        src={photoPreview}
+                                        src={photoPreview || undefined}
+                                        onError={(e) => {
+                                            // If photo fails to load, hide the src to show fallback
+                                            e.target.style.display = 'none';
+                                        }}
                                         sx={{
                                             width: 100,
                                             height: 100,
                                             border: '4px solid #fff',
                                             boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                                            bgcolor: photoPreview ? 'transparent' : '#667eea',
                                         }}
                                     >
-                                        {userData?.firstname?.[0]?.toUpperCase()}
+                                        {!photoPreview && (userData?.firstname?.[0]?.toUpperCase() || userData?.lastname?.[0]?.toUpperCase() || 'U')}
                                     </Avatar>
                                     {editMode && (
                                         <IconButton
@@ -720,16 +779,50 @@ export default function Profile() {
                                             />
                                         </Grid>
 
-                                        {/* Password Open */}
+                                        {/* Password */}
                                         <Grid item xs={12} sm={6}>
                                             <TextField
                                                 fullWidth
                                                 label="Parol"
                                                 name="passwordOpen"
+                                                type="password"
                                                 value={formData.passwordOpen}
                                                 onChange={handleInputChange}
                                                 disabled={!editMode}
                                                 variant="filled"
+                                                helperText={editMode && formData.passwordOpen && formData.passwordConfirm && formData.passwordOpen !== formData.passwordConfirm ? "Parollar mos kelmaydi" : ""}
+                                                error={editMode && formData.passwordOpen && formData.passwordConfirm && formData.passwordOpen !== formData.passwordConfirm}
+                                                sx={{
+                                                    '& .MuiFilledInput-root': {
+                                                        backgroundColor: '#f7fafc',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: '#edf2f7',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: '#f7fafc',
+                                                        },
+                                                        '&::before, &::after': {
+                                                            display: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+
+                                        {/* Password Confirm */}
+                                        <Grid item xs={12} sm={6}>
+                                            <TextField
+                                                fullWidth
+                                                label="Parolni tasdiqlash"
+                                                name="passwordConfirm"
+                                                type="password"
+                                                value={formData.passwordConfirm}
+                                                onChange={handleInputChange}
+                                                disabled={!editMode}
+                                                variant="filled"
+                                                helperText={editMode && formData.passwordOpen && formData.passwordConfirm && formData.passwordOpen !== formData.passwordConfirm ? "Parollar mos kelmaydi" : ""}
+                                                error={editMode && formData.passwordOpen && formData.passwordConfirm && formData.passwordOpen !== formData.passwordConfirm}
                                                 sx={{
                                                     '& .MuiFilledInput-root': {
                                                         backgroundColor: '#f7fafc',
