@@ -7,6 +7,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import backgroundImage from '../assets/background.jpg';
+import logoImage from '../assets/logo.png';
 import { styled } from '@mui/material/styles';
 import api from '../api/axios';
 import { getUrlParams, isTelegramWebApp, isTelegramBotUser } from '../utils/telegram';
@@ -176,14 +177,45 @@ export default function Login() {
             }}>
                 {/* Left Hero */}
                 <BackgroundBox flex={1}>
-                    <Typography variant="h1" fontWeight="bold"
-                                sx={{ fontSize: { xs: '2.2rem', sm: '3rem', md: '4rem' }, lineHeight: 1.2 }}>
-                        Xush kelibsiz !
-                    </Typography>
-                    <Typography variant="h4" fontWeight="medium"
-                                sx={{ fontSize: { xs: '1.4rem', sm: '1.8rem', md: '2rem' }, mt: 1 }}>
-                        Hadicha Medical
-                    </Typography>
+                    <Box sx={{ 
+                        display: 'flex', 
+                        flexDirection: 'column', 
+                        alignItems: 'center',
+                        mb: 4
+                    }}>
+                        <Box
+                            component="img"
+                            src={logoImage}
+                            alt="Hadicha Medical Logo"
+                            sx={{
+                                width: { xs: '120px', sm: '150px', md: '180px' },
+                                height: 'auto',
+                                mb: 3,
+                                filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.2))',
+                                animation: 'fadeIn 0.8s ease-in',
+                                '@keyframes fadeIn': {
+                                    '0%': { opacity: 0, transform: 'translateY(-20px)' },
+                                    '100%': { opacity: 1, transform: 'translateY(0)' }
+                                }
+                            }}
+                        />
+                        <Typography variant="h1" fontWeight="bold"
+                                    sx={{ 
+                                        fontSize: { xs: '2.2rem', sm: '3rem', md: '4rem' }, 
+                                        lineHeight: 1.2,
+                                        textShadow: '2px 2px 4px rgba(0,0,0,0.3)'
+                                    }}>
+                            Xush kelibsiz !
+                        </Typography>
+                        <Typography variant="h4" fontWeight="medium"
+                                    sx={{ 
+                                        fontSize: { xs: '1.4rem', sm: '1.8rem', md: '2rem' }, 
+                                        mt: 1,
+                                        textShadow: '1px 1px 2px rgba(0,0,0,0.3)'
+                                    }}>
+                            Hadicha Medical
+                        </Typography>
+                    </Box>
                     <Typography variant="caption"
                                 sx={{ mt: 'auto', pt: { xs: 6, md: 10 }, fontSize: { xs: '0.75rem', md: '0.875rem' } }}>
                         © 2025 Hadicha Medical
@@ -193,14 +225,32 @@ export default function Login() {
                 {/* Right Form */}
                 <FormBox flex={1} sx={{ maxWidth: { xs: '100%', md: '500px' }, overflow: 'auto' }}>
                     <Container maxWidth="sm" sx={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                        <Typography variant="h4" fontWeight="bold" gutterBottom
-                                    sx={{ fontSize: { xs: '1.8rem', md: '2.125rem' } }}>
-                            Hadicha Medical
-                        </Typography>
-                        <Typography variant="h5" gutterBottom
-                                    sx={{ fontSize: { xs: '1.4rem', md: '1.75rem' } }}>
-                            Xush kelibsiz!
-                        </Typography>
+                        <Box sx={{ 
+                            display: 'flex', 
+                            flexDirection: 'column', 
+                            alignItems: 'center',
+                            mb: 3
+                        }}>
+                            <Box
+                                component="img"
+                                src={logoImage}
+                                alt="Hadicha Medical Logo"
+                                sx={{
+                                    width: { xs: '80px', sm: '100px', md: '120px' },
+                                    height: 'auto',
+                                    mb: 2,
+                                    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.1))',
+                                }}
+                            />
+                            <Typography variant="h4" fontWeight="bold" gutterBottom
+                                        sx={{ fontSize: { xs: '1.8rem', md: '2.125rem' } }}>
+                                Hadicha Medical
+                            </Typography>
+                            <Typography variant="h5" gutterBottom
+                                        sx={{ fontSize: { xs: '1.4rem', md: '1.75rem' }, color: 'text.secondary' }}>
+                                Xush kelibsiz!
+                            </Typography>
+                        </Box>
                         <Typography variant="body2" color="text.secondary" gutterBottom
                                     sx={{ fontSize: { xs: '0.875rem', md: '1rem' }, lineHeight: 1.5 }}>
                             Tizimda profilingiz yo'qmi? <br />

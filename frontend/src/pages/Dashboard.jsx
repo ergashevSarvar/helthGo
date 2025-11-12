@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import DashboardHeader from '../components/DashboardHeader';
 import StatsCard from '../components/StatsCard';
+import logoImage from '../assets/logo.png';
 
 export default function Dashboard() {
     const { t } = useTranslation();
@@ -230,6 +231,41 @@ export default function Dashboard() {
                 }}
             >
                 <DashboardHeader user={userData} title="Dashboard" />
+
+                {/* Welcome Section with Logo */}
+                <Paper
+                    elevation={0}
+                    sx={{
+                        p: 4,
+                        mb: 4,
+                        borderRadius: '16px',
+                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        color: 'white',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 3,
+                        boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                    }}
+                >
+                    <Box
+                        component="img"
+                        src={logoImage}
+                        alt="Hadicha Medical Logo"
+                        sx={{
+                            width: { xs: '80px', sm: '100px', md: '120px' },
+                            height: 'auto',
+                            filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.2))',
+                        }}
+                    />
+                    <Box sx={{ flex: 1 }}>
+                        <Typography variant="h4" fontWeight="bold" gutterBottom>
+                            {t('welcome')}, {[userData?.lastname, userData?.firstname, userData?.middlename].filter(Boolean).join(' ') || 'User'}!
+                        </Typography>
+                        <Typography variant="body1" sx={{ opacity: 0.9 }}>
+                            {t('dashboard_welcome_message') || 'Hadicha Medical tizimiga xush kelibsiz. Barcha xizmatlar va ma\'lumotlar bu yerda.'}
+                        </Typography>
+                    </Box>
+                </Paper>
 
                 {/* Stats Cards - 4 boxes in one row */}
                 <Box sx={{ display: 'flex', gap: 2, mb: 6, width: '100%' }}>

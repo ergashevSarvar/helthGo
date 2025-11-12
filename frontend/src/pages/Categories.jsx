@@ -18,7 +18,6 @@ import {
     DialogActions,
     TextField,
     Stack,
-    Chip,
     Alert,
     CircularProgress,
 } from '@mui/material';
@@ -248,7 +247,6 @@ export default function Categories() {
                                     <TableCell sx={{ fontWeight: 600 }}>Nomi (UZ)</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Nomi (RU)</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Yaratilgan</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>Holat</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Amallar</TableCell>
                                 </TableRow>
                             </TableHead>
@@ -275,20 +273,11 @@ export default function Categories() {
                                             </Typography>
                                         </TableCell>
                                         <TableCell>
-                                            <Chip
-                                                label={category.isDeleted === 0 ? 'Faol' : 'O\'chirilgan'}
-                                                size="small"
-                                                color={category.isDeleted === 0 ? 'success' : 'error'}
-                                                variant="outlined"
-                                            />
-                                        </TableCell>
-                                        <TableCell>
                                             <Stack direction="row" spacing={1}>
                                                 <IconButton
                                                     size="small"
                                                     color="primary"
                                                     onClick={() => handleOpenDialog(category)}
-                                                    disabled={category.isDeleted !== 0}
                                                 >
                                                     <EditIcon />
                                                 </IconButton>
@@ -296,7 +285,6 @@ export default function Categories() {
                                                     size="small"
                                                     color="error"
                                                     onClick={() => handleOpenDeleteDialog(category)}
-                                                    disabled={category.isDeleted !== 0}
                                                 >
                                                     <DeleteIcon />
                                                 </IconButton>
@@ -306,7 +294,7 @@ export default function Categories() {
                                 ))}
                                 {categories.length === 0 && !loading && (
                                     <TableRow>
-                                        <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+                                        <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
                                             <Typography color="text.secondary">
                                                 {t('no_data')}
                                             </Typography>
