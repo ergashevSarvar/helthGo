@@ -42,10 +42,19 @@ public class UserService implements UserDetailsService {
         Optional<User> userOpt = userRepository.findById(userId);
         if (userOpt.isPresent()) {
             User user = userOpt.get();
+            System.out.println("Found user with photo field: " + user.getPhoto());
             // Convert photo to base64 if exists
             if (user.getPhoto() != null && !user.getPhoto().trim().isEmpty()) {
+                System.out.println("Converting photo to base64: " + user.getPhoto());
                 String base64Photo = convertPhotoToBase64(user.getPhoto());
-                user.setPhoto(base64Photo);
+                if (base64Photo != null) {
+                    user.setPhoto(base64Photo);
+                    System.out.println("Photo converted to base64 successfully");
+                } else {
+                    System.out.println("Failed to convert photo to base64");
+                }
+            } else {
+                System.out.println("No photo to convert");
             }
         }
         return userOpt;
@@ -105,15 +114,22 @@ public class UserService implements UserDetailsService {
                 }
             }
             
-            // Photo is handled separately in saveUserWithPhoto, so don't overwrite here
-            // existing.setPhoto() is only set in saveUserWithPhoto when photo is provided
+            // Update photo if provided (set by saveUserWithPhoto method)
+            if (user.getPhoto() != null && !user.getPhoto().trim().isEmpty()) {
+                System.out.println("Updating existing user photo from: " + existing.getPhoto() + " to: " + user.getPhoto());
+                existing.setPhoto(user.getPhoto());
+            }
 
             User savedUser = userRepository.save(existing);
-            // Convert photo to base64 for frontend display
+            System.out.println("User saved to database with photo: " + savedUser.getPhoto());
+            
+            // Convert photo to base64 for frontend display (only for response, not for database)
             if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
-                String base64Photo = convertPhotoToBase64(savedUser.getPhoto());
+                String originalFileName = savedUser.getPhoto(); // Keep original filename
+                String base64Photo = convertPhotoToBase64(originalFileName);
                 if (base64Photo != null) {
-                    savedUser.setPhoto(base64Photo);
+                    savedUser.setPhoto(base64Photo); // Only change for response
+                    System.out.println("Photo converted to base64 for frontend response");
                 }
             }
             return savedUser;
@@ -130,11 +146,15 @@ public class UserService implements UserDetailsService {
             user.setEmailConfirmed(0);
             user.setLang(user.getLang() != null ? user.getLang() : "");
             User savedUser = userRepository.save(user);
-            // Convert photo to base64 for frontend display
+            System.out.println("New user saved to database with photo: " + savedUser.getPhoto());
+            
+            // Convert photo to base64 for frontend display (only for response, not for database)
             if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
-                String base64Photo = convertPhotoToBase64(savedUser.getPhoto());
+                String originalFileName = savedUser.getPhoto(); // Keep original filename
+                String base64Photo = convertPhotoToBase64(originalFileName);
                 if (base64Photo != null) {
-                    savedUser.setPhoto(base64Photo);
+                    savedUser.setPhoto(base64Photo); // Only change for response
+                    System.out.println("Photo converted to base64 for frontend response");
                 }
             }
             return savedUser;
@@ -149,10 +169,14 @@ public class UserService implements UserDetailsService {
             validateFile(photo);
             String fileName = saveFile(photo);
             user.setPhoto(fileName); // Store only filename in DB
+            System.out.println("Photo saved with filename: " + fileName);
+            System.out.println("User photo field set to: " + user.getPhoto());
         } // Else, photo remains unchanged (existing or null)
 
         // Now save (create or update)
-        return saveUser(user);
+        User savedUser = saveUser(user);
+        System.out.println("Final saved user photo field: " + savedUser.getPhoto());
+        return savedUser;
     }
 
     private void validateFile(MultipartFile file) {
@@ -345,11 +369,15 @@ public class UserService implements UserDetailsService {
         if (request.phone2() != null) user.setPhone2(request.phone2());
 
         User savedUser = userRepository.save(user);
-        // Convert photo to base64 for frontend display
+        System.out.println("User profile updated in database with photo: " + savedUser.getPhoto());
+        
+        // Convert photo to base64 for frontend display (only for response, not for database)
         if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
-            String base64Photo = convertPhotoToBase64(savedUser.getPhoto());
+            String originalFileName = savedUser.getPhoto(); // Keep original filename
+            String base64Photo = convertPhotoToBase64(originalFileName);
             if (base64Photo != null) {
-                savedUser.setPhoto(base64Photo);
+                savedUser.setPhoto(base64Photo); // Only change for response
+                System.out.println("Photo converted to base64 for frontend response");
             }
         }
         return savedUser;

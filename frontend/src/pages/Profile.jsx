@@ -54,6 +54,10 @@ export default function Profile() {
         fetchUserData();
     }, []);
 
+    useEffect(() => {
+        console.log('PhotoPreview state changed:', photoPreview?.substring(0, 100) + '...');
+    }, [photoPreview]);
+
     const fetchUserData = async () => {
         try {
             setLoading(true);
@@ -67,6 +71,8 @@ export default function Profile() {
                 
                 if (response.data.resultCode === 0) {
                     const fullUserData = response.data.data;
+                    console.log('Full user data received:', fullUserData);
+                    console.log('Photo field value:', fullUserData.photo);
                     setUserData(fullUserData);
                     setFormData({
                         login: fullUserData.login || '',
@@ -86,19 +92,26 @@ export default function Profile() {
                     });
                     // Set photo preview if photo exists
                     if (fullUserData.photo && fullUserData.photo.trim() !== '') {
+                        console.log('Setting photo preview for:', fullUserData.photo.substring(0, 50) + '...');
                         // Photo comes as base64 string from backend
                         if (fullUserData.photo.startsWith('data:image/')) {
                             // Already base64 format from backend
+                            console.log('Photo is base64 format');
                             setPhotoPreview(fullUserData.photo);
                         } else if (fullUserData.photo.startsWith('http://') || fullUserData.photo.startsWith('https://')) {
                             // Legacy URL format
+                            console.log('Photo is URL format');
                             setPhotoPreview(fullUserData.photo);
                         } else {
                             // Fallback: construct URL (for backward compatibility)
+                            console.log('Photo is filename, constructing URL');
                             const baseURL = api.defaults.baseURL || '';
-                            setPhotoPreview(`${baseURL}/photos/${fullUserData.photo}`);
+                            const photoUrl = `${baseURL}/photos/${fullUserData.photo}`;
+                            console.log('Constructed photo URL:', photoUrl);
+                            setPhotoPreview(photoUrl);
                         }
                     } else {
+                        console.log('No photo data available');
                         setPhotoPreview(null);
                     }
                 } else {
@@ -385,7 +398,11 @@ export default function Profile() {
                                         src={photoPreview || undefined}
                                         onError={(e) => {
                                             // If photo fails to load, hide the src to show fallback
+                                            console.error('Avatar image failed to load:', photoPreview);
                                             e.target.style.display = 'none';
+                                        }}
+                                        onLoad={() => {
+                                            console.log('Avatar image loaded successfully:', photoPreview?.substring(0, 50) + '...');
                                         }}
                                         sx={{
                                             width: 100,
