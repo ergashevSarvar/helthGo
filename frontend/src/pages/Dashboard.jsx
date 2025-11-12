@@ -64,140 +64,133 @@ export default function Dashboard() {
     // Get stats based on user type
     const getStatsForUserType = (userType) => {
         switch (userType?.toLowerCase()) {
+            case 'superadmin':
+                return [
+                    {
+                        title: t('doctors'),
+                        value: '24',
+                        subtitle: t('active'),
+                        trend: '+3',
+                        icon: <SchoolIcon />,
+                        iconBg: '#e3f2fd',
+                    },
+                    {
+                        title: t('patients'),
+                        value: '1,247',
+                        subtitle: t('since_last_week'),
+                        trend: '+156',
+                        icon: <PersonIcon />,
+                        iconBg: '#f3e5f5',
+                    },
+                    {
+                        title: t('queues'),
+                        value: '89',
+                        subtitle: t('active'),
+                        icon: <TrendingUpIcon />,
+                        iconBg: '#e8f5e9',
+                    },
+                    {
+                        title: t('categories'),
+                        value: '12',
+                        subtitle: t('total_courses'),
+                        icon: <BookIcon />,
+                        iconBg: '#fff3e0',
+                    },
+                ];
             case 'admin':
                 return [
                     {
-                        title: t('total_students'),
-                        value: '1,354',
-                        subtitle: t('since_last_week'),
-                        trend: '+16.5%',
-                        icon: <PersonIcon />,
+                        title: t('doctors'),
+                        value: '24',
+                        subtitle: t('active'),
+                        trend: '+3',
+                        icon: <SchoolIcon />,
                         iconBg: '#e3f2fd',
                     },
                     {
-                        title: t('active_teachers'),
-                        value: '45',
+                        title: t('doctor_schedules'),
+                        value: '156',
                         subtitle: t('since_last_week'),
-                        trend: '+5.2%',
-                        icon: <SchoolIcon />,
+                        trend: '+12',
+                        icon: <TrendingUpIcon />,
                         iconBg: '#f3e5f5',
                     },
                     {
-                        title: t('revenue'),
-                        value: '140,854 UZS',
-                        subtitle: t('since_last_week'),
-                        trend: '+5.2%',
-                        icon: <MoneyIcon />,
+                        title: t('categories'),
+                        value: '12',
+                        subtitle: t('active'),
+                        icon: <BookIcon />,
                         iconBg: '#e8f5e9',
                     },
                     {
-                        title: t('active_courses'),
-                        value: '28',
+                        title: t('top_categories'),
+                        value: '5',
                         subtitle: t('total_courses'),
-                        trend: '+2.5%',
-                        icon: <BookIcon />,
-                        iconBg: '#fff3e0',
-                    },
-                ];
-                case 'manager':
-                return [
-                    {
-                        title: t('total_students'),
-                        value: '1,354',
-                        subtitle: t('since_last_week'),
-                        trend: '+16.5%',
-                        icon: <PersonIcon />,
-                        iconBg: '#e3f2fd',
-                    },
-                    {
-                        title: t('active_teachers'),
-                        value: '45',
-                        subtitle: t('since_last_week'),
-                        trend: '+5.2%',
-                        icon: <SchoolIcon />,
-                        iconBg: '#f3e5f5',
-                    },
-                    {
-                        title: t('revenue'),
-                        value: '140,854 UZS',
-                        subtitle: t('since_last_week'),
-                        trend: '+5.2%',
-                        icon: <MoneyIcon />,
-                        iconBg: '#e8f5e9',
-                    },
-                    {
-                        title: t('active_courses'),
-                        value: '28',
-                        subtitle: t('total_courses'),
-                        trend: '+2.5%',
-                        icon: <BookIcon />,
-                        iconBg: '#fff3e0',
-                    },
-                ];
-            case 'teacher':
-                return [
-                    {
-                        title: t('classes'),
-                        value: '6',
-                        subtitle: t('active_courses'),
                         icon: <ClassIcon />,
+                        iconBg: '#fff3e0',
+                    },
+                ];
+            case 'doctor':
+                return [
+                    {
+                        title: t('patients'),
+                        value: '47',
+                        subtitle: t('active'),
+                        icon: <PersonIcon />,
                         iconBg: '#e3f2fd',
                     },
                     {
-                        title: t('total_students'),
-                        value: '142',
+                        title: t('queues'),
+                        value: '12',
                         subtitle: t('since_last_week'),
-                        trend: '+8.5%',
-                        icon: <PersonIcon />,
+                        trend: '+3',
+                        icon: <TrendingUpIcon />,
                         iconBg: '#f3e5f5',
-                    },
-                    {
-                        title: t('courses'),
-                        value: '4',
-                        subtitle: t('active_courses'),
-                        icon: <BookIcon />,
-                        iconBg: '#e8f5e9',
                     },
                     {
                         title: t('reports'),
                         value: '94%',
-                        subtitle: t('since_last_week'),
-                        trend: '+2.1%',
-                        icon: <TrendingUpIcon />,
-                        iconBg: '#fff3e0',
-                    },
-                ];
-            case 'student':
-                return [
-                    {
-                        title: t('courses'),
-                        value: '5',
-                        subtitle: t('active_courses'),
-                        icon: <BookIcon />,
-                        iconBg: '#e3f2fd',
-                    },
-                    {
-                        title: t('reports'),
-                        value: '4.7',
-                        subtitle: t('since_last_week'),
-                        trend: '+0.3',
-                        icon: <TrendingUpIcon />,
+                        subtitle: t('completed'),
+                        icon: <MoneyIcon />,
                         iconBg: '#e8f5e9',
                     },
                     {
-                        title: t('payments'),
-                        value: '85%',
-                        subtitle: t('completed'),
-                        icon: <MoneyIcon />,
+                        title: t('dashboard'),
+                        value: '100%',
+                        subtitle: t('active'),
+                        icon: <BookIcon />,
                         iconBg: '#fff3e0',
                     },
+                ];
+            case 'user':
+                return [
                     {
-                        title: t('reports'),
-                        value: '96%',
-                        subtitle: t('since_last_week'),
-                        trend: '+1.5%',
+                        title: t('queues'),
+                        value: '3',
+                        subtitle: t('active'),
+                        icon: <TrendingUpIcon />,
+                        iconBg: '#e3f2fd',
+                    },
+                    {
+                        title: t('profile'),
+                        value: '85%',
+                        subtitle: t('completed'),
                         icon: <PersonIcon />,
                         iconBg: '#f3e5f5',
+                    },
+                    {
+                        title: t('dashboard'),
+                        value: '100%',
+                        subtitle: t('active'),
+                        icon: <MoneyIcon />,
+                        iconBg: '#e8f5e9',
+                    },
+                    {
+                        title: t('status'),
+                        value: t('active'),
+                        subtitle: t('since_last_week'),
+                        icon: <BookIcon />,
+                        iconBg: '#fff3e0',
                     },
                 ];
             default:

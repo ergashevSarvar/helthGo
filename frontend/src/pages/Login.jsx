@@ -15,6 +15,7 @@ const BackgroundBox = styled(Box)(({ theme }) => ({
     backgroundImage: `linear-gradient(rgba(59, 7, 255, 0.35), rgba(59, 7, 255, 0.35)), url(${backgroundImage})`,
     backgroundSize: 'cover',
     backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
     color: 'white',
     display: 'flex',
     flexDirection: 'column',
@@ -22,9 +23,12 @@ const BackgroundBox = styled(Box)(({ theme }) => ({
     alignItems: 'center',
     padding: theme.spacing(4),
     textAlign: 'center',
+    minHeight: '100vh',
+    width: '100%',
+    margin: 0,
     [theme.breakpoints.down('md')]: {
-        minHeight: '40vh',
-        padding: theme.spacing(3),
+        minHeight: '50vh',
+        padding: theme.spacing(2),
     },
 }));
 
@@ -34,9 +38,12 @@ const FormBox = styled(Box)(({ theme }) => ({
     justifyContent: 'center',
     padding: theme.spacing(4),
     backgroundColor: '#fff',
+    minHeight: '100vh',
+    width: '100%',
+    margin: 0,
     [theme.breakpoints.down('md')]: {
         padding: theme.spacing(3),
-        minHeight: '60vh',
+        minHeight: '50vh',
     },
 }));
 
@@ -46,6 +53,26 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
+
+    // Remove body margins and scrollbars for login page
+    useEffect(() => {
+        document.body.style.margin = '0';
+        document.body.style.padding = '0';
+        document.body.style.overflow = 'hidden';
+        document.documentElement.style.margin = '0';
+        document.documentElement.style.padding = '0';
+        document.documentElement.style.overflow = 'hidden';
+        
+        // Cleanup on unmount
+        return () => {
+            document.body.style.margin = '';
+            document.body.style.padding = '';
+            document.body.style.overflow = '';
+            document.documentElement.style.margin = '';
+            document.documentElement.style.padding = '';
+            document.documentElement.style.overflow = '';
+        };
+    }, []);
 
     // Check if this is a Telegram WebApp user and redirect accordingly
     useEffect(() => {
@@ -138,7 +165,15 @@ export default function Login() {
 
     return (
         <>
-            <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: { xs: 'column', md: 'row' } }}>
+            <Box sx={{ 
+                minHeight: '100vh', 
+                height: '100vh',
+                display: 'flex', 
+                flexDirection: { xs: 'column', md: 'row' },
+                margin: 0,
+                padding: 0,
+                overflow: 'hidden'
+            }}>
                 {/* Left Hero */}
                 <BackgroundBox flex={1}>
                     <Typography variant="h1" fontWeight="bold"
@@ -151,13 +186,13 @@ export default function Login() {
                     </Typography>
                     <Typography variant="caption"
                                 sx={{ mt: 'auto', pt: { xs: 6, md: 10 }, fontSize: { xs: '0.75rem', md: '0.875rem' } }}>
-                        © 2025 O'quv Markaz
+                        © 2025 Hadicha Medical
                     </Typography>
                 </BackgroundBox>
 
                 {/* Right Form */}
-                <FormBox flex={1} maxWidth={{ xs: '100%', md: 500 }}>
-                    <Container maxWidth="sm">
+                <FormBox flex={1} sx={{ maxWidth: { xs: '100%', md: '500px' }, overflow: 'auto' }}>
+                    <Container maxWidth="sm" sx={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                         <Typography variant="h4" fontWeight="bold" gutterBottom
                                     sx={{ fontSize: { xs: '1.8rem', md: '2.125rem' } }}>
                             Hadicha Medical

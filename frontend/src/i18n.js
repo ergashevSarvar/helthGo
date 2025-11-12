@@ -20,7 +20,7 @@ const resources = {
             "since_last_week": "O'tgan haftadan beri",
             "total_courses": "Jami kurslar",
 
-            // Menu Items
+            // Menu Items - General
             "teachers": "O'qituvchilar",
             "students": "O'quvchilar",
             "classes": "Sinflar",
@@ -30,6 +30,15 @@ const resources = {
             "messages": "Xabarlar",
             "settings": "Sozlamalar",
             "profile": "Profil",
+
+            // New Role-based Menu Items
+            "doctors": "Shifokorlar",
+            "doctor_schedules": "Shifokor ish vaqtlari",
+            "patients": "Bemorlar",
+            "queues": "Navbatlar",
+            "top_categories": "Yuqori kategoriyalar",
+            "categories": "Kategoriyalar", 
+            "low_categories": "Quyi kategoriyalar",
 
             // Recent Activity
             "recent_activity": "So'nggi Faoliyat",
@@ -45,7 +54,7 @@ const resources = {
             "logout": "Chiqish",
 
             // Footer
-            "education_center": "O'quv markaz",
+            "medical_center": "Tibbiy markaz",
 
             // Profile
             "edit": "Tahrirlash",
@@ -71,78 +80,13 @@ const resources = {
             "save_failed": "Saqlashda xatolik",
             "forbidden_courses": "Bu bo'lim uchun ruxsat yo'q (403)",
 
-            "confirm_delete": "O‘chirishni tasdiqlaysizmi?",
-            "confirm_delete_course_text": "Quyidagi kursni o‘chirishni istaysizmi?",
-            "delete": "O‘chirish",
+            "confirm_delete": "O'chirishni tasdiqlaysizmi?",
+            "confirm_delete_course_text": "Quyidagi kursni o'chirishni istaysizmi?",
+            "delete": "O'chirish",
 
-        }
-    },
-    oz: {
-        translation: {
-            // Dashboard
-            "dashboard": "Бош саҳифа",
-            "welcome": "Хуш келибсиз",
-            "search": "Қидириш...",
-
-            // Stats Cards
-            "total_students": "Жами ўқувчилар",
-            "active_teachers": "Фаол ўқитувчилар",
-            "revenue": "Даромад",
-            "active_courses": "Фаол курслар",
-            "since_last_week": "Ўтган ҳафтадан бери",
-            "total_courses": "Жами курслар",
-
-            // Menu Items
-            "teachers": "Ўқитувчилар",
-            "students": "Ўқувчилар",
-            "classes": "Синфлар",
-            "courses": "Курслар",
-            "payments": "Тўловлар",
-            "reports": "Ҳисоботлар",
-            "messages": "Хабарлар",
-            "settings": "Созламалар",
-            "profile": "Профил",
-
-            // Recent Activity
-            "recent_activity": "Сўнгги фаолият",
-            "view_all": "Ҳаммасини кўриш",
-            "activity": "Фаолият",
-            "name_course": "Исм / Курс",
-            "date": "Сана",
-            "status": "Ҳолат",
-            "active": "Фаол",
-            "completed": "Бажарилган",
-
-            // Actions
-            "logout": "Чиқиш",
-
-            // Footer
-            "education_center": "Ўқув маркази",
-
-            // Profile
-            "edit": "Таҳрирлаш",
-            "save": "Сақлаш",
-            "cancel": "Бекор қилиш",
-
-            // Courses
-            "create_course": "Курс яратиш",
-            "edit_course": "Курсни таҳрирлаш",
-            "name": "Номи",
-            "code": "Код",
-            "price": "Нарх",
-            "duration": "Давомийлиги",
-            "actions": "Амаллар",
-            "inactive": "Нофаол",
-            "all": "Барчаси",
-            "description": "Тавсиф",
-            "no_data": "Маълумот йўқ",
-            "confirm_delete_course": "Курсни ўчиришни тасдиқлайсизми?",
-            "saved": "Сақланди",
-            "created": "Яратилди",
-            "save_failed": "Сақлашда хатолик",
-            "confirm_delete": "Ўчиришни тасдиқлайсизми?",
-            "confirm_delete_course_text": "Қуйидаги курсни ўчиришни хоҳлайсизми?",
-            "delete": "Ўчириш",
+            // Additional translations
+            "status": "Holat",
+            "completed": "Bajarilgan",
 
         }
     },
@@ -161,7 +105,7 @@ const resources = {
             "since_last_week": "С прошлой недели",
             "total_courses": "Всего курсов",
 
-            // Menu Items
+            // Menu Items - General
             "teachers": "Преподаватели",
             "students": "Студенты",
             "classes": "Классы",
@@ -171,6 +115,15 @@ const resources = {
             "messages": "Сообщения",
             "settings": "Настройки",
             "profile": "Профиль",
+
+            // New Role-based Menu Items
+            "doctors": "Врачи",
+            "doctor_schedules": "Расписание врачей",
+            "patients": "Пациенты",
+            "queues": "Очереди",
+            "top_categories": "Верхние категории",
+            "categories": "Категории",
+            "low_categories": "Подкатегории",
 
             // Recent Activity
             "recent_activity": "Последняя активность",
@@ -186,7 +139,7 @@ const resources = {
             "logout": "Выход",
 
             // Footer
-            "education_center": "Учебный центр",
+            "medical_center": "Медицинский центр",
 
             // Profile
             "edit": "Редактировать",
@@ -213,6 +166,10 @@ const resources = {
             "confirm_delete": "Подтверждаете удаление?",
             "confirm_delete_course_text": "Вы уверены, что хотите удалить этот курс?",
             "delete": "Удалить",
+
+            // Additional translations
+            "status": "Статус",
+            "completed": "Завершено",
 
         }
     }

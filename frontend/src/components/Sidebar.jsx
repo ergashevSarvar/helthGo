@@ -33,6 +33,14 @@ import {
     Payment as PaymentIcon,
     MenuOpen as MenuOpenIcon,
     Menu as MenuIcon,
+    LocalHospital as DoctorIcon,
+    Schedule as ScheduleIcon,
+    People as PatientsIcon,
+    Queue as QueueIcon,
+    Category as CategoryIcon,
+    CategoryOutlined as TopCategoryIcon,
+    SubdirectoryArrowRight as LowCategoryIcon,
+    SupervisorAccount as SuperAdminIcon,
 } from '@mui/icons-material';
 
 const drawerWidth = 260;
@@ -42,57 +50,53 @@ const getMenuItems = (userType, t) => {
     const commonItems = [
         { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
         { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+    ];
+
+    const superAdminItems = [
+        { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
+        { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
+        { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
+        { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
+        { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
+        { text: t('top_categories'), icon: <TopCategoryIcon />, id: 'top_categories' },
+        { text: t('categories'), icon: <CategoryIcon />, id: 'categories' },
+        { text: t('low_categories'), icon: <LowCategoryIcon />, id: 'low_categories' },
         { text: t('settings'), icon: <SettingsIcon />, id: 'settings' },
+        { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
     ];
 
     const adminItems = [
         { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('teachers'), icon: <SchoolIcon />, id: 'teachers' },
-        { text: t('students'), icon: <MembersIcon />, id: 'students' },
-        { text: t('classes'), icon: <ClassIcon />, id: 'classes' },
-        { text: t('courses'), icon: <BookIcon />, id: 'courses' },
-        { text: t('payments'), icon: <PaymentIcon />, id: 'payments' },
-        { text: t('reports'), icon: <ReportsIcon />, id: 'reports' },
-        { text: t('messages'), icon: <MessageIcon />, id: 'messages', badge: 4 },
-        { text: t('settings'), icon: <SettingsIcon />, id: 'settings' },
-    ];
-
-    const managerItems = [
-        { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('courses'), icon: <BookIcon />, id: 'courses' },
-        { text: t('students'), icon: <MembersIcon />, id: 'students' },
-        { text: t('reports'), icon: <ReportsIcon />, id: 'reports' },
-        { text: t('settings'), icon: <SettingsIcon />, id: 'settings' },
-    ];
-
-    const teacherItems = [
-        { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('classes'), icon: <ClassIcon />, id: 'classes' },
-        { text: t('students'), icon: <MembersIcon />, id: 'students' },
-        { text: t('reports'), icon: <TrackingIcon />, id: 'attendance' },
-        { text: t('messages'), icon: <MessageIcon />, id: 'messages', badge: 2 },
+        { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
+        { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
+        { text: t('top_categories'), icon: <TopCategoryIcon />, id: 'top_categories' },
+        { text: t('categories'), icon: <CategoryIcon />, id: 'categories' },
+        { text: t('low_categories'), icon: <LowCategoryIcon />, id: 'low_categories' },
         { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
-        { text: t('settings'), icon: <SettingsIcon />, id: 'settings' },
     ];
 
-    const studentItems = [
+    const doctorItems = [
         { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('classes'), icon: <ClassIcon />, id: 'classes' },
-        { text: t('reports'), icon: <ReportsIcon />, id: 'grades' },
-        { text: t('payments'), icon: <PaymentIcon />, id: 'payments' },
-        { text: t('messages'), icon: <MessageIcon />, id: 'messages' },
+        { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
+        { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
+        { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+    ];
+
+    const userItems = [
+        { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
+        { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
         { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
     ];
 
     switch (userType?.toLowerCase()) {
+        case 'superadmin':
+            return superAdminItems;
         case 'admin':
             return adminItems;
-        case 'teacher':
-            return teacherItems;
-        case 'manager':
-            return managerItems;
-        case 'student':
-            return studentItems;
+        case 'doctor':
+            return doctorItems;
+        case 'user':
+            return userItems;
         default:
             return commonItems;
     }
@@ -108,14 +112,40 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
         onMenuItemClick(itemId);
         
         // Navigate to corresponding route
-        if (itemId === 'dashboard') {
-            navigate('/dashboard');
-        } else if (itemId === 'profile') {
-            navigate('/profile');
-        } else if (itemId === 'courses') {
-            navigate('/courses');
+        switch (itemId) {
+            case 'dashboard':
+                navigate('/dashboard');
+                break;
+            case 'profile':
+                navigate('/profile');
+                break;
+            case 'doctors':
+                navigate('/doctors');
+                break;
+            case 'doctor_schedules':
+                navigate('/doctor-schedules');
+                break;
+            case 'patients':
+                navigate('/patients');
+                break;
+            case 'queues':
+                navigate('/queues');
+                break;
+            case 'top_categories':
+                navigate('/top-categories');
+                break;
+            case 'categories':
+                navigate('/categories');
+                break;
+            case 'low_categories':
+                navigate('/low-categories');
+                break;
+            case 'settings':
+                navigate('/settings');
+                break;
+            default:
+                break;
         }
-        // Add more navigation logic for other menu items
     };
 
     return (
@@ -143,7 +173,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                             sx={{
                                 width: 36,
                                 height: 36,
-                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                background: 'linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%)',
                                 borderRadius: '8px',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -153,10 +183,10 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                 fontSize: '1.2rem',
                             }}
                         >
-                            O
+                            H
                         </Box>
                         <Typography variant="h6" fontWeight="bold" color="primary">
-                            O'quv
+                            Hadicha
                         </Typography>
                     </Box>
                 )}
@@ -269,7 +299,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                     }}
                 >
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-                        {t('education_center')}
+                        {t('medical_center')}
                     </Typography>
                 </Box>
             )}
