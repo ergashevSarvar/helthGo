@@ -63,6 +63,12 @@ const getMenuSections = (userType, t) => {
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
             ]
+        },
+        {
+            title: '',
+            items: [
+                { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit' },
+            ]
         }
     ];
 
@@ -91,6 +97,12 @@ const getMenuSections = (userType, t) => {
                 { text: t('settings'), icon: <SettingsIcon />, id: 'settings' },
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
             ]
+        },
+        {
+            title: '',
+            items: [
+                { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit' },
+            ]
         }
     ];
 
@@ -116,6 +128,12 @@ const getMenuSections = (userType, t) => {
             items: [
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
             ]
+        },
+        {
+            title: '',
+            items: [
+                { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit' },
+            ]
         }
     ];
 
@@ -133,6 +151,12 @@ const getMenuSections = (userType, t) => {
             items: [
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
             ]
+        },
+        {
+            title: '',
+            items: [
+                { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit' },
+            ]
         }
     ];
 
@@ -148,6 +172,12 @@ const getMenuSections = (userType, t) => {
             title: t('menu_profile'),
             items: [
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
+            ]
+        },
+        {
+            title: '',
+            items: [
+                { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit' },
             ]
         }
     ];
@@ -373,7 +403,8 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                         color: activeItem === item.id ? 'white' : 'text.primary',
                                         '&:hover': {
                                             backgroundColor:
-                                                activeItem === item.id ? 'primary.dark' : 'action.hover',
+                                                item.id === 'exit' ? 'rgba(211, 47, 47, 0.08)' : 
+                                                (activeItem === item.id ? 'primary.dark' : 'action.hover'),
                                         },
                                     }}
                                 >
@@ -382,7 +413,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                             minWidth: 0,
                                             mr: open ? 2 : 'auto',
                                             justifyContent: 'center',
-                                            color: activeItem === item.id ? 'white' : 'text.secondary',
+                                            color: item.id === 'exit' ? '#d32f2f' : (activeItem === item.id ? 'white' : 'text.secondary'),
                                         }}
                                     >
                                         {item.badge ? (
@@ -399,6 +430,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                             primaryTypographyProps={{
                                                 fontSize: '0.95rem',
                                                 fontWeight: activeItem === item.id ? 600 : 500,
+                                                color: item.id === 'exit' ? '#d32f2f' : (activeItem === item.id ? 'white' : 'text.primary'),
                                             }}
                                         />
                                     )}
@@ -414,52 +446,6 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 ))}
             </List>
 
-            {/* Exit Button - Always at the bottom, before footer */}
-            <Box sx={{ 
-                mt: 'auto', 
-                px: 1, 
-                py: 2,
-                borderTop: '1px solid #e0e0e0',
-            }}>
-                <ListItem disablePadding>
-                    <ListItemButton
-                        onClick={handleExitClick}
-                        sx={{
-                            borderRadius: '8px',
-                            mx: 1,
-                            px: open ? 2 : 1.5,
-                            py: 1.5,
-                            justifyContent: open ? 'initial' : 'center',
-                            backgroundColor: 'transparent',
-                            '&:hover': {
-                                backgroundColor: 'rgba(211, 47, 47, 0.08)',
-                            },
-                        }}
-                    >
-                        <ListItemIcon
-                            sx={{
-                                minWidth: 0,
-                                mr: open ? 2 : 'auto',
-                                justifyContent: 'center',
-                                color: '#d32f2f',
-                            }}
-                        >
-                            <LogoutIcon />
-                        </ListItemIcon>
-                        {open && (
-                            <ListItemText
-                                primary={t('logout')}
-                                primaryTypographyProps={{
-                                    fontSize: '1rem',
-                                    fontWeight: 700,
-                                    color: '#d32f2f',
-                                }}
-                            />
-                        )}
-                    </ListItemButton>
-                </ListItem>
-            </Box>
-
             {/* Exit Confirmation Dialog */}
             <Dialog
                 open={exitDialogOpen}
@@ -469,11 +455,11 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 }}
             >
                 <DialogTitle sx={{ fontWeight: 'bold', color: '#d32f2f' }}>
-                    {t('exit_confirm')}
+                    Tizimdan chiqish
                 </DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        {t('exit_confirm_text')}
+                        Haqiqatan ham tizimdan chiqmoqchimisiz? Barcha ma'lumotlar saqlanadi, lekin qayta kirish uchun login va parol kiritishingiz kerak bo'ladi.
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions sx={{ p: 3, gap: 2 }}>
@@ -483,10 +469,11 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                         sx={{ 
                             borderRadius: '8px',
                             textTransform: 'none',
-                            fontWeight: 'bold'
+                            fontWeight: 'bold',
+                            px: 3,
                         }}
                     >
-                        {t('exit_cancel')}
+                        YO'Q
                     </Button>
                     <Button 
                         onClick={handleExitConfirm}
@@ -499,10 +486,11 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                             },
                             borderRadius: '8px',
                             textTransform: 'none',
-                            fontWeight: 'bold'
+                            fontWeight: 'bold',
+                            px: 3,
                         }}
                     >
-                        {t('exit_yes')}
+                        HA
                     </Button>
                 </DialogActions>
             </Dialog>
