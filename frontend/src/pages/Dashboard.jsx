@@ -257,19 +257,20 @@ export default function Dashboard() {
             >
                 <DashboardHeader user={userData} title="Dashboard" />
 
-                {/* Exit Button */}
+                {/* Exit Button - Available for all user types */}
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 3 }}>
                     <Button
-                        variant="contained"
-                        color="error"
+                        variant="outlined"
                         startIcon={<ExitIcon />}
                         onClick={handleExitClick}
                         sx={{
-                            backgroundColor: '#d32f2f',
-                            color: 'white',
+                            borderColor: '#d32f2f',
+                            color: '#d32f2f',
                             fontWeight: 'bold',
                             '&:hover': {
-                                backgroundColor: '#b71c1c',
+                                borderColor: '#b71c1c',
+                                backgroundColor: 'rgba(211, 47, 47, 0.04)',
+                                color: '#b71c1c',
                             },
                             borderRadius: '8px',
                             textTransform: 'none',
@@ -277,7 +278,7 @@ export default function Dashboard() {
                             py: 1,
                         }}
                     >
-                        CHIQISH
+                        Tizimdan chiqish
                     </Button>
                 </Box>
 
