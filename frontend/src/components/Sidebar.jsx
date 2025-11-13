@@ -385,11 +385,11 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                         justifyContent: open ? 'initial' : 'center',
                                         backgroundColor:
                                             activeItem === item.id ? 'primary.main' : 'transparent',
-                                        color: activeItem === item.id ? 'white' : 'text.primary',
+                                        color: activeItem === item.id ? 'white' : (item.id === 'exit' ? '#d32f2f' : 'text.primary'),
                                         '&:hover': {
                                             backgroundColor:
-                                                item.id === 'exit' ? 'rgba(211, 47, 47, 0.08)' : 
-                                                (activeItem === item.id ? 'primary.dark' : 'action.hover'),
+                                                activeItem === item.id ? 'primary.dark' : 
+                                                (item.id === 'exit' ? 'rgba(211, 47, 47, 0.08)' : 'action.hover'),
                                         },
                                     }}
                                 >
@@ -398,7 +398,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                             minWidth: 0,
                                             mr: open ? 2 : 'auto',
                                             justifyContent: 'center',
-                                            color: item.id === 'exit' ? '#d32f2f' : (activeItem === item.id ? 'white' : 'text.secondary'),
+                                            color: activeItem === item.id ? 'white' : (item.id === 'exit' ? '#d32f2f' : 'text.secondary'),
                                         }}
                                     >
                                         {item.badge ? (
@@ -415,7 +415,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                             primaryTypographyProps={{
                                                 fontSize: '0.95rem',
                                                 fontWeight: activeItem === item.id ? 600 : 500,
-                                                color: item.id === 'exit' ? '#d32f2f' : (activeItem === item.id ? 'white' : 'text.primary'),
+                                                color: activeItem === item.id ? 'white' : (item.id === 'exit' ? '#d32f2f' : 'text.primary'),
                                             }}
                                         />
                                     )}
@@ -440,11 +440,11 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 }}
             >
                 <DialogTitle sx={{ fontWeight: 'bold', color: '#d32f2f' }}>
-                    Tizimdan chiqish
+                    {t('exit_confirm_title')}
                 </DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        Haqiqatan ham tizimdan chiqmoqchimisiz? Barcha ma'lumotlar saqlanadi, lekin qayta kirish uchun login va parol kiritishingiz kerak bo'ladi.
+                        {t('exit_confirm_text')}
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions sx={{ p: 3, gap: 2 }}>
