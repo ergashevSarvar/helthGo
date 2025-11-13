@@ -179,7 +179,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 navigate('/doctors');
                 break;
             case 'doctor_schedules':
-                navigate('/doctor-schedules');
+                navigate('/doctor-working-hours');
                 break;
             case 'patients':
                 navigate('/patients');

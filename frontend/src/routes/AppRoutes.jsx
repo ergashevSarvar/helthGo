@@ -8,6 +8,8 @@ import Courses from '../pages/Courses';
 import TopCategories from '../pages/TopCategories';
 import Categories from '../pages/Categories';
 import LowCategories from '../pages/LowCategories';
+import Doctors from '../pages/Doctors';
+import DoctorWorkingHours from '../pages/DoctorWorkingHours';
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
 
 export default function AppRoutes() {
@@ -38,6 +40,16 @@ export default function AppRoutes() {
             <Route path="/low-categories" element={
                 <RoleProtectedRoute roles={["superadmin", "admin"]}>
                     <LowCategories />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/doctors" element={
+                <RoleProtectedRoute roles={["admin", "manager"]}>
+                    <Doctors />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/doctor-working-hours" element={
+                <RoleProtectedRoute roles={["admin", "manager"]}>
+                    <DoctorWorkingHours />
                 </RoleProtectedRoute>
             } />
             {/* Telegram Bot Routes */}

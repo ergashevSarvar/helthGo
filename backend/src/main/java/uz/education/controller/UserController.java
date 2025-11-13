@@ -94,4 +94,20 @@ public class UserController {
             return ResponseEntity.badRequest().build();
         }
     }
+
+    @PostMapping("/getAllUsers")
+    public ResponseEntity<ApiResponse<List<User>>> getAllUsers() {
+        try {
+            List<User> users = userService.getAllUsers();
+            // Convert photos to base64 for all users
+            List<User> responseUsers = users.stream()
+                .map(user -> userService.createResponseUserForList(user))
+                .toList();
+            
+            return ResponseEntity.ok(ApiResponse.success(responseUsers, "Barcha foydalanuvchilar muvaffaqiyatli olindi"));
+        } catch (Exception e) {
+            System.err.println("Get all users error: " + e.getMessage());
+            return ResponseEntity.ok(ApiResponse.error(1, "Foydalanuvchilarni olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
 }

@@ -448,4 +448,11 @@ public class UserService implements UserDetailsService {
         
         return responseUser;
     }
+
+    /**
+     * Create a response user object for list display (public method for controller)
+     */
+    public User createResponseUserForList(User savedUser) {
+        return createResponseUser(savedUser);
+    }
 }
