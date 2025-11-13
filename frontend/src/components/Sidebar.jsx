@@ -61,12 +61,12 @@ const getMenuSections = (userType, t) => {
             title: t('menu_main'),
             items: [
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-                { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
             ]
         },
         {
-            title: '',
+            title: t('menu_profile'),
             items: [
+                { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
                 { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit' },
             ]
         }
@@ -96,11 +96,6 @@ const getMenuSections = (userType, t) => {
             items: [
                 { text: t('settings'), icon: <SettingsIcon />, id: 'settings' },
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
-            ]
-        },
-        {
-            title: '',
-            items: [
                 { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit' },
             ]
         }
@@ -127,11 +122,6 @@ const getMenuSections = (userType, t) => {
             title: t('menu_profile'),
             items: [
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
-            ]
-        },
-        {
-            title: '',
-            items: [
                 { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit' },
             ]
         }
@@ -150,11 +140,6 @@ const getMenuSections = (userType, t) => {
             title: t('menu_profile'),
             items: [
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
-            ]
-        },
-        {
-            title: '',
-            items: [
                 { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit' },
             ]
         }
@@ -172,11 +157,6 @@ const getMenuSections = (userType, t) => {
             title: t('menu_profile'),
             items: [
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
-            ]
-        },
-        {
-            title: '',
-            items: [
                 { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit' },
             ]
         }
