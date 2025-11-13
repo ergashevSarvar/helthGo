@@ -261,6 +261,34 @@ export default function Dashboard() {
             >
                 <DashboardHeader user={userData} title="Dashboard" />
 
+                {/* Exit Button - Prominent placement */}
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 3 }}>
+                    <Button
+                        variant="outlined"
+                        startIcon={<ExitIcon />}
+                        onClick={handleExitClick}
+                        sx={{
+                            borderColor: '#d32f2f',
+                            borderWidth: 2,
+                            color: '#d32f2f',
+                            fontWeight: 'bold',
+                            fontSize: '16px',
+                            '&:hover': {
+                                borderColor: '#b71c1c',
+                                borderWidth: 2,
+                                backgroundColor: 'rgba(211, 47, 47, 0.04)',
+                                color: '#b71c1c',
+                            },
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 4,
+                            py: 1.5,
+                        }}
+                    >
+                        {t('exit_system')}
+                    </Button>
+                </Box>
+
                 {/* Welcome Section with Logo */}
                 <Paper
                     elevation={0}
