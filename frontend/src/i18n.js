@@ -58,6 +58,11 @@ const resources = {
 
             // Actions
             "logout": "Chiqish",
+            "exit_system": "Tizimdan chiqish",
+            "exit_confirm": "Haqiqatan ham tizimdan chiqmoqchimisiz?",
+            "exit_confirm_text": "Barcha ma'lumotlar saqlanadi, lekin qayta kirish uchun login va parol kiritishingiz kerak bo'ladi.",
+            "exit_yes": "Ha, chiqish",
+            "exit_cancel": "Bekor qilish",
 
             // Footer
             "medical_center": "Tibbiy markaz",
@@ -152,6 +157,11 @@ const resources = {
 
             // Actions
             "logout": "Выход",
+            "exit_system": "Выйти из системы",
+            "exit_confirm": "Вы действительно хотите выйти из системы?",
+            "exit_confirm_text": "Все данные будут сохранены, но для повторного входа потребуется ввести логин и пароль.",
+            "exit_yes": "Да, выйти",
+            "exit_cancel": "Отмена",
 
             // Footer
             "medical_center": "Медицинский центр",

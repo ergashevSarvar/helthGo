@@ -66,10 +66,14 @@ export default function Dashboard() {
     };
 
     const handleExitConfirm = () => {
-        // Clear user data from localStorage
-        localStorage.removeItem('userData');
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
+        // Clear all session data from localStorage
+        localStorage.clear();
+        
+        // Clear sessionStorage as well
+        sessionStorage.clear();
+        
+        // Close the dialog
+        setExitDialogOpen(false);
         
         // Redirect to login page
         window.location.href = '/login';
@@ -257,31 +261,6 @@ export default function Dashboard() {
             >
                 <DashboardHeader user={userData} title="Dashboard" />
 
-                {/* Exit Button - Available for all user types */}
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 3 }}>
-                    <Button
-                        variant="outlined"
-                        startIcon={<ExitIcon />}
-                        onClick={handleExitClick}
-                        sx={{
-                            borderColor: '#d32f2f',
-                            color: '#d32f2f',
-                            fontWeight: 'bold',
-                            '&:hover': {
-                                borderColor: '#b71c1c',
-                                backgroundColor: 'rgba(211, 47, 47, 0.04)',
-                                color: '#b71c1c',
-                            },
-                            borderRadius: '8px',
-                            textTransform: 'none',
-                            px: 3,
-                            py: 1,
-                        }}
-                    >
-                        Tizimdan chiqish
-                    </Button>
-                </Box>
-
                 {/* Welcome Section with Logo */}
                 <Paper
                     elevation={0}
@@ -318,12 +297,69 @@ export default function Dashboard() {
                 </Paper>
 
                 {/* Stats Cards - 4 boxes in one row */}
-                <Box sx={{ display: 'flex', gap: 2, mb: 6, width: '100%' }}>
+                <Box sx={{ display: 'flex', gap: 2, mb: 6, width: '100%', flexWrap: 'wrap' }}>
                     {stats.map((stat, index) => (
                         <Box key={index} sx={{ flex: 1, minWidth: 0 }}>
                             <StatsCard {...stat} />
                         </Box>
                     ))}
+                    {/* Exit Button Card for all user types */}
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Paper
+                            elevation={3}
+                            sx={{
+                                p: 3,
+                                borderRadius: '12px',
+                                background: 'linear-gradient(135deg, #ffffff 0%, #f5f5f5 100%)',
+                                border: '2px solid #d32f2f',
+                                cursor: 'pointer',
+                                transition: 'all 0.3s',
+                                '&:hover': {
+                                    transform: 'translateY(-4px)',
+                                    boxShadow: '0 8px 16px rgba(211, 47, 47, 0.2)',
+                                },
+                                height: '100%',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                            }}
+                            onClick={handleExitClick}
+                        >
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
+                                    gap: 2,
+                                }}
+                            >
+                                <Box
+                                    sx={{
+                                        width: 56,
+                                        height: 56,
+                                        borderRadius: '50%',
+                                        backgroundColor: 'rgba(211, 47, 47, 0.1)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                    }}
+                                >
+                                    <ExitIcon sx={{ fontSize: 32, color: '#d32f2f' }} />
+                                </Box>
+                                <Typography
+                                    variant="h6"
+                                    sx={{
+                                        color: '#d32f2f',
+                                        fontWeight: 'bold',
+                                        textAlign: 'center',
+                                    }}
+                                >
+                                    {t('exit_system')}
+                                </Typography>
+                            </Box>
+                        </Paper>
+                    </Box>
                 </Box>
 
                 {/* Recent Activity Table */}
@@ -410,11 +446,11 @@ export default function Dashboard() {
                 }}
             >
                 <DialogTitle sx={{ fontWeight: 'bold', color: '#d32f2f' }}>
-                    Tizimdan chiqish
+                    {t('exit_confirm')}
                 </DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        Haqiqatan ham tizimdan chiqmoqchimisiz? Barcha ma'lumotlar saqlanadi, lekin qayta kirish uchun login va parol kiritishingiz kerak bo'ladi.
+                        {t('exit_confirm_text')}
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions sx={{ p: 3, gap: 2 }}>
@@ -427,7 +463,7 @@ export default function Dashboard() {
                             fontWeight: 'bold'
                         }}
                     >
-                        Bekor qilish
+                        {t('exit_cancel')}
                     </Button>
                     <Button 
                         onClick={handleExitConfirm}
@@ -443,7 +479,7 @@ export default function Dashboard() {
                             fontWeight: 'bold'
                         }}
                     >
-                        Ha, chiqish
+                        {t('exit_yes')}
                     </Button>
                 </DialogActions>
             </Dialog>
