@@ -28,6 +28,10 @@ import {
     Card,
     CardContent,
     Fab,
+    Collapse,
+    List,
+    ListItem,
+    ListItemText,
 } from '@mui/material';
 import {
     Add as AddIcon,
@@ -35,6 +39,9 @@ import {
     Delete as DeleteIcon,
     Visibility as ViewIcon,
     Person as PersonIcon,
+    ExpandMore as ExpandMoreIcon,
+    ExpandLess as ExpandLessIcon,
+    BarChart as BarChartIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import Sidebar from '../components/Sidebar';
@@ -46,6 +53,9 @@ export default function Doctors() {
     const [loading, setLoading] = useState(true);
     const [userData, setUserData] = useState(null);
     const [doctors, setDoctors] = useState([]);
+    const [doctorTypes, setDoctorTypes] = useState([]);
+    const [doctorStats, setDoctorStats] = useState([]);
+    const [statsExpanded, setStatsExpanded] = useState(false);
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedDoctor, setSelectedDoctor] = useState(null);
@@ -61,9 +71,13 @@ export default function Doctors() {
         passport_no: '',
         pinfl: '',
         userType: 'doctor',
+        speciality: '',
         description: '',
         passwordOpen: '',
     });
+    const [selectedPhoto, setSelectedPhoto] = useState(null);
+    const [photoPreview, setPhotoPreview] = useState(null);
+    const [validationErrors, setValidationErrors] = useState({});
 
     useEffect(() => {
         const storedUserData = localStorage.getItem('userData');
@@ -71,7 +85,15 @@ export default function Doctors() {
             setUserData(JSON.parse(storedUserData));
         }
         fetchDoctors();
-    }, []);
+        fetchDoctorTypes();
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Recalculate stats when doctorTypes change
+    useEffect(() => {
+        if (doctorTypes.length > 0 && doctors.length > 0) {
+            calculateDoctorStats(doctors);
+        }
+    }, [doctorTypes, doctors]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const fetchDoctors = async () => {
         try {
@@ -83,9 +105,10 @@ export default function Doctors() {
             if (response.data.resultCode === 0) {
                 // Faqat doctorlarni filtrlash
                 const doctorUsers = response.data.data.filter(user => 
-                    user.userType === 'doctor' || user.userType === 'shifokor'
+                    user.userType === 'doctor'
                 );
                 setDoctors(doctorUsers);
+                calculateDoctorStats(doctorUsers);
             } else {
                 toast.error(response.data.resultNote || 'Shifokorlar ma\'lumotlarini yuklashda xatolik');
             }
@@ -93,7 +116,7 @@ export default function Doctors() {
             console.error('Error fetching doctors:', error);
             toast.error('Shifokorlar ma\'lumotlarini yuklashda xatolik');
             // Mock data for development
-            setDoctors([
+            const mockDoctors = [
                 {
                     id: '1',
                     login: 'doctor1',
@@ -104,6 +127,7 @@ export default function Doctors() {
                     phone: '998901234567',
                     userType: 'doctor',
                     gender: 'M',
+                    speciality: '1',
                     description: 'Kardiolog shifokor',
                     photo: null
                 },
@@ -117,12 +141,126 @@ export default function Doctors() {
                     phone: '998907654321',
                     userType: 'doctor',
                     gender: 'F',
+                    speciality: '2',
                     description: 'Nevropatolog shifokor',
                     photo: null
                 }
-            ]);
+            ];
+            setDoctors(mockDoctors);
+            calculateDoctorStats(mockDoctors);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const fetchDoctorTypes = async () => {
+        try {
+            const response = await api.post('/api/doctortype/all', {});
+            if (response.data.resultCode === 0) {
+                setDoctorTypes(response.data.data);
+            }
+        } catch (error) {
+            console.error('Error fetching doctor types:', error);
+            // Mock data for development
+            setDoctorTypes([
+                { id: 1, nameUz: 'Kardiolog', nameRu: 'Кардиолог' },
+                { id: 2, nameUz: 'Nevropatolog', nameRu: 'Невропатолог' },
+                { id: 3, nameUz: 'Pediatr', nameRu: 'Педиатр' },
+                { id: 4, nameUz: 'Ginekolog', nameRu: 'Гинеколог' },
+                { id: 5, nameUz: 'Stomatolog', nameRu: 'Стоматолог' }
+            ]);
+        }
+    };
+
+    const calculateDoctorStats = (doctorList) => {
+        const stats = {};
+        doctorList.forEach(doctor => {
+            const specialityId = doctor.speciality;
+            if (specialityId) {
+                stats[specialityId] = (stats[specialityId] || 0) + 1;
+            }
+        });
+        
+        const statsArray = Object.entries(stats).map(([specialityId, count]) => {
+            const doctorType = doctorTypes.find(dt => dt.id.toString() === specialityId);
+            return {
+                specialityId,
+                specialityName: doctorType ? doctorType.nameUz : `Speciality ${specialityId}`,
+                count
+            };
+        }).sort((a, b) => b.count - a.count);
+        
+        setDoctorStats(statsArray);
+    };
+
+    const getDoctorTypeName = (specialityId) => {
+        const doctorType = doctorTypes.find(dt => dt.id.toString() === specialityId);
+        return doctorType ? doctorType.nameUz : 'Noma\'lum';
+    };
+
+    const validateForm = () => {
+        const errors = {};
+        
+        // Required field validations
+        if (!formData.login.trim()) {
+            errors.login = 'Login kiritilishi shart';
+        }
+        if (!formData.firstname.trim()) {
+            errors.firstname = 'Ism kiritilishi shart';
+        }
+        if (!formData.lastname.trim()) {
+            errors.lastname = 'Familiya kiritilishi shart';
+        }
+        if (!formData.email.trim()) {
+            errors.email = 'Email kiritilishi shart';
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+            errors.email = 'Email formati noto\'g\'ri';
+        }
+        if (!formData.phone.trim()) {
+            errors.phone = 'Telefon raqami kiritilishi shart';
+        }
+        if (!formData.gender) {
+            errors.gender = 'Jinsni tanlash shart';
+        }
+        if (!formData.speciality) {
+            errors.speciality = 'Mutaxassislikni tanlash shart';
+        }
+        if (!formData.passport_no.trim()) {
+            errors.passport_no = 'Pasport raqami kiritilishi shart';
+        }
+        if (!formData.pinfl.trim()) {
+            errors.pinfl = 'PINFL kiritilishi shart';
+        }
+        if (dialogMode === 'create' && !formData.passwordOpen.trim()) {
+            errors.passwordOpen = 'Parol kiritilishi shart';
+        }
+        
+        setValidationErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
+
+    const handlePhotoChange = (event) => {
+        const file = event.target.files[0];
+        if (file) {
+            if (file.size > 5 * 1024 * 1024) { // 5MB limit
+                toast.error('Rasm hajmi 5MB dan kichik bo\'lishi kerak');
+                return;
+            }
+            
+            const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+            if (!allowedTypes.includes(file.type)) {
+                toast.error('Faqat JPG, PNG, GIF formatdagi rasmlar qabul qilinadi');
+                return;
+            }
+            
+            setSelectedPhoto(file);
+            
+            // Create preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                setPhotoPreview(e.target.result);
+            };
+            reader.readAsDataURL(file);
         }
     };
 
@@ -151,9 +289,12 @@ export default function Doctors() {
                 passport_no: '',
                 pinfl: '',
                 userType: 'doctor',
+                speciality: '',
                 description: '',
                 passwordOpen: '',
             });
+            setSelectedPhoto(null);
+            setPhotoPreview(null);
         } else if (mode === 'edit' && doctor) {
             setFormData({
                 login: doctor.login || '',
@@ -167,10 +308,14 @@ export default function Doctors() {
                 passport_no: doctor.passport_no || '',
                 pinfl: doctor.pinfl || '',
                 userType: doctor.userType || 'doctor',
+                speciality: doctor.speciality || '',
                 description: doctor.description || '',
                 passwordOpen: '',
             });
+            setSelectedPhoto(null);
+            setPhotoPreview(doctor.photo || null);
         }
+        setValidationErrors({});
         
         setOpenDialog(true);
     };
@@ -190,9 +335,13 @@ export default function Doctors() {
             passport_no: '',
             pinfl: '',
             userType: 'doctor',
+            speciality: '',
             description: '',
             passwordOpen: '',
         });
+        setSelectedPhoto(null);
+        setPhotoPreview(null);
+        setValidationErrors({});
     };
 
     const handleInputChange = (e) => {
@@ -205,21 +354,9 @@ export default function Doctors() {
 
     const handleSave = async () => {
         try {
-            // Validation
-            if (!formData.login.trim()) {
-                toast.error('Login kiritilishi shart');
-                return;
-            }
-            if (!formData.firstname.trim()) {
-                toast.error('Ism kiritilishi shart');
-                return;
-            }
-            if (!formData.lastname.trim()) {
-                toast.error('Familiya kiritilishi shart');
-                return;
-            }
-            if (dialogMode === 'create' && !formData.passwordOpen.trim()) {
-                toast.error('Parol kiritilishi shart');
+            // Validate form
+            if (!validateForm()) {
+                toast.error('Iltimos, barcha majburiy maydonlarni to\'ldiring');
                 return;
             }
 
@@ -231,6 +368,11 @@ export default function Doctors() {
 
             const formDataToSend = new FormData();
             formDataToSend.append('user', JSON.stringify(userData));
+            
+            // Add photo if selected
+            if (selectedPhoto) {
+                formDataToSend.append('photo', selectedPhoto);
+            }
 
             const response = await api.post('/api/user/saveUser', formDataToSend, {
                 headers: {
@@ -270,17 +412,6 @@ export default function Doctors() {
         return gender || '-';
     };
 
-    const getUserTypeColor = (userType) => {
-        switch (userType) {
-            case 'doctor':
-            case 'shifokor':
-                return 'primary';
-            case 'admin':
-                return 'error';
-            default:
-                return 'default';
-        }
-    };
 
     if (loading) {
         return (
@@ -337,7 +468,7 @@ export default function Doctors() {
                             p: 4,
                         }}
                     >
-                        <Typography variant="h4" fontWeight="bold">
+                        <Typography variant="h5" fontWeight="bold">
                             Shifokorlar
                         </Typography>
                         <Typography variant="body1" sx={{ opacity: 0.9, mt: 1 }}>
@@ -349,7 +480,7 @@ export default function Doctors() {
                     <Box sx={{ p: 4 }}>
                         {/* Stats Cards */}
                         <Grid container spacing={3} sx={{ mb: 4 }}>
-                            <Grid item xs={12} sm={6} md={3}>
+                            <Grid item xs={12} sm={6} md={4}>
                                 <Card>
                                     <CardContent>
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -365,6 +496,63 @@ export default function Doctors() {
                                                 </Typography>
                                             </Box>
                                         </Box>
+                                    </CardContent>
+                                </Card>
+                            </Grid>
+                            
+                            <Grid item xs={12} sm={6} md={8}>
+                                <Card>
+                                    <CardContent>
+                                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                                                <Avatar sx={{ bgcolor: 'secondary.main' }}>
+                                                    <BarChartIcon />
+                                                </Avatar>
+                                                <Typography variant="h6" fontWeight="bold">
+                                                    Mutaxassislik bo'yicha statistika
+                                                </Typography>
+                                            </Box>
+                                            <IconButton
+                                                onClick={() => setStatsExpanded(!statsExpanded)}
+                                                size="small"
+                                            >
+                                                {statsExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                                            </IconButton>
+                                        </Box>
+                                        
+                                        {/* Top 3 stats always visible */}
+                                        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                                            {doctorStats.slice(0, 3).map((stat, index) => (
+                                                <Chip
+                                                    key={stat.specialityId}
+                                                    label={`${stat.specialityName}: ${stat.count}`}
+                                                    color={index === 0 ? 'primary' : index === 1 ? 'secondary' : 'default'}
+                                                    size="small"
+                                                />
+                                            ))}
+                                            {doctorStats.length > 3 && (
+                                                <Chip
+                                                    label={`+${doctorStats.length - 3} ko'proq`}
+                                                    variant="outlined"
+                                                    size="small"
+                                                />
+                                            )}
+                                        </Box>
+                                        
+                                        <Collapse in={statsExpanded}>
+                                            <Box sx={{ mt: 2, maxHeight: 200, overflow: 'auto' }}>
+                                                <List dense>
+                                                    {doctorStats.slice(3).map((stat) => (
+                                                        <ListItem key={stat.specialityId} sx={{ py: 0.5 }}>
+                                                            <ListItemText
+                                                                primary={stat.specialityName}
+                                                                secondary={`${stat.count} shifokor`}
+                                                            />
+                                                        </ListItem>
+                                                    ))}
+                                                </List>
+                                            </Box>
+                                        </Collapse>
                                     </CardContent>
                                 </Card>
                             </Grid>
@@ -388,7 +576,7 @@ export default function Doctors() {
                                             <TableCell>Email</TableCell>
                                             <TableCell>Telefon</TableCell>
                                             <TableCell>Jinsi</TableCell>
-                                            <TableCell>Turi</TableCell>
+                                            <TableCell>Mutaxassislik</TableCell>
                                             <TableCell>Amallar</TableCell>
                                         </TableRow>
                                     </TableHead>
@@ -423,8 +611,8 @@ export default function Doctors() {
                                                 <TableCell>{getGenderText(doctor.gender)}</TableCell>
                                                 <TableCell>
                                                     <Chip
-                                                        label={doctor.userType}
-                                                        color={getUserTypeColor(doctor.userType)}
+                                                        label={getDoctorTypeName(doctor.speciality)}
+                                                        color="primary"
                                                         size="small"
                                                     />
                                                 </TableCell>
@@ -496,53 +684,102 @@ export default function Doctors() {
                 
                 <DialogContent>
                     <Grid container spacing={2} sx={{ mt: 1 }}>
+                        {/* Photo Upload Section */}
+                        <Grid item xs={12}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                                <Avatar
+                                    src={photoPreview}
+                                    sx={{ width: 80, height: 80 }}
+                                >
+                                    {formData.firstname?.[0]?.toUpperCase() || 'D'}
+                                </Avatar>
+                                <Box>
+                                    <input
+                                        accept="image/*"
+                                        style={{ display: 'none' }}
+                                        id="photo-upload"
+                                        type="file"
+                                        onChange={handlePhotoChange}
+                                        disabled={dialogMode === 'view'}
+                                    />
+                                    <label htmlFor="photo-upload">
+                                        <Button
+                                            variant="outlined"
+                                            component="span"
+                                            disabled={dialogMode === 'view'}
+                                            size="small"
+                                        >
+                                            Rasm tanlash
+                                        </Button>
+                                    </label>
+                                    <Typography variant="caption" display="block" sx={{ mt: 1, color: 'text.secondary' }}>
+                                        JPG, PNG, GIF (max 5MB)
+                                    </Typography>
+                                </Box>
+                            </Box>
+                        </Grid>
+                        
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Login"
+                                label="Login *"
                                 name="login"
                                 value={formData.login}
                                 onChange={handleInputChange}
                                 disabled={dialogMode === 'view'}
                                 required
+                                error={!!validationErrors.login}
+                                helperText={validationErrors.login}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
-                            <FormControl fullWidth>
-                                <InputLabel>Foydalanuvchi turi</InputLabel>
+                            <FormControl fullWidth error={!!validationErrors.speciality}>
+                                <InputLabel>Mutaxassislik *</InputLabel>
                                 <Select
-                                    name="userType"
-                                    value={formData.userType}
+                                    name="speciality"
+                                    value={formData.speciality}
                                     onChange={handleInputChange}
                                     disabled={dialogMode === 'view'}
-                                    label="Foydalanuvchi turi"
+                                    label="Mutaxassislik *"
+                                    required
                                 >
-                                    <MenuItem value="doctor">Doctor</MenuItem>
-                                    <MenuItem value="shifokor">Shifokor</MenuItem>
-                                    <MenuItem value="admin">Admin</MenuItem>
+                                    {doctorTypes.map((type) => (
+                                        <MenuItem key={type.id} value={type.id.toString()}>
+                                            {type.nameUz}
+                                        </MenuItem>
+                                    ))}
                                 </Select>
+                                {validationErrors.speciality && (
+                                    <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                                        {validationErrors.speciality}
+                                    </Typography>
+                                )}
                             </FormControl>
                         </Grid>
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Familiya"
+                                label="Familiya *"
                                 name="lastname"
                                 value={formData.lastname}
                                 onChange={handleInputChange}
                                 disabled={dialogMode === 'view'}
                                 required
+                                error={!!validationErrors.lastname}
+                                helperText={validationErrors.lastname}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Ism"
+                                label="Ism *"
                                 name="firstname"
                                 value={formData.firstname}
                                 onChange={handleInputChange}
                                 disabled={dialogMode === 'view'}
                                 required
+                                error={!!validationErrors.firstname}
+                                helperText={validationErrors.firstname}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -558,70 +795,89 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Email"
+                                label="Email *"
                                 name="email"
                                 type="email"
                                 value={formData.email}
                                 onChange={handleInputChange}
                                 disabled={dialogMode === 'view'}
+                                required
+                                error={!!validationErrors.email}
+                                helperText={validationErrors.email}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Telefon"
+                                label="Telefon *"
                                 name="phone"
                                 value={formData.phone}
                                 onChange={handleInputChange}
                                 disabled={dialogMode === 'view'}
+                                required
+                                error={!!validationErrors.phone}
+                                helperText={validationErrors.phone}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
-                            <FormControl fullWidth>
-                                <InputLabel>Jinsi</InputLabel>
+                            <FormControl fullWidth error={!!validationErrors.gender}>
+                                <InputLabel>Jinsi *</InputLabel>
                                 <Select
                                     name="gender"
                                     value={formData.gender}
                                     onChange={handleInputChange}
                                     disabled={dialogMode === 'view'}
-                                    label="Jinsi"
+                                    label="Jinsi *"
+                                    required
                                 >
                                     <MenuItem value="male">Erkak</MenuItem>
                                     <MenuItem value="female">Ayol</MenuItem>
                                 </Select>
+                                {validationErrors.gender && (
+                                    <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                                        {validationErrors.gender}
+                                    </Typography>
+                                )}
                             </FormControl>
                         </Grid>
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Pasport raqami"
+                                label="Pasport raqami *"
                                 name="passport_no"
                                 value={formData.passport_no}
                                 onChange={handleInputChange}
                                 disabled={dialogMode === 'view'}
+                                required
+                                error={!!validationErrors.passport_no}
+                                helperText={validationErrors.passport_no}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="PINFL"
+                                label="PINFL *"
                                 name="pinfl"
                                 value={formData.pinfl}
                                 onChange={handleInputChange}
                                 disabled={dialogMode === 'view'}
+                                required
+                                error={!!validationErrors.pinfl}
+                                helperText={validationErrors.pinfl}
                             />
                         </Grid>
                         {(dialogMode === 'create' || dialogMode === 'edit') && (
                             <Grid item xs={12}>
                                 <TextField
                                     fullWidth
-                                    label="Parol"
+                                    label={dialogMode === 'create' ? 'Parol *' : 'Parol'}
                                     name="passwordOpen"
                                     type="password"
                                     value={formData.passwordOpen}
                                     onChange={handleInputChange}
                                     required={dialogMode === 'create'}
-                                    helperText={dialogMode === 'edit' ? 'Parolni o\'zgartirish uchun kiriting' : ''}
+                                    error={!!validationErrors.passwordOpen}
+                                    helperText={validationErrors.passwordOpen || (dialogMode === 'edit' ? 'Parolni o\'zgartirish uchun kiriting' : '')}
                                 />
                             </Grid>
                         )}
