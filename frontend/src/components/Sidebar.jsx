@@ -42,6 +42,7 @@ import {
     CategoryOutlined as TopCategoryIcon,
     SubdirectoryArrowRight as LowCategoryIcon,
     SupervisorAccount as SuperAdminIcon,
+    ExitToApp as ExitIcon,
 } from '@mui/icons-material';
 
 const drawerWidth = 260;
@@ -199,8 +200,22 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             case 'settings':
                 navigate('/settings');
                 break;
+            case 'exit':
+                handleExit();
+                break;
             default:
                 break;
+        }
+    };
+
+    const handleExit = () => {
+        if (window.confirm(t('exit_confirm'))) {
+            // Clear all session data
+            localStorage.clear();
+            sessionStorage.clear();
+            
+            // Redirect to login page
+            window.location.href = '/login';
         }
     };
 
@@ -218,6 +233,8 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                     borderRight: '1px solid #e0e0e0',
                     transition: 'width 0.3s',
                     overflowX: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
                 },
             }}
         >
@@ -299,7 +316,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             <Divider />
 
             {/* Menu Items */}
-            <List sx={{ px: 1, pt: 2 }}>
+            <List sx={{ px: 1, pt: 2, flex: 1, overflowY: 'auto' }}>
                 {menuSections.map((section, sectionIndex) => (
                     <Box key={sectionIndex}>
                         {open && (
@@ -374,11 +391,50 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 ))}
             </List>
 
+            {/* Exit Button - Always at the bottom */}
+            <Box sx={{ mt: 'auto', px: 1, pb: 2 }}>
+                <ListItem disablePadding>
+                    <ListItemButton
+                        onClick={handleExit}
+                        sx={{
+                            borderRadius: '8px',
+                            mx: 1,
+                            px: open ? 2 : 1.5,
+                            justifyContent: open ? 'initial' : 'center',
+                            backgroundColor: 'transparent',
+                            '&:hover': {
+                                backgroundColor: 'rgba(211, 47, 47, 0.08)',
+                            },
+                        }}
+                    >
+                        <ListItemIcon
+                            sx={{
+                                minWidth: 0,
+                                mr: open ? 2 : 'auto',
+                                justifyContent: 'center',
+                                color: '#d32f2f',
+                            }}
+                        >
+                            <ExitIcon />
+                        </ListItemIcon>
+                        {open && (
+                            <ListItemText
+                                primary={t('exit_system')}
+                                primaryTypographyProps={{
+                                    fontSize: '0.95rem',
+                                    fontWeight: 700,
+                                    color: '#d32f2f',
+                                }}
+                            />
+                        )}
+                    </ListItemButton>
+                </ListItem>
+            </Box>
+
             {/* Footer Text */}
             {open && (
                 <Box
                     sx={{
-                        mt: 'auto',
                         mb: 2,
                         px: 2,
                         textAlign: 'center',
