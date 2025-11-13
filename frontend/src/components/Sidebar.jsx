@@ -49,6 +49,7 @@ import {
     SubdirectoryArrowRight as LowCategoryIcon,
     SupervisorAccount as SuperAdminIcon,
     ExitToApp as ExitIcon,
+    Logout as LogoutIcon,
 } from '@mui/icons-material';
 
 const drawerWidth = 260;
@@ -443,11 +444,11 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                 color: '#d32f2f',
                             }}
                         >
-                            <ExitIcon />
+                            <LogoutIcon />
                         </ListItemIcon>
                         {open && (
                             <ListItemText
-                                primary={t('exit_system')}
+                                primary={t('logout')}
                                 primaryTypographyProps={{
                                     fontSize: '1rem',
                                     fontWeight: 700,
