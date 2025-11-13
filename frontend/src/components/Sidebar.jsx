@@ -95,6 +95,11 @@ const getMenuSections = (userType, t) => {
             title: t('menu_settings'),
             items: [
                 { text: t('settings'), icon: <SettingsIcon />, id: 'settings' },
+            ]
+        },
+        {
+            title: t('menu_profile'),
+            items: [
                 { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
                 { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit' },
             ]
