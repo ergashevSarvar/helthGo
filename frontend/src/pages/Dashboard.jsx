@@ -11,6 +11,12 @@ import {
     TableHead,
     TableRow,
     Chip,
+    Button,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
+    DialogContentText,
 } from '@mui/material';
 import {
     School as SchoolIcon,
@@ -19,6 +25,7 @@ import {
     AttachMoney as MoneyIcon,
     Class as ClassIcon,
     Book as BookIcon,
+    ExitToApp as ExitIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
@@ -31,6 +38,7 @@ export default function Dashboard() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('dashboard');
     const [userData, setUserData] = useState(null);
+    const [exitDialogOpen, setExitDialogOpen] = useState(false);
 
     useEffect(() => {
         // Get user data from localStorage
@@ -51,6 +59,24 @@ export default function Dashboard() {
 
     const handleSidebarToggle = () => {
         setSidebarOpen(!sidebarOpen);
+    };
+
+    const handleExitClick = () => {
+        setExitDialogOpen(true);
+    };
+
+    const handleExitConfirm = () => {
+        // Clear user data from localStorage
+        localStorage.removeItem('userData');
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
+        
+        // Redirect to login page
+        window.location.href = '/login';
+    };
+
+    const handleExitCancel = () => {
+        setExitDialogOpen(false);
     };
 
     // Sample data for the dashboard
@@ -231,6 +257,30 @@ export default function Dashboard() {
             >
                 <DashboardHeader user={userData} title="Dashboard" />
 
+                {/* Exit Button */}
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 3 }}>
+                    <Button
+                        variant="contained"
+                        color="error"
+                        startIcon={<ExitIcon />}
+                        onClick={handleExitClick}
+                        sx={{
+                            backgroundColor: '#d32f2f',
+                            color: 'white',
+                            fontWeight: 'bold',
+                            '&:hover': {
+                                backgroundColor: '#b71c1c',
+                            },
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            py: 1,
+                        }}
+                    >
+                        CHIQISH
+                    </Button>
+                </Box>
+
                 {/* Welcome Section with Logo */}
                 <Paper
                     elevation={0}
@@ -349,6 +399,53 @@ export default function Dashboard() {
                     </Paper>
                 </Box>
             </Box>
+
+            {/* Exit Confirmation Dialog */}
+            <Dialog
+                open={exitDialogOpen}
+                onClose={handleExitCancel}
+                PaperProps={{
+                    sx: { borderRadius: '12px' }
+                }}
+            >
+                <DialogTitle sx={{ fontWeight: 'bold', color: '#d32f2f' }}>
+                    Tizimdan chiqish
+                </DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        Haqiqatan ham tizimdan chiqmoqchimisiz? Barcha ma'lumotlar saqlanadi, lekin qayta kirish uchun login va parol kiritishingiz kerak bo'ladi.
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions sx={{ p: 3, gap: 2 }}>
+                    <Button 
+                        onClick={handleExitCancel}
+                        variant="outlined"
+                        sx={{ 
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            fontWeight: 'bold'
+                        }}
+                    >
+                        Bekor qilish
+                    </Button>
+                    <Button 
+                        onClick={handleExitConfirm}
+                        variant="contained"
+                        color="error"
+                        sx={{ 
+                            backgroundColor: '#d32f2f',
+                            '&:hover': {
+                                backgroundColor: '#b71c1c',
+                            },
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            fontWeight: 'bold'
+                        }}
+                    >
+                        Ha, chiqish
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </Box>
     );
 }
