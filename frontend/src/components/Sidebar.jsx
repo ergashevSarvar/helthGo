@@ -248,6 +248,8 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                     overflowX: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
+                    height: '100vh',
+                    position: 'relative',
                 },
             }}
         >
@@ -329,7 +331,14 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             <Divider />
 
             {/* Menu Items */}
-            <List sx={{ px: 1, pt: 2, flex: 1, overflowY: 'auto' }}>
+            <List sx={{ 
+                px: 1, 
+                pt: 2, 
+                flex: 1, 
+                overflowY: 'auto',
+                minHeight: 0,
+                maxHeight: 'calc(100vh - 300px)',
+            }}>
                 {menuSections.map((section, sectionIndex) => (
                     <Box key={sectionIndex}>
                         {open && (
@@ -404,8 +413,13 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 ))}
             </List>
 
-            {/* Exit Button - Always at the bottom */}
-            <Box sx={{ mt: 'auto', px: 1, pb: 2 }}>
+            {/* Exit Button - Always at the bottom, before footer */}
+            <Box sx={{ 
+                mt: 'auto', 
+                px: 1, 
+                py: 2,
+                borderTop: '1px solid #e0e0e0',
+            }}>
                 <ListItem disablePadding>
                     <ListItemButton
                         onClick={handleExitClick}
@@ -413,6 +427,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                             borderRadius: '8px',
                             mx: 1,
                             px: open ? 2 : 1.5,
+                            py: 1.5,
                             justifyContent: open ? 'initial' : 'center',
                             backgroundColor: 'transparent',
                             '&:hover': {
@@ -434,7 +449,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                             <ListItemText
                                 primary={t('exit_system')}
                                 primaryTypographyProps={{
-                                    fontSize: '0.95rem',
+                                    fontSize: '1rem',
                                     fontWeight: 700,
                                     color: '#d32f2f',
                                 }}
