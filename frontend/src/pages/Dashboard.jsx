@@ -87,8 +87,6 @@ export default function Dashboard() {
     const recentActivities = [
         { id: 1, title: 'Yangi talaba qo\'shildi', name: 'Alisher Valiyev', date: '02/11/2024', status: 'active' },
         { id: 2, title: 'To\'lov amalga oshirildi', name: 'Madina Karimova', date: '01/11/2024', status: 'completed' },
-        { id: 3, title: 'Yangi kurs boshlandi', name: 'Java Programmalash', date: '31/10/2024', status: 'active' },
-        { id: 4, title: 'Dars yakunlandi', name: 'Python asoslari', date: '30/10/2024', status: 'completed' },
     ];
 
     // Get stats based on user type
