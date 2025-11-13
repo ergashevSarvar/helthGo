@@ -11,12 +11,6 @@ import {
     TableHead,
     TableRow,
     Chip,
-    Button,
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogActions,
-    DialogContentText,
 } from '@mui/material';
 import {
     School as SchoolIcon,
@@ -25,7 +19,6 @@ import {
     AttachMoney as MoneyIcon,
     Class as ClassIcon,
     Book as BookIcon,
-    ExitToApp as ExitIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
@@ -38,7 +31,6 @@ export default function Dashboard() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('dashboard');
     const [userData, setUserData] = useState(null);
-    const [exitDialogOpen, setExitDialogOpen] = useState(false);
 
     useEffect(() => {
         // Get user data from localStorage
@@ -59,28 +51,6 @@ export default function Dashboard() {
 
     const handleSidebarToggle = () => {
         setSidebarOpen(!sidebarOpen);
-    };
-
-    const handleExitClick = () => {
-        setExitDialogOpen(true);
-    };
-
-    const handleExitConfirm = () => {
-        // Clear all session data from localStorage
-        localStorage.clear();
-        
-        // Clear sessionStorage as well
-        sessionStorage.clear();
-        
-        // Close the dialog
-        setExitDialogOpen(false);
-        
-        // Redirect to login page
-        window.location.href = '/login';
-    };
-
-    const handleExitCancel = () => {
-        setExitDialogOpen(false);
     };
 
     // Sample data for the dashboard
@@ -259,34 +229,6 @@ export default function Dashboard() {
             >
                 <DashboardHeader user={userData} title="Dashboard" />
 
-                {/* Exit Button - Prominent placement */}
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 3 }}>
-                    <Button
-                        variant="outlined"
-                        startIcon={<ExitIcon />}
-                        onClick={handleExitClick}
-                        sx={{
-                            borderColor: '#d32f2f',
-                            borderWidth: 2,
-                            color: '#d32f2f',
-                            fontWeight: 'bold',
-                            fontSize: '16px',
-                            '&:hover': {
-                                borderColor: '#b71c1c',
-                                borderWidth: 2,
-                                backgroundColor: 'rgba(211, 47, 47, 0.04)',
-                                color: '#b71c1c',
-                            },
-                            borderRadius: '8px',
-                            textTransform: 'none',
-                            px: 4,
-                            py: 1.5,
-                        }}
-                    >
-                        {t('exit_system')}
-                    </Button>
-                </Box>
-
                 {/* Welcome Section with Logo */}
                 <Paper
                     elevation={0}
@@ -329,63 +271,6 @@ export default function Dashboard() {
                             <StatsCard {...stat} />
                         </Box>
                     ))}
-                    {/* Exit Button Card for all user types */}
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Paper
-                            elevation={3}
-                            sx={{
-                                p: 3,
-                                borderRadius: '12px',
-                                background: 'linear-gradient(135deg, #ffffff 0%, #f5f5f5 100%)',
-                                border: '2px solid #d32f2f',
-                                cursor: 'pointer',
-                                transition: 'all 0.3s',
-                                '&:hover': {
-                                    transform: 'translateY(-4px)',
-                                    boxShadow: '0 8px 16px rgba(211, 47, 47, 0.2)',
-                                },
-                                height: '100%',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                            }}
-                            onClick={handleExitClick}
-                        >
-                            <Box
-                                sx={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    gap: 2,
-                                }}
-                            >
-                                <Box
-                                    sx={{
-                                        width: 56,
-                                        height: 56,
-                                        borderRadius: '50%',
-                                        backgroundColor: 'rgba(211, 47, 47, 0.1)',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                    }}
-                                >
-                                    <ExitIcon sx={{ fontSize: 32, color: '#d32f2f' }} />
-                                </Box>
-                                <Typography
-                                    variant="h6"
-                                    sx={{
-                                        color: '#d32f2f',
-                                        fontWeight: 'bold',
-                                        textAlign: 'center',
-                                    }}
-                                >
-                                    {t('exit_system')}
-                                </Typography>
-                            </Box>
-                        </Paper>
-                    </Box>
                 </Box>
 
                 {/* Recent Activity Table */}
@@ -462,53 +347,6 @@ export default function Dashboard() {
                     </Paper>
                 </Box>
             </Box>
-
-            {/* Exit Confirmation Dialog */}
-            <Dialog
-                open={exitDialogOpen}
-                onClose={handleExitCancel}
-                PaperProps={{
-                    sx: { borderRadius: '12px' }
-                }}
-            >
-                <DialogTitle sx={{ fontWeight: 'bold', color: '#d32f2f' }}>
-                    {t('exit_confirm')}
-                </DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        {t('exit_confirm_text')}
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions sx={{ p: 3, gap: 2 }}>
-                    <Button 
-                        onClick={handleExitCancel}
-                        variant="outlined"
-                        sx={{ 
-                            borderRadius: '8px',
-                            textTransform: 'none',
-                            fontWeight: 'bold'
-                        }}
-                    >
-                        {t('exit_cancel')}
-                    </Button>
-                    <Button 
-                        onClick={handleExitConfirm}
-                        variant="contained"
-                        color="error"
-                        sx={{ 
-                            backgroundColor: '#d32f2f',
-                            '&:hover': {
-                                backgroundColor: '#b71c1c',
-                            },
-                            borderRadius: '8px',
-                            textTransform: 'none',
-                            fontWeight: 'bold'
-                        }}
-                    >
-                        {t('exit_yes')}
-                    </Button>
-                </DialogActions>
-            </Dialog>
         </Box>
     );
 }
