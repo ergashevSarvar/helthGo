@@ -13,6 +13,12 @@ import {
     IconButton,
     Avatar,
     Badge,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogContentText,
+    DialogActions,
+    Button,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import logoImage from '../assets/logo.png';
@@ -164,6 +170,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
     const navigate = useNavigate();
     const userRole = (user?.userType || user?.user_type);
     const menuSections = getMenuSections(userRole, t);
+    const [exitDialogOpen, setExitDialogOpen] = useState(false);
 
     const handleMenuClick = (itemId) => {
         onMenuItemClick(itemId);
@@ -201,22 +208,28 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 navigate('/settings');
                 break;
             case 'exit':
-                handleExit();
+                handleExitClick();
                 break;
             default:
                 break;
         }
     };
 
-    const handleExit = () => {
-        if (window.confirm(t('exit_confirm'))) {
-            // Clear all session data
-            localStorage.clear();
-            sessionStorage.clear();
-            
-            // Redirect to login page
-            window.location.href = '/login';
-        }
+    const handleExitClick = () => {
+        setExitDialogOpen(true);
+    };
+
+    const handleExitConfirm = () => {
+        // Clear all session data
+        localStorage.clear();
+        sessionStorage.clear();
+        
+        // Redirect to login page
+        window.location.href = '/login';
+    };
+
+    const handleExitCancel = () => {
+        setExitDialogOpen(false);
     };
 
     return (
@@ -395,7 +408,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             <Box sx={{ mt: 'auto', px: 1, pb: 2 }}>
                 <ListItem disablePadding>
                     <ListItemButton
-                        onClick={handleExit}
+                        onClick={handleExitClick}
                         sx={{
                             borderRadius: '8px',
                             mx: 1,
@@ -430,6 +443,53 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                     </ListItemButton>
                 </ListItem>
             </Box>
+
+            {/* Exit Confirmation Dialog */}
+            <Dialog
+                open={exitDialogOpen}
+                onClose={handleExitCancel}
+                PaperProps={{
+                    sx: { borderRadius: '12px' }
+                }}
+            >
+                <DialogTitle sx={{ fontWeight: 'bold', color: '#d32f2f' }}>
+                    {t('exit_confirm')}
+                </DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        {t('exit_confirm_text')}
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions sx={{ p: 3, gap: 2 }}>
+                    <Button 
+                        onClick={handleExitCancel}
+                        variant="outlined"
+                        sx={{ 
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            fontWeight: 'bold'
+                        }}
+                    >
+                        {t('exit_cancel')}
+                    </Button>
+                    <Button 
+                        onClick={handleExitConfirm}
+                        variant="contained"
+                        color="error"
+                        sx={{ 
+                            backgroundColor: '#d32f2f',
+                            '&:hover': {
+                                backgroundColor: '#b71c1c',
+                            },
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            fontWeight: 'bold'
+                        }}
+                    >
+                        {t('exit_yes')}
+                    </Button>
+                </DialogActions>
+            </Dialog>
 
             {/* Footer Text */}
             {open && (
