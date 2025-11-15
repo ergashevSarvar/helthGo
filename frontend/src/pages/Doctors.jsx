@@ -79,14 +79,15 @@ export default function Doctors() {
         }
         fetchDoctors();
         fetchDoctorTypes();
+        fetchDoctorStatistics();
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Recalculate stats when doctorTypes change
     useEffect(() => {
-        if (doctorTypes.length > 0 && doctors.length > 0) {
-            calculateDoctorStats(doctors);
+        if (doctorTypes.length > 0) {
+            fetchDoctorStatistics();
         }
-    }, [doctorTypes, doctors]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [doctorTypes]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const fetchDoctors = async () => {
         try {
@@ -162,6 +163,28 @@ export default function Doctors() {
                 { id: 4, nameUz: 'Ginekolog', nameRu: 'Гинеколог' },
                 { id: 5, nameUz: 'Stomatolog', nameRu: 'Стоматолог' }
             ]);
+        }
+    };
+
+    const fetchDoctorStatistics = async () => {
+        try {
+            const response = await api.post('/api/doctortype/statistics', {});
+            if (response.data.resultCode === 0) {
+                const statsArray = response.data.data.sort((a, b) => {
+                    // Sort by count (descending), then by name
+                    if (b.doctorCount !== a.doctorCount) {
+                        return b.doctorCount - a.doctorCount;
+                    }
+                    return a.specialityNameUz.localeCompare(b.specialityNameUz);
+                });
+                setDoctorStats(statsArray);
+            }
+        } catch (error) {
+            console.error('Error fetching doctor statistics:', error);
+            // Fallback to client-side calculation if API fails
+            if (doctorTypes.length > 0 && doctors.length > 0) {
+                calculateDoctorStats(doctors);
+            }
         }
     };
 
@@ -486,27 +509,7 @@ export default function Doctors() {
                     <Box sx={{ p: 4 }}>
                         {/* Stats Cards */}
                         <Grid container spacing={3} sx={{ mb: 4 }}>
-                            <Grid item xs={12} sm={6} md={4}>
-                                <Card>
-                                    <CardContent>
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                            <Avatar sx={{ bgcolor: 'primary.main' }}>
-                                                <PersonIcon />
-                                            </Avatar>
-                                            <Box>
-                                                <Typography variant="h4" fontWeight="bold">
-                                                    {doctors.length}
-                                                </Typography>
-                                                <Typography color="text.secondary">
-                                                    Jami shifokorlar
-                                                </Typography>
-                                            </Box>
-                                        </Box>
-                                    </CardContent>
-                                </Card>
-                            </Grid>
-                            
-                            <Grid item xs={12} sm={6} md={8}>
+                            <Grid item xs={12}>
                                 <Card>
                                     <CardContent>
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
@@ -546,8 +549,8 @@ export default function Doctors() {
                                                                 p: 1.5,
                                                                 borderRadius: '8px',
                                                                 border: '1px solid',
-                                                                borderColor: stat.count > 0 ? 'primary.main' : 'grey.300',
-                                                                backgroundColor: stat.count > 0 ? 'primary.50' : 'grey.50',
+                                                                borderColor: (stat.doctorCount || stat.count) > 0 ? 'primary.main' : 'grey.300',
+                                                                backgroundColor: (stat.doctorCount || stat.count) > 0 ? 'primary.50' : 'grey.50',
                                                                 display: 'flex',
                                                                 alignItems: 'center',
                                                                 justifyContent: 'space-between',
@@ -560,18 +563,18 @@ export default function Doctors() {
                                                         >
                                                             <Typography 
                                                                 variant="body2" 
-                                                                fontWeight={stat.count > 0 ? 600 : 400}
+                                                                fontWeight={(stat.doctorCount || stat.count) > 0 ? 600 : 400}
                                                                 sx={{ 
                                                                     flex: 1,
-                                                                    color: stat.count > 0 ? 'text.primary' : 'text.secondary',
+                                                                    color: (stat.doctorCount || stat.count) > 0 ? 'text.primary' : 'text.secondary',
                                                                 }}
                                                             >
-                                                                {stat.specialityName}
+                                                                {stat.specialityNameUz || stat.specialityName}
                                                             </Typography>
                                                             <Chip
-                                                                label={stat.count}
+                                                                label={stat.doctorCount || stat.count}
                                                                 size="small"
-                                                                color={stat.count > 0 ? 'primary' : 'default'}
+                                                                color={(stat.doctorCount || stat.count) > 0 ? 'primary' : 'default'}
                                                                 sx={{
                                                                     minWidth: '40px',
                                                                     fontWeight: 'bold',
