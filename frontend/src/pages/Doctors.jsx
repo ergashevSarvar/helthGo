@@ -28,10 +28,6 @@ import {
     Card,
     CardContent,
     Fab,
-    Collapse,
-    List,
-    ListItem,
-    ListItemText,
 } from '@mui/material';
 import {
     Add as AddIcon,
@@ -39,8 +35,6 @@ import {
     Delete as DeleteIcon,
     Visibility as ViewIcon,
     Person as PersonIcon,
-    ExpandMore as ExpandMoreIcon,
-    ExpandLess as ExpandLessIcon,
     BarChart as BarChartIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
@@ -55,7 +49,6 @@ export default function Doctors() {
     const [doctors, setDoctors] = useState([]);
     const [doctorTypes, setDoctorTypes] = useState([]);
     const [doctorStats, setDoctorStats] = useState([]);
-    const [statsExpanded, setStatsExpanded] = useState(false);
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedDoctor, setSelectedDoctor] = useState(null);
@@ -173,6 +166,7 @@ export default function Doctors() {
     };
 
     const calculateDoctorStats = (doctorList) => {
+        // First, count doctors by speciality
         const stats = {};
         doctorList.forEach(doctor => {
             const specialityId = doctor.speciality;
@@ -181,14 +175,21 @@ export default function Doctors() {
             }
         });
         
-        const statsArray = Object.entries(stats).map(([specialityId, count]) => {
-            const doctorType = doctorTypes.find(dt => dt.id.toString() === specialityId);
+        // Create stats for all doctor types, including those with 0 doctors
+        const statsArray = doctorTypes.map(doctorType => {
+            const specialityId = doctorType.id.toString();
             return {
                 specialityId,
-                specialityName: doctorType ? doctorType.nameUz : `Speciality ${specialityId}`,
-                count
+                specialityName: doctorType.nameUz,
+                count: stats[specialityId] || 0
             };
-        }).sort((a, b) => b.count - a.count);
+        }).sort((a, b) => {
+            // Sort by count (descending), then by name
+            if (b.count !== a.count) {
+                return b.count - a.count;
+            }
+            return a.specialityName.localeCompare(b.specialityName);
+        });
         
         setDoctorStats(statsArray);
     };
@@ -465,13 +466,18 @@ export default function Doctors() {
                         sx={{
                             background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                             color: 'white',
-                            p: 4,
+                            py: 1.5,
+                            px: 3,
+                            minHeight: '80px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'center',
                         }}
                     >
-                        <Typography variant="h5" fontWeight="bold">
+                        <Typography variant="h6" fontWeight="bold">
                             Shifokorlar
                         </Typography>
-                        <Typography variant="body1" sx={{ opacity: 0.9, mt: 1 }}>
+                        <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
                             Tibbiy xodimlar boshqaruvi
                         </Typography>
                     </Box>
@@ -503,56 +509,79 @@ export default function Doctors() {
                             <Grid item xs={12} sm={6} md={8}>
                                 <Card>
                                     <CardContent>
-                                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                                <Avatar sx={{ bgcolor: 'secondary.main' }}>
-                                                    <BarChartIcon />
-                                                </Avatar>
-                                                <Typography variant="h6" fontWeight="bold">
-                                                    Mutaxassislik bo'yicha statistika
-                                                </Typography>
-                                            </Box>
-                                            <IconButton
-                                                onClick={() => setStatsExpanded(!statsExpanded)}
-                                                size="small"
-                                            >
-                                                {statsExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                                            </IconButton>
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                                            <Avatar sx={{ bgcolor: 'secondary.main' }}>
+                                                <BarChartIcon />
+                                            </Avatar>
+                                            <Typography variant="h6" fontWeight="bold">
+                                                Mutaxassislik bo'yicha statistika
+                                            </Typography>
                                         </Box>
                                         
-                                        {/* Top 3 stats always visible */}
-                                        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                                            {doctorStats.slice(0, 3).map((stat, index) => (
-                                                <Chip
-                                                    key={stat.specialityId}
-                                                    label={`${stat.specialityName}: ${stat.count}`}
-                                                    color={index === 0 ? 'primary' : index === 1 ? 'secondary' : 'default'}
-                                                    size="small"
-                                                />
-                                            ))}
-                                            {doctorStats.length > 3 && (
-                                                <Chip
-                                                    label={`+${doctorStats.length - 3} ko'proq`}
-                                                    variant="outlined"
-                                                    size="small"
-                                                />
-                                            )}
-                                        </Box>
-                                        
-                                        <Collapse in={statsExpanded}>
-                                            <Box sx={{ mt: 2, maxHeight: 200, overflow: 'auto' }}>
-                                                <List dense>
-                                                    {doctorStats.slice(3).map((stat) => (
-                                                        <ListItem key={stat.specialityId} sx={{ py: 0.5 }}>
-                                                            <ListItemText
-                                                                primary={stat.specialityName}
-                                                                secondary={`${stat.count} shifokor`}
+                                        {/* All statistics in a scrollable grid */}
+                                        <Box sx={{ 
+                                            maxHeight: 300, 
+                                            overflowY: 'auto',
+                                            pr: 1,
+                                            '&::-webkit-scrollbar': {
+                                                width: '6px',
+                                            },
+                                            '&::-webkit-scrollbar-track': {
+                                                backgroundColor: '#f1f1f1',
+                                                borderRadius: '10px',
+                                            },
+                                            '&::-webkit-scrollbar-thumb': {
+                                                backgroundColor: '#888',
+                                                borderRadius: '10px',
+                                            },
+                                            '&::-webkit-scrollbar-thumb:hover': {
+                                                backgroundColor: '#555',
+                                            },
+                                        }}>
+                                            <Grid container spacing={1.5}>
+                                                {doctorStats.map((stat) => (
+                                                    <Grid item xs={12} sm={6} md={4} key={stat.specialityId}>
+                                                        <Box
+                                                            sx={{
+                                                                p: 1.5,
+                                                                borderRadius: '8px',
+                                                                border: '1px solid',
+                                                                borderColor: stat.count > 0 ? 'primary.main' : 'grey.300',
+                                                                backgroundColor: stat.count > 0 ? 'primary.50' : 'grey.50',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'space-between',
+                                                                transition: 'all 0.2s',
+                                                                '&:hover': {
+                                                                    boxShadow: 2,
+                                                                    transform: 'translateY(-2px)',
+                                                                },
+                                                            }}
+                                                        >
+                                                            <Typography 
+                                                                variant="body2" 
+                                                                fontWeight={stat.count > 0 ? 600 : 400}
+                                                                sx={{ 
+                                                                    flex: 1,
+                                                                    color: stat.count > 0 ? 'text.primary' : 'text.secondary',
+                                                                }}
+                                                            >
+                                                                {stat.specialityName}
+                                                            </Typography>
+                                                            <Chip
+                                                                label={stat.count}
+                                                                size="small"
+                                                                color={stat.count > 0 ? 'primary' : 'default'}
+                                                                sx={{
+                                                                    minWidth: '40px',
+                                                                    fontWeight: 'bold',
+                                                                }}
                                                             />
-                                                        </ListItem>
-                                                    ))}
-                                                </List>
-                                            </Box>
-                                        </Collapse>
+                                                        </Box>
+                                                    </Grid>
+                                                ))}
+                                            </Grid>
+                                        </Box>
                                     </CardContent>
                                 </Card>
                             </Grid>
