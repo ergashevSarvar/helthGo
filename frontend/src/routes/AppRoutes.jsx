@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Login from '../pages/Login';
 import Dashboard from '../pages/Dashboard';
 import Profile from '../pages/Profile';
@@ -11,6 +11,14 @@ import LowCategories from '../pages/LowCategories';
 import Doctors from '../pages/Doctors';
 import DoctorWorkingHours from '../pages/DoctorWorkingHours';
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
+
+// Legacy Telegram entry that keeps old /telegram-login links working
+const TelegramLoginRedirect = () => {
+    const location = useLocation();
+    const search = location.search || '';
+    const hash = location.hash || '';
+    return <Navigate to={`/telegram/login${search}${hash}`} replace />;
+};
 
 export default function AppRoutes() {
     return (
@@ -52,6 +60,7 @@ export default function AppRoutes() {
                     <DoctorWorkingHours />
                 </RoleProtectedRoute>
             } />
+            <Route path="/telegram-login" element={<TelegramLoginRedirect />} />
             {/* Telegram Bot Routes */}
             <Route path="/telegram/*" element={<TelegramRoutes />} />
             <Route path="/" element={<Login />} />
