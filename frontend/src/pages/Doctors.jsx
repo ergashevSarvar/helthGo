@@ -284,7 +284,7 @@ export default function Doctors() {
 
     const getDoctorTypeName = (specialityId) => {
         if (!specialityId) {
-            return 'Noma\'lum';
+            return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
         }
         
         // Convert both to string for comparison
@@ -297,15 +297,20 @@ export default function Doctors() {
         });
         
         if (doctorType) {
-            return doctorType.nameUz || doctorType.nameRu || 'Noma\'lum';
+            // Return name based on current language
+            if (i18n.language === 'ru') {
+                return doctorType.nameRu || doctorType.nameUz || 'Неизвестно';
+            } else {
+                return doctorType.nameUz || doctorType.nameRu || 'Noma\'lum';
+            }
         }
         
         // If not found, log for debugging
         if (doctorTypes.length > 0) {
-            console.warn('Doctor type not found for specialityId:', specialityId, 'Available types:', doctorTypes.map(dt => ({ id: dt.id, name: dt.nameUz })));
+            console.warn('Doctor type not found for specialityId:', specialityId, 'Available types:', doctorTypes.map(dt => ({ id: dt.id, nameUz: dt.nameUz, nameRu: dt.nameRu })));
         }
         
-        return 'Noma\'lum';
+        return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
     };
 
     const validateForm = () => {
@@ -983,7 +988,7 @@ export default function Doctors() {
                                 >
                                     {doctorTypes.map((type) => (
                                         <MenuItem key={type.id} value={type.id.toString()}>
-                                            {type.nameUz}
+                                            {i18n.language === 'ru' ? (type.nameRu || type.nameUz) : (type.nameUz || type.nameRu)}
                                         </MenuItem>
                                     ))}
                                 </Select>
