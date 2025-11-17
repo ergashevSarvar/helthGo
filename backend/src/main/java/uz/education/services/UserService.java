@@ -128,6 +128,15 @@ public class UserService implements UserDetailsService {
         if (existingUser.isPresent()) {
             // Update: Merge fields, preserve ID and password if not provided
             User existing = existingUser.get();
+            
+            // Check if login is being changed and if new login already exists
+            if (!existing.getLogin().equals(user.getLogin())) {
+                Optional<User> userWithNewLogin = userRepository.findByLogin(user.getLogin());
+                if (userWithNewLogin.isPresent() && !userWithNewLogin.get().getId().equals(existing.getId())) {
+                    throw new RuntimeException("Login '" + user.getLogin() + "' allaqachon mavjud. Boshqa login tanlang.");
+                }
+            }
+            
             existing.setLogin(user.getLogin());
             existing.setFirstname(user.getFirstname() != null ? user.getFirstname() : existing.getFirstname());
             existing.setLastname(user.getLastname() != null ? user.getLastname() : existing.getLastname());
@@ -175,6 +184,12 @@ public class UserService implements UserDetailsService {
             // Create new user
             if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
                 throw new RuntimeException("Password is required for new users");
+            }
+            
+            // Check if login already exists (must be unique)
+            Optional<User> existingUserByLogin = userRepository.findByLogin(user.getLogin());
+            if (existingUserByLogin.isPresent()) {
+                throw new RuntimeException("Login '" + user.getLogin() + "' allaqachon mavjud. Boshqa login tanlang.");
             }
             
             // Store plain text password in passwordOpen before encoding

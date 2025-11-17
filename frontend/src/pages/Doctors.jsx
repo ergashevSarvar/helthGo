@@ -113,7 +113,14 @@ export default function Doctors() {
             
             if (response.data.resultCode === 0) {
                 // API allaqachon faqat doctorlarni qaytaradi
-                setDoctors(response.data.data);
+                const doctorsData = response.data.data;
+                console.log('Fetched doctors with speciality:', doctorsData.map(d => ({ 
+                    id: d.id, 
+                    login: d.login, 
+                    speciality: d.speciality, 
+                    specialityType: typeof d.speciality 
+                })));
+                setDoctors(doctorsData);
                 // Refresh statistics after fetching doctors
                 fetchDoctorStatistics();
             } else {
@@ -183,7 +190,9 @@ export default function Doctors() {
         try {
             const response = await api.post('/api/doctortype/all', {});
             if (response.data.resultCode === 0) {
-                setDoctorTypes(response.data.data);
+                const types = response.data.data;
+                console.log('Fetched doctor types:', types.map(dt => ({ id: dt.id, nameUz: dt.nameUz, idType: typeof dt.id })));
+                setDoctorTypes(types);
             }
         } catch (error) {
             console.error('Error fetching doctor types:', error);
@@ -273,8 +282,29 @@ export default function Doctors() {
     };
 
     const getDoctorTypeName = (specialityId) => {
-        const doctorType = doctorTypes.find(dt => dt.id.toString() === specialityId);
-        return doctorType ? doctorType.nameUz : 'Noma\'lum';
+        if (!specialityId) {
+            return 'Noma\'lum';
+        }
+        
+        // Convert both to string for comparison
+        const specialityIdStr = String(specialityId).trim();
+        
+        // Find doctor type by matching id (handle both string and number)
+        const doctorType = doctorTypes.find(dt => {
+            const dtIdStr = String(dt.id).trim();
+            return dtIdStr === specialityIdStr;
+        });
+        
+        if (doctorType) {
+            return doctorType.nameUz || doctorType.nameRu || 'Noma\'lum';
+        }
+        
+        // If not found, log for debugging
+        if (doctorTypes.length > 0) {
+            console.warn('Doctor type not found for specialityId:', specialityId, 'Available types:', doctorTypes.map(dt => ({ id: dt.id, name: dt.nameUz })));
+        }
+        
+        return 'Noma\'lum';
     };
 
     const validateForm = () => {
@@ -471,7 +501,12 @@ export default function Doctors() {
             }
         } catch (error) {
             console.error('Error saving doctor:', error);
-            toast.error(error.response?.data?.resultNote || 'Saqlashda xatolik yuz berdi');
+            // Show specific error message from backend
+            const errorMessage = error.response?.data?.resultNote || 
+                               error.response?.data?.message || 
+                               error.message || 
+                               'Saqlashda xatolik yuz berdi';
+            toast.error(errorMessage);
         }
     };
 
