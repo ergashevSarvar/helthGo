@@ -57,6 +57,12 @@ public class UserService implements UserDetailsService {
         return userRepository.findAll();
     }
 
+    public List<User> getAllDoctors() {
+        return userRepository.findAll().stream()
+            .filter(user -> "doctor".equals(user.getUserType()))
+            .toList();
+    }
+
 
     @Transactional
     public User saveUser(User user) {

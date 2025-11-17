@@ -96,9 +96,13 @@ export default function Doctors() {
         if (selectedSpeciality === 'all') {
             setFilteredDoctors(doctors);
         } else {
-            const filtered = doctors.filter(doctor => 
-                doctor.speciality && doctor.speciality.toString() === selectedSpeciality.toString()
-            );
+            const filtered = doctors.filter(doctor => {
+                if (!doctor.speciality) return false;
+                // Handle both string and number comparisons
+                const doctorSpecialityStr = String(doctor.speciality);
+                const selectedSpecialityStr = String(selectedSpeciality);
+                return doctorSpecialityStr === selectedSpecialityStr;
+            });
             setFilteredDoctors(filtered);
         }
     }, [doctors, selectedSpeciality]);
@@ -106,16 +110,12 @@ export default function Doctors() {
     const fetchDoctors = async () => {
         try {
             setLoading(true);
-            // Bu yerda barcha userlarni olib, faqat doctorlarni filtrlash kerak
-            // Hozircha mock data ishlatamiz, keyinroq API endpoint qo'shamiz
-            const response = await api.post('/api/user/getAllUsers', {});
+            // Faqat shifokorlarni olish uchun maxsus endpoint
+            const response = await api.post('/api/doctor/all', {});
             
             if (response.data.resultCode === 0) {
-                // Faqat doctorlarni filtrlash
-                const doctorUsers = response.data.data.filter(user => 
-                    user.userType === 'doctor'
-                );
-                setDoctors(doctorUsers);
+                // API allaqachon faqat doctorlarni qaytaradi
+                setDoctors(response.data.data);
                 // Refresh statistics after fetching doctors
                 fetchDoctorStatistics();
             } else {
@@ -183,14 +183,15 @@ export default function Doctors() {
 
     const fetchDoctorStatistics = async () => {
         try {
-            const response = await api.post('/api/user/getDoctorStatistics', {});
+            const response = await api.post('/api/doctortype/statistics', {});
             if (response.data.resultCode === 0) {
                 const statsData = response.data.data
                     .filter(stat => stat.doctorCount > 0) // Hide specialities with 0 doctors
                     .map(stat => ({
-                        specialityName: stat.specialityName,
+                        specialityId: stat.specialityId,
+                        specialityName: stat.specialityNameUz,
                         count: stat.doctorCount,
-                        percentage: stat.percentage
+                        percentage: null // DoctorStatisticsDto doesn't have percentage
                     }));
                 setDoctorStats(statsData);
             } else {
@@ -223,7 +224,7 @@ export default function Doctors() {
             .map(([specialityId, count]) => {
                 const doctorType = doctorTypes.find(dt => dt.id.toString() === specialityId);
                 return {
-                    specialityId,
+                    specialityId: specialityId, // Keep as string to match API
                     specialityName: doctorType ? doctorType.nameUz : `Speciality ${specialityId}`,
                     count
                 };
@@ -563,15 +564,15 @@ export default function Doctors() {
                                                 <Chip
                                                     key={stat.specialityId}
                                                     label={`${stat.specialityName}: ${stat.count}`}
-                                                    variant={selectedSpeciality === stat.specialityId ? 'filled' : 'outlined'}
-                                                    color={selectedSpeciality === stat.specialityId ? 'primary' : 'default'}
+                                                    variant={String(selectedSpeciality) === String(stat.specialityId) ? 'filled' : 'outlined'}
+                                                    color={String(selectedSpeciality) === String(stat.specialityId) ? 'primary' : 'default'}
                                                     onClick={() => handleSpecialityFilter(stat.specialityId)}
                                                     sx={{ 
                                                         fontSize: '14px',
                                                         height: '36px',
                                                         cursor: 'pointer',
                                                         '&:hover': {
-                                                            backgroundColor: selectedSpeciality === stat.specialityId ? 'primary.dark' : 'action.hover'
+                                                            backgroundColor: String(selectedSpeciality) === String(stat.specialityId) ? 'primary.dark' : 'action.hover'
                                                         }
                                                     }}
                                                 />
