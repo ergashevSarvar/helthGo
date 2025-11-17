@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import uz.education.dto.DoctorStatisticsResponse;
+import uz.education.entity.DoctorType;
 import uz.education.entity.User;
 import uz.education.repository.UserRepository;
 
@@ -29,6 +30,7 @@ public class UserService implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final DoctorTypeService doctorTypeService;
 
     private static final String UPLOAD_DIR = "src/main/resources/static/photos/"; // Or use application.properties
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -58,9 +60,59 @@ public class UserService implements UserDetailsService {
     }
 
     public List<User> getAllDoctors() {
-        return userRepository.findAll().stream()
+        List<User> doctors = userRepository.findAll().stream()
             .filter(user -> "doctor".equals(user.getUserType()) && user.isDeleted() == 0)
             .toList();
+        
+        // Add speciality names to each doctor
+        return doctors.stream().map(this::enrichDoctorWithSpecialityName).toList();
+    }
+    
+    /**
+     * Enrich doctor with speciality name based on speciality ID
+     */
+    private User enrichDoctorWithSpecialityName(User doctor) {
+        if (doctor.getSpeciality() != null && !doctor.getSpeciality().trim().isEmpty()) {
+            try {
+                Long specialityId = Long.parseLong(doctor.getSpeciality().trim());
+                Optional<DoctorType> doctorTypeOpt = doctorTypeService.getDoctorTypeById(specialityId);
+                if (doctorTypeOpt.isPresent()) {
+                    DoctorType doctorType = doctorTypeOpt.get();
+                    // Modify the description field to include speciality info
+                    // In a real application, you might want to create a DTO instead
+                    String specialityInfo = doctorType.getNameUz() + "|" + doctorType.getNameRu();
+                    String originalDescription = doctor.getDescription() != null ? doctor.getDescription() : "";
+                    
+                    // Create a new User object with modified description
+                    User enrichedDoctor = new User();
+                    enrichedDoctor.setId(doctor.getId());
+                    enrichedDoctor.setLogin(doctor.getLogin());
+                    enrichedDoctor.setPassword(doctor.getPassword());
+                    enrichedDoctor.setFirstname(doctor.getFirstname());
+                    enrichedDoctor.setLastname(doctor.getLastname());
+                    enrichedDoctor.setMiddlename(doctor.getMiddlename());
+                    enrichedDoctor.setEmail(doctor.getEmail());
+                    enrichedDoctor.setPhone(doctor.getPhone());
+                    enrichedDoctor.setAddress(doctor.getAddress());
+                    enrichedDoctor.setGender(doctor.getGender());
+                    enrichedDoctor.setPassport_no(doctor.getPassport_no());
+                    enrichedDoctor.setPinfl(doctor.getPinfl());
+                    enrichedDoctor.setUserType(doctor.getUserType());
+                    enrichedDoctor.setSpeciality(doctor.getSpeciality()); // Keep original ID
+                    enrichedDoctor.setPhoto(doctor.getPhoto());
+                    enrichedDoctor.setState(doctor.getState());
+                    
+                    // Add speciality names to description
+                    enrichedDoctor.setDescription(originalDescription + "||SPECIALITY:" + specialityInfo);
+                    
+                    return enrichedDoctor;
+                }
+            } catch (NumberFormatException e) {
+                // Invalid speciality ID, return original doctor
+                System.err.println("Invalid speciality ID for doctor " + doctor.getLogin() + ": " + doctor.getSpeciality());
+            }
+        }
+        return doctor;
     }
 
     public List<User> getDoctorsBySpeciality(String specialityId) {

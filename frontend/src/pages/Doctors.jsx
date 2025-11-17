@@ -282,8 +282,21 @@ export default function Doctors() {
         }
     };
 
-    const getDoctorTypeName = (specialityId) => {
-        // If no speciality ID or doctorTypes not loaded yet
+    const getDoctorTypeName = (specialityId, doctorDescription = '') => {
+        // First, try to get speciality name from backend-provided data
+        if (doctorDescription && doctorDescription.includes('||SPECIALITY:')) {
+            const specialityPart = doctorDescription.split('||SPECIALITY:')[1];
+            if (specialityPart) {
+                const [nameUz, nameRu] = specialityPart.split('|');
+                if (i18n.language === 'ru') {
+                    return nameRu || nameUz || 'Неизвестно';
+                } else {
+                    return nameUz || nameRu || 'Noma\'lum';
+                }
+            }
+        }
+        
+        // Fallback to original method if backend data not available
         if (!specialityId || specialityId === '' || doctorTypes.length === 0) {
             return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
         }
@@ -830,7 +843,9 @@ export default function Doctors() {
                                                             </Typography>
                                                             {doctor.description && (
                                                                 <Typography variant="caption" color="text.secondary">
-                                                                    {doctor.description}
+                                                                    {doctor.description.includes('||SPECIALITY:') 
+                                                                        ? doctor.description.split('||SPECIALITY:')[0] 
+                                                                        : doctor.description}
                                                                 </Typography>
                                                             )}
                                                         </Box>
@@ -841,7 +856,7 @@ export default function Doctors() {
                                                     <TableCell>{getGenderText(doctor.gender)}</TableCell>
                                                     <TableCell>
                                                         <Chip
-                                                            label={getDoctorTypeName(doctor.speciality)}
+                                                            label={getDoctorTypeName(doctor.speciality, doctor.description)}
                                                             color="primary"
                                                             size="small"
                                                         />
@@ -1158,7 +1173,9 @@ export default function Doctors() {
                                 fullWidth
                                 label="Tavsif"
                                 name="description"
-                                value={formData.description}
+                                value={formData.description && formData.description.includes('||SPECIALITY:') 
+                                    ? formData.description.split('||SPECIALITY:')[0] 
+                                    : formData.description}
                                 onChange={handleInputChange}
                                 disabled={dialogMode === 'view'}
                                 multiline
@@ -1247,7 +1264,7 @@ export default function Doctors() {
                             </Typography>
                             {doctorToDelete.speciality && (
                                 <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
-                                    {i18n.language === 'ru' ? 'Специальность:' : 'Mutaxassislik:'} {getDoctorTypeName(doctorToDelete.speciality)}
+                                    {i18n.language === 'ru' ? 'Специальность:' : 'Mutaxassislik:'} {getDoctorTypeName(doctorToDelete.speciality, doctorToDelete.description)}
                                 </Typography>
                             )}
                         </Box>
