@@ -71,6 +71,16 @@ public class DoctorTypeController {
         }
     }
 
+    @PostMapping("/statistics")
+    public ResponseEntity<ApiResponse<List<uz.education.dto.DoctorStatisticsDto>>> getDoctorStatistics() {
+        try {
+            List<uz.education.dto.DoctorStatisticsDto> statistics = doctorTypeService.getDoctorStatistics();
+            return ResponseEntity.ok(ApiResponse.success(statistics, "Doctor statistics retrieved successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(1, "Failed to retrieve doctor statistics: " + e.getMessage()));
+        }
+    }
+
     public record IdRequest(Long id) {}
     public record UpdateRequest(Long id, DoctorType data) {}
 }

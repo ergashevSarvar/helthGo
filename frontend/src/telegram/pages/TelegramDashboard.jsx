@@ -1,336 +1,255 @@
 // src/telegram/pages/TelegramDashboard.jsx
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
+    Avatar,
     Box,
-    Grid,
+    Button,
+    IconButton,
+    InputBase,
     Paper,
     Typography,
-    Card,
-    CardContent,
-    Avatar,
-    Button,
-    Chip,
-    List,
-    ListItem,
-    ListItemText,
-    ListItemIcon,
-    Divider,
 } from '@mui/material';
-import {
-    Person as PersonIcon,
-    School as SchoolIcon,
-    Schedule as ScheduleIcon,
-    Payment as PaymentIcon,
-    Phone as PhoneIcon,
-    Email as EmailIcon,
-    LocationOn as LocationIcon,
-    ExitToApp as ExitIcon,
-} from '@mui/icons-material';
-import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { styled } from '@mui/material/styles';
-import { closeTelegramWebApp } from '../../utils/telegram';
+import SearchIcon from '@mui/icons-material/Search';
+import StarRateRoundedIcon from '@mui/icons-material/StarRateRounded';
+import ArrowForwardIosRoundedIcon from '@mui/icons-material/ArrowForwardIosRounded';
+import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
+import ConfirmationNumberRoundedIcon from '@mui/icons-material/ConfirmationNumberRounded';
+import { useTranslation } from 'react-i18next';
+import { RussiaFlag, UzbekistanFlag } from '../../components/LanguageSwitcher';
 
-const TelegramContainer = styled(Box)(({ theme }) => ({
-    minHeight: '100vh',
-    background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
-    padding: theme.spacing(2),
-}));
-
-const WelcomeCard = styled(Card)(({ theme }) => ({
-    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-    color: 'white',
-    marginBottom: theme.spacing(3),
-    borderRadius: '16px',
-}));
-
-const StatsCard = styled(Card)(({ theme }) => ({
-    borderRadius: '12px',
-    height: '100%',
-    transition: 'transform 0.2s',
-    '&:hover': {
-        transform: 'translateY(-4px)',
+const languageConfig = {
+    uz: {
+        title: 'Med ped klinikasi',
+        search: 'Qidiruv',
+        announcements: "E'lonlar",
+        bookings: 'Bronlarim',
+        bookingLabel: 'Bron raqami:',
+        primaryCta: 'Bron qilish',
+        toggleLabel: "Tilni o'zgartirish",
     },
+    ru: {
+        title: 'Мед пед клиника',
+        search: 'Поиск',
+        announcements: 'Объявления',
+        bookings: 'Мои бронь',
+        bookingLabel: 'Номер брони:',
+        primaryCta: 'Забронировать',
+        toggleLabel: 'Сменить язык',
+    },
+};
+
+const languageOrder = ['uz', 'ru'];
+
+const Page = styled(Box)(({ theme }) => ({
+    minHeight: '100vh',
+    backgroundColor: '#f8f9fb',
+    padding: theme.spacing(2.5, 2),
+    fontFamily: "'Inter', 'Poppins', system-ui, -apple-system, sans-serif",
+    color: '#1e2330',
 }));
 
-const InfoCard = styled(Paper)(({ theme }) => ({
-    padding: theme.spacing(3),
-    borderRadius: '12px',
+const Header = styled(Box)(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: theme.spacing(2),
 }));
 
+const SearchBar = styled(Paper)(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    padding: theme.spacing(1, 1.5),
+    borderRadius: 14,
+    boxShadow: '0px 12px 28px rgba(0,0,0,0.08)',
+    backgroundColor: '#ffffff',
+    marginBottom: theme.spacing(3),
+}));
+
+const SectionTitle = styled(Typography)(({ theme }) => ({
+    fontSize: '1.2rem',
+    fontWeight: 800,
+    color: '#212330',
+    marginBottom: theme.spacing(1.5),
+}));
+
+const Card = styled(Paper)(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    padding: theme.spacing(1.5),
+    borderRadius: 18,
+    boxShadow: '0px 12px 30px rgba(0,0,0,0.08)',
+    marginBottom: theme.spacing(2),
+    gap: theme.spacing(2),
+}));
+
+const DoctorAvatar = styled(Avatar)({
+    width: 66,
+    height: 66,
+    borderRadius: 16,
+    objectFit: 'cover',
+});
+
+const Rating = styled(Box)({
+    display: 'flex',
+    alignItems: 'center',
+    gap: 4,
+    color: '#f3b400',
+    fontWeight: 700,
+    fontSize: '0.95rem',
+});
+
+const PrimaryButton = styled(Button)({
+    width: '100%',
+    padding: '14px 24px',
+    borderRadius: 26,
+    fontWeight: 800,
+    fontSize: '0.95rem',
+    textTransform: 'uppercase',
+    background: 'linear-gradient(135deg, #2e5bff 0%, #3562ff 60%, #0c4de9 100%)',
+    color: '#ffffff',
+    boxShadow: '0px 18px 38px rgba(46,91,255,0.35)',
+});
+
+const SectionSpacing = styled(Box)(({ theme }) => ({
+    marginBottom: theme.spacing(3.5),
+}));
+
+const doctorData = [
+    {
+        name: 'Dr. Hamza Tariq',
+        role: 'Senior Surgeon',
+        time: '10:30 AM-3:30',
+        booking: 'AD5456',
+        rating: '4.9',
+        image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=200&q=80',
+    },
+    {
+        name: 'Dr. Alina Fatima',
+        role: 'Senior Surgeon',
+        time: '10:30 AM-3:30',
+        booking: 'AD5456',
+        rating: '5.0',
+        image: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=200&q=80',
+    },
+];
+
+const DoctorCard = ({ doctor, bookingLabel }) => (
+    <Card>
+        <DoctorAvatar src={doctor.image} alt={doctor.name} />
+        <Box sx={{ flex: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+                <Box>
+                    <Typography fontWeight={800} fontSize="1.05rem" lineHeight={1.2} color="#202330">
+                        {doctor.name}
+                    </Typography>
+                    <Typography fontSize="0.95rem" color="#8c8d93" fontStyle="italic" lineHeight={1.3}>
+                        {doctor.role}
+                    </Typography>
+                </Box>
+                <Rating>
+                    <StarRateRoundedIcon fontSize="small" />
+                    <span>{doctor.rating}</span>
+                </Rating>
+            </Box>
+            <Box sx={{ mt: 1.2, display: 'flex', flexDirection: 'column', gap: 0.35 }}>
+                <Typography
+                    variant="body2"
+                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#2d2f38' }}
+                >
+                    <AccessTimeRoundedIcon sx={{ fontSize: 18, color: '#2d2f38' }} />
+                    {doctor.time}
+                </Typography>
+                <Typography
+                    variant="body2"
+                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#b1b3b9' }}
+                >
+                    <ConfirmationNumberRoundedIcon sx={{ fontSize: 16, color: '#b1b3b9' }} />
+                    {bookingLabel} {doctor.booking}
+                </Typography>
+            </Box>
+        </Box>
+        <IconButton
+            size="small"
+            sx={{
+                backgroundColor: '#1f2333',
+                color: '#fff',
+                '&:hover': { backgroundColor: '#151827' },
+                borderRadius: 12,
+                padding: 1,
+            }}
+        >
+            <ArrowForwardIosRoundedIcon fontSize="small" />
+        </IconButton>
+    </Card>
+);
+
 export default function TelegramDashboard() {
-    const { t } = useTranslation();
-    const navigate = useNavigate();
-    const [userData, setUserData] = useState(null);
-    const [language, setLanguage] = useState('uz');
+    const { i18n } = useTranslation();
+    const activeLangCode = languageConfig[i18n.language?.split('-')[0]] ? i18n.language.split('-')[0] : 'uz';
+    const copy = languageConfig[activeLangCode];
 
-    useEffect(() => {
-        // Check if user is authenticated via Telegram
-        const isTelegramUser = localStorage.getItem('telegramUser');
-        const token = localStorage.getItem('token');
-        
-        if (!isTelegramUser || !token) {
-            navigate('/telegram/login');
-            return;
-        }
-
-        // Get user language from localStorage
-        const userLanguage = localStorage.getItem('userLanguage') || 'uz';
-        setLanguage(userLanguage);
-
-        // Get user data from localStorage
-        const storedUserData = localStorage.getItem('userData');
-        if (storedUserData) {
-            try {
-                setUserData(JSON.parse(storedUserData));
-            } catch (error) {
-                console.error('Error parsing user data:', error);
-            }
-        }
-    }, [navigate]);
-
-    const handleLogout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        localStorage.removeItem('userData');
-        localStorage.removeItem('telegramUser');
-        
-        // Close Telegram WebApp if available
-        closeTelegramWebApp();
-        
-        navigate('/telegram/login');
+    const toggleLanguage = () => {
+        const currentIndex = languageOrder.indexOf(activeLangCode);
+        const nextLang = languageOrder[(currentIndex + 1) % languageOrder.length];
+        i18n.changeLanguage(nextLang);
+        localStorage.setItem('i18nextLng', nextLang);
     };
 
-    const getStudentStats = (lang) => [
-        {
-            title: lang === 'ru' ? 'Активные курсы' : 'Faol Kurslar',
-            value: '5',
-            icon: <SchoolIcon />,
-            color: '#4CAF50',
-        },
-        {
-            title: lang === 'ru' ? 'Следующий урок' : 'Keyingi Dars',
-            value: lang === 'ru' ? 'Сегодня 14:00' : 'Bugun 14:00',
-            icon: <ScheduleIcon />,
-            color: '#2196F3',
-        },
-        {
-            title: lang === 'ru' ? 'Платежи' : 'To\'lovlar',
-            value: '85%',
-            subtitle: lang === 'ru' ? 'оплачено' : 'to\'langan',
-            icon: <PaymentIcon />,
-            color: '#FF9800',
-        },
-        {
-            title: lang === 'ru' ? 'Оценки' : 'Baholar',
-            value: '96%',
-            subtitle: lang === 'ru' ? 'средняя' : 'o\'rtacha',
-            icon: <PersonIcon />,
-            color: '#9C27B0',
-        },
-    ];
-
-    const studentStats = getStudentStats(language);
-
-    const getRecentActivities = (lang) => [
-        { 
-            title: lang === 'ru' ? 'Урок Java завершен' : 'Java asoslari darsi yakunlandi', 
-            date: '09/11/2024', 
-            type: lang === 'ru' ? 'урок' : 'dars' 
-        },
-        { 
-            title: lang === 'ru' ? 'Новое задание получено' : 'Yangi vazifa berildi', 
-            date: '08/11/2024', 
-            type: lang === 'ru' ? 'задание' : 'vazifa' 
-        },
-        { 
-            title: lang === 'ru' ? 'Платеж выполнен' : 'To\'lov amalga oshirildi', 
-            date: '07/11/2024', 
-            type: lang === 'ru' ? 'платеж' : 'to\'lov' 
-        },
-        { 
-            title: lang === 'ru' ? 'Результаты экзамена опубликованы' : 'Imtihon natijalari e\'lon qilindi', 
-            date: '06/11/2024', 
-            type: lang === 'ru' ? 'результат' : 'natija' 
-        },
-    ];
-
-    const recentActivities = getRecentActivities(language);
-
-    if (!userData) {
-        return (
-            <TelegramContainer>
-                <Typography>
-                    {language === 'ru' ? 'Загрузка данных...' : 'Ma\'lumotlar yuklanmoqda...'}
-                </Typography>
-            </TelegramContainer>
-        );
-    }
-
     return (
-        <TelegramContainer>
-            {/* Welcome Card */}
-            <WelcomeCard>
-                <CardContent sx={{ p: 3 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                        <Avatar 
-                            sx={{ 
-                                width: 60, 
-                                height: 60, 
-                                mr: 2, 
-                                bgcolor: 'rgba(255,255,255,0.2)' 
-                            }}
-                        >
-                            {userData.firstname?.charAt(0) || 'U'}
-                        </Avatar>
-                        <Box>
-                            <Typography variant="h5" fontWeight="bold">
-                                {language === 'ru' 
-                                    ? `Добро пожаловать, ${userData.firstname || 'Пользователь'}!`
-                                    : `Xush kelibsiz, ${userData.firstname || 'Foydalanuvchi'}!`
-                                }
-                            </Typography>
-                            <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                                {language === 'ru' ? 'Через Telegram Web App' : 'Telegram Web App orqali'}
-                            </Typography>
-                        </Box>
-                    </Box>
-                    <Chip 
-                        label={userData.userType || 'Student'} 
-                        sx={{ 
-                            bgcolor: 'rgba(255,255,255,0.2)', 
-                            color: 'white',
-                            fontWeight: 'bold'
-                        }} 
-                    />
-                </CardContent>
-            </WelcomeCard>
-
-            {/* Stats Cards */}
-            <Grid container spacing={2} sx={{ mb: 3 }}>
-                {studentStats.map((stat, index) => (
-                    <Grid item xs={6} sm={3} key={index}>
-                        <StatsCard>
-                            <CardContent sx={{ textAlign: 'center', p: 2 }}>
-                                <Box
-                                    sx={{
-                                        width: 48,
-                                        height: 48,
-                                        borderRadius: '12px',
-                                        backgroundColor: stat.color,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        margin: '0 auto 12px',
-                                        color: 'white',
-                                    }}
-                                >
-                                    {stat.icon}
-                                </Box>
-                                <Typography variant="h6" fontWeight="bold" sx={{ mb: 0.5 }}>
-                                    {stat.value}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.75rem' }}>
-                                    {stat.title}
-                                </Typography>
-                                {stat.subtitle && (
-                                    <Typography variant="caption" color="text.secondary">
-                                        {stat.subtitle}
-                                    </Typography>
-                                )}
-                            </CardContent>
-                        </StatsCard>
-                    </Grid>
-                ))}
-            </Grid>
-
-            {/* User Info */}
-            <InfoCard>
-                <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
-                    {language === 'ru' ? 'Личная информация' : 'Shaxsiy Ma\'lumotlar'}
-                </Typography>
-                <List dense>
-                    <ListItem>
-                        <ListItemIcon>
-                            <PersonIcon color="primary" />
-                        </ListItemIcon>
-                        <ListItemText 
-                            primary={`${userData.firstname || ''} ${userData.lastname || ''}`.trim() || (language === 'ru' ? 'Неизвестно' : 'Noma\'lum')}
-                            secondary={language === 'ru' ? 'Полное имя' : 'To\'liq ism'}
-                        />
-                    </ListItem>
-                    <ListItem>
-                        <ListItemIcon>
-                            <PhoneIcon color="primary" />
-                        </ListItemIcon>
-                        <ListItemText 
-                            primary={userData.phone || (language === 'ru' ? 'Неизвестно' : 'Noma\'lum')}
-                            secondary={language === 'ru' ? 'Номер телефона' : 'Telefon raqam'}
-                        />
-                    </ListItem>
-                    {userData.email && (
-                        <ListItem>
-                            <ListItemIcon>
-                                <EmailIcon color="primary" />
-                            </ListItemIcon>
-                            <ListItemText 
-                                primary={userData.email}
-                                secondary={language === 'ru' ? 'Электронная почта' : 'Email'}
-                            />
-                        </ListItem>
-                    )}
-                    {userData.address && (
-                        <ListItem>
-                            <ListItemIcon>
-                                <LocationIcon color="primary" />
-                            </ListItemIcon>
-                            <ListItemText 
-                                primary={userData.address}
-                                secondary={language === 'ru' ? 'Адрес' : 'Manzil'}
-                            />
-                        </ListItem>
-                    )}
-                </List>
-            </InfoCard>
-
-            {/* Recent Activities */}
-            <InfoCard>
-                <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
-                    {language === 'ru' ? 'Последняя активность' : 'So\'nggi Faoliyat'}
-                </Typography>
-                <List>
-                    {recentActivities.map((activity, index) => (
-                        <React.Fragment key={index}>
-                            <ListItem>
-                                <ListItemText 
-                                    primary={activity.title}
-                                    secondary={activity.date}
-                                />
-                                <Chip 
-                                    label={activity.type} 
-                                    size="small" 
-                                    variant="outlined"
-                                />
-                            </ListItem>
-                            {index < recentActivities.length - 1 && <Divider />}
-                        </React.Fragment>
-                    ))}
-                </List>
-            </InfoCard>
-
-            {/* Logout Button */}
-            <Box sx={{ textAlign: 'center', mt: 3 }}>
-                <Button
-                    variant="outlined"
-                    color="error"
-                    startIcon={<ExitIcon />}
-                    onClick={handleLogout}
-                    sx={{ borderRadius: '8px' }}
+        <Page>
+            <Header>
+                <Box>
+                    <Typography fontSize="1.65rem" fontWeight={800} color="#275afb">
+                        {copy.title}
+                    </Typography>
+                </Box>
+                <Box
+                    onClick={toggleLanguage}
+                    aria-label={copy.toggleLabel}
+                    sx={{
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        borderRadius: 10,
+                        padding: '6px 10px',
+                        boxShadow: '0 10px 24px rgba(0,0,0,0.08)',
+                        backgroundColor: '#ffffff',
+                        '&:active': { transform: 'scale(0.98)' },
+                    }}
                 >
-                    {language === 'ru' ? 'Выйти' : 'Chiqish'}
-                </Button>
+                    {activeLangCode === 'ru' ? <RussiaFlag /> : <UzbekistanFlag />}
+                </Box>
+            </Header>
+
+            <SearchBar elevation={4}>
+                <SearchIcon sx={{ color: '#2a2d3a', fontSize: 22, mr: 1 }} />
+                <InputBase
+                    fullWidth
+                    placeholder={copy.search}
+                    sx={{ fontSize: '0.95rem', color: '#5c5f6f' }}
+                    inputProps={{ 'aria-label': copy.search }}
+                />
+            </SearchBar>
+
+            <SectionSpacing>
+                <SectionTitle>{copy.announcements}</SectionTitle>
+                {doctorData.map((doctor, index) => (
+                    <DoctorCard key={`announcement-${index}`} doctor={doctor} bookingLabel={copy.bookingLabel} />
+                ))}
+            </SectionSpacing>
+
+            <SectionSpacing>
+                <SectionTitle>{copy.bookings}</SectionTitle>
+                {doctorData.map((doctor, index) => (
+                    <DoctorCard key={`booking-${index}`} doctor={doctor} bookingLabel={copy.bookingLabel} />
+                ))}
+            </SectionSpacing>
+
+            <Box sx={{ mt: 3 }}>
+                <PrimaryButton>{copy.primaryCta}</PrimaryButton>
             </Box>
-        </TelegramContainer>
+        </Page>
     );
 }
