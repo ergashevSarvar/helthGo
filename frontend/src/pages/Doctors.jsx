@@ -28,9 +28,6 @@ import {
     Card,
     CardContent,
     Fab,
-    List,
-    ListItem,
-    ListItemText,
 } from '@mui/material';
 import {
     Add as AddIcon,
@@ -38,9 +35,9 @@ import {
     Delete as DeleteIcon,
     Visibility as ViewIcon,
     Person as PersonIcon,
-    BarChart as BarChartIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
 
@@ -48,14 +45,18 @@ export default function Doctors() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('shifokorlar');
     const [loading, setLoading] = useState(true);
-    const [dialogLoading, setDialogLoading] = useState(false);
     const [userData, setUserData] = useState(null);
     const [doctors, setDoctors] = useState([]);
     const [doctorTypes, setDoctorTypes] = useState([]);
     const [doctorStats, setDoctorStats] = useState([]);
+    const [selectedSpeciality, setSelectedSpeciality] = useState('all'); // 'all' or speciality id
+    const [filteredDoctors, setFilteredDoctors] = useState([]);
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedDoctor, setSelectedDoctor] = useState(null);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [doctorToDelete, setDoctorToDelete] = useState(null);
+    const { t, i18n } = useTranslation();
     const [formData, setFormData] = useState({
         login: '',
         firstname: '',
@@ -94,19 +95,32 @@ export default function Doctors() {
         }
     }, [doctorTypes, doctors]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // Filter doctors based on selected specialty
+    useEffect(() => {
+        if (selectedSpeciality === 'all') {
+            setFilteredDoctors(doctors);
+        } else {
+            // Call backend API to get doctors by specialty
+            fetchDoctorsBySpeciality(selectedSpeciality);
+        }
+    }, [doctors, selectedSpeciality]); // eslint-disable-line react-hooks/exhaustive-deps
+
     const fetchDoctors = async () => {
         try {
             setLoading(true);
-            // Bu yerda barcha userlarni olib, faqat doctorlarni filtrlash kerak
-            // Hozircha mock data ishlatamiz, keyinroq API endpoint qo'shamiz
-            const response = await api.post('/api/user/getAllUsers', {});
+            // Faqat shifokorlarni olish uchun maxsus endpoint
+            const response = await api.post('/api/doctor/all', {});
             
             if (response.data.resultCode === 0) {
-                // Faqat doctorlarni filtrlash
-                const doctorUsers = response.data.data.filter(user => 
-                    user.userType === 'doctor'
-                );
-                setDoctors(doctorUsers);
+                // API allaqachon faqat doctorlarni qaytaradi
+                const doctorsData = response.data.data;
+                console.log('Fetched doctors with speciality:', doctorsData.map(d => ({ 
+                    id: d.id, 
+                    login: d.login, 
+                    speciality: d.speciality, 
+                    specialityType: typeof d.speciality 
+                })));
+                setDoctors(doctorsData);
                 // Refresh statistics after fetching doctors
                 fetchDoctorStatistics();
             } else {
@@ -153,11 +167,32 @@ export default function Doctors() {
         }
     };
 
+    const fetchDoctorsBySpeciality = async (specialityId) => {
+        try {
+            const response = await api.post('/api/doctor/bySpeciality', {
+                specialityId: specialityId
+            });
+            
+            if (response.data.resultCode === 0) {
+                setFilteredDoctors(response.data.data);
+            } else {
+                toast.error(response.data.resultNote || 'Mutaxassislik bo\'yicha shifokorlarni yuklashda xatolik');
+                setFilteredDoctors([]);
+            }
+        } catch (error) {
+            console.error('Error fetching doctors by speciality:', error);
+            toast.error('Mutaxassislik bo\'yicha shifokorlarni yuklashda xatolik');
+            setFilteredDoctors([]);
+        }
+    };
+
     const fetchDoctorTypes = async () => {
         try {
             const response = await api.post('/api/doctortype/all', {});
             if (response.data.resultCode === 0) {
-                setDoctorTypes(response.data.data);
+                const types = response.data.data;
+                console.log('Fetched doctor types:', types.map(dt => ({ id: dt.id, nameUz: dt.nameUz, idType: typeof dt.id })));
+                setDoctorTypes(types);
             }
         } catch (error) {
             console.error('Error fetching doctor types:', error);
@@ -174,16 +209,27 @@ export default function Doctors() {
 
     const fetchDoctorStatistics = async () => {
         try {
-            const response = await api.post('/api/user/getDoctorStatistics', {});
+            const response = await api.post('/api/doctortype/statistics', {});
             if (response.data.resultCode === 0) {
                 const statsData = response.data.data
                     .filter(stat => stat.doctorCount > 0) // Hide specialities with 0 doctors
                     .map(stat => ({
-                        specialityName: stat.specialityName,
+                        specialityId: stat.specialityId,
+                        specialityName: stat.specialityNameUz,
                         count: stat.doctorCount,
-                        percentage: stat.percentage
+                        percentage: null // DoctorStatisticsDto doesn't have percentage
                     }));
                 setDoctorStats(statsData);
+                
+                // If currently selected specialty no longer exists, switch to "all"
+                if (selectedSpeciality !== 'all') {
+                    const selectedExists = statsData.some(stat => 
+                        String(stat.specialityId) === String(selectedSpeciality)
+                    );
+                    if (!selectedExists) {
+                        setSelectedSpeciality('all');
+                    }
+                }
             } else {
                 console.error('Error fetching doctor statistics:', response.data.resultNote);
                 // Fallback to calculated stats if API fails
@@ -214,7 +260,7 @@ export default function Doctors() {
             .map(([specialityId, count]) => {
                 const doctorType = doctorTypes.find(dt => dt.id.toString() === specialityId);
                 return {
-                    specialityId,
+                    specialityId: specialityId, // Keep as string to match API
                     specialityName: doctorType ? doctorType.nameUz : `Speciality ${specialityId}`,
                     count
                 };
@@ -223,11 +269,42 @@ export default function Doctors() {
             .sort((a, b) => b.count - a.count);
         
         setDoctorStats(statsArray);
+        
+        // If currently selected specialty no longer exists, switch to "all"
+        if (selectedSpeciality !== 'all') {
+            const selectedExists = statsArray.some(stat => 
+                String(stat.specialityId) === String(selectedSpeciality)
+            );
+            if (!selectedExists) {
+                setSelectedSpeciality('all');
+            }
+        }
     };
 
     const getDoctorTypeName = (specialityId) => {
-        const doctorType = doctorTypes.find(dt => dt.id.toString() === specialityId);
-        return doctorType ? doctorType.nameUz : 'Noma\'lum';
+        if (!specialityId) {
+            return 'Noma\'lum';
+        }
+        
+        // Convert both to string for comparison
+        const specialityIdStr = String(specialityId).trim();
+        
+        // Find doctor type by matching id (handle both string and number)
+        const doctorType = doctorTypes.find(dt => {
+            const dtIdStr = String(dt.id).trim();
+            return dtIdStr === specialityIdStr;
+        });
+        
+        if (doctorType) {
+            return doctorType.nameUz || doctorType.nameRu || 'Noma\'lum';
+        }
+        
+        // If not found, log for debugging
+        if (doctorTypes.length > 0) {
+            console.warn('Doctor type not found for specialityId:', specialityId, 'Available types:', doctorTypes.map(dt => ({ id: dt.id, name: dt.nameUz })));
+        }
+        
+        return 'Noma\'lum';
     };
 
     const validateForm = () => {
@@ -304,7 +381,7 @@ export default function Doctors() {
         setSidebarOpen(!sidebarOpen);
     };
 
-    const handleOpenDialog = async (mode, doctor = null) => {
+    const handleOpenDialog = (mode, doctor = null) => {
         setDialogMode(mode);
         setSelectedDoctor(doctor);
         
@@ -327,82 +404,25 @@ export default function Doctors() {
             });
             setSelectedPhoto(null);
             setPhotoPreview(null);
-        } else if ((mode === 'edit' || mode === 'view') && doctor) {
-            // Fetch detailed doctor information using the API
-            setDialogLoading(true);
-            try {
-                const response = await api.post('/user/userById', {
-                    userId: doctor.id
-                });
-                
-                if (response.data.success && response.data.data) {
-                    const doctorDetails = response.data.data;
-                    setFormData({
-                        login: doctorDetails.login || '',
-                        firstname: doctorDetails.firstname || '',
-                        lastname: doctorDetails.lastname || '',
-                        middlename: doctorDetails.middlename || '',
-                        email: doctorDetails.email || '',
-                        phone: doctorDetails.phone || '',
-                        address: doctorDetails.address || '',
-                        gender: doctorDetails.gender || '',
-                        passport_no: doctorDetails.passport_no || '',
-                        pinfl: doctorDetails.pinfl || '',
-                        userType: doctorDetails.userType || 'doctor',
-                        speciality: doctorDetails.speciality || '',
-                        description: doctorDetails.description || '',
-                        passwordOpen: '',
-                    });
-                    setSelectedPhoto(null);
-                    setPhotoPreview(doctorDetails.photo || null);
-                    setSelectedDoctor(doctorDetails);
-                } else {
-                    // Fallback to using the data from the table
-                    setFormData({
-                        login: doctor.login || '',
-                        firstname: doctor.firstname || '',
-                        lastname: doctor.lastname || '',
-                        middlename: doctor.middlename || '',
-                        email: doctor.email || '',
-                        phone: doctor.phone || '',
-                        address: doctor.address || '',
-                        gender: doctor.gender || '',
-                        passport_no: doctor.passport_no || '',
-                        pinfl: doctor.pinfl || '',
-                        userType: doctor.userType || 'doctor',
-                        speciality: doctor.speciality || '',
-                        description: doctor.description || '',
-                        passwordOpen: '',
-                    });
-                    setSelectedPhoto(null);
-                    setPhotoPreview(doctor.photo || null);
-                    toast.warning('Ba\'zi ma\'lumotlar to\'liq yuklanmadi');
-                }
-            } catch (error) {
-                console.error('Error fetching doctor details:', error);
-                // Fallback to using the data from the table
-                setFormData({
-                    login: doctor.login || '',
-                    firstname: doctor.firstname || '',
-                    lastname: doctor.lastname || '',
-                    middlename: doctor.middlename || '',
-                    email: doctor.email || '',
-                    phone: doctor.phone || '',
-                    address: doctor.address || '',
-                    gender: doctor.gender || '',
-                    passport_no: doctor.passport_no || '',
-                    pinfl: doctor.pinfl || '',
-                    userType: doctor.userType || 'doctor',
-                    speciality: doctor.speciality || '',
-                    description: doctor.description || '',
-                    passwordOpen: '',
-                });
-                setSelectedPhoto(null);
-                setPhotoPreview(doctor.photo || null);
-                toast.error('Ma\'lumotlarni yuklashda xatolik yuz berdi');
-            } finally {
-                setDialogLoading(false);
-            }
+        } else if (mode === 'edit' && doctor) {
+            setFormData({
+                login: doctor.login || '',
+                firstname: doctor.firstname || '',
+                lastname: doctor.lastname || '',
+                middlename: doctor.middlename || '',
+                email: doctor.email || '',
+                phone: doctor.phone || '',
+                address: doctor.address || '',
+                gender: doctor.gender || '',
+                passport_no: doctor.passport_no || '',
+                pinfl: doctor.pinfl || '',
+                userType: doctor.userType || 'doctor',
+                speciality: doctor.speciality || '',
+                description: doctor.description || '',
+                passwordOpen: '',
+            });
+            setSelectedPhoto(null);
+            setPhotoPreview(doctor.photo || null);
         }
         setValidationErrors({});
         
@@ -452,7 +472,9 @@ export default function Doctors() {
             const userData = {
                 ...formData,
                 id: dialogMode === 'edit' ? selectedDoctor.id : null,
-                userType: 'doctor'
+                userType: 'doctor',
+                // If passwordOpen is provided, also set it as password for backend processing
+                password: formData.passwordOpen || formData.password || ''
             };
 
             const formDataToSend = new FormData();
@@ -479,27 +501,53 @@ export default function Doctors() {
             }
         } catch (error) {
             console.error('Error saving doctor:', error);
-            toast.error(error.response?.data?.resultNote || 'Saqlashda xatolik yuz berdi');
+            // Show specific error message from backend
+            const errorMessage = error.response?.data?.resultNote || 
+                               error.response?.data?.message || 
+                               error.message || 
+                               'Saqlashda xatolik yuz berdi';
+            toast.error(errorMessage);
         }
     };
 
-    const handleDelete = async (doctor) => {
-        if (window.confirm(`${doctor.firstname} ${doctor.lastname} shifokorni o'chirishni xohlaysizmi?`)) {
-            try {
-                // Bu yerda delete API endpoint qo'shish kerak
-                toast.success('Shifokor muvaffaqiyatli o\'chirildi');
+    const handleDeleteClick = (doctor) => {
+        setDoctorToDelete(doctor);
+        setDeleteDialogOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!doctorToDelete) return;
+        
+        try {
+            const response = await api.post('/api/doctor/delete', { id: doctorToDelete.id });
+            if (response.data.resultCode === 0) {
+                toast.success(i18n.language === 'ru' ? 'Врач успешно удален' : 'Shifokor muvaffaqiyatli o\'chirildi');
                 fetchDoctors(); // Refresh the list
-            } catch (error) {
-                console.error('Error deleting doctor:', error);
-                toast.error('O\'chirishda xatolik yuz berdi');
+                fetchDoctorStatistics(); // Refresh statistics
+                setDeleteDialogOpen(false);
+                setDoctorToDelete(null);
+            } else {
+                toast.error(response.data.resultNote || (i18n.language === 'ru' ? 'Ошибка при удалении' : 'O\'chirishda xatolik yuz berdi'));
             }
+        } catch (error) {
+            console.error('Error deleting doctor:', error);
+            toast.error(error.response?.data?.resultNote || (i18n.language === 'ru' ? 'Ошибка при удалении врача' : 'O\'chirishda xatolik yuz berdi'));
         }
+    };
+
+    const handleDeleteCancel = () => {
+        setDeleteDialogOpen(false);
+        setDoctorToDelete(null);
     };
 
     const getGenderText = (gender) => {
         if (gender === 'M' || gender === 'male') return 'Erkak';
         if (gender === 'F' || gender === 'female') return 'Ayol';
         return gender || '-';
+    };
+
+    const handleSpecialityFilter = (specialityId) => {
+        setSelectedSpeciality(specialityId);
     };
 
 
@@ -574,65 +622,59 @@ export default function Doctors() {
                     <Box sx={{ p: 2, pt: 2 }}>
                         {/* Stats Cards */}
                         <Grid container spacing={2} sx={{ mb: 4 }}>
-                            <Grid item xs={12} sm={12} md={12}>
-                                <Card sx={{ 
-                                    background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
-                                    border: '1px solid rgba(102, 126, 234, 0.1)',
-                                    borderRadius: '16px',
-                                    boxShadow: '0 8px 32px rgba(102, 126, 234, 0.1)'
+                            <Grid item xs={12}>
+                                <Paper sx={{ 
+                                    p: 3,
+                                    borderRadius: '8px',
+                                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
                                 }}>
-                                    <CardContent>
-                                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                                <Avatar sx={{ 
-                                                    bgcolor: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                                                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-                                                }}>
-                                                    <BarChartIcon />
-                                                </Avatar>
-                                                <Box>
-                                                    <Typography variant="h6" fontWeight="bold" color="primary.dark">
-                                                        Mutaxassislik bo'yicha statistika
-                                                    </Typography>
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        {doctorStats.length} xil mutaxassislik
-                                                    </Typography>
-                                                </Box>
-                                            </Box>
-                                        </Box>
+                                    <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
+                                        Mutaxassislik bo'yicha statistika
+                                    </Typography>
+                                    
+                                    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                                        {/* "Barchasi" chip - always first */}
+                                        <Chip
+                                            label={`Barchasi: ${doctors.length}`}
+                                            variant={selectedSpeciality === 'all' ? 'filled' : 'outlined'}
+                                            color={selectedSpeciality === 'all' ? 'primary' : 'default'}
+                                            onClick={() => handleSpecialityFilter('all')}
+                                            sx={{ 
+                                                fontSize: '14px',
+                                                height: '36px',
+                                                cursor: 'pointer',
+                                                '&:hover': {
+                                                    backgroundColor: selectedSpeciality === 'all' ? 'primary.dark' : 'action.hover'
+                                                }
+                                            }}
+                                        />
                                         
-                                        {/* Simple stats display */}
-                                        <Box sx={{ mb: 2 }}>
-                                            {doctorStats.length > 0 ? (
-                                                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                                                    {doctorStats.map((stat) => (
-                                                        <Box
-                                                            key={stat.specialityId}
-                                                            sx={{
-                                                                bgcolor: 'rgba(102, 126, 234, 0.1)',
-                                                                border: '1px solid rgba(102, 126, 234, 0.2)',
-                                                                borderRadius: '8px',
-                                                                px: 2,
-                                                                py: 1,
-                                                                display: 'inline-block'
-                                                            }}
-                                                        >
-                                                            <Typography variant="body2" fontWeight="500" color="primary.dark">
-                                                                {stat.specialityName}: {stat.count}
-                                                            </Typography>
-                                                        </Box>
-                                                    ))}
-                                                </Box>
-                                            ) : (
-                                                <Box sx={{ textAlign: 'center', py: 3 }}>
-                                                    <Typography variant="body2" color="text.secondary">
-                                                        Hozircha statistika ma'lumotlari yo'q
-                                                    </Typography>
-                                                </Box>
-                                            )}
-                                        </Box>
-                                    </CardContent>
-                                </Card>
+                                        {/* Specialty chips */}
+                                        {doctorStats.length > 0 ? (
+                                            doctorStats.map((stat) => (
+                                                <Chip
+                                                    key={stat.specialityId}
+                                                    label={`${stat.specialityName}: ${stat.count}`}
+                                                    variant={String(selectedSpeciality) === String(stat.specialityId) ? 'filled' : 'outlined'}
+                                                    color={String(selectedSpeciality) === String(stat.specialityId) ? 'primary' : 'default'}
+                                                    onClick={() => handleSpecialityFilter(stat.specialityId)}
+                                                    sx={{ 
+                                                        fontSize: '14px',
+                                                        height: '36px',
+                                                        cursor: 'pointer',
+                                                        '&:hover': {
+                                                            backgroundColor: String(selectedSpeciality) === String(stat.specialityId) ? 'primary.dark' : 'action.hover'
+                                                        }
+                                                    }}
+                                                />
+                                            ))
+                                        ) : (
+                                            <Typography variant="body2" color="text.secondary" sx={{ ml: 2 }}>
+                                                Hozircha mutaxassislik ma'lumotlari yo'q
+                                            </Typography>
+                                        )}
+                                    </Box>
+                                </Paper>
                             </Grid>
                         </Grid>
 
@@ -659,68 +701,81 @@ export default function Doctors() {
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
-                                        {doctors.map((doctor) => (
-                                            <TableRow key={doctor.id} hover>
-                                                <TableCell>
-                                                    <Avatar
-                                                        src={doctor.photo?.startsWith('data:image/') ? doctor.photo : undefined}
-                                                        sx={{ bgcolor: 'primary.main' }}
-                                                    >
-                                                        {doctor.firstname?.[0]?.toUpperCase() || 'D'}
-                                                    </Avatar>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Box>
-                                                        <Typography variant="body2" fontWeight="bold">
-                                                            {[doctor.lastname, doctor.firstname, doctor.middlename]
-                                                                .filter(Boolean)
-                                                                .join(' ')}
-                                                        </Typography>
-                                                        {doctor.description && (
-                                                            <Typography variant="caption" color="text.secondary">
-                                                                {doctor.description}
+                                        {filteredDoctors.length > 0 ? (
+                                            filteredDoctors.map((doctor) => (
+                                                <TableRow key={doctor.id} hover>
+                                                    <TableCell>
+                                                        <Avatar
+                                                            src={doctor.photo?.startsWith('data:image/') ? doctor.photo : undefined}
+                                                            sx={{ bgcolor: 'primary.main' }}
+                                                        >
+                                                            {doctor.firstname?.[0]?.toUpperCase() || 'D'}
+                                                        </Avatar>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Box>
+                                                            <Typography variant="body2" fontWeight="bold">
+                                                                {[doctor.lastname, doctor.firstname, doctor.middlename]
+                                                                    .filter(Boolean)
+                                                                    .join(' ')}
                                                             </Typography>
-                                                        )}
-                                                    </Box>
-                                                </TableCell>
-                                                <TableCell>{doctor.login}</TableCell>
-                                                <TableCell>{doctor.email || '-'}</TableCell>
-                                                <TableCell>{doctor.phone || '-'}</TableCell>
-                                                <TableCell>{getGenderText(doctor.gender)}</TableCell>
-                                                <TableCell>
-                                                    <Chip
-                                                        label={getDoctorTypeName(doctor.speciality)}
-                                                        color="primary"
-                                                        size="small"
-                                                    />
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Box sx={{ display: 'flex', gap: 1 }}>
-                                                        <IconButton
+                                                            {doctor.description && (
+                                                                <Typography variant="caption" color="text.secondary">
+                                                                    {doctor.description}
+                                                                </Typography>
+                                                            )}
+                                                        </Box>
+                                                    </TableCell>
+                                                    <TableCell>{doctor.login}</TableCell>
+                                                    <TableCell>{doctor.email || '-'}</TableCell>
+                                                    <TableCell>{doctor.phone || '-'}</TableCell>
+                                                    <TableCell>{getGenderText(doctor.gender)}</TableCell>
+                                                    <TableCell>
+                                                        <Chip
+                                                            label={getDoctorTypeName(doctor.speciality)}
+                                                            color="primary"
                                                             size="small"
-                                                            onClick={() => handleOpenDialog('view', doctor)}
-                                                            sx={{ color: 'info.main' }}
-                                                        >
-                                                            <ViewIcon />
-                                                        </IconButton>
-                                                        <IconButton
-                                                            size="small"
-                                                            onClick={() => handleOpenDialog('edit', doctor)}
-                                                            sx={{ color: 'warning.main' }}
-                                                        >
-                                                            <EditIcon />
-                                                        </IconButton>
-                                                        <IconButton
-                                                            size="small"
-                                                            onClick={() => handleDelete(doctor)}
-                                                            sx={{ color: 'error.main' }}
-                                                        >
-                                                            <DeleteIcon />
-                                                        </IconButton>
-                                                    </Box>
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Box sx={{ display: 'flex', gap: 1 }}>
+                                                            <IconButton
+                                                                size="small"
+                                                                onClick={() => handleOpenDialog('view', doctor)}
+                                                                sx={{ color: 'info.main' }}
+                                                            >
+                                                                <ViewIcon />
+                                                            </IconButton>
+                                                            <IconButton
+                                                                size="small"
+                                                                onClick={() => handleOpenDialog('edit', doctor)}
+                                                                sx={{ color: 'warning.main' }}
+                                                            >
+                                                                <EditIcon />
+                                                            </IconButton>
+                                                            <IconButton
+                                                                size="small"
+                                                                onClick={() => handleDeleteClick(doctor)}
+                                                                sx={{ color: 'error.main' }}
+                                                            >
+                                                                <DeleteIcon />
+                                                            </IconButton>
+                                                        </Box>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))
+                                        ) : (
+                                            <TableRow>
+                                                <TableCell colSpan={8} sx={{ textAlign: 'center', py: 4 }}>
+                                                    <Typography variant="body2" color="text.secondary">
+                                                        {selectedSpeciality === 'all' 
+                                                            ? 'Hozircha shifokorlar ro\'yxati bo\'sh' 
+                                                            : 'Tanlangan mutaxassislik bo\'yicha shifokorlar topilmadi'
+                                                        }
+                                                    </Typography>
                                                 </TableCell>
                                             </TableRow>
-                                        ))}
+                                        )}
                                     </TableBody>
                                 </Table>
                             </TableContainer>
@@ -761,13 +816,7 @@ export default function Doctors() {
                 </DialogTitle>
                 
                 <DialogContent>
-                    {dialogLoading ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-                            <CircularProgress />
-                            <Typography sx={{ ml: 2 }}>Ma'lumotlar yuklanmoqda...</Typography>
-                        </Box>
-                    ) : (
-                        <Grid container spacing={2} sx={{ mt: 1 }}>
+                    <Grid container spacing={2} sx={{ mt: 1 }}>
                         {/* Photo Upload Section */}
                         <Grid item xs={12}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
@@ -814,7 +863,6 @@ export default function Doctors() {
                                 required
                                 error={!!validationErrors.login}
                                 helperText={validationErrors.login}
-                                placeholder={dialogMode === 'view' && !formData.login ? 'Ma\'lumot kiritilmagan' : ''}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -990,8 +1038,7 @@ export default function Doctors() {
                                 rows={3}
                             />
                         </Grid>
-                        </Grid>
-                    )}
+                    </Grid>
                 </DialogContent>
                 
                 <DialogActions sx={{ p: 3 }}>
@@ -1009,6 +1056,119 @@ export default function Doctors() {
                             Saqlash
                         </Button>
                     )}
+                </DialogActions>
+            </Dialog>
+
+            {/* Delete Confirmation Dialog */}
+            <Dialog
+                open={deleteDialogOpen}
+                onClose={handleDeleteCancel}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{
+                    sx: { 
+                        borderRadius: '16px',
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+                    }
+                }}
+            >
+                <DialogTitle sx={{ 
+                    pb: 1,
+                    background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
+                    color: 'white',
+                    borderRadius: '16px 16px 0 0'
+                }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{ 
+                            bgcolor: 'rgba(255,255,255,0.2)', 
+                            borderRadius: '50%', 
+                            p: 1,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                        }}>
+                            <DeleteIcon sx={{ fontSize: 28 }} />
+                        </Box>
+                        <Typography variant="h6" fontWeight="bold">
+                            {i18n.language === 'ru' ? 'Подтверждение удаления' : 'O\'chirishni tasdiqlash'}
+                        </Typography>
+                    </Box>
+                </DialogTitle>
+                
+                <DialogContent sx={{ pt: 3, pb: 2 }}>
+                    <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
+                        {i18n.language === 'ru' 
+                            ? 'Вы уверены, что хотите удалить врача?'
+                            : 'Shifokorni o\'chirishni xohlaysizmi?'
+                        }
+                    </Typography>
+                    {doctorToDelete && (
+                        <Box sx={{ 
+                            bgcolor: 'rgba(255, 107, 107, 0.1)', 
+                            borderRadius: '8px', 
+                            p: 2,
+                            border: '1px solid rgba(255, 107, 107, 0.2)'
+                        }}>
+                            <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1, color: 'error.main' }}>
+                                {i18n.language === 'ru' ? 'Врач:' : 'Shifokor:'}
+                            </Typography>
+                            <Typography variant="body1" sx={{ color: 'text.primary' }}>
+                                {[doctorToDelete.lastname, doctorToDelete.firstname, doctorToDelete.middlename]
+                                    .filter(Boolean)
+                                    .join(' ') || doctorToDelete.login}
+                            </Typography>
+                            {doctorToDelete.speciality && (
+                                <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
+                                    {i18n.language === 'ru' ? 'Специальность:' : 'Mutaxassislik:'} {getDoctorTypeName(doctorToDelete.speciality)}
+                                </Typography>
+                            )}
+                        </Box>
+                    )}
+                    <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary', fontStyle: 'italic' }}>
+                        {i18n.language === 'ru' 
+                            ? 'Это действие нельзя отменить.'
+                            : 'Bu amalni bekor qilib bo\'lmaydi.'
+                        }
+                    </Typography>
+                </DialogContent>
+                
+                <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
+                    <Button
+                        onClick={handleDeleteCancel}
+                        variant="outlined"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            borderColor: 'grey.300',
+                            color: 'text.primary',
+                            '&:hover': {
+                                borderColor: 'grey.400',
+                                bgcolor: 'grey.50'
+                            }
+                        }}
+                    >
+                        {i18n.language === 'ru' ? 'Отмена' : 'Bekor qilish'}
+                    </Button>
+                    <Button
+                        onClick={handleDeleteConfirm}
+                        variant="contained"
+                        color="error"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
+                            boxShadow: '0 4px 12px rgba(255, 107, 107, 0.3)',
+                            '&:hover': {
+                                background: 'linear-gradient(135deg, #ee5a6f 0%, #dd4a5f 100%)',
+                                boxShadow: '0 6px 16px rgba(255, 107, 107, 0.4)'
+                            }
+                        }}
+                        startIcon={<DeleteIcon />}
+                    >
+                        {i18n.language === 'ru' ? 'Удалить' : 'O\'chirish'}
+                    </Button>
                 </DialogActions>
             </Dialog>
 

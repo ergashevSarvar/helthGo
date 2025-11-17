@@ -1,0 +1,169 @@
+// src/telegram/pages/TelegramBookingAccept.jsx
+import React, { useState } from 'react';
+import {
+    Avatar,
+    Box,
+    Button,
+    Chip,
+    IconButton,
+    Paper,
+    Stack,
+    Typography,
+} from '@mui/material';
+import { styled } from '@mui/material/styles';
+import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
+import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
+import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
+import PaymentRoundedIcon from '@mui/icons-material/PaymentRounded';
+import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
+import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+
+const Page = styled(Box)({
+    minHeight: '100vh',
+    background: 'linear-gradient(180deg, #f7f8ff 0%, #f3f6ff 30%, #ffffff 100%)',
+    padding: '18px 14px 80px',
+    fontFamily: "'Inter', 'Poppins', system-ui, -apple-system, sans-serif",
+    color: '#0f172a',
+    maxWidth: 540,
+    margin: '0 auto',
+});
+
+const Card = styled(Paper)({
+    background: '#fff',
+    borderRadius: 18,
+    padding: 16,
+    boxShadow: '0 16px 36px rgba(18,38,75,0.08)',
+    border: '1px solid rgba(44,70,255,0.04)',
+});
+
+const PaymentOption = styled(Button, {
+    shouldForwardProp: (prop) => prop !== 'active',
+})(({ active }) => ({
+    borderRadius: 14,
+    padding: '12px 14px',
+    border: active ? '2px solid #0d6efd' : '1px solid #e5e7eb',
+    backgroundColor: active ? 'rgba(13,110,253,0.08)' : '#fff',
+    fontWeight: 800,
+    textTransform: 'none',
+    color: '#0f172a',
+    boxShadow: active ? '0 12px 30px rgba(13,110,253,0.18)' : 'none',
+}));
+
+export default function TelegramBookingAccept() {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    const { state } = useLocation();
+    const [method, setMethod] = useState('payme');
+
+    const booking = state || {};
+
+    const handleContinue = () => {
+        navigate('/telegram/booking/success', { state: booking });
+    };
+
+    const goBack = () => navigate(-1);
+
+    return (
+        <Page>
+            <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+                <IconButton size="small" onClick={goBack} sx={{ color: '#1d4ed8' }}>
+                    <ArrowBackIosNewRoundedIcon />
+                </IconButton>
+                <Typography fontWeight={800} fontSize="1.2rem" color="#1d4ed8">
+                    {t('payment.title', 'To‘lov')}
+                </Typography>
+            </Stack>
+
+            <Card sx={{ mb: 2 }}>
+                <Stack direction="row" spacing={1.5} alignItems="center">
+                    <Avatar
+                        src={booking.doctor?.avatar}
+                        alt={booking.doctor?.name}
+                        sx={{ width: 70, height: 70, borderRadius: 16 }}
+                    />
+                    <Box sx={{ flex: 1 }}>
+                        <Typography fontWeight={800}>{booking.doctor?.name || 'Dr. Olivia Turner'}</Typography>
+                        <Typography color="#6b7280">
+                            {booking.doctor?.specialization || 'Senior Surgeon'}
+                        </Typography>
+                        <Stack direction="row" spacing={1} alignItems="center" mt={0.5}>
+                            <CalendarMonthRoundedIcon sx={{ fontSize: 18, color: '#1d4ed8' }} />
+                            <Typography fontWeight={700}>
+                                {booking.date?.month || 'Month'} {booking.date?.label || '24'}
+                            </Typography>
+                            <AccessTimeRoundedIcon sx={{ fontSize: 18, color: '#1d4ed8' }} />
+                            <Typography fontWeight={700}>{booking.time || '10:00 AM'}</Typography>
+                        </Stack>
+                    </Box>
+                </Stack>
+            </Card>
+
+            <Card sx={{ mb: 2 }}>
+                <Typography fontWeight={800} mb={1}>
+                    {t('payment.method', "To'lov usuli")}
+                </Typography>
+                <Stack direction="row" spacing={1}>
+                    {[
+                        { id: 'payme', label: 'Payme' },
+                        { id: 'click', label: 'Click' },
+                        { id: 'card', label: 'Karta' },
+                    ].map((opt) => (
+                        <PaymentOption
+                            key={opt.id}
+                            active={method === opt.id}
+                            startIcon={<CreditCardRoundedIcon />}
+                            onClick={() => setMethod(opt.id)}
+                        >
+                            {opt.label}
+                        </PaymentOption>
+                    ))}
+                </Stack>
+            </Card>
+
+            <Card>
+                <Stack direction="row" alignItems="center" spacing={1}>
+                    <CheckCircleOutlineRoundedIcon sx={{ color: '#1d4ed8' }} />
+                    <Typography fontWeight={800}>{t('payment.notice', 'To‘lovni tasdiqlang')}</Typography>
+                </Stack>
+                <Typography color="#6b7280" mt={1}>
+                    {t(
+                        'payment.description',
+                        'Quyidagi “To‘lov qilish” tugmasini bosing, tanlangan to‘lov provayderiga yo‘naltiramiz.'
+                    )}
+                </Typography>
+            </Card>
+
+            <Box
+                sx={{
+                    position: 'fixed',
+                    left: 0,
+                    right: 0,
+                    bottom: 12,
+                    display: 'flex',
+                    justifyContent: 'center',
+                    px: 2,
+                }}
+            >
+                <Button
+                    fullWidth
+                    variant="contained"
+                    startIcon={<PaymentRoundedIcon />}
+                    onClick={handleContinue}
+                    sx={{
+                        maxWidth: 540,
+                        borderRadius: 50,
+                        paddingY: 1.5,
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                        background: 'linear-gradient(120deg, #2e5bff 0%, #0d6efd 100%)',
+                        boxShadow: '0 18px 36px rgba(13,110,253,0.32)',
+                    }}
+                >
+                    {t('payment.pay', "To'lov qilish")}
+                </Button>
+            </Box>
+        </Page>
+    );
+}

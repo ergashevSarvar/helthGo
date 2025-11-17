@@ -4,6 +4,9 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import TelegramLogin from '../pages/TelegramLogin';
 import TelegramDashboard from '../pages/TelegramDashboard';
 import TelegramProfile from '../pages/TelegramProfile';
+import TelegramBooking from '../pages/TelegramBooking';
+import TelegramBookingAccept from '../pages/TelegramBookingAccept';
+import TelegramBookingSuccess from '../pages/TelegramBookingSuccess';
 import { isTelegramProfileComplete } from '../../utils/telegram';
 
 // Protected Route for Telegram users
@@ -54,6 +57,30 @@ export default function TelegramRoutes() {
                         <TelegramDashboard />
                     </TelegramProtectedRoute>
                 } 
+            />
+            <Route
+                path="/booking"
+                element={
+                    <TelegramProtectedRoute requireProfileComplete>
+                        <TelegramBooking />
+                    </TelegramProtectedRoute>
+                }
+            />
+            <Route
+                path="/booking/accept"
+                element={
+                    <TelegramProtectedRoute requireProfileComplete>
+                        <TelegramBookingAccept />
+                    </TelegramProtectedRoute>
+                }
+            />
+            <Route
+                path="/booking/success"
+                element={
+                    <TelegramProtectedRoute requireProfileComplete>
+                        <TelegramBookingSuccess />
+                    </TelegramProtectedRoute>
+                }
             />
             <Route path="/" element={<Navigate to="/telegram/login" replace />} />
         </Routes>

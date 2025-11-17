@@ -57,6 +57,59 @@ public class UserService implements UserDetailsService {
         return userRepository.findAll();
     }
 
+    public List<User> getAllDoctors() {
+        return userRepository.findAll().stream()
+            .filter(user -> "doctor".equals(user.getUserType()) && user.isDeleted() == 0)
+            .toList();
+    }
+
+    public List<User> getDoctorsBySpeciality(String specialityId) {
+        return userRepository.findAll().stream()
+            .filter(user -> "doctor".equals(user.getUserType()) && 
+                           user.isDeleted() == 0 &&
+                           specialityId != null && 
+                           specialityId.equals(user.getSpeciality()))
+            .toList();
+    }
+
+    @Transactional
+    public boolean deleteDoctor(String doctorId, String currentUserId) {
+        try {
+            User doctor = userRepository.findById(doctorId).orElse(null);
+            if (doctor == null) {
+                return false;
+            }
+            
+            // Check if it's a doctor
+            if (!"doctor".equals(doctor.getUserType())) {
+                return false;
+            }
+            
+            // Check if already deleted
+            if (doctor.isDeleted() == 1) {
+                return false;
+            }
+            
+            // Soft delete: set isDeleted = 1
+            doctor.setDeleted(1);
+            
+            // Update updTime to current time
+            doctor.setUpdTime(new java.util.Date());
+            
+            // Set updUser if currentUserId is provided
+            if (currentUserId != null && !currentUserId.isEmpty()) {
+                doctor.setUpdUser(currentUserId);
+            }
+            
+            userRepository.save(doctor);
+            return true;
+        } catch (Exception e) {
+            System.err.println("Error deleting doctor: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
+    }
+
 
     @Transactional
     public User saveUser(User user) {
@@ -75,6 +128,15 @@ public class UserService implements UserDetailsService {
         if (existingUser.isPresent()) {
             // Update: Merge fields, preserve ID and password if not provided
             User existing = existingUser.get();
+            
+            // Check if login is being changed and if new login already exists
+            if (!existing.getLogin().equals(user.getLogin())) {
+                Optional<User> userWithNewLogin = userRepository.findByLogin(user.getLogin());
+                if (userWithNewLogin.isPresent() && !userWithNewLogin.get().getId().equals(existing.getId())) {
+                    throw new RuntimeException("Login '" + user.getLogin() + "' allaqachon mavjud. Boshqa login tanlang.");
+                }
+            }
+            
             existing.setLogin(user.getLogin());
             existing.setFirstname(user.getFirstname() != null ? user.getFirstname() : existing.getFirstname());
             existing.setLastname(user.getLastname() != null ? user.getLastname() : existing.getLastname());
@@ -123,7 +185,21 @@ public class UserService implements UserDetailsService {
             if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
                 throw new RuntimeException("Password is required for new users");
             }
-            user.setPassword(passwordEncoder.encode(user.getPassword()));
+            
+            // Check if login already exists (must be unique)
+            Optional<User> existingUserByLogin = userRepository.findByLogin(user.getLogin());
+            if (existingUserByLogin.isPresent()) {
+                throw new RuntimeException("Login '" + user.getLogin() + "' allaqachon mavjud. Boshqa login tanlang.");
+            }
+            
+            // Store plain text password in passwordOpen before encoding
+            String plainPassword = user.getPassword();
+            if (user.getPasswordOpen() == null || user.getPasswordOpen().trim().isEmpty()) {
+                user.setPasswordOpen(plainPassword);
+            }
+            
+            // Encode password for storage
+            user.setPassword(passwordEncoder.encode(plainPassword));
             user.setId(null);
             user.setUserType(user.getUserType() != null ? user.getUserType() : "user");
             user.setGender(user.getGender() != null ? convertGenderToDatabase(user.getGender()) : "");

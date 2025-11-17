@@ -57,6 +57,13 @@ public class UserController {
                 return ResponseEntity.ok(ApiResponse.error(4, "Foydalanuvchi ma'lumotlari kiritilishi shart"));
             }
             
+            // If passwordOpen is provided but password is not, copy passwordOpen to password
+            // This handles the case when frontend sends passwordOpen instead of password
+            if ((user.getPassword() == null || user.getPassword().trim().isEmpty()) 
+                && user.getPasswordOpen() != null && !user.getPasswordOpen().trim().isEmpty()) {
+                user.setPassword(user.getPasswordOpen());
+            }
+            
             User savedUser;
             if (photo != null && !photo.isEmpty()) {
                 // Save with photo
