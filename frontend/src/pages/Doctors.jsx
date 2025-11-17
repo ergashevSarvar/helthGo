@@ -520,27 +520,7 @@ export default function Doctors() {
                     <Box sx={{ p: 2, pt: 2 }}>
                         {/* Stats Cards */}
                         <Grid container spacing={2} sx={{ mb: 4 }}>
-                            <Grid item xs={12} sm={6} md={4}>
-                                <Card>
-                                    <CardContent>
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                            <Avatar sx={{ bgcolor: 'primary.main' }}>
-                                                <PersonIcon />
-                                            </Avatar>
-                                            <Box>
-                                                <Typography variant="h4" fontWeight="bold">
-                                                    {doctors.length}
-                                                </Typography>
-                                                <Typography color="text.secondary">
-                                                    Jami shifokorlar
-                                                </Typography>
-                                            </Box>
-                                        </Box>
-                                    </CardContent>
-                                </Card>
-                            </Grid>
-                            
-                            <Grid item xs={12} sm={6} md={8}>
+                            <Grid item xs={12} sm={12} md={12}>
                                 <Card sx={{ 
                                     background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
                                     border: '1px solid rgba(102, 126, 234, 0.1)',
