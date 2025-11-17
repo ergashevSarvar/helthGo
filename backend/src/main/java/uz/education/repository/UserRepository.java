@@ -31,4 +31,6 @@ public interface UserRepository extends JpaRepository<User, String> {
             COUNT(*) DESC
         """, nativeQuery = true)
     List<Object[]> getDoctorStatisticsBySpeciality();
+    
+    Long countByUserTypeAndSpeciality(String userType, String speciality);
 }

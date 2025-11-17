@@ -34,24 +34,31 @@ public class DoctorsWH extends AbstractAuditingEntity {
 
     // === Day Status (0 = off, 1 = working, 2 = half-day, etc.) ===
     @Column(name = "monday", nullable = false)
+    @Builder.Default
     private Integer monday = 0;
 
     @Column(name = "tuesday", nullable = false)
+    @Builder.Default
     private Integer tuesday = 0;
 
     @Column(name = "wednesday", nullable = false)
+    @Builder.Default
     private Integer wednesday = 0;
 
     @Column(name = "thursday", nullable = false)
+    @Builder.Default
     private Integer thursday = 0;
 
     @Column(name = "friday", nullable = false)
+    @Builder.Default
     private Integer friday = 0;
 
     @Column(name = "saturday", nullable = false)
+    @Builder.Default
     private Integer saturday = 0;
 
     @Column(name = "sunday", nullable = false)
+    @Builder.Default
     private Integer sunday = 0;
 
     // === Start Times (LocalTime → PostgreSQL TIME) ===
