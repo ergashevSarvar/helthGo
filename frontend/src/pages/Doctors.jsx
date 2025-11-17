@@ -45,6 +45,7 @@ export default function Doctors() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('shifokorlar');
     const [loading, setLoading] = useState(true);
+    const [dialogLoading, setDialogLoading] = useState(false);
     const [userData, setUserData] = useState(null);
     const [doctors, setDoctors] = useState([]);
     const [doctorTypes, setDoctorTypes] = useState([]);
@@ -381,7 +382,7 @@ export default function Doctors() {
         setSidebarOpen(!sidebarOpen);
     };
 
-    const handleOpenDialog = (mode, doctor = null) => {
+    const handleOpenDialog = async (mode, doctor = null) => {
         setDialogMode(mode);
         setSelectedDoctor(doctor);
         
@@ -404,25 +405,82 @@ export default function Doctors() {
             });
             setSelectedPhoto(null);
             setPhotoPreview(null);
-        } else if (mode === 'edit' && doctor) {
-            setFormData({
-                login: doctor.login || '',
-                firstname: doctor.firstname || '',
-                lastname: doctor.lastname || '',
-                middlename: doctor.middlename || '',
-                email: doctor.email || '',
-                phone: doctor.phone || '',
-                address: doctor.address || '',
-                gender: doctor.gender || '',
-                passport_no: doctor.passport_no || '',
-                pinfl: doctor.pinfl || '',
-                userType: doctor.userType || 'doctor',
-                speciality: doctor.speciality || '',
-                description: doctor.description || '',
-                passwordOpen: '',
-            });
-            setSelectedPhoto(null);
-            setPhotoPreview(doctor.photo || null);
+        } else if ((mode === 'edit' || mode === 'view') && doctor) {
+            // For edit and view modes, fetch detailed doctor information using the API
+            setDialogLoading(true);
+            try {
+                const response = await api.post('/user/userById', {
+                    userId: doctor.id
+                });
+                
+                if (response.data.success && response.data.data) {
+                    const doctorDetails = response.data.data;
+                    setFormData({
+                        login: doctorDetails.login || '',
+                        firstname: doctorDetails.firstname || '',
+                        lastname: doctorDetails.lastname || '',
+                        middlename: doctorDetails.middlename || '',
+                        email: doctorDetails.email || '',
+                        phone: doctorDetails.phone || '',
+                        address: doctorDetails.address || '',
+                        gender: doctorDetails.gender || '',
+                        passport_no: doctorDetails.passport_no || '',
+                        pinfl: doctorDetails.pinfl || '',
+                        userType: doctorDetails.userType || 'doctor',
+                        speciality: doctorDetails.speciality || '',
+                        description: doctorDetails.description || '',
+                        passwordOpen: '',
+                    });
+                    setSelectedPhoto(null);
+                    setPhotoPreview(doctorDetails.photo || null);
+                    setSelectedDoctor(doctorDetails);
+                } else {
+                    // Fallback to using the data from the table
+                    setFormData({
+                        login: doctor.login || '',
+                        firstname: doctor.firstname || '',
+                        lastname: doctor.lastname || '',
+                        middlename: doctor.middlename || '',
+                        email: doctor.email || '',
+                        phone: doctor.phone || '',
+                        address: doctor.address || '',
+                        gender: doctor.gender || '',
+                        passport_no: doctor.passport_no || '',
+                        pinfl: doctor.pinfl || '',
+                        userType: doctor.userType || 'doctor',
+                        speciality: doctor.speciality || '',
+                        description: doctor.description || '',
+                        passwordOpen: '',
+                    });
+                    setSelectedPhoto(null);
+                    setPhotoPreview(doctor.photo || null);
+                    toast.warning('Ba\'zi ma\'lumotlar to\'liq yuklanmadi');
+                }
+            } catch (error) {
+                console.error('Error fetching doctor details:', error);
+                // Fallback to using the data from the table
+                setFormData({
+                    login: doctor.login || '',
+                    firstname: doctor.firstname || '',
+                    lastname: doctor.lastname || '',
+                    middlename: doctor.middlename || '',
+                    email: doctor.email || '',
+                    phone: doctor.phone || '',
+                    address: doctor.address || '',
+                    gender: doctor.gender || '',
+                    passport_no: doctor.passport_no || '',
+                    pinfl: doctor.pinfl || '',
+                    userType: doctor.userType || 'doctor',
+                    speciality: doctor.speciality || '',
+                    description: doctor.description || '',
+                    passwordOpen: '',
+                });
+                setSelectedPhoto(null);
+                setPhotoPreview(doctor.photo || null);
+                toast.error('Ma\'lumotlarni yuklashda xatolik yuz berdi');
+            } finally {
+                setDialogLoading(false);
+            }
         }
         setValidationErrors({});
         
@@ -816,7 +874,13 @@ export default function Doctors() {
                 </DialogTitle>
                 
                 <DialogContent>
-                    <Grid container spacing={2} sx={{ mt: 1 }}>
+                    {dialogLoading ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+                            <CircularProgress />
+                            <Typography sx={{ ml: 2 }}>Ma'lumotlar yuklanmoqda...</Typography>
+                        </Box>
+                    ) : (
+                        <Grid container spacing={2} sx={{ mt: 1 }}>
                         {/* Photo Upload Section */}
                         <Grid item xs={12}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
@@ -863,6 +927,7 @@ export default function Doctors() {
                                 required
                                 error={!!validationErrors.login}
                                 helperText={validationErrors.login}
+                                placeholder={dialogMode === 'view' && !formData.login ? 'Ma\'lumot kiritilmagan' : ''}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -900,6 +965,7 @@ export default function Doctors() {
                                 required
                                 error={!!validationErrors.lastname}
                                 helperText={validationErrors.lastname}
+                                placeholder={dialogMode === 'view' && !formData.lastname ? 'Ma\'lumot kiritilmagan' : ''}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -913,6 +979,7 @@ export default function Doctors() {
                                 required
                                 error={!!validationErrors.firstname}
                                 helperText={validationErrors.firstname}
+                                placeholder={dialogMode === 'view' && !formData.firstname ? 'Ma\'lumot kiritilmagan' : ''}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -1038,7 +1105,8 @@ export default function Doctors() {
                                 rows={3}
                             />
                         </Grid>
-                    </Grid>
+                        </Grid>
+                    )}
                 </DialogContent>
                 
                 <DialogActions sx={{ p: 3 }}>
