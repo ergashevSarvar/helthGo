@@ -1069,9 +1069,18 @@ export default function Doctors() {
                                     disabled={dialogMode === 'view'}
                                     label="Jinsi *"
                                     required
+                                    displayEmpty
+                                    renderValue={(selected) => {
+                                        if (!selected && dialogMode === 'view') {
+                                            return <em style={{ color: '#999' }}>Ma'lumot kiritilmagan</em>;
+                                        }
+                                        if (selected === 'M') return 'Erkak';
+                                        if (selected === 'F') return 'Ayol';
+                                        return selected;
+                                    }}
                                 >
-                                    <MenuItem value="male">Erkak</MenuItem>
-                                    <MenuItem value="female">Ayol</MenuItem>
+                                    <MenuItem value="M">Erkak</MenuItem>
+                                    <MenuItem value="F">Ayol</MenuItem>
                                 </Select>
                                 {validationErrors.gender && (
                                     <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
