@@ -1,5 +1,5 @@
 // src/telegram/pages/TelegramDashboard.jsx
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Alert,
     Avatar,
@@ -7,7 +7,6 @@ import {
     Button,
     Chip,
     Divider,
-    Grid,
     IconButton,
     InputBase,
     Paper,
@@ -28,6 +27,7 @@ import QrCode2RoundedIcon from '@mui/icons-material/QrCode2Rounded';
 import LanguageRoundedIcon from '@mui/icons-material/LanguageRounded';
 import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded';
 import ConfirmationNumberRoundedIcon from '@mui/icons-material/ConfirmationNumberRounded';
+import { useTranslation } from 'react-i18next';
 
 const Page = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
@@ -35,6 +35,8 @@ const Page = styled(Box)(({ theme }) => ({
     padding: theme.spacing(2, 1.5, 6),
     fontFamily: "'Inter', 'Poppins', system-ui, -apple-system, sans-serif",
     color: '#0f172a',
+    maxWidth: 540,
+    margin: '0 auto',
 }));
 
 const GlassyCard = styled(Paper)(({ theme }) => ({
@@ -192,12 +194,66 @@ const monthNames = [
 
 const weekday = ['Ya', 'Du', 'Se', 'Cho', 'Pay', 'Ju', 'Sha'];
 
+const uiCopy = {
+    uz: {
+        back: 'Joy band qilish',
+        search: "Shifokor F.I.Sh orqali qidiruv",
+        serviceTitle: 'Xizmat turini tanlang',
+        bookingTitle: 'Bron vaqtini tanlash',
+        dayTitle: 'Noyabr oyning kuni',
+        availableTimes: "Band qilish mumkin bo'lgan vaqtlar",
+        payment: "To'lov usuli",
+        pay: "To'lov qilish",
+        results: 'Natijalar',
+        noResults: 'Hech narsa topilmadi. Boshqa filterni sinab ko`ring.',
+        book: 'Bron qilish',
+        doctorBooked: 'Doktor va vaqtni tanlang.',
+        timeTaken: "Tanlagan vaqtingiz boshqa foydalanuvchi tomonidan band qilindi.",
+        noDoctor: 'Doktor tanlanmagan. Qidiruvdan birini belgilang.',
+        noSlots: "Bu sana uchun bo'sh vaqt qolmadi.",
+    },
+    ru: {
+        back: 'Бронирование',
+        search: 'Поиск врача по Ф.И.О',
+        serviceTitle: 'Выберите услугу',
+        bookingTitle: 'Выбор времени',
+        dayTitle: 'День месяца',
+        availableTimes: 'Доступные времена',
+        payment: 'Способ оплаты',
+        pay: 'Оплатить',
+        results: 'Результаты',
+        noResults: 'Ничего не найдено. Попробуйте другой фильтр.',
+        book: 'Забронировать',
+        doctorBooked: 'Выберите врача и время.',
+        timeTaken: 'Это время только что заняли.',
+        noDoctor: 'Доктор не выбран. Выберите из поиска.',
+        noSlots: 'На эту дату свободных слотов нет.',
+    },
+    en: {
+        back: 'Book a slot',
+        search: 'Search doctor by full name',
+        serviceTitle: 'Select service',
+        bookingTitle: 'Pick booking time',
+        dayTitle: 'Month day',
+        availableTimes: 'Available times',
+        payment: 'Payment method',
+        pay: 'Pay now',
+        results: 'Results',
+        noResults: 'Nothing found. Try another filter.',
+        book: 'Book',
+        doctorBooked: 'Select doctor and time.',
+        timeTaken: 'This time was just taken.',
+        noDoctor: 'No doctor selected. Choose from search.',
+        noSlots: 'No free slots for this date.',
+    },
+};
+
 const formatPrice = (value) =>
     new Intl.NumberFormat('uz-UZ').format(Math.round(value || 0));
 
 const getDateKey = (date) => date.toISOString().split('T')[0];
 
-const generateDays = (count = 7) => {
+const generateDays = (count = 5) => {
     const today = new Date();
     return Array.from({ length: count }).map((_, i) => {
         const d = new Date(today);
@@ -364,7 +420,19 @@ const PaymentReceipt = ({ open, onClose, booking }) => {
 };
 
 export default function TelegramDashboard() {
-    const initialDays = useMemo(() => generateDays(7), []);
+    const { i18n } = useTranslation();
+    const activeLng = uiCopy[i18n.language?.split('-')[0]] ? i18n.language.split('-')[0] : 'uz';
+    const text = uiCopy[activeLng];
+    const cycleLanguage = () => {
+        const order = ['uz', 'ru', 'en'];
+        const currentIndex = order.indexOf(activeLng);
+        const next = order[(currentIndex + 1) % order.length];
+        i18n.changeLanguage(next);
+        localStorage.setItem('i18nextLng', next);
+    };
+
+    const initialDays = useMemo(() => generateDays(5), []);
+    const bookingRef = useRef(null);
     const [doctorTypes, setDoctorTypes] = useState(baseDoctorTypes);
     const [doctors, setDoctors] = useState(baseDoctors);
     const [availability, setAvailability] = useState({});
@@ -461,7 +529,7 @@ export default function TelegramDashboard() {
                     setSnackbar({
                         open: true,
                         severity: 'warning',
-                        message: 'Tanlagan vaqtingiz boshqa foydalanuvchi tomonidan band qilindi.',
+                        message: text.timeTaken,
                     });
                 }
                 return next;
@@ -469,7 +537,7 @@ export default function TelegramDashboard() {
         }, 12000);
 
         return () => clearInterval(interval);
-    }, [slotKey, selectedTime]);
+    }, [slotKey, selectedTime, text.timeTaken]);
 
     const availableTimes = useMemo(() => {
         if (!slotKey) return dailySlots;
@@ -478,10 +546,37 @@ export default function TelegramDashboard() {
 
     const selectedDay = days.find((d) => d.value === selectedDate);
 
+    const scrollToBooking = () => {
+        if (bookingRef.current) {
+            bookingRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
+
     const handleDoctorPick = (doctor) => {
         setSelectedDoctor(doctor);
         setSelectedType(doctor.typeId || selectedType);
         setSelectedTime('');
+        scrollToBooking();
+    };
+
+    const handleSearchChange = (value) => {
+        setSearch(value);
+    };
+
+    useEffect(() => {
+        if (search.trim().length > 0 && filteredDoctors.length > 0) {
+            const first = filteredDoctors[0];
+            setSelectedDoctor(first);
+            setSelectedType(first.typeId || selectedType);
+            setSelectedTime('');
+            scrollToBooking();
+        }
+    }, [search, filteredDoctors, selectedType]);
+
+    const handleSearchKey = (e) => {
+        if (e.key === 'Enter') {
+            scrollToBooking();
+        }
     };
 
     const handleBook = () => {
@@ -489,7 +584,7 @@ export default function TelegramDashboard() {
             setSnackbar({
                 open: true,
                 severity: 'info',
-                message: 'Doktor va vaqtni tanlang.',
+                message: text.doctorBooked,
             });
             return;
         }
@@ -531,17 +626,21 @@ export default function TelegramDashboard() {
                         <ArrowBackIosNewRoundedIcon />
                     </IconButton>
                     <Typography fontWeight={800} fontSize="1.2rem" color="#1d4ed8">
-                        Joy band qilish
+                        {text.back}
                     </Typography>
                 </Stack>
-                <IconButton size="small" sx={{ border: '1px solid #e5e7eb' }}>
+                <IconButton
+                    size="small"
+                    sx={{ border: '1px solid #e5e7eb' }}
+                    onClick={cycleLanguage}
+                >
                     <LanguageRoundedIcon />
                 </IconButton>
             </Stack>
 
             <Stack spacing={1.2} mb={1}>
                 <Typography fontWeight={800} color="#0f172a">
-                    Xizmat turini tanlang
+                    {text.serviceTitle}
                 </Typography>
                 <Stack direction="row" spacing={1} flexWrap="wrap">
                     {doctorTypes.map((type) => (
@@ -561,7 +660,7 @@ export default function TelegramDashboard() {
                 </Stack>
             </Stack>
 
-            <GlassyCard sx={{ mb: 2 }}>
+            <GlassyCard sx={{ mb: 2 }} ref={bookingRef}>
                 <Box
                     sx={{
                         display: 'flex',
@@ -576,14 +675,15 @@ export default function TelegramDashboard() {
                     <SearchIcon sx={{ color: '#64748b' }} />
                     <InputBase
                         fullWidth
-                        placeholder="Shifokor F.I.Sh orqali qidiruv"
+                        placeholder={text.search}
                         value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+                        onChange={(e) => handleSearchChange(e.target.value)}
+                        onKeyDown={handleSearchKey}
                     />
                 </Box>
 
                 <Typography fontWeight={800} fontSize="1.05rem" mb={1.2}>
-                    Bron vaqtini tanlash
+                    {text.bookingTitle}
                 </Typography>
 
                 {selectedDoctor ? (
@@ -615,12 +715,12 @@ export default function TelegramDashboard() {
                     </Stack>
                 ) : (
                     <Typography color="#6b7280" mb={2}>
-                        Doktor tanlanmagan. Qidiruvdan birini belgilang.
+                        {text.noDoctor}
                     </Typography>
                 )}
 
                 <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1}>
-                    <Typography fontWeight={800}>Noyabr oyning kuni</Typography>
+                    <Typography fontWeight={800}>{text.dayTitle}</Typography>
                     <InlineBadge icon={<CalendarMonthRoundedIcon />} label={selectedDay?.month} />
                 </Stack>
                 <Stack direction="row" spacing={1} overflow="auto" pb={1}>
@@ -644,34 +744,37 @@ export default function TelegramDashboard() {
                 </Stack>
 
                 <Typography fontWeight={800} mt={2} mb={1}>
-                    Band qilish mumkin bo'lgan vaqtlar
+                    {text.availableTimes}
                 </Typography>
-                <Grid container spacing={1}>
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+                        gap: 8,
+                    }}
+                >
                     {availableTimes.map((time) => (
-                        <Grid item xs={4} key={time}>
-                            <TimeChip
-                                fullWidth
-                                active={selectedTime === time}
-                                disabled={processing}
-                                onClick={() => setSelectedTime(time)}
-                            >
-                                {time}
-                            </TimeChip>
-                        </Grid>
+                        <TimeChip
+                            key={time}
+                            fullWidth
+                            active={selectedTime === time}
+                            disabled={processing}
+                            onClick={() => setSelectedTime(time)}
+                        >
+                            {time}
+                        </TimeChip>
                     ))}
-                    {!availableTimes.length && (
-                        <Grid item xs={12}>
-                            <Typography color="#ef4444" fontWeight={700}>
-                                Bu sana uchun bo'sh vaqt qolmadi.
-                            </Typography>
-                        </Grid>
-                    )}
-                </Grid>
+                </Box>
+                {!availableTimes.length && (
+                    <Typography color="#ef4444" fontWeight={700} mt={1}>
+                        {text.noSlots}
+                    </Typography>
+                )}
 
                 <Divider sx={{ my: 2 }} />
 
                 <Typography fontWeight={800} mb={1}>
-                    To'lov usuli
+                    {text.payment}
                 </Typography>
                 <Stack direction="row" spacing={1} mb={2}>
                     {[
@@ -706,12 +809,12 @@ export default function TelegramDashboard() {
                 >
                     {processing
                         ? "To'lov amalga oshirilmoqda..."
-                        : `To'lov qilish (${paymentMethod})`}
+                        : `${text.pay} (${paymentMethod})`}
                 </Button>
             </GlassyCard>
 
             <Typography fontWeight={800} fontSize="1.05rem" mb={1}>
-                Natijalar
+                {text.results}
             </Typography>
 
             <Stack spacing={1.6} pb={4}>
@@ -761,11 +864,40 @@ export default function TelegramDashboard() {
                 {!filteredDoctors.length && (
                     <GlassyCard>
                         <Typography color="#ef4444" fontWeight={700}>
-                            Hech narsa topilmadi. Boshqa filterni sinab ko`ring.
+                            {text.noResults}
                         </Typography>
                     </GlassyCard>
                 )}
             </Stack>
+
+            <Box
+                sx={{
+                    position: 'sticky',
+                    bottom: 12,
+                    left: 0,
+                    right: 0,
+                    display: 'flex',
+                    justifyContent: 'center',
+                    pointerEvents: 'none',
+                }}
+            >
+                <Button
+                    variant="contained"
+                    onClick={scrollToBooking}
+                    sx={{
+                        pointerEvents: 'auto',
+                        borderRadius: 50,
+                        paddingX: 4,
+                        paddingY: 1.4,
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                        background: 'linear-gradient(120deg, #2e5bff 0%, #0d6efd 100%)',
+                        boxShadow: '0 18px 36px rgba(13,110,253,0.32)',
+                    }}
+                >
+                    {text.book}
+                </Button>
+            </Box>
 
             <Snackbar
                 open={snackbar.open}
