@@ -48,6 +48,8 @@ export default function Doctors() {
     const [doctors, setDoctors] = useState([]);
     const [doctorTypes, setDoctorTypes] = useState([]);
     const [doctorStats, setDoctorStats] = useState([]);
+    const [selectedSpeciality, setSelectedSpeciality] = useState('all'); // 'all' or speciality id
+    const [filteredDoctors, setFilteredDoctors] = useState([]);
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedDoctor, setSelectedDoctor] = useState(null);
@@ -88,6 +90,18 @@ export default function Doctors() {
             calculateDoctorStats(doctors);
         }
     }, [doctorTypes, doctors]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Filter doctors based on selected specialty
+    useEffect(() => {
+        if (selectedSpeciality === 'all') {
+            setFilteredDoctors(doctors);
+        } else {
+            const filtered = doctors.filter(doctor => 
+                doctor.speciality && doctor.speciality.toString() === selectedSpeciality.toString()
+            );
+            setFilteredDoctors(filtered);
+        }
+    }, [doctors, selectedSpeciality]);
 
     const fetchDoctors = async () => {
         try {
@@ -440,6 +454,10 @@ export default function Doctors() {
         return gender || '-';
     };
 
+    const handleSpecialityFilter = (specialityId) => {
+        setSelectedSpeciality(specialityId);
+    };
+
 
     if (loading) {
         return (
@@ -522,25 +540,48 @@ export default function Doctors() {
                                         Mutaxassislik bo'yicha statistika
                                     </Typography>
                                     
-                                    {doctorStats.length > 0 ? (
-                                        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                                            {doctorStats.map((stat) => (
+                                    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                                        {/* "Barchasi" chip - always first */}
+                                        <Chip
+                                            label={`Barchasi: ${doctors.length}`}
+                                            variant={selectedSpeciality === 'all' ? 'filled' : 'outlined'}
+                                            color={selectedSpeciality === 'all' ? 'primary' : 'default'}
+                                            onClick={() => handleSpecialityFilter('all')}
+                                            sx={{ 
+                                                fontSize: '14px',
+                                                height: '36px',
+                                                cursor: 'pointer',
+                                                '&:hover': {
+                                                    backgroundColor: selectedSpeciality === 'all' ? 'primary.dark' : 'action.hover'
+                                                }
+                                            }}
+                                        />
+                                        
+                                        {/* Specialty chips */}
+                                        {doctorStats.length > 0 ? (
+                                            doctorStats.map((stat) => (
                                                 <Chip
                                                     key={stat.specialityId}
                                                     label={`${stat.specialityName}: ${stat.count}`}
-                                                    variant="outlined"
+                                                    variant={selectedSpeciality === stat.specialityId ? 'filled' : 'outlined'}
+                                                    color={selectedSpeciality === stat.specialityId ? 'primary' : 'default'}
+                                                    onClick={() => handleSpecialityFilter(stat.specialityId)}
                                                     sx={{ 
                                                         fontSize: '14px',
-                                                        height: '36px'
+                                                        height: '36px',
+                                                        cursor: 'pointer',
+                                                        '&:hover': {
+                                                            backgroundColor: selectedSpeciality === stat.specialityId ? 'primary.dark' : 'action.hover'
+                                                        }
                                                     }}
                                                 />
-                                            ))}
-                                        </Box>
-                                    ) : (
-                                        <Typography variant="body2" color="text.secondary">
-                                            Hozircha statistika ma'lumotlari yo'q
-                                        </Typography>
-                                    )}
+                                            ))
+                                        ) : (
+                                            <Typography variant="body2" color="text.secondary" sx={{ ml: 2 }}>
+                                                Hozircha mutaxassislik ma'lumotlari yo'q
+                                            </Typography>
+                                        )}
+                                    </Box>
                                 </Paper>
                             </Grid>
                         </Grid>
@@ -568,68 +609,81 @@ export default function Doctors() {
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
-                                        {doctors.map((doctor) => (
-                                            <TableRow key={doctor.id} hover>
-                                                <TableCell>
-                                                    <Avatar
-                                                        src={doctor.photo?.startsWith('data:image/') ? doctor.photo : undefined}
-                                                        sx={{ bgcolor: 'primary.main' }}
-                                                    >
-                                                        {doctor.firstname?.[0]?.toUpperCase() || 'D'}
-                                                    </Avatar>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Box>
-                                                        <Typography variant="body2" fontWeight="bold">
-                                                            {[doctor.lastname, doctor.firstname, doctor.middlename]
-                                                                .filter(Boolean)
-                                                                .join(' ')}
-                                                        </Typography>
-                                                        {doctor.description && (
-                                                            <Typography variant="caption" color="text.secondary">
-                                                                {doctor.description}
+                                        {filteredDoctors.length > 0 ? (
+                                            filteredDoctors.map((doctor) => (
+                                                <TableRow key={doctor.id} hover>
+                                                    <TableCell>
+                                                        <Avatar
+                                                            src={doctor.photo?.startsWith('data:image/') ? doctor.photo : undefined}
+                                                            sx={{ bgcolor: 'primary.main' }}
+                                                        >
+                                                            {doctor.firstname?.[0]?.toUpperCase() || 'D'}
+                                                        </Avatar>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Box>
+                                                            <Typography variant="body2" fontWeight="bold">
+                                                                {[doctor.lastname, doctor.firstname, doctor.middlename]
+                                                                    .filter(Boolean)
+                                                                    .join(' ')}
                                                             </Typography>
-                                                        )}
-                                                    </Box>
-                                                </TableCell>
-                                                <TableCell>{doctor.login}</TableCell>
-                                                <TableCell>{doctor.email || '-'}</TableCell>
-                                                <TableCell>{doctor.phone || '-'}</TableCell>
-                                                <TableCell>{getGenderText(doctor.gender)}</TableCell>
-                                                <TableCell>
-                                                    <Chip
-                                                        label={getDoctorTypeName(doctor.speciality)}
-                                                        color="primary"
-                                                        size="small"
-                                                    />
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Box sx={{ display: 'flex', gap: 1 }}>
-                                                        <IconButton
+                                                            {doctor.description && (
+                                                                <Typography variant="caption" color="text.secondary">
+                                                                    {doctor.description}
+                                                                </Typography>
+                                                            )}
+                                                        </Box>
+                                                    </TableCell>
+                                                    <TableCell>{doctor.login}</TableCell>
+                                                    <TableCell>{doctor.email || '-'}</TableCell>
+                                                    <TableCell>{doctor.phone || '-'}</TableCell>
+                                                    <TableCell>{getGenderText(doctor.gender)}</TableCell>
+                                                    <TableCell>
+                                                        <Chip
+                                                            label={getDoctorTypeName(doctor.speciality)}
+                                                            color="primary"
                                                             size="small"
-                                                            onClick={() => handleOpenDialog('view', doctor)}
-                                                            sx={{ color: 'info.main' }}
-                                                        >
-                                                            <ViewIcon />
-                                                        </IconButton>
-                                                        <IconButton
-                                                            size="small"
-                                                            onClick={() => handleOpenDialog('edit', doctor)}
-                                                            sx={{ color: 'warning.main' }}
-                                                        >
-                                                            <EditIcon />
-                                                        </IconButton>
-                                                        <IconButton
-                                                            size="small"
-                                                            onClick={() => handleDelete(doctor)}
-                                                            sx={{ color: 'error.main' }}
-                                                        >
-                                                            <DeleteIcon />
-                                                        </IconButton>
-                                                    </Box>
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Box sx={{ display: 'flex', gap: 1 }}>
+                                                            <IconButton
+                                                                size="small"
+                                                                onClick={() => handleOpenDialog('view', doctor)}
+                                                                sx={{ color: 'info.main' }}
+                                                            >
+                                                                <ViewIcon />
+                                                            </IconButton>
+                                                            <IconButton
+                                                                size="small"
+                                                                onClick={() => handleOpenDialog('edit', doctor)}
+                                                                sx={{ color: 'warning.main' }}
+                                                            >
+                                                                <EditIcon />
+                                                            </IconButton>
+                                                            <IconButton
+                                                                size="small"
+                                                                onClick={() => handleDelete(doctor)}
+                                                                sx={{ color: 'error.main' }}
+                                                            >
+                                                                <DeleteIcon />
+                                                            </IconButton>
+                                                        </Box>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))
+                                        ) : (
+                                            <TableRow>
+                                                <TableCell colSpan={8} sx={{ textAlign: 'center', py: 4 }}>
+                                                    <Typography variant="body2" color="text.secondary">
+                                                        {selectedSpeciality === 'all' 
+                                                            ? 'Hozircha shifokorlar ro\'yxati bo\'sh' 
+                                                            : 'Tanlangan mutaxassislik bo\'yicha shifokorlar topilmadi'
+                                                        }
+                                                    </Typography>
                                                 </TableCell>
                                             </TableRow>
-                                        ))}
+                                        )}
                                     </TableBody>
                                 </Table>
                             </TableContainer>
