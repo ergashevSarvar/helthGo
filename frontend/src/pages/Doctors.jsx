@@ -442,7 +442,9 @@ export default function Doctors() {
             const userData = {
                 ...formData,
                 id: dialogMode === 'edit' ? selectedDoctor.id : null,
-                userType: 'doctor'
+                userType: 'doctor',
+                // If passwordOpen is provided, also set it as password for backend processing
+                password: formData.passwordOpen || formData.password || ''
             };
 
             const formDataToSend = new FormData();

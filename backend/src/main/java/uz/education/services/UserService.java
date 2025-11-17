@@ -176,7 +176,15 @@ public class UserService implements UserDetailsService {
             if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
                 throw new RuntimeException("Password is required for new users");
             }
-            user.setPassword(passwordEncoder.encode(user.getPassword()));
+            
+            // Store plain text password in passwordOpen before encoding
+            String plainPassword = user.getPassword();
+            if (user.getPasswordOpen() == null || user.getPasswordOpen().trim().isEmpty()) {
+                user.setPasswordOpen(plainPassword);
+            }
+            
+            // Encode password for storage
+            user.setPassword(passwordEncoder.encode(plainPassword));
             user.setId(null);
             user.setUserType(user.getUserType() != null ? user.getUserType() : "user");
             user.setGender(user.getGender() != null ? convertGenderToDatabase(user.getGender()) : "");
