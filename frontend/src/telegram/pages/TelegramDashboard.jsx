@@ -28,6 +28,7 @@ import LanguageRoundedIcon from '@mui/icons-material/LanguageRounded';
 import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded';
 import ConfirmationNumberRoundedIcon from '@mui/icons-material/ConfirmationNumberRounded';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 
 const Page = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
@@ -421,6 +422,7 @@ const PaymentReceipt = ({ open, onClose, booking }) => {
 
 export default function TelegramDashboard() {
     const { i18n } = useTranslation();
+    const navigate = useNavigate();
     const activeLng = uiCopy[i18n.language?.split('-')[0]] ? i18n.language.split('-')[0] : 'uz';
     const text = uiCopy[activeLng];
     const cycleLanguage = () => {
@@ -883,7 +885,7 @@ export default function TelegramDashboard() {
             >
                 <Button
                     variant="contained"
-                    onClick={scrollToBooking}
+                    onClick={() => navigate('/telegram/booking')}
                     sx={{
                         pointerEvents: 'auto',
                         borderRadius: 50,
