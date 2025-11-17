@@ -28,7 +28,6 @@ import {
     Card,
     CardContent,
     Fab,
-    Collapse,
     List,
     ListItem,
     ListItemText,
@@ -39,8 +38,6 @@ import {
     Delete as DeleteIcon,
     Visibility as ViewIcon,
     Person as PersonIcon,
-    ExpandMore as ExpandMoreIcon,
-    ExpandLess as ExpandLessIcon,
     BarChart as BarChartIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
@@ -51,11 +48,11 @@ export default function Doctors() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('shifokorlar');
     const [loading, setLoading] = useState(true);
+    const [dialogLoading, setDialogLoading] = useState(false);
     const [userData, setUserData] = useState(null);
     const [doctors, setDoctors] = useState([]);
     const [doctorTypes, setDoctorTypes] = useState([]);
     const [doctorStats, setDoctorStats] = useState([]);
-    const [statsExpanded, setStatsExpanded] = useState(false);
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedDoctor, setSelectedDoctor] = useState(null);
@@ -307,7 +304,7 @@ export default function Doctors() {
         setSidebarOpen(!sidebarOpen);
     };
 
-    const handleOpenDialog = (mode, doctor = null) => {
+    const handleOpenDialog = async (mode, doctor = null) => {
         setDialogMode(mode);
         setSelectedDoctor(doctor);
         
@@ -330,25 +327,82 @@ export default function Doctors() {
             });
             setSelectedPhoto(null);
             setPhotoPreview(null);
-        } else if (mode === 'edit' && doctor) {
-            setFormData({
-                login: doctor.login || '',
-                firstname: doctor.firstname || '',
-                lastname: doctor.lastname || '',
-                middlename: doctor.middlename || '',
-                email: doctor.email || '',
-                phone: doctor.phone || '',
-                address: doctor.address || '',
-                gender: doctor.gender || '',
-                passport_no: doctor.passport_no || '',
-                pinfl: doctor.pinfl || '',
-                userType: doctor.userType || 'doctor',
-                speciality: doctor.speciality || '',
-                description: doctor.description || '',
-                passwordOpen: '',
-            });
-            setSelectedPhoto(null);
-            setPhotoPreview(doctor.photo || null);
+        } else if ((mode === 'edit' || mode === 'view') && doctor) {
+            // Fetch detailed doctor information using the API
+            setDialogLoading(true);
+            try {
+                const response = await api.post('/user/userById', {
+                    userId: doctor.id
+                });
+                
+                if (response.data.success && response.data.data) {
+                    const doctorDetails = response.data.data;
+                    setFormData({
+                        login: doctorDetails.login || '',
+                        firstname: doctorDetails.firstname || '',
+                        lastname: doctorDetails.lastname || '',
+                        middlename: doctorDetails.middlename || '',
+                        email: doctorDetails.email || '',
+                        phone: doctorDetails.phone || '',
+                        address: doctorDetails.address || '',
+                        gender: doctorDetails.gender || '',
+                        passport_no: doctorDetails.passport_no || '',
+                        pinfl: doctorDetails.pinfl || '',
+                        userType: doctorDetails.userType || 'doctor',
+                        speciality: doctorDetails.speciality || '',
+                        description: doctorDetails.description || '',
+                        passwordOpen: '',
+                    });
+                    setSelectedPhoto(null);
+                    setPhotoPreview(doctorDetails.photo || null);
+                    setSelectedDoctor(doctorDetails);
+                } else {
+                    // Fallback to using the data from the table
+                    setFormData({
+                        login: doctor.login || '',
+                        firstname: doctor.firstname || '',
+                        lastname: doctor.lastname || '',
+                        middlename: doctor.middlename || '',
+                        email: doctor.email || '',
+                        phone: doctor.phone || '',
+                        address: doctor.address || '',
+                        gender: doctor.gender || '',
+                        passport_no: doctor.passport_no || '',
+                        pinfl: doctor.pinfl || '',
+                        userType: doctor.userType || 'doctor',
+                        speciality: doctor.speciality || '',
+                        description: doctor.description || '',
+                        passwordOpen: '',
+                    });
+                    setSelectedPhoto(null);
+                    setPhotoPreview(doctor.photo || null);
+                    toast.warning('Ba\'zi ma\'lumotlar to\'liq yuklanmadi');
+                }
+            } catch (error) {
+                console.error('Error fetching doctor details:', error);
+                // Fallback to using the data from the table
+                setFormData({
+                    login: doctor.login || '',
+                    firstname: doctor.firstname || '',
+                    lastname: doctor.lastname || '',
+                    middlename: doctor.middlename || '',
+                    email: doctor.email || '',
+                    phone: doctor.phone || '',
+                    address: doctor.address || '',
+                    gender: doctor.gender || '',
+                    passport_no: doctor.passport_no || '',
+                    pinfl: doctor.pinfl || '',
+                    userType: doctor.userType || 'doctor',
+                    speciality: doctor.speciality || '',
+                    description: doctor.description || '',
+                    passwordOpen: '',
+                });
+                setSelectedPhoto(null);
+                setPhotoPreview(doctor.photo || null);
+                toast.error('Ma\'lumotlarni yuklashda xatolik yuz berdi');
+            } finally {
+                setDialogLoading(false);
+            }
         }
         setValidationErrors({});
         
@@ -545,90 +599,30 @@ export default function Doctors() {
                                                     </Typography>
                                                 </Box>
                                             </Box>
-                                            <IconButton
-                                                onClick={() => setStatsExpanded(!statsExpanded)}
-                                                size="small"
-                                                sx={{ 
-                                                    bgcolor: 'rgba(102, 126, 234, 0.1)',
-                                                    '&:hover': { bgcolor: 'rgba(102, 126, 234, 0.2)' }
-                                                }}
-                                            >
-                                                {statsExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                                            </IconButton>
                                         </Box>
                                         
-                                        {/* Enhanced stats display */}
+                                        {/* Simple stats display */}
                                         <Box sx={{ mb: 2 }}>
                                             {doctorStats.length > 0 ? (
-                                                <>
-                                                    {/* Top 3 stats with progress bars */}
-                                                    {doctorStats.slice(0, 3).map((stat, index) => {
-                                                        const percentage = stat.percentage || ((stat.count / doctors.length) * 100);
-                                                        const colors = ['#667eea', '#764ba2', '#f093fb'];
-                                                        return (
-                                                            <Box key={stat.specialityId || index} sx={{ mb: 2 }}>
-                                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                                                                    <Typography variant="body2" fontWeight="600" color="text.primary">
-                                                                        {stat.specialityName}
-                                                                    </Typography>
-                                                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                                                        <Typography variant="body2" fontWeight="bold" color={colors[index]}>
-                                                                            {stat.count}
-                                                                        </Typography>
-                                                                        <Typography variant="caption" color="text.secondary">
-                                                                            ({percentage.toFixed(1)}%)
-                                                                        </Typography>
-                                                                    </Box>
-                                                                </Box>
-                                                                <Box sx={{ 
-                                                                    width: '100%', 
-                                                                    height: 8, 
-                                                                    bgcolor: 'rgba(0,0,0,0.1)', 
-                                                                    borderRadius: 4,
-                                                                    overflow: 'hidden'
-                                                                }}>
-                                                                    <Box sx={{ 
-                                                                        width: `${percentage}%`, 
-                                                                        height: '100%', 
-                                                                        bgcolor: colors[index],
-                                                                        borderRadius: 4,
-                                                                        transition: 'width 0.3s ease'
-                                                                    }} />
-                                                                </Box>
-                                                            </Box>
-                                                        );
-                                                    })}
-                                                    
-                                                    {/* Remaining stats as chips */}
-                                                    {doctorStats.length > 3 && (
-                                                        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 2 }}>
-                                                            {doctorStats.slice(3, 6).map((stat) => (
-                                                                <Chip
-                                                                    key={stat.specialityId}
-                                                                    label={`${stat.specialityName}: ${stat.count}`}
-                                                                    variant="outlined"
-                                                                    size="small"
-                                                                    sx={{ 
-                                                                        borderColor: 'rgba(102, 126, 234, 0.3)',
-                                                                        color: 'primary.dark',
-                                                                        '&:hover': { bgcolor: 'rgba(102, 126, 234, 0.05)' }
-                                                                    }}
-                                                                />
-                                                            ))}
-                                                            {doctorStats.length > 6 && (
-                                                                <Chip
-                                                                    label={`+${doctorStats.length - 6} ko'proq`}
-                                                                    variant="outlined"
-                                                                    size="small"
-                                                                    sx={{ 
-                                                                        borderColor: 'rgba(102, 126, 234, 0.3)',
-                                                                        color: 'text.secondary'
-                                                                    }}
-                                                                />
-                                                            )}
+                                                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                                                    {doctorStats.map((stat) => (
+                                                        <Box
+                                                            key={stat.specialityId}
+                                                            sx={{
+                                                                bgcolor: 'rgba(102, 126, 234, 0.1)',
+                                                                border: '1px solid rgba(102, 126, 234, 0.2)',
+                                                                borderRadius: '8px',
+                                                                px: 2,
+                                                                py: 1,
+                                                                display: 'inline-block'
+                                                            }}
+                                                        >
+                                                            <Typography variant="body2" fontWeight="500" color="primary.dark">
+                                                                {stat.specialityName}: {stat.count}
+                                                            </Typography>
                                                         </Box>
-                                                    )}
-                                                </>
+                                                    ))}
+                                                </Box>
                                             ) : (
                                                 <Box sx={{ textAlign: 'center', py: 3 }}>
                                                     <Typography variant="body2" color="text.secondary">
@@ -637,58 +631,6 @@ export default function Doctors() {
                                                 </Box>
                                             )}
                                         </Box>
-                                        
-                                        <Collapse in={statsExpanded}>
-                                            <Box sx={{ 
-                                                mt: 2, 
-                                                maxHeight: 300, 
-                                                overflow: 'auto',
-                                                bgcolor: 'rgba(255,255,255,0.7)',
-                                                borderRadius: '12px',
-                                                p: 2
-                                            }}>
-                                                <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 2 }} color="primary.dark">
-                                                    Barcha mutaxassisliklar
-                                                </Typography>
-                                                <List dense>
-                                                    {doctorStats.map((stat, index) => {
-                                                        const percentage = stat.percentage || ((stat.count / doctors.length) * 100);
-                                                        return (
-                                                            <ListItem 
-                                                                key={stat.specialityId || index} 
-                                                                sx={{ 
-                                                                    py: 1,
-                                                                    borderRadius: '8px',
-                                                                    mb: 0.5,
-                                                                    '&:hover': { bgcolor: 'rgba(102, 126, 234, 0.05)' }
-                                                                }}
-                                                            >
-                                                                <ListItemText
-                                                                    primary={
-                                                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                                            <Typography variant="body2" fontWeight="500">
-                                                                                {index + 1}. {stat.specialityName}
-                                                                            </Typography>
-                                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                                                                <Chip 
-                                                                                    label={stat.count} 
-                                                                                    size="small" 
-                                                                                    color="primary"
-                                                                                    variant="outlined"
-                                                                                />
-                                                                                <Typography variant="caption" color="text.secondary">
-                                                                                    {percentage.toFixed(1)}%
-                                                                                </Typography>
-                                                                            </Box>
-                                                                        </Box>
-                                                                    }
-                                                                />
-                                                            </ListItem>
-                                                        );
-                                                    })}
-                                                </List>
-                                            </Box>
-                                        </Collapse>
                                     </CardContent>
                                 </Card>
                             </Grid>
@@ -819,7 +761,13 @@ export default function Doctors() {
                 </DialogTitle>
                 
                 <DialogContent>
-                    <Grid container spacing={2} sx={{ mt: 1 }}>
+                    {dialogLoading ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+                            <CircularProgress />
+                            <Typography sx={{ ml: 2 }}>Ma'lumotlar yuklanmoqda...</Typography>
+                        </Box>
+                    ) : (
+                        <Grid container spacing={2} sx={{ mt: 1 }}>
                         {/* Photo Upload Section */}
                         <Grid item xs={12}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
@@ -866,6 +814,7 @@ export default function Doctors() {
                                 required
                                 error={!!validationErrors.login}
                                 helperText={validationErrors.login}
+                                placeholder={dialogMode === 'view' && !formData.login ? 'Ma\'lumot kiritilmagan' : ''}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -1041,7 +990,8 @@ export default function Doctors() {
                                 rows={3}
                             />
                         </Grid>
-                    </Grid>
+                        </Grid>
+                    )}
                 </DialogContent>
                 
                 <DialogActions sx={{ p: 3 }}>
