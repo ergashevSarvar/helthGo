@@ -56,8 +56,6 @@ export default function Doctors() {
     const [doctorTypes, setDoctorTypes] = useState([]);
     const [doctorStats, setDoctorStats] = useState([]);
     const [statsExpanded, setStatsExpanded] = useState(false);
-    const [selectedSpeciality, setSelectedSpeciality] = useState(null);
-    const [filteredDoctors, setFilteredDoctors] = useState([]);
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedDoctor, setSelectedDoctor] = useState(null);
@@ -205,39 +203,6 @@ export default function Doctors() {
         }
     };
 
-    const handleSpecialityFilter = async (specialityName) => {
-        try {
-            if (specialityName === 'Barchasi') {
-                // Show all doctors
-                setSelectedSpeciality(null);
-                setFilteredDoctors([]);
-                return;
-            }
-
-            setSelectedSpeciality(specialityName);
-            
-            // Find the speciality ID from doctorTypes
-            const specialityType = doctorTypes.find(dt => dt.nameUz === specialityName);
-            if (!specialityType) {
-                console.error('Speciality type not found:', specialityName);
-                return;
-            }
-
-            // Filter doctors by speciality
-            const response = await api.post('/api/user/getAllUsers', {});
-            if (response.data.resultCode === 0) {
-                const allUsers = response.data.data;
-                const filteredDocs = allUsers.filter(user => 
-                    user.userType === 'doctor' && 
-                    user.speciality === specialityType.id.toString()
-                );
-                setFilteredDoctors(filteredDocs);
-            }
-        } catch (error) {
-            console.error('Error filtering doctors:', error);
-            toast.error('Filtrlashda xatolik yuz berdi');
-        }
-    };
 
     const calculateDoctorStats = (doctorList) => {
         const stats = {};
@@ -564,10 +529,10 @@ export default function Doctors() {
                                             </Avatar>
                                             <Box>
                                                 <Typography variant="h4" fontWeight="bold">
-                                                    {selectedSpeciality ? filteredDoctors.length : doctors.length}
+                                                    {doctors.length}
                                                 </Typography>
                                                 <Typography color="text.secondary">
-                                                    {selectedSpeciality ? `${selectedSpeciality} shifokorlari` : 'Jami shifokorlar'}
+                                                    Jami shifokorlar
                                                 </Typography>
                                             </Box>
                                         </Box>
@@ -577,92 +542,173 @@ export default function Doctors() {
                             
                             <Grid item xs={12} sm={6} md={8}>
                                 <Card sx={{ 
-                                    background: 'linear-gradient(135deg, #f0f8ff 0%, #e6f3ff 100%)',
-                                    border: '1px solid rgba(59, 130, 246, 0.15)',
-                                    borderRadius: '12px',
-                                    boxShadow: '0 4px 16px rgba(59, 130, 246, 0.08)',
-                                    height: 'fit-content'
+                                    background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
+                                    border: '1px solid rgba(102, 126, 234, 0.1)',
+                                    borderRadius: '16px',
+                                    boxShadow: '0 8px 32px rgba(102, 126, 234, 0.1)'
                                 }}>
-                                    <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
-                                            <Avatar sx={{ 
-                                                bgcolor: '#3b82f6',
-                                                width: 32,
-                                                height: 32
-                                            }}>
-                                                <BarChartIcon fontSize="small" />
-                                            </Avatar>
-                                            <Box>
-                                                <Typography variant="subtitle1" fontWeight="600" color="#1e40af">
-                                                    Mutaxassislik bo'yicha statistika
-                                                </Typography>
-                                                <Typography variant="caption" color="text.secondary">
-                                                    {doctorStats.length} xil mutaxassislik
-                                                </Typography>
+                                    <CardContent>
+                                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                                                <Avatar sx={{ 
+                                                    bgcolor: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+                                                }}>
+                                                    <BarChartIcon />
+                                                </Avatar>
+                                                <Box>
+                                                    <Typography variant="h6" fontWeight="bold" color="primary.dark">
+                                                        Mutaxassislik bo'yicha statistika
+                                                    </Typography>
+                                                    <Typography variant="caption" color="text.secondary">
+                                                        {doctorStats.length} xil mutaxassislik
+                                                    </Typography>
+                                                </Box>
                                             </Box>
+                                            <IconButton
+                                                onClick={() => setStatsExpanded(!statsExpanded)}
+                                                size="small"
+                                                sx={{ 
+                                                    bgcolor: 'rgba(102, 126, 234, 0.1)',
+                                                    '&:hover': { bgcolor: 'rgba(102, 126, 234, 0.2)' }
+                                                }}
+                                            >
+                                                {statsExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                                            </IconButton>
                                         </Box>
                                         
-                                        {/* Compact stats display */}
-                                        <Box>
+                                        {/* Enhanced stats display */}
+                                        <Box sx={{ mb: 2 }}>
                                             {doctorStats.length > 0 ? (
-                                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                                    {/* Barchasi option */}
-                                                    <Typography
-                                                        variant="body2"
-                                                        onClick={() => handleSpecialityFilter('Barchasi')}
-                                                        sx={{
-                                                            px: 2,
-                                                            py: 0.5,
-                                                            borderRadius: '16px',
-                                                            cursor: 'pointer',
-                                                            fontWeight: selectedSpeciality === null ? '600' : '500',
-                                                            bgcolor: selectedSpeciality === null ? '#22c55e' : '#f0fdf4',
-                                                            color: selectedSpeciality === null ? 'white' : '#16a34a',
-                                                            border: selectedSpeciality === null ? 'none' : '1px solid #bbf7d0',
-                                                            transition: 'all 0.2s ease',
-                                                            '&:hover': {
-                                                                bgcolor: selectedSpeciality === null ? '#16a34a' : '#dcfce7',
-                                                                transform: 'translateY(-1px)'
-                                                            }
-                                                        }}
-                                                    >
-                                                        Barchasi ({doctors.length})
-                                                    </Typography>
+                                                <>
+                                                    {/* Top 3 stats with progress bars */}
+                                                    {doctorStats.slice(0, 3).map((stat, index) => {
+                                                        const percentage = stat.percentage || ((stat.count / doctors.length) * 100);
+                                                        const colors = ['#667eea', '#764ba2', '#f093fb'];
+                                                        return (
+                                                            <Box key={stat.specialityId || index} sx={{ mb: 2 }}>
+                                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                                                                    <Typography variant="body2" fontWeight="600" color="text.primary">
+                                                                        {stat.specialityName}
+                                                                    </Typography>
+                                                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                                        <Typography variant="body2" fontWeight="bold" color={colors[index]}>
+                                                                            {stat.count}
+                                                                        </Typography>
+                                                                        <Typography variant="caption" color="text.secondary">
+                                                                            ({percentage.toFixed(1)}%)
+                                                                        </Typography>
+                                                                    </Box>
+                                                                </Box>
+                                                                <Box sx={{ 
+                                                                    width: '100%', 
+                                                                    height: 8, 
+                                                                    bgcolor: 'rgba(0,0,0,0.1)', 
+                                                                    borderRadius: 4,
+                                                                    overflow: 'hidden'
+                                                                }}>
+                                                                    <Box sx={{ 
+                                                                        width: `${percentage}%`, 
+                                                                        height: '100%', 
+                                                                        bgcolor: colors[index],
+                                                                        borderRadius: 4,
+                                                                        transition: 'width 0.3s ease'
+                                                                    }} />
+                                                                </Box>
+                                                            </Box>
+                                                        );
+                                                    })}
                                                     
-                                                    {/* Doctor type options */}
-                                                    {doctorStats.map((stat, index) => (
-                                                        <Typography
-                                                            key={stat.specialityName}
-                                                            variant="body2"
-                                                            onClick={() => handleSpecialityFilter(stat.specialityName)}
-                                                            sx={{
-                                                                px: 2,
-                                                                py: 0.5,
-                                                                borderRadius: '16px',
-                                                                cursor: 'pointer',
-                                                                fontWeight: selectedSpeciality === stat.specialityName ? '600' : '500',
-                                                                bgcolor: selectedSpeciality === stat.specialityName ? '#3b82f6' : '#f0f9ff',
-                                                                color: selectedSpeciality === stat.specialityName ? 'white' : '#1e40af',
-                                                                border: selectedSpeciality === stat.specialityName ? 'none' : '1px solid #bfdbfe',
-                                                                transition: 'all 0.2s ease',
-                                                                '&:hover': {
-                                                                    bgcolor: selectedSpeciality === stat.specialityName ? '#2563eb' : '#dbeafe',
-                                                                    transform: 'translateY(-1px)'
-                                                                }
-                                                            }}
-                                                        >
-                                                            {stat.specialityName} ({stat.count})
-                                                        </Typography>
-                                                    ))}
-                                                </Box>
+                                                    {/* Remaining stats as chips */}
+                                                    {doctorStats.length > 3 && (
+                                                        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 2 }}>
+                                                            {doctorStats.slice(3, 6).map((stat) => (
+                                                                <Chip
+                                                                    key={stat.specialityId}
+                                                                    label={`${stat.specialityName}: ${stat.count}`}
+                                                                    variant="outlined"
+                                                                    size="small"
+                                                                    sx={{ 
+                                                                        borderColor: 'rgba(102, 126, 234, 0.3)',
+                                                                        color: 'primary.dark',
+                                                                        '&:hover': { bgcolor: 'rgba(102, 126, 234, 0.05)' }
+                                                                    }}
+                                                                />
+                                                            ))}
+                                                            {doctorStats.length > 6 && (
+                                                                <Chip
+                                                                    label={`+${doctorStats.length - 6} ko'proq`}
+                                                                    variant="outlined"
+                                                                    size="small"
+                                                                    sx={{ 
+                                                                        borderColor: 'rgba(102, 126, 234, 0.3)',
+                                                                        color: 'text.secondary'
+                                                                    }}
+                                                                />
+                                                            )}
+                                                        </Box>
+                                                    )}
+                                                </>
                                             ) : (
-                                                <Box sx={{ textAlign: 'center', py: 2 }}>
+                                                <Box sx={{ textAlign: 'center', py: 3 }}>
                                                     <Typography variant="body2" color="text.secondary">
                                                         Hozircha statistika ma'lumotlari yo'q
                                                     </Typography>
                                                 </Box>
                                             )}
                                         </Box>
+                                        
+                                        <Collapse in={statsExpanded}>
+                                            <Box sx={{ 
+                                                mt: 2, 
+                                                maxHeight: 300, 
+                                                overflow: 'auto',
+                                                bgcolor: 'rgba(255,255,255,0.7)',
+                                                borderRadius: '12px',
+                                                p: 2
+                                            }}>
+                                                <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 2 }} color="primary.dark">
+                                                    Barcha mutaxassisliklar
+                                                </Typography>
+                                                <List dense>
+                                                    {doctorStats.map((stat, index) => {
+                                                        const percentage = stat.percentage || ((stat.count / doctors.length) * 100);
+                                                        return (
+                                                            <ListItem 
+                                                                key={stat.specialityId || index} 
+                                                                sx={{ 
+                                                                    py: 1,
+                                                                    borderRadius: '8px',
+                                                                    mb: 0.5,
+                                                                    '&:hover': { bgcolor: 'rgba(102, 126, 234, 0.05)' }
+                                                                }}
+                                                            >
+                                                                <ListItemText
+                                                                    primary={
+                                                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                                            <Typography variant="body2" fontWeight="500">
+                                                                                {index + 1}. {stat.specialityName}
+                                                                            </Typography>
+                                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                                                <Chip 
+                                                                                    label={stat.count} 
+                                                                                    size="small" 
+                                                                                    color="primary"
+                                                                                    variant="outlined"
+                                                                                />
+                                                                                <Typography variant="caption" color="text.secondary">
+                                                                                    {percentage.toFixed(1)}%
+                                                                                </Typography>
+                                                                            </Box>
+                                                                        </Box>
+                                                                    }
+                                                                />
+                                                            </ListItem>
+                                                        );
+                                                    })}
+                                                </List>
+                                            </Box>
+                                        </Collapse>
                                     </CardContent>
                                 </Card>
                             </Grid>
@@ -671,19 +717,9 @@ export default function Doctors() {
                         {/* Doctors Table */}
                         <Paper elevation={3} sx={{ borderRadius: '16px', overflow: 'hidden' }}>
                             <Box sx={{ p: 3, borderBottom: '1px solid #e0e0e0' }}>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <Typography variant="h6" fontWeight="bold">
-                                        Shifokorlar ro'yxati
-                                    </Typography>
-                                    {selectedSpeciality && (
-                                        <Chip
-                                            label={`${selectedSpeciality} bo'yicha filtrlangan`}
-                                            color="primary"
-                                            size="small"
-                                            onDelete={() => handleSpecialityFilter('Barchasi')}
-                                        />
-                                    )}
-                                </Box>
+                                <Typography variant="h6" fontWeight="bold">
+                                    Shifokorlar ro'yxati
+                                </Typography>
                             </Box>
                             
                             <TableContainer>
@@ -701,7 +737,7 @@ export default function Doctors() {
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
-                                        {(selectedSpeciality ? filteredDoctors : doctors).map((doctor) => (
+                                        {doctors.map((doctor) => (
                                             <TableRow key={doctor.id} hover>
                                                 <TableCell>
                                                     <Avatar
