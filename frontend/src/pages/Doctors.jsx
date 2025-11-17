@@ -283,18 +283,28 @@ export default function Doctors() {
     };
 
     const getDoctorTypeName = (specialityId) => {
-        if (!specialityId) {
+        // If no speciality ID or doctorTypes not loaded yet
+        if (!specialityId || specialityId === '' || doctorTypes.length === 0) {
             return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
         }
         
-        // Convert both to string for comparison
-        const specialityIdStr = String(specialityId).trim();
+        // Try different comparison methods
+        let doctorType = null;
         
-        // Find doctor type by matching id (handle both string and number)
-        const doctorType = doctorTypes.find(dt => {
-            const dtIdStr = String(dt.id).trim();
-            return dtIdStr === specialityIdStr;
-        });
+        // Method 1: Direct ID comparison (number to number)
+        doctorType = doctorTypes.find(dt => dt.id === specialityId);
+        
+        // Method 2: String comparison
+        if (!doctorType) {
+            const specialityIdStr = String(specialityId).trim();
+            doctorType = doctorTypes.find(dt => String(dt.id).trim() === specialityIdStr);
+        }
+        
+        // Method 3: Number comparison (convert string to number)
+        if (!doctorType && !isNaN(specialityId)) {
+            const specialityIdNum = Number(specialityId);
+            doctorType = doctorTypes.find(dt => dt.id === specialityIdNum);
+        }
         
         if (doctorType) {
             // Return name based on current language
@@ -305,11 +315,7 @@ export default function Doctors() {
             }
         }
         
-        // If not found, log for debugging
-        if (doctorTypes.length > 0) {
-            console.warn('Doctor type not found for specialityId:', specialityId, 'Available types:', doctorTypes.map(dt => ({ id: dt.id, nameUz: dt.nameUz, nameRu: dt.nameRu })));
-        }
-        
+        // If still not found, return unknown
         return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
     };
 
