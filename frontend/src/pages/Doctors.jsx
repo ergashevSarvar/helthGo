@@ -997,28 +997,37 @@ export default function Doctors() {
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
-                            <FormControl fullWidth error={!!validationErrors.speciality}>
-                                <InputLabel>Mutaxassislik *</InputLabel>
-                                <Select
-                                    name="speciality"
-                                    value={formData.speciality}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
+                            {dialogMode === 'view' ? (
+                                <TextField
+                                    fullWidth
                                     label="Mutaxassislik *"
-                                    required
-                                >
-                                    {doctorTypes.map((type) => (
-                                        <MenuItem key={type.id} value={type.id.toString()}>
-                                            {i18n.language === 'ru' ? (type.nameRu || type.nameUz) : (type.nameUz || type.nameRu)}
-                                        </MenuItem>
-                                    ))}
-                                </Select>
-                                {validationErrors.speciality && (
-                                    <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                        {validationErrors.speciality}
-                                    </Typography>
-                                )}
-                            </FormControl>
+                                    value={getDoctorTypeName(formData.speciality, selectedDoctor?.description)}
+                                    disabled={true}
+                                    placeholder={!formData.speciality ? 'Ma\'lumot kiritilmagan' : ''}
+                                />
+                            ) : (
+                                <FormControl fullWidth error={!!validationErrors.speciality}>
+                                    <InputLabel>Mutaxassislik *</InputLabel>
+                                    <Select
+                                        name="speciality"
+                                        value={formData.speciality}
+                                        onChange={handleInputChange}
+                                        label="Mutaxassislik *"
+                                        required
+                                    >
+                                        {doctorTypes.map((type) => (
+                                            <MenuItem key={type.id} value={type.id.toString()}>
+                                                {i18n.language === 'ru' ? (type.nameRu || type.nameUz) : (type.nameUz || type.nameRu)}
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                    {validationErrors.speciality && (
+                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                                            {validationErrors.speciality}
+                                        </Typography>
+                                    )}
+                                </FormControl>
+                            )}
                         </Grid>
                         <Grid item xs={12} sm={6}>
                             <TextField
