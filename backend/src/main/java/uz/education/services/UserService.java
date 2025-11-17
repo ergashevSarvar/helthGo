@@ -72,6 +72,96 @@ public class UserService implements UserDetailsService {
             .toList();
     }
 
+    /**
+     * Search doctors by name (firstname, lastname, middlename)
+     * Supports both Cyrillic and Latin text search
+     */
+    public List<User> searchDoctorsByName(String searchingText) {
+        if (searchingText == null || searchingText.trim().isEmpty()) {
+            return getAllDoctors(); // Return all doctors if search text is empty
+        }
+        
+        String searchText = searchingText.trim();
+        
+        // Search with original text
+        List<User> results = userRepository.searchDoctorsByName(searchText);
+        
+        // Also search with converted text (Cyrillic <-> Latin)
+        String convertedText = convertCyrillicLatin(searchText);
+        if (!convertedText.equals(searchText)) {
+            List<User> convertedResults = userRepository.searchDoctorsByName(convertedText);
+            // Merge results and remove duplicates
+            results.addAll(convertedResults);
+            results = results.stream()
+                .distinct()
+                .toList();
+        }
+        
+        return results;
+    }
+    
+    /**
+     * Convert text between Cyrillic and Latin scripts for Uzbek language
+     */
+    private String convertCyrillicLatin(String text) {
+        if (text == null || text.trim().isEmpty()) {
+            return text;
+        }
+        
+        // Check if text contains Cyrillic characters
+        boolean hasCyrillic = text.matches(".*[а-яё].*");
+        
+        if (hasCyrillic) {
+            // Convert Cyrillic to Latin
+            return cyrillicToLatin(text);
+        } else {
+            // Convert Latin to Cyrillic
+            return latinToCyrillic(text);
+        }
+    }
+    
+    /**
+     * Convert Cyrillic text to Latin (Uzbek)
+     */
+    private String cyrillicToLatin(String cyrillic) {
+        String[][] mapping = {
+            {"а", "a"}, {"б", "b"}, {"в", "v"}, {"г", "g"}, {"д", "d"},
+            {"е", "e"}, {"ё", "yo"}, {"ж", "j"}, {"з", "z"}, {"и", "i"},
+            {"й", "y"}, {"к", "k"}, {"л", "l"}, {"м", "m"}, {"н", "n"},
+            {"о", "o"}, {"п", "p"}, {"р", "r"}, {"с", "s"}, {"т", "t"},
+            {"у", "u"}, {"ф", "f"}, {"х", "x"}, {"ц", "ts"}, {"ч", "ch"},
+            {"ш", "sh"}, {"щ", "shch"}, {"ъ", ""}, {"ы", "i"}, {"ь", ""},
+            {"э", "e"}, {"ю", "yu"}, {"я", "ya"},
+            {"ғ", "g'"}, {"қ", "q"}, {"ҳ", "h"}, {"ў", "o'"}
+        };
+        
+        String result = cyrillic.toLowerCase();
+        for (String[] pair : mapping) {
+            result = result.replace(pair[0], pair[1]);
+        }
+        return result;
+    }
+    
+    /**
+     * Convert Latin text to Cyrillic (Uzbek)
+     */
+    private String latinToCyrillic(String latin) {
+        String[][] mapping = {
+            {"yo", "ё"}, {"yu", "ю"}, {"ya", "я"}, {"shch", "щ"}, {"sh", "ш"}, {"ch", "ч"}, {"ts", "ц"},
+            {"g'", "ғ"}, {"o'", "ў"}, {"a", "а"}, {"b", "б"}, {"v", "в"}, {"g", "г"}, {"d", "д"},
+            {"e", "е"}, {"j", "ж"}, {"z", "з"}, {"i", "и"}, {"y", "й"}, {"k", "к"},
+            {"l", "л"}, {"m", "м"}, {"n", "н"}, {"o", "о"}, {"p", "п"}, {"q", "қ"},
+            {"r", "р"}, {"s", "с"}, {"t", "т"}, {"u", "у"}, {"f", "ф"}, {"x", "х"},
+            {"h", "ҳ"}
+        };
+        
+        String result = latin.toLowerCase();
+        for (String[] pair : mapping) {
+            result = result.replace(pair[0], pair[1]);
+        }
+        return result;
+    }
+
     @Transactional
     public boolean deleteDoctor(String doctorId, String currentUserId) {
         try {

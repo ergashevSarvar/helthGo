@@ -42,4 +42,19 @@ public interface UserRepository extends JpaRepository<User, String> {
         AND u.isdeleted = 0
         """, nativeQuery = true)
     Long countByUserTypeAndSpeciality(@Param("userType") String userType, @Param("speciality") String speciality);
+    
+    @Query(value = """
+        SELECT * FROM users u 
+        WHERE u.user_type = 'doctor' 
+        AND u.isdeleted = 0
+        AND (
+            LOWER(u.firstname) LIKE LOWER(CONCAT('%', :searchText, '%')) OR
+            LOWER(u.lastname) LIKE LOWER(CONCAT('%', :searchText, '%')) OR
+            LOWER(u.middlename) LIKE LOWER(CONCAT('%', :searchText, '%')) OR
+            LOWER(CONCAT(u.lastname, ' ', u.firstname, ' ', u.middlename)) LIKE LOWER(CONCAT('%', :searchText, '%')) OR
+            LOWER(CONCAT(u.firstname, ' ', u.lastname)) LIKE LOWER(CONCAT('%', :searchText, '%'))
+        )
+        ORDER BY u.lastname, u.firstname
+        """, nativeQuery = true)
+    List<User> searchDoctorsByName(@Param("searchText") String searchText);
 }

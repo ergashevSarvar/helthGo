@@ -72,6 +72,29 @@ public class DoctorController {
         }
     }
 
+    @PostMapping("/search")
+    public ResponseEntity<ApiResponse<List<User>>> searchDoctors(@RequestBody SearchRequest request) {
+        try {
+            List<User> doctors = userService.searchDoctorsByName(request.searchingText());
+            
+            // Convert photos to base64 for all doctors
+            List<User> responseDoctors = doctors.stream()
+                .map(doctor -> userService.createResponseUserForList(doctor))
+                .toList();
+            
+            String message = responseDoctors.isEmpty() 
+                ? "Qidiruv bo'yicha shifokorlar topilmadi" 
+                : responseDoctors.size() + " ta shifokor topildi";
+                
+            return ResponseEntity.ok(ApiResponse.success(responseDoctors, message));
+        } catch (Exception e) {
+            System.err.println("Search doctors error: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.ok(ApiResponse.error(1, "Shifokorlarni qidirishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
     public record SpecialityRequest(String specialityId) {}
     public record DeleteRequest(String id) {}
+    public record SearchRequest(String searchingText) {}
 }
