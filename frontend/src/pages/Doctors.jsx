@@ -96,16 +96,10 @@ export default function Doctors() {
         if (selectedSpeciality === 'all') {
             setFilteredDoctors(doctors);
         } else {
-            const filtered = doctors.filter(doctor => {
-                if (!doctor.speciality) return false;
-                // Handle both string and number comparisons
-                const doctorSpecialityStr = String(doctor.speciality);
-                const selectedSpecialityStr = String(selectedSpeciality);
-                return doctorSpecialityStr === selectedSpecialityStr;
-            });
-            setFilteredDoctors(filtered);
+            // Call backend API to get doctors by specialty
+            fetchDoctorsBySpeciality(selectedSpeciality);
         }
-    }, [doctors, selectedSpeciality]);
+    }, [doctors, selectedSpeciality]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const fetchDoctors = async () => {
         try {
@@ -159,6 +153,25 @@ export default function Doctors() {
             calculateDoctorStats(mockDoctors);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const fetchDoctorsBySpeciality = async (specialityId) => {
+        try {
+            const response = await api.post('/api/doctor/bySpeciality', {
+                specialityId: specialityId
+            });
+            
+            if (response.data.resultCode === 0) {
+                setFilteredDoctors(response.data.data);
+            } else {
+                toast.error(response.data.resultNote || 'Mutaxassislik bo\'yicha shifokorlarni yuklashda xatolik');
+                setFilteredDoctors([]);
+            }
+        } catch (error) {
+            console.error('Error fetching doctors by speciality:', error);
+            toast.error('Mutaxassislik bo\'yicha shifokorlarni yuklashda xatolik');
+            setFilteredDoctors([]);
         }
     };
 

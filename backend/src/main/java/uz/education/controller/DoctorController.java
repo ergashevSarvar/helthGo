@@ -32,4 +32,22 @@ public class DoctorController {
             return ResponseEntity.ok(ApiResponse.error(1, "Shifokorlarni olishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
+
+    @PostMapping("/bySpeciality")
+    public ResponseEntity<ApiResponse<List<User>>> getDoctorsBySpeciality(@RequestBody SpecialityRequest request) {
+        try {
+            List<User> doctors = userService.getDoctorsBySpeciality(request.specialityId());
+            // Convert photos to base64 for all doctors
+            List<User> responseDoctors = doctors.stream()
+                .map(doctor -> userService.createResponseUserForList(doctor))
+                .toList();
+            
+            return ResponseEntity.ok(ApiResponse.success(responseDoctors, "Mutaxassislik bo'yicha shifokorlar muvaffaqiyatli olindi"));
+        } catch (Exception e) {
+            System.err.println("Get doctors by speciality error: " + e.getMessage());
+            return ResponseEntity.ok(ApiResponse.error(1, "Mutaxassislik bo'yicha shifokorlarni olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
+    public record SpecialityRequest(String specialityId) {}
 }
