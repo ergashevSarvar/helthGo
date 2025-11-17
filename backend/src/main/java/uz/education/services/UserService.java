@@ -8,6 +8,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import uz.education.dto.DoctorStatisticsResponse;
 import uz.education.entity.User;
 import uz.education.repository.UserRepository;
 
@@ -454,5 +455,32 @@ public class UserService implements UserDetailsService {
      */
     public User createResponseUserForList(User savedUser) {
         return createResponseUser(savedUser);
+    }
+
+    /**
+     * Get doctor statistics by speciality
+     * Returns list of specialities with doctor counts and percentages
+     */
+    public List<DoctorStatisticsResponse> getDoctorStatistics() {
+        List<Object[]> rawResults = userRepository.getDoctorStatisticsBySpeciality();
+        
+        // Calculate total doctors for percentage calculation
+        long totalDoctors = rawResults.stream()
+                .mapToLong(result -> ((Number) result[1]).longValue())
+                .sum();
+        
+        return rawResults.stream()
+                .map(result -> {
+                    String specialityName = (String) result[0];
+                    Long doctorCount = ((Number) result[1]).longValue();
+                    Double percentage = totalDoctors > 0 ? (doctorCount * 100.0) / totalDoctors : 0.0;
+                    
+                    return DoctorStatisticsResponse.builder()
+                            .specialityName(specialityName)
+                            .doctorCount(doctorCount)
+                            .percentage(Math.round(percentage * 10.0) / 10.0) // Round to 1 decimal place
+                            .build();
+                })
+                .collect(java.util.stream.Collectors.toList());
     }
 }

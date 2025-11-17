@@ -7,6 +7,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import uz.education.dto.ApiResponse;
+import uz.education.dto.DoctorStatisticsResponse;
 import uz.education.dto.UserUpdateRequest;
 import uz.education.entity.User;
 import uz.education.services.UserService;
@@ -109,6 +110,17 @@ public class UserController {
         } catch (Exception e) {
             System.err.println("Get all users error: " + e.getMessage());
             return ResponseEntity.ok(ApiResponse.error(1, "Foydalanuvchilarni olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/getDoctorStatistics")
+    public ResponseEntity<ApiResponse<List<DoctorStatisticsResponse>>> getDoctorStatistics() {
+        try {
+            List<DoctorStatisticsResponse> statistics = userService.getDoctorStatistics();
+            return ResponseEntity.ok(ApiResponse.success(statistics, "Shifokorlar statistikasi muvaffaqiyatli olindi"));
+        } catch (Exception e) {
+            System.err.println("Get doctor statistics error: " + e.getMessage());
+            return ResponseEntity.ok(ApiResponse.error(1, "Shifokorlar statistikasini olishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
 }
