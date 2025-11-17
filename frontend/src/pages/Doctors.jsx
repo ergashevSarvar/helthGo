@@ -409,11 +409,11 @@ export default function Doctors() {
             // For edit and view modes, fetch detailed doctor information using the API
             setDialogLoading(true);
             try {
-                const response = await api.post('/user/userById', {
+                const response = await api.post('/api/user/userById', {
                     userId: doctor.id
                 });
                 
-                if (response.data.success && response.data.data) {
+                if (response.data.resultCode === 0 && response.data.data) {
                     const doctorDetails = response.data.data;
                     setFormData({
                         login: doctorDetails.login || '',
@@ -432,9 +432,13 @@ export default function Doctors() {
                         passwordOpen: '',
                     });
                     setSelectedPhoto(null);
-                    setPhotoPreview(doctorDetails.photo || null);
+                    setPhotoPreview(getPhotoUrl(doctorDetails.photo));
                     setSelectedDoctor(doctorDetails);
                 } else {
+                    // Show specific error message from API
+                    const errorMessage = response.data.resultNote || 'Foydalanuvchi ma\'lumotlari topilmadi';
+                    toast.error(errorMessage);
+                    
                     // Fallback to using the data from the table
                     setFormData({
                         login: doctor.login || '',
@@ -453,11 +457,22 @@ export default function Doctors() {
                         passwordOpen: '',
                     });
                     setSelectedPhoto(null);
-                    setPhotoPreview(doctor.photo || null);
-                    toast.warning('Ba\'zi ma\'lumotlar to\'liq yuklanmadi');
+                    setPhotoPreview(getPhotoUrl(doctor.photo));
                 }
             } catch (error) {
                 console.error('Error fetching doctor details:', error);
+                
+                // Show specific error message
+                let errorMessage = 'Ma\'lumotlarni yuklashda xatolik yuz berdi';
+                if (error.response?.status === 403) {
+                    errorMessage = 'Ruxsat berilmagan (403). Foydalanuvchi ma\'lumotlarini ko\'rish huquqi yo\'q';
+                } else if (error.response?.data?.resultNote) {
+                    errorMessage = error.response.data.resultNote;
+                } else if (error.response?.data?.message) {
+                    errorMessage = error.response.data.message;
+                }
+                toast.error(errorMessage);
+                
                 // Fallback to using the data from the table
                 setFormData({
                     login: doctor.login || '',
@@ -476,8 +491,7 @@ export default function Doctors() {
                     passwordOpen: '',
                 });
                 setSelectedPhoto(null);
-                setPhotoPreview(doctor.photo || null);
-                toast.error('Ma\'lumotlarni yuklashda xatolik yuz berdi');
+                setPhotoPreview(getPhotoUrl(doctor.photo));
             } finally {
                 setDialogLoading(false);
             }
@@ -606,6 +620,32 @@ export default function Doctors() {
 
     const handleSpecialityFilter = (specialityId) => {
         setSelectedSpeciality(specialityId);
+    };
+
+    // Helper function to get photo URL
+    const getPhotoUrl = (photoPath) => {
+        if (!photoPath) return null;
+        
+        // If it's already a data URL (base64), return as is
+        if (photoPath.startsWith('data:image/')) {
+            return photoPath;
+        }
+        
+        // If it's already a full URL, return as is
+        if (photoPath.startsWith('http://') || photoPath.startsWith('https://')) {
+            return photoPath;
+        }
+        
+        // If it's a file path, construct the URL to static/photos directory
+        if (photoPath && photoPath.trim() !== '') {
+            // Remove any leading slashes and construct the full URL
+            const cleanPath = photoPath.replace(/^\/+/, '');
+            // Try both possible backend URLs
+            const baseUrl = window.location.origin;
+            return `${baseUrl}/photos/${cleanPath}`;
+        }
+        
+        return null;
     };
 
 
@@ -762,14 +802,14 @@ export default function Doctors() {
                                         {filteredDoctors.length > 0 ? (
                                             filteredDoctors.map((doctor) => (
                                                 <TableRow key={doctor.id} hover>
-                                                    <TableCell>
-                                                        <Avatar
-                                                            src={doctor.photo?.startsWith('data:image/') ? doctor.photo : undefined}
-                                                            sx={{ bgcolor: 'primary.main' }}
-                                                        >
-                                                            {doctor.firstname?.[0]?.toUpperCase() || 'D'}
-                                                        </Avatar>
-                                                    </TableCell>
+                                                     <TableCell>
+                                                         <Avatar
+                                                             src={getPhotoUrl(doctor.photo)}
+                                                             sx={{ bgcolor: 'primary.main' }}
+                                                         >
+                                                             {doctor.firstname?.[0]?.toUpperCase() || 'D'}
+                                                         </Avatar>
+                                                     </TableCell>
                                                     <TableCell>
                                                         <Box>
                                                             <Typography variant="body2" fontWeight="bold">
