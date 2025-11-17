@@ -59,16 +59,55 @@ public class UserService implements UserDetailsService {
 
     public List<User> getAllDoctors() {
         return userRepository.findAll().stream()
-            .filter(user -> "doctor".equals(user.getUserType()))
+            .filter(user -> "doctor".equals(user.getUserType()) && user.isDeleted() == 0)
             .toList();
     }
 
     public List<User> getDoctorsBySpeciality(String specialityId) {
         return userRepository.findAll().stream()
             .filter(user -> "doctor".equals(user.getUserType()) && 
+                           user.isDeleted() == 0 &&
                            specialityId != null && 
                            specialityId.equals(user.getSpeciality()))
             .toList();
+    }
+
+    @Transactional
+    public boolean deleteDoctor(String doctorId, String currentUserId) {
+        try {
+            User doctor = userRepository.findById(doctorId).orElse(null);
+            if (doctor == null) {
+                return false;
+            }
+            
+            // Check if it's a doctor
+            if (!"doctor".equals(doctor.getUserType())) {
+                return false;
+            }
+            
+            // Check if already deleted
+            if (doctor.isDeleted() == 1) {
+                return false;
+            }
+            
+            // Soft delete: set isDeleted = 1
+            doctor.setDeleted(1);
+            
+            // Update updTime to current time
+            doctor.setUpdTime(new java.util.Date());
+            
+            // Set updUser if currentUserId is provided
+            if (currentUserId != null && !currentUserId.isEmpty()) {
+                doctor.setUpdUser(currentUserId);
+            }
+            
+            userRepository.save(doctor);
+            return true;
+        } catch (Exception e) {
+            System.err.println("Error deleting doctor: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
     }
 
 

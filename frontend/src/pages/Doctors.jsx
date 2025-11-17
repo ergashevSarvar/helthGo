@@ -37,6 +37,7 @@ import {
     Person as PersonIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
 
@@ -53,6 +54,9 @@ export default function Doctors() {
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedDoctor, setSelectedDoctor] = useState(null);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [doctorToDelete, setDoctorToDelete] = useState(null);
+    const { t, i18n } = useTranslation();
     const [formData, setFormData] = useState({
         login: '',
         firstname: '',
@@ -449,17 +453,34 @@ export default function Doctors() {
         }
     };
 
-    const handleDelete = async (doctor) => {
-        if (window.confirm(`${doctor.firstname} ${doctor.lastname} shifokorni o'chirishni xohlaysizmi?`)) {
-            try {
-                // Bu yerda delete API endpoint qo'shish kerak
-                toast.success('Shifokor muvaffaqiyatli o\'chirildi');
+    const handleDeleteClick = (doctor) => {
+        setDoctorToDelete(doctor);
+        setDeleteDialogOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!doctorToDelete) return;
+        
+        try {
+            const response = await api.post('/api/doctor/delete', { id: doctorToDelete.id });
+            if (response.data.resultCode === 0) {
+                toast.success(i18n.language === 'ru' ? 'Врач успешно удален' : 'Shifokor muvaffaqiyatli o\'chirildi');
                 fetchDoctors(); // Refresh the list
-            } catch (error) {
-                console.error('Error deleting doctor:', error);
-                toast.error('O\'chirishda xatolik yuz berdi');
+                fetchDoctorStatistics(); // Refresh statistics
+                setDeleteDialogOpen(false);
+                setDoctorToDelete(null);
+            } else {
+                toast.error(response.data.resultNote || (i18n.language === 'ru' ? 'Ошибка при удалении' : 'O\'chirishda xatolik yuz berdi'));
             }
+        } catch (error) {
+            console.error('Error deleting doctor:', error);
+            toast.error(error.response?.data?.resultNote || (i18n.language === 'ru' ? 'Ошибка при удалении врача' : 'O\'chirishda xatolik yuz berdi'));
         }
+    };
+
+    const handleDeleteCancel = () => {
+        setDeleteDialogOpen(false);
+        setDoctorToDelete(null);
     };
 
     const getGenderText = (gender) => {
@@ -677,7 +698,7 @@ export default function Doctors() {
                                                             </IconButton>
                                                             <IconButton
                                                                 size="small"
-                                                                onClick={() => handleDelete(doctor)}
+                                                                onClick={() => handleDeleteClick(doctor)}
                                                                 sx={{ color: 'error.main' }}
                                                             >
                                                                 <DeleteIcon />
@@ -978,6 +999,119 @@ export default function Doctors() {
                             Saqlash
                         </Button>
                     )}
+                </DialogActions>
+            </Dialog>
+
+            {/* Delete Confirmation Dialog */}
+            <Dialog
+                open={deleteDialogOpen}
+                onClose={handleDeleteCancel}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{
+                    sx: { 
+                        borderRadius: '16px',
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+                    }
+                }}
+            >
+                <DialogTitle sx={{ 
+                    pb: 1,
+                    background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
+                    color: 'white',
+                    borderRadius: '16px 16px 0 0'
+                }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{ 
+                            bgcolor: 'rgba(255,255,255,0.2)', 
+                            borderRadius: '50%', 
+                            p: 1,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                        }}>
+                            <DeleteIcon sx={{ fontSize: 28 }} />
+                        </Box>
+                        <Typography variant="h6" fontWeight="bold">
+                            {i18n.language === 'ru' ? 'Подтверждение удаления' : 'O\'chirishni tasdiqlash'}
+                        </Typography>
+                    </Box>
+                </DialogTitle>
+                
+                <DialogContent sx={{ pt: 3, pb: 2 }}>
+                    <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
+                        {i18n.language === 'ru' 
+                            ? 'Вы уверены, что хотите удалить врача?'
+                            : 'Shifokorni o\'chirishni xohlaysizmi?'
+                        }
+                    </Typography>
+                    {doctorToDelete && (
+                        <Box sx={{ 
+                            bgcolor: 'rgba(255, 107, 107, 0.1)', 
+                            borderRadius: '8px', 
+                            p: 2,
+                            border: '1px solid rgba(255, 107, 107, 0.2)'
+                        }}>
+                            <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1, color: 'error.main' }}>
+                                {i18n.language === 'ru' ? 'Врач:' : 'Shifokor:'}
+                            </Typography>
+                            <Typography variant="body1" sx={{ color: 'text.primary' }}>
+                                {[doctorToDelete.lastname, doctorToDelete.firstname, doctorToDelete.middlename]
+                                    .filter(Boolean)
+                                    .join(' ') || doctorToDelete.login}
+                            </Typography>
+                            {doctorToDelete.speciality && (
+                                <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
+                                    {i18n.language === 'ru' ? 'Специальность:' : 'Mutaxassislik:'} {getDoctorTypeName(doctorToDelete.speciality)}
+                                </Typography>
+                            )}
+                        </Box>
+                    )}
+                    <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary', fontStyle: 'italic' }}>
+                        {i18n.language === 'ru' 
+                            ? 'Это действие нельзя отменить.'
+                            : 'Bu amalni bekor qilib bo\'lmaydi.'
+                        }
+                    </Typography>
+                </DialogContent>
+                
+                <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
+                    <Button
+                        onClick={handleDeleteCancel}
+                        variant="outlined"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            borderColor: 'grey.300',
+                            color: 'text.primary',
+                            '&:hover': {
+                                borderColor: 'grey.400',
+                                bgcolor: 'grey.50'
+                            }
+                        }}
+                    >
+                        {i18n.language === 'ru' ? 'Отмена' : 'Bekor qilish'}
+                    </Button>
+                    <Button
+                        onClick={handleDeleteConfirm}
+                        variant="contained"
+                        color="error"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
+                            boxShadow: '0 4px 12px rgba(255, 107, 107, 0.3)',
+                            '&:hover': {
+                                background: 'linear-gradient(135deg, #ee5a6f 0%, #dd4a5f 100%)',
+                                boxShadow: '0 6px 16px rgba(255, 107, 107, 0.4)'
+                            }
+                        }}
+                        startIcon={<DeleteIcon />}
+                    >
+                        {i18n.language === 'ru' ? 'Удалить' : 'O\'chirish'}
+                    </Button>
                 </DialogActions>
             </Dialog>
 

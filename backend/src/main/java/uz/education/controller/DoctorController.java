@@ -2,6 +2,7 @@ package uz.education.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import uz.education.dto.ApiResponse;
 import uz.education.entity.User;
@@ -49,5 +50,28 @@ public class DoctorController {
         }
     }
 
+    @PostMapping("/delete")
+    public ResponseEntity<ApiResponse<Boolean>> deleteDoctor(@RequestBody DeleteRequest request, Authentication authentication) {
+        try {
+            String currentUserId = null;
+            if (authentication != null && authentication.getPrincipal() instanceof User) {
+                User currentUser = (User) authentication.getPrincipal();
+                currentUserId = currentUser.getId();
+            }
+            
+            boolean deleted = userService.deleteDoctor(request.id(), currentUserId);
+            if (deleted) {
+                return ResponseEntity.ok(ApiResponse.success(true, "Shifokor muvaffaqiyatli o'chirildi"));
+            } else {
+                return ResponseEntity.ok(ApiResponse.error(1, "Shifokor topilmadi yoki allaqachon o'chirilgan"));
+            }
+        } catch (Exception e) {
+            System.err.println("Delete doctor error: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.ok(ApiResponse.error(1, "Shifokorni o'chirishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
     public record SpecialityRequest(String specialityId) {}
+    public record DeleteRequest(String id) {}
 }
