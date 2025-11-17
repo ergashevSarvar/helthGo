@@ -2,6 +2,7 @@ package uz.education.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import uz.education.entity.User;
 
@@ -25,6 +26,7 @@ public interface UserRepository extends JpaRepository<User, String> {
             u.user_type = 'doctor'
             AND u.speciality IS NOT NULL 
             AND u.speciality != ''
+            AND u.isdeleted = 0
         GROUP BY 
             d.name_uz, d.id
         ORDER BY 
@@ -32,5 +34,12 @@ public interface UserRepository extends JpaRepository<User, String> {
         """, nativeQuery = true)
     List<Object[]> getDoctorStatisticsBySpeciality();
     
-    Long countByUserTypeAndSpeciality(String userType, String speciality);
+    @Query(value = """
+        SELECT COUNT(*) 
+        FROM users u 
+        WHERE u.user_type = :userType 
+        AND u.speciality = :speciality 
+        AND u.isdeleted = 0
+        """, nativeQuery = true)
+    Long countByUserTypeAndSpeciality(@Param("userType") String userType, @Param("speciality") String speciality);
 }

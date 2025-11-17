@@ -211,6 +211,16 @@ export default function Doctors() {
                         percentage: null // DoctorStatisticsDto doesn't have percentage
                     }));
                 setDoctorStats(statsData);
+                
+                // If currently selected specialty no longer exists, switch to "all"
+                if (selectedSpeciality !== 'all') {
+                    const selectedExists = statsData.some(stat => 
+                        String(stat.specialityId) === String(selectedSpeciality)
+                    );
+                    if (!selectedExists) {
+                        setSelectedSpeciality('all');
+                    }
+                }
             } else {
                 console.error('Error fetching doctor statistics:', response.data.resultNote);
                 // Fallback to calculated stats if API fails
@@ -250,6 +260,16 @@ export default function Doctors() {
             .sort((a, b) => b.count - a.count);
         
         setDoctorStats(statsArray);
+        
+        // If currently selected specialty no longer exists, switch to "all"
+        if (selectedSpeciality !== 'all') {
+            const selectedExists = statsArray.some(stat => 
+                String(stat.specialityId) === String(selectedSpeciality)
+            );
+            if (!selectedExists) {
+                setSelectedSpeciality('all');
+            }
+        }
     };
 
     const getDoctorTypeName = (specialityId) => {
