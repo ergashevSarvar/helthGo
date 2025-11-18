@@ -4,12 +4,6 @@ import {
     Box,
     Paper,
     Typography,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
     Button,
     IconButton,
     Dialog,
@@ -26,20 +20,20 @@ import {
     Chip,
     CircularProgress,
     Grid,
-    Card,
-    CardContent,
     Fab,
-    Avatar,
+    InputAdornment,
 } from '@mui/material';
+import { DataGrid } from '@mui/x-data-grid';
 import {
     Add as AddIcon,
     Edit as EditIcon,
     Delete as DeleteIcon,
     Visibility as ViewIcon,
     Schedule as ScheduleIcon,
-    Person as PersonIcon,
+    Search as SearchIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
 
@@ -47,12 +41,21 @@ export default function DoctorWorkingHours() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('shifokor-ish-vaqtlari');
     const [loading, setLoading] = useState(true);
+    const [dialogLoading, setDialogLoading] = useState(false);
     const [userData, setUserData] = useState(null);
     const [workingHours, setWorkingHours] = useState([]);
     const [doctors, setDoctors] = useState([]);
+    const [searchText, setSearchText] = useState('');
+    const [paginationModel, setPaginationModel] = useState({
+        page: 0,
+        pageSize: 10,
+    });
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedWorkingHour, setSelectedWorkingHour] = useState(null);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [workingHourToDelete, setWorkingHourToDelete] = useState(null);
+    const { i18n } = useTranslation();
     const [formData, setFormData] = useState({
         userId: '',
         monday: 0,
@@ -77,6 +80,7 @@ export default function DoctorWorkingHours() {
         sundayStartTime: '09:00',
         sundayEndTime: '18:00',
     });
+    const [validationErrors, setValidationErrors] = useState({});
 
     const daysOfWeek = [
         { key: 'monday', label: 'Dushanba', startTime: 'mondayStartTime', endTime: 'mondayEndTime' },
@@ -116,6 +120,8 @@ export default function DoctorWorkingHours() {
                     id: '1',
                     userId: '1',
                     doctorName: 'Alisher Valiyev',
+                    doctorPhone: '+998901234567',
+                    doctorEmail: 'alisher@example.com',
                     monday: 1,
                     mondayStartTime: '09:00:00',
                     mondayEndTime: '18:00:00',
@@ -142,14 +148,229 @@ export default function DoctorWorkingHours() {
 
     const fetchDoctors = async () => {
         try {
-            // Mock doctors data - bu yerda real API dan olish kerak
+            const response = await api.post('/api/doctor/all', {});
+            if (response.data.resultCode === 0) {
+                setDoctors(response.data.data);
+            } else {
+                // Mock doctors data for development
+                setDoctors([
+                    { id: '1', firstname: 'Alisher', lastname: 'Valiyev', userType: 'doctor' },
+                    { id: '2', firstname: 'Malika', lastname: 'Tosheva', userType: 'doctor' },
+                ]);
+            }
+        } catch (error) {
+            console.error('Error fetching doctors:', error);
+            // Mock doctors data for development
             setDoctors([
                 { id: '1', firstname: 'Alisher', lastname: 'Valiyev', userType: 'doctor' },
                 { id: '2', firstname: 'Malika', lastname: 'Tosheva', userType: 'doctor' },
             ]);
-        } catch (error) {
-            console.error('Error fetching doctors:', error);
         }
+    };
+
+    // DataGrid columns definition
+    const columns = [
+        {
+            field: 'doctorName',
+            headerName: 'Shifokor',
+            flex: 1.5,
+            minWidth: 200,
+            renderCell: (params) => (
+                <Box>
+                    <Typography variant="body2" fontWeight="600">
+                        {params.value || getDoctorName(params.row.userId)}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                        {params.row.doctorEmail || '-'}
+                    </Typography>
+                </Box>
+            ),
+        },
+        {
+            field: 'workingDays',
+            headerName: 'Ish kunlari',
+            flex: 1,
+            minWidth: 150,
+            valueGetter: (params) => getWorkingDays(params.row),
+            renderCell: (params) => (
+                <Typography variant="body2" color="primary.main" fontWeight="500">
+                    {params.value}
+                </Typography>
+            ),
+        },
+        {
+            field: 'monday',
+            headerName: 'Dushanba',
+            flex: 0.8,
+            minWidth: 120,
+            renderCell: (params) => renderDayChip(params.row, 'monday'),
+        },
+        {
+            field: 'tuesday',
+            headerName: 'Seshanba',
+            flex: 0.8,
+            minWidth: 120,
+            renderCell: (params) => renderDayChip(params.row, 'tuesday'),
+        },
+        {
+            field: 'wednesday',
+            headerName: 'Chorshanba',
+            flex: 0.8,
+            minWidth: 120,
+            renderCell: (params) => renderDayChip(params.row, 'wednesday'),
+        },
+        {
+            field: 'thursday',
+            headerName: 'Payshanba',
+            flex: 0.8,
+            minWidth: 120,
+            renderCell: (params) => renderDayChip(params.row, 'thursday'),
+        },
+        {
+            field: 'friday',
+            headerName: 'Juma',
+            flex: 0.8,
+            minWidth: 120,
+            renderCell: (params) => renderDayChip(params.row, 'friday'),
+        },
+        {
+            field: 'actions',
+            headerName: 'Amallar',
+            width: 140,
+            flex: 0,
+            renderCell: (params) => (
+                <Box sx={{ display: 'flex', gap: 0.5 }}>
+                    <IconButton
+                        size="small"
+                        onClick={() => handleOpenDialog('view', params.row)}
+                        sx={{ 
+                            color: 'info.main',
+                            bgcolor: 'rgba(33, 150, 243, 0.1)',
+                            '&:hover': {
+                                bgcolor: 'rgba(33, 150, 243, 0.2)',
+                                transform: 'scale(1.1)'
+                            },
+                            transition: 'all 0.2s ease'
+                        }}
+                    >
+                        <ViewIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                        size="small"
+                        onClick={() => handleOpenDialog('edit', params.row)}
+                        sx={{ 
+                            color: 'warning.main',
+                            bgcolor: 'rgba(255, 152, 0, 0.1)',
+                            '&:hover': {
+                                bgcolor: 'rgba(255, 152, 0, 0.2)',
+                                transform: 'scale(1.1)'
+                            },
+                            transition: 'all 0.2s ease'
+                        }}
+                    >
+                        <EditIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                        size="small"
+                        onClick={() => handleDeleteClick(params.row)}
+                        sx={{ 
+                            color: 'error.main',
+                            bgcolor: 'rgba(244, 67, 54, 0.1)',
+                            '&:hover': {
+                                bgcolor: 'rgba(244, 67, 54, 0.2)',
+                                transform: 'scale(1.1)'
+                            },
+                            transition: 'all 0.2s ease'
+                        }}
+                    >
+                        <DeleteIcon fontSize="small" />
+                    </IconButton>
+                </Box>
+            ),
+            sortable: false,
+            filterable: false,
+        },
+    ];
+
+    // Filter working hours based on search text
+    const filteredWorkingHoursWithSearch = workingHours.filter((workingHour) => {
+        if (!searchText) return true;
+        
+        const searchLower = searchText.toLowerCase();
+        const doctorName = (workingHour.doctorName || getDoctorName(workingHour.userId)).toLowerCase();
+        const workingDays = getWorkingDays(workingHour).toLowerCase();
+        
+        return (
+            doctorName.includes(searchLower) ||
+            (workingHour.doctorEmail || '').toLowerCase().includes(searchLower) ||
+            (workingHour.doctorPhone || '').toLowerCase().includes(searchLower) ||
+            workingDays.includes(searchLower)
+        );
+    });
+
+    const renderDayChip = (workingHour, day) => {
+        const startTimeKey = `${day}StartTime`;
+        const endTimeKey = `${day}EndTime`;
+        
+        if (workingHour[day] === 1) {
+            const startTime = workingHour[startTimeKey]?.substring(0, 5) || '09:00';
+            const endTime = workingHour[endTimeKey]?.substring(0, 5) || '18:00';
+            return (
+                <Chip
+                    label={`${startTime} - ${endTime}`}
+                    color="success"
+                    size="small"
+                    sx={{ 
+                        fontWeight: 'bold',
+                        borderRadius: '8px'
+                    }}
+                />
+            );
+        } else {
+            return (
+                <Chip 
+                    label="Dam" 
+                    color="default" 
+                    size="small"
+                    sx={{ 
+                        fontWeight: 'bold',
+                        borderRadius: '8px'
+                    }}
+                />
+            );
+        }
+    };
+
+    const getWorkingDays = (workingHour) => {
+        const days = [];
+        daysOfWeek.forEach(day => {
+            if (workingHour[day.key] === 1) {
+                days.push(day.label.substring(0, 3)); // First 3 letters
+            }
+        });
+        return days.join(', ') || 'Dam kunlari';
+    };
+
+    const getDoctorName = (userId) => {
+        const doctor = doctors.find(d => d.id === userId);
+        return doctor ? `${doctor.firstname} ${doctor.lastname}` : 'Noma\'lum';
+    };
+
+    const validateForm = () => {
+        const errors = {};
+        
+        if (!formData.userId.trim()) {
+            errors.userId = 'Shifokorni tanlash shart';
+        }
+        
+        // Check if at least one day is selected
+        const hasWorkingDay = daysOfWeek.some(day => formData[day.key] === 1);
+        if (!hasWorkingDay) {
+            errors.general = 'Kamida bitta ish kunini tanlash shart';
+        }
+        
+        setValidationErrors(errors);
+        return Object.keys(errors).length === 0;
     };
 
     const handleMenuItemClick = (itemId) => {
@@ -160,7 +381,7 @@ export default function DoctorWorkingHours() {
         setSidebarOpen(!sidebarOpen);
     };
 
-    const handleOpenDialog = (mode, workingHour = null) => {
+    const handleOpenDialog = async (mode, workingHour = null) => {
         setDialogMode(mode);
         setSelectedWorkingHour(workingHour);
         
@@ -189,32 +410,102 @@ export default function DoctorWorkingHours() {
                 sundayStartTime: '09:00',
                 sundayEndTime: '18:00',
             });
-        } else if (mode === 'edit' && workingHour) {
-            setFormData({
-                userId: workingHour.userId || '',
-                monday: workingHour.monday || 0,
-                mondayStartTime: workingHour.mondayStartTime?.substring(0, 5) || '09:00',
-                mondayEndTime: workingHour.mondayEndTime?.substring(0, 5) || '18:00',
-                tuesday: workingHour.tuesday || 0,
-                tuesdayStartTime: workingHour.tuesdayStartTime?.substring(0, 5) || '09:00',
-                tuesdayEndTime: workingHour.tuesdayEndTime?.substring(0, 5) || '18:00',
-                wednesday: workingHour.wednesday || 0,
-                wednesdayStartTime: workingHour.wednesdayStartTime?.substring(0, 5) || '09:00',
-                wednesdayEndTime: workingHour.wednesdayEndTime?.substring(0, 5) || '18:00',
-                thursday: workingHour.thursday || 0,
-                thursdayStartTime: workingHour.thursdayStartTime?.substring(0, 5) || '09:00',
-                thursdayEndTime: workingHour.thursdayEndTime?.substring(0, 5) || '18:00',
-                friday: workingHour.friday || 0,
-                fridayStartTime: workingHour.fridayStartTime?.substring(0, 5) || '09:00',
-                fridayEndTime: workingHour.fridayEndTime?.substring(0, 5) || '18:00',
-                saturday: workingHour.saturday || 0,
-                saturdayStartTime: workingHour.saturdayStartTime?.substring(0, 5) || '09:00',
-                saturdayEndTime: workingHour.saturdayEndTime?.substring(0, 5) || '18:00',
-                sunday: workingHour.sunday || 0,
-                sundayStartTime: workingHour.sundayStartTime?.substring(0, 5) || '09:00',
-                sundayEndTime: workingHour.sundayEndTime?.substring(0, 5) || '18:00',
-            });
+        } else if ((mode === 'edit' || mode === 'view') && workingHour) {
+            // For edit and view modes, fetch detailed working hour information
+            setDialogLoading(true);
+            try {
+                const response = await api.post('/api/wh/getById', {
+                    id: workingHour.id
+                });
+                
+                if (response.data.resultCode === 0 && response.data.data) {
+                    const whDetails = response.data.data;
+                    setFormData({
+                        userId: whDetails.userId || '',
+                        monday: whDetails.monday || 0,
+                        mondayStartTime: whDetails.mondayStartTime?.substring(0, 5) || '09:00',
+                        mondayEndTime: whDetails.mondayEndTime?.substring(0, 5) || '18:00',
+                        tuesday: whDetails.tuesday || 0,
+                        tuesdayStartTime: whDetails.tuesdayStartTime?.substring(0, 5) || '09:00',
+                        tuesdayEndTime: whDetails.tuesdayEndTime?.substring(0, 5) || '18:00',
+                        wednesday: whDetails.wednesday || 0,
+                        wednesdayStartTime: whDetails.wednesdayStartTime?.substring(0, 5) || '09:00',
+                        wednesdayEndTime: whDetails.wednesdayEndTime?.substring(0, 5) || '18:00',
+                        thursday: whDetails.thursday || 0,
+                        thursdayStartTime: whDetails.thursdayStartTime?.substring(0, 5) || '09:00',
+                        thursdayEndTime: whDetails.thursdayEndTime?.substring(0, 5) || '18:00',
+                        friday: whDetails.friday || 0,
+                        fridayStartTime: whDetails.fridayStartTime?.substring(0, 5) || '09:00',
+                        fridayEndTime: whDetails.fridayEndTime?.substring(0, 5) || '18:00',
+                        saturday: whDetails.saturday || 0,
+                        saturdayStartTime: whDetails.saturdayStartTime?.substring(0, 5) || '09:00',
+                        saturdayEndTime: whDetails.saturdayEndTime?.substring(0, 5) || '18:00',
+                        sunday: whDetails.sunday || 0,
+                        sundayStartTime: whDetails.sundayStartTime?.substring(0, 5) || '09:00',
+                        sundayEndTime: whDetails.sundayEndTime?.substring(0, 5) || '18:00',
+                    });
+                    setSelectedWorkingHour(whDetails);
+                } else {
+                    // Fallback to using the data from the table
+                    setFormData({
+                        userId: workingHour.userId || '',
+                        monday: workingHour.monday || 0,
+                        mondayStartTime: workingHour.mondayStartTime?.substring(0, 5) || '09:00',
+                        mondayEndTime: workingHour.mondayEndTime?.substring(0, 5) || '18:00',
+                        tuesday: workingHour.tuesday || 0,
+                        tuesdayStartTime: workingHour.tuesdayStartTime?.substring(0, 5) || '09:00',
+                        tuesdayEndTime: workingHour.tuesdayEndTime?.substring(0, 5) || '18:00',
+                        wednesday: workingHour.wednesday || 0,
+                        wednesdayStartTime: workingHour.wednesdayStartTime?.substring(0, 5) || '09:00',
+                        wednesdayEndTime: workingHour.wednesdayEndTime?.substring(0, 5) || '18:00',
+                        thursday: workingHour.thursday || 0,
+                        thursdayStartTime: workingHour.thursdayStartTime?.substring(0, 5) || '09:00',
+                        thursdayEndTime: workingHour.thursdayEndTime?.substring(0, 5) || '18:00',
+                        friday: workingHour.friday || 0,
+                        fridayStartTime: workingHour.fridayStartTime?.substring(0, 5) || '09:00',
+                        fridayEndTime: workingHour.fridayEndTime?.substring(0, 5) || '18:00',
+                        saturday: workingHour.saturday || 0,
+                        saturdayStartTime: workingHour.saturdayStartTime?.substring(0, 5) || '09:00',
+                        saturdayEndTime: workingHour.saturdayEndTime?.substring(0, 5) || '18:00',
+                        sunday: workingHour.sunday || 0,
+                        sundayStartTime: workingHour.sundayStartTime?.substring(0, 5) || '09:00',
+                        sundayEndTime: workingHour.sundayEndTime?.substring(0, 5) || '18:00',
+                    });
+                }
+            } catch (error) {
+                console.error('Error fetching working hour details:', error);
+                toast.error('Ma\'lumotlarni yuklashda xatolik yuz berdi');
+                
+                // Fallback to using the data from the table
+                setFormData({
+                    userId: workingHour.userId || '',
+                    monday: workingHour.monday || 0,
+                    mondayStartTime: workingHour.mondayStartTime?.substring(0, 5) || '09:00',
+                    mondayEndTime: workingHour.mondayEndTime?.substring(0, 5) || '18:00',
+                    tuesday: workingHour.tuesday || 0,
+                    tuesdayStartTime: workingHour.tuesdayStartTime?.substring(0, 5) || '09:00',
+                    tuesdayEndTime: workingHour.tuesdayEndTime?.substring(0, 5) || '18:00',
+                    wednesday: workingHour.wednesday || 0,
+                    wednesdayStartTime: workingHour.wednesdayStartTime?.substring(0, 5) || '09:00',
+                    wednesdayEndTime: workingHour.wednesdayEndTime?.substring(0, 5) || '18:00',
+                    thursday: workingHour.thursday || 0,
+                    thursdayStartTime: workingHour.thursdayStartTime?.substring(0, 5) || '09:00',
+                    thursdayEndTime: workingHour.thursdayEndTime?.substring(0, 5) || '18:00',
+                    friday: workingHour.friday || 0,
+                    fridayStartTime: workingHour.fridayStartTime?.substring(0, 5) || '09:00',
+                    fridayEndTime: workingHour.fridayEndTime?.substring(0, 5) || '18:00',
+                    saturday: workingHour.saturday || 0,
+                    saturdayStartTime: workingHour.saturdayStartTime?.substring(0, 5) || '09:00',
+                    saturdayEndTime: workingHour.saturdayEndTime?.substring(0, 5) || '18:00',
+                    sunday: workingHour.sunday || 0,
+                    sundayStartTime: workingHour.sundayStartTime?.substring(0, 5) || '09:00',
+                    sundayEndTime: workingHour.sundayEndTime?.substring(0, 5) || '18:00',
+                });
+            } finally {
+                setDialogLoading(false);
+            }
         }
+        setValidationErrors({});
         
         setOpenDialog(true);
     };
@@ -222,6 +513,31 @@ export default function DoctorWorkingHours() {
     const handleCloseDialog = () => {
         setOpenDialog(false);
         setSelectedWorkingHour(null);
+        setFormData({
+            userId: '',
+            monday: 0,
+            mondayStartTime: '09:00',
+            mondayEndTime: '18:00',
+            tuesday: 0,
+            tuesdayStartTime: '09:00',
+            tuesdayEndTime: '18:00',
+            wednesday: 0,
+            wednesdayStartTime: '09:00',
+            wednesdayEndTime: '18:00',
+            thursday: 0,
+            thursdayStartTime: '09:00',
+            thursdayEndTime: '18:00',
+            friday: 0,
+            fridayStartTime: '09:00',
+            fridayEndTime: '18:00',
+            saturday: 0,
+            saturdayStartTime: '09:00',
+            saturdayEndTime: '18:00',
+            sunday: 0,
+            sundayStartTime: '09:00',
+            sundayEndTime: '18:00',
+        });
+        setValidationErrors({});
     };
 
     const handleInputChange = (e) => {
@@ -241,8 +557,9 @@ export default function DoctorWorkingHours() {
 
     const handleSave = async () => {
         try {
-            if (!formData.userId) {
-                toast.error('Shifokorni tanlang');
+            // Validate form
+            if (!validateForm()) {
+                toast.error('Iltimos, barcha majburiy maydonlarni to\'ldiring');
                 return;
             }
 
@@ -284,41 +601,42 @@ export default function DoctorWorkingHours() {
             }
         } catch (error) {
             console.error('Error saving working hours:', error);
-            toast.error(error.response?.data?.resultNote || 'Saqlashda xatolik yuz berdi');
+            // Show specific error message from backend
+            const errorMessage = error.response?.data?.resultNote || 
+                               error.response?.data?.message || 
+                               error.message || 
+                               'Saqlashda xatolik yuz berdi';
+            toast.error(errorMessage);
         }
     };
 
-    const handleDelete = async (workingHour) => {
-        if (window.confirm(`${workingHour.doctorName} ning ish vaqtlarini o'chirishni xohlaysizmi?`)) {
-            try {
-                const response = await api.post('/api/wh/delete', { id: workingHour.id });
-                
-                if (response.data.resultCode === 0) {
-                    toast.success('Ish vaqtlari muvaffaqiyatli o\'chirildi');
-                    fetchWorkingHours(); // Refresh the list
-                } else {
-                    toast.error(response.data.resultNote || 'O\'chirishda xatolik yuz berdi');
-                }
-            } catch (error) {
-                console.error('Error deleting working hours:', error);
-                toast.error('O\'chirishda xatolik yuz berdi');
+    const handleDeleteClick = (workingHour) => {
+        setWorkingHourToDelete(workingHour);
+        setDeleteDialogOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!workingHourToDelete) return;
+        
+        try {
+            const response = await api.post('/api/wh/delete', { id: workingHourToDelete.id });
+            if (response.data.resultCode === 0) {
+                toast.success(i18n.language === 'ru' ? 'Рабочие часы успешно удалены' : 'Ish vaqtlari muvaffaqiyatli o\'chirildi');
+                fetchWorkingHours(); // Refresh the list
+                setDeleteDialogOpen(false);
+                setWorkingHourToDelete(null);
+            } else {
+                toast.error(response.data.resultNote || (i18n.language === 'ru' ? 'Ошибка при удалении' : 'O\'chirishda xatolik yuz berdi'));
             }
+        } catch (error) {
+            console.error('Error deleting working hours:', error);
+            toast.error(error.response?.data?.resultNote || (i18n.language === 'ru' ? 'Ошибка при удалении рабочих часов' : 'O\'chirishda xatolik yuz berdi'));
         }
     };
 
-    const getWorkingDays = (workingHour) => {
-        const days = [];
-        daysOfWeek.forEach(day => {
-            if (workingHour[day.key] === 1) {
-                days.push(day.label.substring(0, 3)); // First 3 letters
-            }
-        });
-        return days.join(', ');
-    };
-
-    const getDoctorName = (userId) => {
-        const doctor = doctors.find(d => d.id === userId);
-        return doctor ? `${doctor.firstname} ${doctor.lastname}` : 'Noma\'lum';
+    const handleDeleteCancel = () => {
+        setDeleteDialogOpen(false);
+        setWorkingHourToDelete(null);
     };
 
     if (loading) {
@@ -364,188 +682,256 @@ export default function DoctorWorkingHours() {
                         flexGrow: 1,
                         width: '100%',
                         maxWidth: '100%',
-                        overflow: 'hidden',
+                        overflow: 'auto',
                         backgroundColor: '#f8f9fa',
+                        minHeight: '100vh',
+                        display: 'flex',
+                        flexDirection: 'column',
                     }}
                 >
                     {/* Header */}
                     <Box
                         sx={{
-                            background: 'linear-gradient(135deg, #764ba2 0%, #667eea 100%)',
+                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                             color: 'white',
-                            p: 4,
+                            p: 2.5,
+                            mx: 2,
+                            mt: 2,
+                            borderRadius: '12px',
+                            boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
                         }}
                     >
-                        <Typography variant="h4" fontWeight="bold">
+                        <Typography variant="h6" fontWeight="600">
                             Shifokor Ish Vaqtlari
                         </Typography>
-                        <Typography variant="body1" sx={{ opacity: 0.9, mt: 1 }}>
+                        <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
                             Shifokorlar ish jadvalini boshqarish
                         </Typography>
                     </Box>
 
                     {/* Content */}
-                    <Box sx={{ p: 4 }}>
+                    <Box sx={{ 
+                        p: 3, 
+                        pt: 2, 
+                        flex: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 3
+                    }}>
                         {/* Stats Cards */}
-                        <Grid container spacing={3} sx={{ mb: 4 }}>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <Card>
-                                    <CardContent>
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                            <Avatar sx={{ bgcolor: 'secondary.main' }}>
-                                                <ScheduleIcon />
-                                            </Avatar>
-                                            <Box>
-                                                <Typography variant="h4" fontWeight="bold">
-                                                    {workingHours.length}
-                                                </Typography>
-                                                <Typography color="text.secondary">
-                                                    Ish jadvallari
-                                                </Typography>
-                                            </Box>
+                        <Grid container spacing={3}>
+                            <Grid item xs={12}>
+                                <Paper sx={{ 
+                                    p: 4,
+                                    borderRadius: '16px',
+                                    boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+                                    background: 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%)',
+                                    border: '1px solid rgba(102, 126, 234, 0.1)'
+                                }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+                                        <Box sx={{ 
+                                            bgcolor: 'primary.main', 
+                                            borderRadius: '12px', 
+                                            p: 1.5, 
+                                            mr: 2,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center'
+                                        }}>
+                                            <ScheduleIcon sx={{ color: 'white', fontSize: 24 }} />
                                         </Box>
-                                    </CardContent>
-                                </Card>
+                                        <Box>
+                                            <Typography variant="h5" fontWeight="bold" color="primary.main">
+                                                Ish vaqtlari statistikasi
+                                            </Typography>
+                                            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                                                Jami: {workingHours.length} ta ish jadvali ro'yxatda
+                                            </Typography>
+                                        </Box>
+                                    </Box>
+                                </Paper>
                             </Grid>
                         </Grid>
 
-                        {/* Working Hours Table */}
-                        <Paper elevation={3} sx={{ borderRadius: '16px', overflow: 'hidden' }}>
-                            <Box sx={{ p: 3, borderBottom: '1px solid #e0e0e0' }}>
-                                <Typography variant="h6" fontWeight="bold">
+                        {/* Working Hours DataGrid */}
+                        <Paper elevation={0} sx={{ 
+                            borderRadius: '20px', 
+                            overflow: 'hidden',
+                            boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
+                            border: '1px solid rgba(0,0,0,0.05)'
+                        }}>
+                            <Box sx={{ 
+                                px: 3, 
+                                py: 2,
+                                borderBottom: '1px solid rgba(0,0,0,0.06)',
+                                backgroundColor: '#f8f9fa',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between'
+                            }}>
+                                <Typography variant="h6" fontWeight="600" color="text.primary">
                                     Ish vaqtlari ro'yxati
                                 </Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                    Jami {filteredWorkingHoursWithSearch.length} ta ish jadvali
+                                </Typography>
+                            </Box>
+
+                            {/* Search Field */}
+                            <Box sx={{ px: 3, py: 2, borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
+                                <TextField
+                                    fullWidth
+                                    variant="outlined"
+                                    placeholder="Ish vaqtlarini qidirish (shifokor, email, telefon, ish kunlari...)"
+                                    value={searchText}
+                                    onChange={(e) => setSearchText(e.target.value)}
+                                    InputProps={{
+                                        startAdornment: (
+                                            <InputAdornment position="start">
+                                                <SearchIcon color="action" />
+                                            </InputAdornment>
+                                        ),
+                                    }}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            borderRadius: '16px',
+                                            backgroundColor: '#f8f9fa',
+                                            border: '2px solid transparent',
+                                            '&:hover': {
+                                                backgroundColor: '#f0f0f0',
+                                                border: '2px solid rgba(102, 126, 234, 0.2)',
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: '#fff',
+                                                border: '2px solid #667eea',
+                                                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+                                            },
+                                        },
+                                    }}
+                                />
                             </Box>
                             
-                            <TableContainer>
-                                <Table>
-                                    <TableHead>
-                                        <TableRow sx={{ backgroundColor: '#f8f9fa' }}>
-                                            <TableCell>Shifokor</TableCell>
-                                            <TableCell>Ish kunlari</TableCell>
-                                            <TableCell>Dushanba</TableCell>
-                                            <TableCell>Seshanba</TableCell>
-                                            <TableCell>Chorshanba</TableCell>
-                                            <TableCell>Payshanba</TableCell>
-                                            <TableCell>Juma</TableCell>
-                                            <TableCell>Amallar</TableCell>
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {workingHours.map((workingHour) => (
-                                            <TableRow key={workingHour.id} hover>
-                                                <TableCell>
-                                                    <Typography variant="body2" fontWeight="bold">
-                                                        {workingHour.doctorName || getDoctorName(workingHour.userId)}
-                                                    </Typography>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Typography variant="body2">
-                                                        {getWorkingDays(workingHour)}
-                                                    </Typography>
-                                                </TableCell>
-                                                <TableCell>
-                                                    {workingHour.monday === 1 ? (
-                                                        <Chip
-                                                            label={`${workingHour.mondayStartTime?.substring(0, 5)} - ${workingHour.mondayEndTime?.substring(0, 5)}`}
-                                                            color="success"
-                                                            size="small"
-                                                        />
-                                                    ) : (
-                                                        <Chip label="Dam" color="default" size="small" />
-                                                    )}
-                                                </TableCell>
-                                                <TableCell>
-                                                    {workingHour.tuesday === 1 ? (
-                                                        <Chip
-                                                            label={`${workingHour.tuesdayStartTime?.substring(0, 5)} - ${workingHour.tuesdayEndTime?.substring(0, 5)}`}
-                                                            color="success"
-                                                            size="small"
-                                                        />
-                                                    ) : (
-                                                        <Chip label="Dam" color="default" size="small" />
-                                                    )}
-                                                </TableCell>
-                                                <TableCell>
-                                                    {workingHour.wednesday === 1 ? (
-                                                        <Chip
-                                                            label={`${workingHour.wednesdayStartTime?.substring(0, 5)} - ${workingHour.wednesdayEndTime?.substring(0, 5)}`}
-                                                            color="success"
-                                                            size="small"
-                                                        />
-                                                    ) : (
-                                                        <Chip label="Dam" color="default" size="small" />
-                                                    )}
-                                                </TableCell>
-                                                <TableCell>
-                                                    {workingHour.thursday === 1 ? (
-                                                        <Chip
-                                                            label={`${workingHour.thursdayStartTime?.substring(0, 5)} - ${workingHour.thursdayEndTime?.substring(0, 5)}`}
-                                                            color="success"
-                                                            size="small"
-                                                        />
-                                                    ) : (
-                                                        <Chip label="Dam" color="default" size="small" />
-                                                    )}
-                                                </TableCell>
-                                                <TableCell>
-                                                    {workingHour.friday === 1 ? (
-                                                        <Chip
-                                                            label={`${workingHour.fridayStartTime?.substring(0, 5)} - ${workingHour.fridayEndTime?.substring(0, 5)}`}
-                                                            color="success"
-                                                            size="small"
-                                                        />
-                                                    ) : (
-                                                        <Chip label="Dam" color="default" size="small" />
-                                                    )}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Box sx={{ display: 'flex', gap: 1 }}>
-                                                        <IconButton
-                                                            size="small"
-                                                            onClick={() => handleOpenDialog('view', workingHour)}
-                                                            sx={{ color: 'info.main' }}
-                                                        >
-                                                            <ViewIcon />
-                                                        </IconButton>
-                                                        <IconButton
-                                                            size="small"
-                                                            onClick={() => handleOpenDialog('edit', workingHour)}
-                                                            sx={{ color: 'warning.main' }}
-                                                        >
-                                                            <EditIcon />
-                                                        </IconButton>
-                                                        <IconButton
-                                                            size="small"
-                                                            onClick={() => handleDelete(workingHour)}
-                                                            sx={{ color: 'error.main' }}
-                                                        >
-                                                            <DeleteIcon />
-                                                        </IconButton>
-                                                    </Box>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </TableContainer>
+                            {/* DataGrid */}
+                            <Box sx={{ 
+                                height: 'auto',
+                                minHeight: 400,
+                                maxHeight: 'calc(100vh - 400px)',
+                                width: '100%'
+                            }}>
+                                <DataGrid
+                                    rows={filteredWorkingHoursWithSearch}
+                                    columns={columns}
+                                    paginationModel={paginationModel}
+                                    onPaginationModelChange={setPaginationModel}
+                                    pageSizeOptions={[5, 10, 25, 50]}
+                                    checkboxSelection={false}
+                                    disableRowSelectionOnClick
+                                    autoHeight
+                                    sx={{
+                                        border: 'none',
+                                        '& .MuiDataGrid-main': {
+                                            borderRadius: 0,
+                                        },
+                                        '& .MuiDataGrid-cell': {
+                                            borderBottom: '1px solid rgba(0,0,0,0.06)',
+                                            py: 1.5,
+                                            px: 2,
+                                        },
+                                        '& .MuiDataGrid-columnHeaders': {
+                                            backgroundColor: '#f8f9fa',
+                                            borderBottom: '2px solid #e9ecef',
+                                            fontWeight: 'bold',
+                                            fontSize: '14px',
+                                            color: 'text.primary',
+                                            '& .MuiDataGrid-columnHeader': {
+                                                px: 2,
+                                            },
+                                        },
+                                        '& .MuiDataGrid-row': {
+                                            '&:hover': {
+                                                backgroundColor: 'rgba(102, 126, 234, 0.04)',
+                                                transform: 'scale(1.001)',
+                                                boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                                            },
+                                            '&:nth-of-type(even)': {
+                                                backgroundColor: 'rgba(0,0,0,0.02)',
+                                            },
+                                            transition: 'all 0.2s ease',
+                                        },
+                                        '& .MuiDataGrid-footerContainer': {
+                                            borderTop: '2px solid #e9ecef',
+                                            backgroundColor: '#f8f9fa',
+                                            minHeight: '52px',
+                                            px: 2,
+                                            '& .MuiTablePagination-root': {
+                                                overflow: 'visible',
+                                            },
+                                            '& .MuiTablePagination-toolbar': {
+                                                minHeight: '48px',
+                                            },
+                                        },
+                                        '& .MuiDataGrid-virtualScroller': {
+                                            '&::-webkit-scrollbar': {
+                                                width: '8px',
+                                                height: '8px',
+                                            },
+                                            '&::-webkit-scrollbar-track': {
+                                                backgroundColor: '#f1f1f1',
+                                                borderRadius: '4px',
+                                            },
+                                            '&::-webkit-scrollbar-thumb': {
+                                                backgroundColor: '#c1c1c1',
+                                                borderRadius: '4px',
+                                                '&:hover': {
+                                                    backgroundColor: '#a8a8a8',
+                                                },
+                                            },
+                                        },
+                                    }}
+                                    localeText={{
+                                        // Pagination
+                                        footerRowSelected: (count) => `${count} ta tanlangan`,
+                                        footerTotalRows: 'Jami qatorlar:',
+                                        // No results
+                                        noRowsLabel: 'Hozircha ish vaqtlari ro\'yxati bo\'sh',
+                                        // Error
+                                        errorOverlayDefaultLabel: 'Xatolik yuz berdi',
+                                        // Pagination
+                                        MuiTablePagination: {
+                                            labelRowsPerPage: 'Sahifada:',
+                                            labelDisplayedRows: ({ from, to, count }) => 
+                                                `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
+                                        },
+                                    }}
+                                />
+                            </Box>
                         </Paper>
                     </Box>
 
-                    {/* Floating Action Button */}
-                    <Fab
-                        color="secondary"
-                        aria-label="add"
-                        sx={{
-                            position: 'fixed',
-                            bottom: 24,
-                            right: 24,
-                            background: 'linear-gradient(135deg, #764ba2 0%, #667eea 100%)',
-                        }}
-                        onClick={() => handleOpenDialog('create')}
-                    >
-                        <AddIcon />
-                    </Fab>
+                {/* Floating Action Button */}
+                <Fab
+                    color="primary"
+                    aria-label="add"
+                    sx={{
+                        position: 'fixed',
+                        bottom: 24,
+                        right: 24,
+                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        boxShadow: '0 8px 24px rgba(102, 126, 234, 0.4)',
+                        width: 64,
+                        height: 64,
+                        zIndex: 1000,
+                        '&:hover': {
+                            background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
+                            boxShadow: '0 12px 32px rgba(102, 126, 234, 0.6)',
+                            transform: 'scale(1.1)',
+                        },
+                        transition: 'all 0.3s ease'
+                    }}
+                    onClick={() => handleOpenDialog('create')}
+                >
+                    <AddIcon sx={{ fontSize: 28 }} />
+                </Fab>
                 </Box>
             </Box>
 
@@ -566,73 +952,108 @@ export default function DoctorWorkingHours() {
                 </DialogTitle>
                 
                 <DialogContent>
-                    <Grid container spacing={2} sx={{ mt: 1 }}>
-                        <Grid item xs={12}>
-                            <FormControl fullWidth>
-                                <InputLabel>Shifokor</InputLabel>
-                                <Select
-                                    name="userId"
-                                    value={formData.userId}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    label="Shifokor"
-                                    required
-                                >
-                                    {doctors.map((doctor) => (
-                                        <MenuItem key={doctor.id} value={doctor.id}>
-                                            {doctor.firstname} {doctor.lastname}
-                                        </MenuItem>
-                                    ))}
-                                </Select>
-                            </FormControl>
-                        </Grid>
-
-                        {/* Days of Week */}
-                        {daysOfWeek.map((day) => (
-                            <Grid item xs={12} key={day.key}>
-                                <Paper sx={{ p: 2, backgroundColor: '#f8f9fa' }}>
-                                    <Grid container spacing={2} alignItems="center">
-                                        <Grid item xs={12} sm={3}>
-                                            <FormControlLabel
-                                                control={
-                                                    <Switch
-                                                        checked={formData[day.key] === 1}
-                                                        onChange={handleSwitchChange(day.key)}
-                                                        disabled={dialogMode === 'view'}
-                                                    />
-                                                }
-                                                label={day.label}
-                                            />
-                                        </Grid>
-                                        <Grid item xs={12} sm={4}>
-                                            <TextField
-                                                fullWidth
-                                                label="Boshlanish vaqti"
-                                                type="time"
-                                                name={day.startTime}
-                                                value={formData[day.startTime]}
-                                                onChange={handleInputChange}
-                                                disabled={dialogMode === 'view' || formData[day.key] === 0}
-                                                InputLabelProps={{ shrink: true }}
-                                            />
-                                        </Grid>
-                                        <Grid item xs={12} sm={4}>
-                                            <TextField
-                                                fullWidth
-                                                label="Tugash vaqti"
-                                                type="time"
-                                                name={day.endTime}
-                                                value={formData[day.endTime]}
-                                                onChange={handleInputChange}
-                                                disabled={dialogMode === 'view' || formData[day.key] === 0}
-                                                InputLabelProps={{ shrink: true }}
-                                            />
-                                        </Grid>
-                                    </Grid>
-                                </Paper>
+                    {dialogLoading ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+                            <CircularProgress />
+                            <Typography sx={{ ml: 2 }}>Ma'lumotlar yuklanmoqda...</Typography>
+                        </Box>
+                    ) : (
+                        <Grid container spacing={2} sx={{ mt: 1 }}>
+                            <Grid item xs={12}>
+                                <FormControl fullWidth error={!!validationErrors.userId}>
+                                    <InputLabel>Shifokor *</InputLabel>
+                                    <Select
+                                        name="userId"
+                                        value={formData.userId}
+                                        onChange={handleInputChange}
+                                        disabled={dialogMode === 'view'}
+                                        label="Shifokor *"
+                                        required
+                                    >
+                                        {doctors.map((doctor) => (
+                                            <MenuItem key={doctor.id} value={doctor.id}>
+                                                {doctor.firstname} {doctor.lastname}
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                    {validationErrors.userId && (
+                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                                            {validationErrors.userId}
+                                        </Typography>
+                                    )}
+                                </FormControl>
                             </Grid>
-                        ))}
-                    </Grid>
+
+                            {validationErrors.general && (
+                                <Grid item xs={12}>
+                                    <Typography variant="body2" color="error" sx={{ textAlign: 'center', p: 1, bgcolor: 'error.light', borderRadius: 1, color: 'white' }}>
+                                        {validationErrors.general}
+                                    </Typography>
+                                </Grid>
+                            )}
+
+                            {/* Days of Week */}
+                            {daysOfWeek.map((day) => (
+                                <Grid item xs={12} key={day.key}>
+                                    <Paper sx={{ p: 2, backgroundColor: '#f8f9fa', borderRadius: '12px' }}>
+                                        <Grid container spacing={2} alignItems="center">
+                                            <Grid item xs={12} sm={3}>
+                                                <FormControlLabel
+                                                    control={
+                                                        <Switch
+                                                            checked={formData[day.key] === 1}
+                                                            onChange={handleSwitchChange(day.key)}
+                                                            disabled={dialogMode === 'view'}
+                                                            color="primary"
+                                                        />
+                                                    }
+                                                    label={
+                                                        <Typography variant="body1" fontWeight="600">
+                                                            {day.label}
+                                                        </Typography>
+                                                    }
+                                                />
+                                            </Grid>
+                                            <Grid item xs={12} sm={4}>
+                                                <TextField
+                                                    fullWidth
+                                                    label="Boshlanish vaqti"
+                                                    type="time"
+                                                    name={day.startTime}
+                                                    value={formData[day.startTime]}
+                                                    onChange={handleInputChange}
+                                                    disabled={dialogMode === 'view' || formData[day.key] === 0}
+                                                    InputLabelProps={{ shrink: true }}
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            borderRadius: '8px',
+                                                        },
+                                                    }}
+                                                />
+                                            </Grid>
+                                            <Grid item xs={12} sm={4}>
+                                                <TextField
+                                                    fullWidth
+                                                    label="Tugash vaqti"
+                                                    type="time"
+                                                    name={day.endTime}
+                                                    value={formData[day.endTime]}
+                                                    onChange={handleInputChange}
+                                                    disabled={dialogMode === 'view' || formData[day.key] === 0}
+                                                    InputLabelProps={{ shrink: true }}
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            borderRadius: '8px',
+                                                        },
+                                                    }}
+                                                />
+                                            </Grid>
+                                        </Grid>
+                                    </Paper>
+                                </Grid>
+                            ))}
+                        </Grid>
+                    )}
                 </DialogContent>
                 
                 <DialogActions sx={{ p: 3 }}>
@@ -644,12 +1065,121 @@ export default function DoctorWorkingHours() {
                             variant="contained"
                             onClick={handleSave}
                             sx={{
-                                background: 'linear-gradient(135deg, #764ba2 0%, #667eea 100%)',
+                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                             }}
                         >
                             Saqlash
                         </Button>
                     )}
+                </DialogActions>
+            </Dialog>
+
+            {/* Delete Confirmation Dialog */}
+            <Dialog
+                open={deleteDialogOpen}
+                onClose={handleDeleteCancel}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{
+                    sx: { 
+                        borderRadius: '16px',
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+                    }
+                }}
+            >
+                <DialogTitle sx={{ 
+                    pb: 1,
+                    background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
+                    color: 'white',
+                    borderRadius: '16px 16px 0 0'
+                }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{ 
+                            bgcolor: 'rgba(255,255,255,0.2)', 
+                            borderRadius: '50%', 
+                            p: 1,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                        }}>
+                            <DeleteIcon sx={{ fontSize: 28 }} />
+                        </Box>
+                        <Typography variant="h6" fontWeight="bold">
+                            {i18n.language === 'ru' ? 'Подтверждение удаления' : 'O\'chirishni tasdiqlash'}
+                        </Typography>
+                    </Box>
+                </DialogTitle>
+                
+                <DialogContent sx={{ pt: 3, pb: 2 }}>
+                    <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
+                        {i18n.language === 'ru' 
+                            ? 'Вы уверены, что хотите удалить рабочие часы?'
+                            : 'Ish vaqtlarini o\'chirishni xohlaysizmi?'
+                        }
+                    </Typography>
+                    {workingHourToDelete && (
+                        <Box sx={{ 
+                            bgcolor: 'rgba(255, 107, 107, 0.1)', 
+                            borderRadius: '8px', 
+                            p: 2,
+                            border: '1px solid rgba(255, 107, 107, 0.2)'
+                        }}>
+                            <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1, color: 'error.main' }}>
+                                {i18n.language === 'ru' ? 'Врач:' : 'Shifokor:'}
+                            </Typography>
+                            <Typography variant="body1" sx={{ color: 'text.primary' }}>
+                                {workingHourToDelete.doctorName || getDoctorName(workingHourToDelete.userId)}
+                            </Typography>
+                            <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
+                                {i18n.language === 'ru' ? 'Рабочие дни:' : 'Ish kunlari:'} {getWorkingDays(workingHourToDelete)}
+                            </Typography>
+                        </Box>
+                    )}
+                    <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary', fontStyle: 'italic' }}>
+                        {i18n.language === 'ru' 
+                            ? 'Это действие нельзя отменить.'
+                            : 'Bu amalni bekor qilib bo\'lmaydi.'
+                        }
+                    </Typography>
+                </DialogContent>
+                
+                <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
+                    <Button
+                        onClick={handleDeleteCancel}
+                        variant="outlined"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            borderColor: 'grey.300',
+                            color: 'text.primary',
+                            '&:hover': {
+                                borderColor: 'grey.400',
+                                bgcolor: 'grey.50'
+                            }
+                        }}
+                    >
+                        {i18n.language === 'ru' ? 'Отмена' : 'Bekor qilish'}
+                    </Button>
+                    <Button
+                        onClick={handleDeleteConfirm}
+                        variant="contained"
+                        color="error"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
+                            boxShadow: '0 4px 12px rgba(255, 107, 107, 0.3)',
+                            '&:hover': {
+                                background: 'linear-gradient(135deg, #ee5a6f 0%, #dd4a5f 100%)',
+                                boxShadow: '0 6px 16px rgba(255, 107, 107, 0.4)'
+                            }
+                        }}
+                        startIcon={<DeleteIcon />}
+                    >
+                        {i18n.language === 'ru' ? 'Удалить' : 'O\'chirish'}
+                    </Button>
                 </DialogActions>
             </Dialog>
 
