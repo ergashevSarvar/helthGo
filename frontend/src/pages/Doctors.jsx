@@ -978,11 +978,13 @@ export default function Doctors() {
                                 <DataGrid
                                     rows={filteredDoctorsWithSearch}
                                     columns={columns}
-                                    paginationModel={paginationModel}
-                                    onPaginationModelChange={setPaginationModel}
-                                    pageSizeOptions={[5, 10, 25, 50, 100]}
+                                    pageSize={paginationModel.pageSize}
+                                    page={paginationModel.page}
+                                    onPageChange={(newPage) => setPaginationModel(prev => ({ ...prev, page: newPage }))}
+                                    onPageSizeChange={(newPageSize) => setPaginationModel(prev => ({ ...prev, pageSize: newPageSize }))}
+                                    rowsPerPageOptions={[5, 10, 25, 50, 100]}
                                     checkboxSelection={false}
-                                    disableRowSelectionOnClick
+                                    disableSelectionOnClick
                                     sx={{
                                         border: 'none',
                                         '& .MuiDataGrid-cell': {
@@ -1003,32 +1005,20 @@ export default function Doctors() {
                                     }}
                                     localeText={{
                                         // Pagination
+                                        footerRowSelected: (count) => `${count} ta tanlangan`,
+                                        footerTotalRows: 'Jami qatorlar:',
+                                        // No results
+                                        noRowsLabel: selectedSpeciality === 'all' 
+                                            ? 'Hozircha shifokorlar ro\'yxati bo\'sh' 
+                                            : 'Tanlangan filtr bo\'yicha shifokorlar topilmadi',
+                                        // Error
+                                        errorOverlayDefaultLabel: 'Xatolik yuz berdi',
+                                        // Pagination
                                         MuiTablePagination: {
                                             labelRowsPerPage: 'Sahifada:',
                                             labelDisplayedRows: ({ from, to, count }) => 
                                                 `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
                                         },
-                                        // Toolbar
-                                        toolbarDensity: 'Zichlik',
-                                        toolbarDensityLabel: 'Zichlik',
-                                        toolbarDensityCompact: 'Ixcham',
-                                        toolbarDensityStandard: 'Standart',
-                                        toolbarDensityComfortable: 'Qulay',
-                                        toolbarColumns: 'Ustunlar',
-                                        toolbarColumnsLabel: 'Ustunlarni tanlash',
-                                        toolbarFilters: 'Filtrlar',
-                                        toolbarFiltersLabel: 'Filtrlarni ko\'rsatish',
-                                        toolbarExport: 'Eksport',
-                                        toolbarExportLabel: 'Eksport',
-                                        toolbarExportCSV: 'CSV sifatida yuklash',
-                                        toolbarExportPrint: 'Chop etish',
-                                        // No results
-                                        noResultsOverlayLabel: selectedSpeciality === 'all' 
-                                            ? 'Hozircha shifokorlar ro\'yxati bo\'sh' 
-                                            : 'Tanlangan filtr bo\'yicha shifokorlar topilmadi',
-                                        noRowsLabel: 'Ma\'lumotlar yo\'q',
-                                        // Error
-                                        errorOverlayDefaultLabel: 'Xatolik yuz berdi',
                                     }}
                                 />
                             </Box>
