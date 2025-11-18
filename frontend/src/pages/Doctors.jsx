@@ -677,7 +677,8 @@ export default function Doctors() {
         {
             field: 'photo',
             headerName: 'Rasm',
-            width: 80,
+            width: 100,
+            flex: 0,
             renderCell: (params) => (
                 <Avatar
                     src={getPhotoUrl(params.row.photo)}
@@ -692,7 +693,8 @@ export default function Doctors() {
         {
             field: 'fullName',
             headerName: 'F.I.Sh',
-            width: 200,
+            flex: 1.5,
+            minWidth: 200,
             valueGetter: (params) => {
                 return [params.row.lastname, params.row.firstname, params.row.middlename]
                     .filter(Boolean)
@@ -716,30 +718,35 @@ export default function Doctors() {
         {
             field: 'login',
             headerName: 'Login',
-            width: 120,
+            flex: 0.8,
+            minWidth: 120,
         },
         {
             field: 'email',
             headerName: 'Email',
-            width: 180,
+            flex: 1.2,
+            minWidth: 180,
             renderCell: (params) => params.value || '-',
         },
         {
             field: 'phone',
             headerName: 'Telefon',
-            width: 130,
+            flex: 1,
+            minWidth: 130,
             renderCell: (params) => params.value || '-',
         },
         {
             field: 'gender',
             headerName: 'Jinsi',
-            width: 80,
+            flex: 0.6,
+            minWidth: 80,
             renderCell: (params) => getGenderText(params.value),
         },
         {
             field: 'speciality',
             headerName: 'Mutaxassislik',
-            width: 150,
+            flex: 1,
+            minWidth: 150,
             renderCell: (params) => (
                 <Chip
                     label={getDoctorTypeName(params.value, params.row.description)}
@@ -751,7 +758,8 @@ export default function Doctors() {
         {
             field: 'actions',
             headerName: 'Amallar',
-            width: 120,
+            width: 140,
+            flex: 0,
             renderCell: (params) => (
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
                     <IconButton
