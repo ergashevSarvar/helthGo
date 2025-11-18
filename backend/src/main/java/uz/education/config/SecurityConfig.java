@@ -37,6 +37,7 @@ public class SecurityConfig {
                             "http://127.0.0.1:*",
                             "https://mermaid.uz",
                             "https://*.mermaid.uz",
+                            "https://mctac.uz",
                             "https://www.mctac.uz",
                             "http://www.mctac.uz"
                     ));

@@ -55,8 +55,8 @@ export default function Dashboard() {
 
     // Sample data for the dashboard
     const recentActivities = [
-        { id: 1, title: 'Yangi talaba qo\'shildi', name: 'Alisher Valiyev', date: '02/11/2024', status: 'active' },
-        { id: 2, title: 'To\'lov amalga oshirildi', name: 'Madina Karimova', date: '01/11/2024', status: 'completed' },
+        { id: 1, title: 'Yangi bemor ro\'yxatdan o\'tdi', name: 'Alisher Valiyev', date: '02/11/2024', status: 'active' },
+        { id: 2, title: 'Tibbiy xizmat ko\'rsatildi', name: 'Madina Karimova', date: '01/11/2024', status: 'completed' },
     ];
 
     // Get stats based on user type
@@ -90,7 +90,7 @@ export default function Dashboard() {
                     {
                         title: t('categories'),
                         value: '12',
-                        subtitle: t('total_courses'),
+                        subtitle: t('medical_services'),
                         icon: <BookIcon />,
                         iconBg: '#fff3e0',
                     },
@@ -123,7 +123,7 @@ export default function Dashboard() {
                     {
                         title: t('top_categories'),
                         value: '5',
-                        subtitle: t('total_courses'),
+                        subtitle: t('medical_services'),
                         icon: <ClassIcon />,
                         iconBg: '#fff3e0',
                     },
