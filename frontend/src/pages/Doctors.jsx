@@ -980,28 +980,27 @@ export default function Doctors() {
                             border: '1px solid rgba(0,0,0,0.05)'
                         }}>
                             <Box sx={{ 
-                                p: 4, 
+                                px: 3, 
+                                py: 2,
                                 borderBottom: '1px solid rgba(0,0,0,0.06)',
-                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                                color: 'white'
+                                backgroundColor: '#f8f9fa',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between'
                             }}>
-                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <Box>
-                                        <Typography variant="h5" fontWeight="bold">
-                                            Shifokorlar ro'yxati
-                                        </Typography>
-                                        <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
-                                            {selectedSpeciality === 'all' 
-                                                ? `Jami ${filteredDoctorsWithSearch.length} ta shifokor`
-                                                : `${filteredDoctorsWithSearch.length} ta shifokor topildi`
-                                            }
-                                        </Typography>
-                                    </Box>
-                                </Box>
+                                <Typography variant="h6" fontWeight="600" color="text.primary">
+                                    Shifokorlar ro'yxati
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                    {selectedSpeciality === 'all' 
+                                        ? `Jami ${filteredDoctorsWithSearch.length} ta shifokor`
+                                        : `${filteredDoctorsWithSearch.length} ta shifokor topildi`
+                                    }
+                                </Typography>
                             </Box>
 
                             {/* Search Field */}
-                            <Box sx={{ p: 3, borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
+                            <Box sx={{ px: 3, py: 2, borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
                                 <TextField
                                     fullWidth
                                     variant="outlined"
