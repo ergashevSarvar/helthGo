@@ -19,6 +19,7 @@ const resources = {
             "active_courses": "Фаол Курслар",
             "since_last_week": "Ўтган ҳафтадан бери",
             "total_courses": "Жами курслар",
+            "medical_services": "Тиббий хизматлар",
 
             // Menu Items - General
             "teachers": "Ўқитувчилар",
@@ -49,6 +50,7 @@ const resources = {
             // Recent Activity
             "recent_activity": "Сўнгги Фаолият",
             "view_all": "Ҳаммасини кўриш",
+            "dashboard_welcome_message": "Hadicha Medical тиббий марказига хуш келибсиз",
             "activity": "Фаолият",
             "name_course": "Исм / Курс",
             "date": "Сана",
@@ -102,6 +104,10 @@ const resources = {
             // Additional translations
             "status": "Ҳолат",
             "completed": "Бажарилган",
+            "medical_center": "Тиббий марказ",
+            "exit_system": "Тизимдан чиқиш",
+            "exit_confirm_title": "Тизимдан чиқиш",
+            "exit_confirm_text": "Ҳақиқатан ҳам тизимдан чиқмоқчимисиз?",
 
         }
     },
@@ -119,6 +125,7 @@ const resources = {
             "active_courses": "Активные курсы",
             "since_last_week": "С прошлой недели",
             "total_courses": "Всего курсов",
+            "medical_services": "Медицинские услуги",
 
             // Menu Items - General
             "teachers": "Преподаватели",
@@ -149,6 +156,7 @@ const resources = {
             // Recent Activity
             "recent_activity": "Последняя активность",
             "view_all": "Показать все",
+            "dashboard_welcome_message": "Добро пожаловать в медицинский центр Hadicha Medical",
             "activity": "Активность",
             "name_course": "Имя / Курс",
             "date": "Дата",
@@ -200,6 +208,10 @@ const resources = {
             // Additional translations
             "status": "Статус",
             "completed": "Завершено",
+            "medical_center": "Медицинский центр",
+            "exit_system": "Выйти из системы",
+            "exit_confirm_title": "Выход из системы",
+            "exit_confirm_text": "Вы действительно хотите выйти из системы?",
 
         }
     }

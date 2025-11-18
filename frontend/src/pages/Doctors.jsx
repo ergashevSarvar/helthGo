@@ -4,12 +4,6 @@ import {
     Box,
     Paper,
     Typography,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
     Button,
     IconButton,
     Dialog,
@@ -28,13 +22,16 @@ import {
     Card,
     CardContent,
     Fab,
+    InputAdornment,
 } from '@mui/material';
+import { DataGrid } from '@mui/x-data-grid';
 import {
     Add as AddIcon,
     Edit as EditIcon,
     Delete as DeleteIcon,
     Visibility as ViewIcon,
     Person as PersonIcon,
+    Search as SearchIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -77,6 +74,11 @@ export default function Doctors() {
     const [selectedPhoto, setSelectedPhoto] = useState(null);
     const [photoPreview, setPhotoPreview] = useState(null);
     const [validationErrors, setValidationErrors] = useState({});
+    const [searchText, setSearchText] = useState('');
+    const [paginationModel, setPaginationModel] = useState({
+        page: 0,
+        pageSize: 10,
+    });
 
     useEffect(() => {
         const storedUserData = localStorage.getItem('userData');
@@ -672,6 +674,136 @@ export default function Doctors() {
         return null;
     };
 
+    // DataGrid columns definition
+    const columns = [
+        {
+            field: 'photo',
+            headerName: 'Rasm',
+            width: 80,
+            renderCell: (params) => (
+                <Avatar
+                    src={getPhotoUrl(params.row.photo)}
+                    sx={{ bgcolor: 'primary.main', width: 40, height: 40 }}
+                >
+                    {params.row.firstname?.[0]?.toUpperCase() || 'D'}
+                </Avatar>
+            ),
+            sortable: false,
+            filterable: false,
+        },
+        {
+            field: 'fullName',
+            headerName: 'F.I.Sh',
+            width: 200,
+            valueGetter: (params) => {
+                return [params.row.lastname, params.row.firstname, params.row.middlename]
+                    .filter(Boolean)
+                    .join(' ');
+            },
+            renderCell: (params) => (
+                <Box>
+                    <Typography variant="body2" fontWeight="bold">
+                        {params.value}
+                    </Typography>
+                    {params.row.description && (
+                        <Typography variant="caption" color="text.secondary">
+                            {params.row.description.includes('||SPECIALITY:') 
+                                ? params.row.description.split('||SPECIALITY:')[0] 
+                                : params.row.description}
+                        </Typography>
+                    )}
+                </Box>
+            ),
+        },
+        {
+            field: 'login',
+            headerName: 'Login',
+            width: 120,
+        },
+        {
+            field: 'email',
+            headerName: 'Email',
+            width: 180,
+            renderCell: (params) => params.value || '-',
+        },
+        {
+            field: 'phone',
+            headerName: 'Telefon',
+            width: 130,
+            renderCell: (params) => params.value || '-',
+        },
+        {
+            field: 'gender',
+            headerName: 'Jinsi',
+            width: 80,
+            renderCell: (params) => getGenderText(params.value),
+        },
+        {
+            field: 'speciality',
+            headerName: 'Mutaxassislik',
+            width: 150,
+            renderCell: (params) => (
+                <Chip
+                    label={getDoctorTypeName(params.value, params.row.description)}
+                    color="primary"
+                    size="small"
+                />
+            ),
+        },
+        {
+            field: 'actions',
+            headerName: 'Amallar',
+            width: 120,
+            renderCell: (params) => (
+                <Box sx={{ display: 'flex', gap: 0.5 }}>
+                    <IconButton
+                        size="small"
+                        onClick={() => handleOpenDialog('view', params.row)}
+                        sx={{ color: 'info.main' }}
+                    >
+                        <ViewIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                        size="small"
+                        onClick={() => handleOpenDialog('edit', params.row)}
+                        sx={{ color: 'warning.main' }}
+                    >
+                        <EditIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                        size="small"
+                        onClick={() => handleDeleteClick(params.row)}
+                        sx={{ color: 'error.main' }}
+                    >
+                        <DeleteIcon fontSize="small" />
+                    </IconButton>
+                </Box>
+            ),
+            sortable: false,
+            filterable: false,
+        },
+    ];
+
+    // Filter doctors based on search text
+    const filteredDoctorsWithSearch = filteredDoctors.filter((doctor) => {
+        if (!searchText) return true;
+        
+        const searchLower = searchText.toLowerCase();
+        const fullName = [doctor.lastname, doctor.firstname, doctor.middlename]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+        const specialityName = getDoctorTypeName(doctor.speciality, doctor.description).toLowerCase();
+        
+        return (
+            fullName.includes(searchLower) ||
+            (doctor.login || '').toLowerCase().includes(searchLower) ||
+            (doctor.email || '').toLowerCase().includes(searchLower) ||
+            (doctor.phone || '').toLowerCase().includes(searchLower) ||
+            specialityName.includes(searchLower)
+        );
+    });
+
 
     if (loading) {
         return (
@@ -736,7 +868,7 @@ export default function Doctors() {
                             Shifokorlar
                         </Typography>
                         <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
-                            Tibbiy xodimlar boshqaruvi
+                            Tibbiy markaz shifokorlari boshqaruvi
                         </Typography>
                     </Box>
 
@@ -800,109 +932,106 @@ export default function Doctors() {
                             </Grid>
                         </Grid>
 
-                        {/* Doctors Table */}
+                        {/* Search and DataGrid */}
                         <Paper elevation={3} sx={{ borderRadius: '16px', overflow: 'hidden' }}>
                             <Box sx={{ p: 3, borderBottom: '1px solid #e0e0e0' }}>
-                                <Typography variant="h6" fontWeight="bold">
-                                    Shifokorlar ro'yxati
-                                </Typography>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                                    <Typography variant="h6" fontWeight="bold">
+                                        Shifokorlar ro'yxati
+                                    </Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                        Jami: {filteredDoctorsWithSearch.length} ta shifokor
+                                    </Typography>
+                                </Box>
+                                
+                                {/* Search Field */}
+                                <TextField
+                                    fullWidth
+                                    variant="outlined"
+                                    placeholder="Shifokor qidirish (ism, login, email, telefon, mutaxassislik...)"
+                                    value={searchText}
+                                    onChange={(e) => setSearchText(e.target.value)}
+                                    InputProps={{
+                                        startAdornment: (
+                                            <InputAdornment position="start">
+                                                <SearchIcon color="action" />
+                                            </InputAdornment>
+                                        ),
+                                    }}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            borderRadius: '12px',
+                                            backgroundColor: '#f8f9fa',
+                                            '&:hover': {
+                                                backgroundColor: '#f0f0f0',
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: '#fff',
+                                            },
+                                        },
+                                    }}
+                                />
                             </Box>
                             
-                            <TableContainer>
-                                <Table>
-                                    <TableHead>
-                                        <TableRow sx={{ backgroundColor: '#f8f9fa' }}>
-                                            <TableCell>Rasm</TableCell>
-                                            <TableCell>F.I.Sh</TableCell>
-                                            <TableCell>Login</TableCell>
-                                            <TableCell>Email</TableCell>
-                                            <TableCell>Telefon</TableCell>
-                                            <TableCell>Jinsi</TableCell>
-                                            <TableCell>Mutaxassislik</TableCell>
-                                            <TableCell>Amallar</TableCell>
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {filteredDoctors.length > 0 ? (
-                                            filteredDoctors.map((doctor) => (
-                                                <TableRow key={doctor.id} hover>
-                                                     <TableCell>
-                                                         <Avatar
-                                                             src={getPhotoUrl(doctor.photo)}
-                                                             sx={{ bgcolor: 'primary.main' }}
-                                                         >
-                                                             {doctor.firstname?.[0]?.toUpperCase() || 'D'}
-                                                         </Avatar>
-                                                     </TableCell>
-                                                    <TableCell>
-                                                        <Box>
-                                                            <Typography variant="body2" fontWeight="bold">
-                                                                {[doctor.lastname, doctor.firstname, doctor.middlename]
-                                                                    .filter(Boolean)
-                                                                    .join(' ')}
-                                                            </Typography>
-                                                            {doctor.description && (
-                                                                <Typography variant="caption" color="text.secondary">
-                                                                    {doctor.description.includes('||SPECIALITY:') 
-                                                                        ? doctor.description.split('||SPECIALITY:')[0] 
-                                                                        : doctor.description}
-                                                                </Typography>
-                                                            )}
-                                                        </Box>
-                                                    </TableCell>
-                                                    <TableCell>{doctor.login}</TableCell>
-                                                    <TableCell>{doctor.email || '-'}</TableCell>
-                                                    <TableCell>{doctor.phone || '-'}</TableCell>
-                                                    <TableCell>{getGenderText(doctor.gender)}</TableCell>
-                                                    <TableCell>
-                                                        <Chip
-                                                            label={getDoctorTypeName(doctor.speciality, doctor.description)}
-                                                            color="primary"
-                                                            size="small"
-                                                        />
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <Box sx={{ display: 'flex', gap: 1 }}>
-                                                            <IconButton
-                                                                size="small"
-                                                                onClick={() => handleOpenDialog('view', doctor)}
-                                                                sx={{ color: 'info.main' }}
-                                                            >
-                                                                <ViewIcon />
-                                                            </IconButton>
-                                                            <IconButton
-                                                                size="small"
-                                                                onClick={() => handleOpenDialog('edit', doctor)}
-                                                                sx={{ color: 'warning.main' }}
-                                                            >
-                                                                <EditIcon />
-                                                            </IconButton>
-                                                            <IconButton
-                                                                size="small"
-                                                                onClick={() => handleDeleteClick(doctor)}
-                                                                sx={{ color: 'error.main' }}
-                                                            >
-                                                                <DeleteIcon />
-                                                            </IconButton>
-                                                        </Box>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))
-                                        ) : (
-                                            <TableRow>
-                                                <TableCell colSpan={8} sx={{ textAlign: 'center', py: 4 }}>
-                                                    <Typography variant="body2" color="text.secondary">
-                                                        {selectedSpeciality === 'all' 
-                                                            ? 'Hozircha shifokorlar ro\'yxati bo\'sh' 
-                                                            : 'Tanlangan mutaxassislik bo\'yicha shifokorlar topilmadi'
-                                                        }
-                                                    </Typography>
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </TableContainer>
+                            {/* DataGrid */}
+                            <Box sx={{ height: 600, width: '100%' }}>
+                                <DataGrid
+                                    rows={filteredDoctorsWithSearch}
+                                    columns={columns}
+                                    paginationModel={paginationModel}
+                                    onPaginationModelChange={setPaginationModel}
+                                    pageSizeOptions={[5, 10, 25, 50, 100]}
+                                    checkboxSelection={false}
+                                    disableRowSelectionOnClick
+                                    sx={{
+                                        border: 'none',
+                                        '& .MuiDataGrid-cell': {
+                                            borderBottom: '1px solid #f0f0f0',
+                                        },
+                                        '& .MuiDataGrid-columnHeaders': {
+                                            backgroundColor: '#f8f9fa',
+                                            borderBottom: '2px solid #e0e0e0',
+                                            fontWeight: 'bold',
+                                        },
+                                        '& .MuiDataGrid-row:hover': {
+                                            backgroundColor: '#f5f5f5',
+                                        },
+                                        '& .MuiDataGrid-footerContainer': {
+                                            borderTop: '2px solid #e0e0e0',
+                                            backgroundColor: '#f8f9fa',
+                                        },
+                                    }}
+                                    localeText={{
+                                        // Pagination
+                                        MuiTablePagination: {
+                                            labelRowsPerPage: 'Sahifada:',
+                                            labelDisplayedRows: ({ from, to, count }) => 
+                                                `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
+                                        },
+                                        // Toolbar
+                                        toolbarDensity: 'Zichlik',
+                                        toolbarDensityLabel: 'Zichlik',
+                                        toolbarDensityCompact: 'Ixcham',
+                                        toolbarDensityStandard: 'Standart',
+                                        toolbarDensityComfortable: 'Qulay',
+                                        toolbarColumns: 'Ustunlar',
+                                        toolbarColumnsLabel: 'Ustunlarni tanlash',
+                                        toolbarFilters: 'Filtrlar',
+                                        toolbarFiltersLabel: 'Filtrlarni ko\'rsatish',
+                                        toolbarExport: 'Eksport',
+                                        toolbarExportLabel: 'Eksport',
+                                        toolbarExportCSV: 'CSV sifatida yuklash',
+                                        toolbarExportPrint: 'Chop etish',
+                                        // No results
+                                        noResultsOverlayLabel: selectedSpeciality === 'all' 
+                                            ? 'Hozircha shifokorlar ro\'yxati bo\'sh' 
+                                            : 'Tanlangan filtr bo\'yicha shifokorlar topilmadi',
+                                        noRowsLabel: 'Ma\'lumotlar yo\'q',
+                                        // Error
+                                        errorOverlayDefaultLabel: 'Xatolik yuz berdi',
+                                    }}
+                                />
+                            </Box>
                         </Paper>
                     </Box>
 
