@@ -10,7 +10,8 @@ const getBaseURL = () => {
 
     // In development, use the proxy defined in package.json
     if (process.env.NODE_ENV === 'development') {
-        return process.env.REACT_APP_DEV_API_URL || 'https://api.mctac.uz';  // Direct API URL instead of proxy
+        // Vaqtincha HTTP ishlatish (SSL muammosi uchun)
+        return process.env.REACT_APP_DEV_API_URL || 'http://api.mctac.uz';  // HTTP for testing
     }
 
     // Production: Use API subdomain
