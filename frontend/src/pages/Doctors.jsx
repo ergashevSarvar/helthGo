@@ -846,8 +846,11 @@ export default function Doctors() {
                         flexGrow: 1,
                         width: '100%',
                         maxWidth: '100%',
-                        overflow: 'hidden',
+                        overflow: 'auto',
                         backgroundColor: '#f8f9fa',
+                        minHeight: '100vh',
+                        display: 'flex',
+                        flexDirection: 'column',
                     }}
                 >
                     {/* Header */}
@@ -871,9 +874,16 @@ export default function Doctors() {
                     </Box>
 
                     {/* Content */}
-                    <Box sx={{ p: 3, pt: 2 }}>
+                    <Box sx={{ 
+                        p: 3, 
+                        pt: 2, 
+                        flex: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 3
+                    }}>
                         {/* Stats Cards */}
-                        <Grid container spacing={3} sx={{ mb: 4 }}>
+                        <Grid container spacing={3}>
                             <Grid item xs={12}>
                                 <Paper sx={{ 
                                     p: 4,
@@ -1025,20 +1035,30 @@ export default function Doctors() {
                             </Box>
                             
                             {/* DataGrid */}
-                            <Box sx={{ height: 600, width: '100%' }}>
+                            <Box sx={{ 
+                                height: 'auto',
+                                minHeight: 400,
+                                maxHeight: 'calc(100vh - 400px)',
+                                width: '100%'
+                            }}>
                                 <DataGrid
                                     rows={filteredDoctorsWithSearch}
                                     columns={columns}
                                     paginationModel={paginationModel}
                                     onPaginationModelChange={setPaginationModel}
-                                    pageSizeOptions={[5, 10, 25, 50, 100]}
+                                    pageSizeOptions={[5, 10, 25, 50]}
                                     checkboxSelection={false}
                                     disableRowSelectionOnClick
+                                    autoHeight
                                     sx={{
                                         border: 'none',
+                                        '& .MuiDataGrid-main': {
+                                            borderRadius: 0,
+                                        },
                                         '& .MuiDataGrid-cell': {
                                             borderBottom: '1px solid rgba(0,0,0,0.06)',
                                             py: 1.5,
+                                            px: 2,
                                         },
                                         '& .MuiDataGrid-columnHeaders': {
                                             backgroundColor: '#f8f9fa',
@@ -1046,6 +1066,9 @@ export default function Doctors() {
                                             fontWeight: 'bold',
                                             fontSize: '14px',
                                             color: 'text.primary',
+                                            '& .MuiDataGrid-columnHeader': {
+                                                px: 2,
+                                            },
                                         },
                                         '& .MuiDataGrid-row': {
                                             '&:hover': {
@@ -1061,6 +1084,14 @@ export default function Doctors() {
                                         '& .MuiDataGrid-footerContainer': {
                                             borderTop: '2px solid #e9ecef',
                                             backgroundColor: '#f8f9fa',
+                                            minHeight: '52px',
+                                            px: 2,
+                                            '& .MuiTablePagination-root': {
+                                                overflow: 'visible',
+                                            },
+                                            '& .MuiTablePagination-toolbar': {
+                                                minHeight: '48px',
+                                            },
                                         },
                                         '& .MuiDataGrid-virtualScroller': {
                                             '&::-webkit-scrollbar': {
@@ -1102,29 +1133,30 @@ export default function Doctors() {
                         </Paper>
                     </Box>
 
-                    {/* Floating Action Button */}
-                    <Fab
-                        color="primary"
-                        aria-label="add"
-                        sx={{
-                            position: 'fixed',
-                            bottom: 32,
-                            right: 32,
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                            boxShadow: '0 8px 24px rgba(102, 126, 234, 0.4)',
-                            width: 64,
-                            height: 64,
-                            '&:hover': {
-                                background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
-                                boxShadow: '0 12px 32px rgba(102, 126, 234, 0.6)',
-                                transform: 'scale(1.1)',
-                            },
-                            transition: 'all 0.3s ease'
-                        }}
-                        onClick={() => handleOpenDialog('create')}
-                    >
-                        <AddIcon sx={{ fontSize: 28 }} />
-                    </Fab>
+                {/* Floating Action Button */}
+                <Fab
+                    color="primary"
+                    aria-label="add"
+                    sx={{
+                        position: 'fixed',
+                        bottom: 24,
+                        right: 24,
+                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        boxShadow: '0 8px 24px rgba(102, 126, 234, 0.4)',
+                        width: 64,
+                        height: 64,
+                        zIndex: 1000,
+                        '&:hover': {
+                            background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
+                            boxShadow: '0 12px 32px rgba(102, 126, 234, 0.6)',
+                            transform: 'scale(1.1)',
+                        },
+                        transition: 'all 0.3s ease'
+                    }}
+                    onClick={() => handleOpenDialog('create')}
+                >
+                    <AddIcon sx={{ fontSize: 28 }} />
+                </Fab>
                 </Box>
             </Box>
 
