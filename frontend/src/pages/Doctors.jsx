@@ -19,8 +19,6 @@ import {
     Chip,
     CircularProgress,
     Grid,
-    Card,
-    CardContent,
     Fab,
     InputAdornment,
 } from '@mui/material';
@@ -54,7 +52,7 @@ export default function Doctors() {
     const [selectedDoctor, setSelectedDoctor] = useState(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [doctorToDelete, setDoctorToDelete] = useState(null);
-    const { t, i18n } = useTranslation();
+    const { i18n } = useTranslation();
     const [formData, setFormData] = useState({
         login: '',
         firstname: '',
@@ -964,8 +962,7 @@ export default function Doctors() {
                             </Grid>
                         </Grid>
 
-<<<<<<< HEAD
-                        {/* Doctors Table */}
+                        {/* Search and DataGrid */}
                         <Paper elevation={0} sx={{ 
                             borderRadius: '20px', 
                             overflow: 'hidden',
@@ -985,280 +982,16 @@ export default function Doctors() {
                                         </Typography>
                                         <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
                                             {selectedSpeciality === 'all' 
-                                                ? `Jami ${filteredDoctors.length} ta shifokor`
-                                                : `${filteredDoctors.length} ta shifokor topildi`
+                                                ? `Jami ${filteredDoctorsWithSearch.length} ta shifokor`
+                                                : `${filteredDoctorsWithSearch.length} ta shifokor topildi`
                                             }
                                         </Typography>
                                     </Box>
                                 </Box>
                             </Box>
-                            
-                            <TableContainer sx={{ maxHeight: '70vh' }}>
-                                <Table stickyHeader>
-                                    <TableHead>
-                                        <TableRow>
-                                            <TableCell sx={{ 
-                                                backgroundColor: '#f8f9fa',
-                                                fontWeight: 'bold',
-                                                fontSize: '14px',
-                                                color: 'text.primary',
-                                                borderBottom: '2px solid #e9ecef',
-                                                py: 2
-                                            }}>
-                                                Rasm
-                                            </TableCell>
-                                            <TableCell sx={{ 
-                                                backgroundColor: '#f8f9fa',
-                                                fontWeight: 'bold',
-                                                fontSize: '14px',
-                                                color: 'text.primary',
-                                                borderBottom: '2px solid #e9ecef',
-                                                py: 2,
-                                                minWidth: 200
-                                            }}>
-                                                F.I.Sh
-                                            </TableCell>
-                                            <TableCell sx={{ 
-                                                backgroundColor: '#f8f9fa',
-                                                fontWeight: 'bold',
-                                                fontSize: '14px',
-                                                color: 'text.primary',
-                                                borderBottom: '2px solid #e9ecef',
-                                                py: 2
-                                            }}>
-                                                Login
-                                            </TableCell>
-                                            <TableCell sx={{ 
-                                                backgroundColor: '#f8f9fa',
-                                                fontWeight: 'bold',
-                                                fontSize: '14px',
-                                                color: 'text.primary',
-                                                borderBottom: '2px solid #e9ecef',
-                                                py: 2,
-                                                minWidth: 180
-                                            }}>
-                                                Email
-                                            </TableCell>
-                                            <TableCell sx={{ 
-                                                backgroundColor: '#f8f9fa',
-                                                fontWeight: 'bold',
-                                                fontSize: '14px',
-                                                color: 'text.primary',
-                                                borderBottom: '2px solid #e9ecef',
-                                                py: 2
-                                            }}>
-                                                Telefon
-                                            </TableCell>
-                                            <TableCell sx={{ 
-                                                backgroundColor: '#f8f9fa',
-                                                fontWeight: 'bold',
-                                                fontSize: '14px',
-                                                color: 'text.primary',
-                                                borderBottom: '2px solid #e9ecef',
-                                                py: 2
-                                            }}>
-                                                Jinsi
-                                            </TableCell>
-                                            <TableCell sx={{ 
-                                                backgroundColor: '#f8f9fa',
-                                                fontWeight: 'bold',
-                                                fontSize: '14px',
-                                                color: 'text.primary',
-                                                borderBottom: '2px solid #e9ecef',
-                                                py: 2,
-                                                minWidth: 150
-                                            }}>
-                                                Mutaxassislik
-                                            </TableCell>
-                                            <TableCell sx={{ 
-                                                backgroundColor: '#f8f9fa',
-                                                fontWeight: 'bold',
-                                                fontSize: '14px',
-                                                color: 'text.primary',
-                                                borderBottom: '2px solid #e9ecef',
-                                                py: 2,
-                                                textAlign: 'center'
-                                            }}>
-                                                Amallar
-                                            </TableCell>
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {filteredDoctors.length > 0 ? (
-                                            filteredDoctors.map((doctor, index) => (
-                                                <TableRow 
-                                                    key={doctor.id} 
-                                                    hover
-                                                    sx={{
-                                                        '&:hover': {
-                                                            backgroundColor: 'rgba(102, 126, 234, 0.04)',
-                                                            transform: 'scale(1.001)',
-                                                            boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
-                                                        },
-                                                        transition: 'all 0.2s ease',
-                                                        backgroundColor: index % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.02)'
-                                                    }}
-                                                >
-                                                    <TableCell sx={{ py: 2 }}>
-                                                        <Avatar
-                                                            src={getPhotoUrl(doctor.photo)}
-                                                            sx={{ 
-                                                                bgcolor: 'primary.main',
-                                                                width: 48,
-                                                                height: 48,
-                                                                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
-                                                            }}
-                                                        >
-                                                            {doctor.firstname?.[0]?.toUpperCase() || 'D'}
-                                                        </Avatar>
-                                                    </TableCell>
-                                                    <TableCell sx={{ py: 2 }}>
-                                                        <Box>
-                                                            <Typography variant="body1" fontWeight="600" sx={{ mb: 0.5 }}>
-                                                                {[doctor.lastname, doctor.firstname, doctor.middlename]
-                                                                    .filter(Boolean)
-                                                                    .join(' ')}
-                                                            </Typography>
-                                                            {doctor.description && (
-                                                                <Typography variant="caption" color="text.secondary" sx={{ 
-                                                                    display: 'block',
-                                                                    maxWidth: 200,
-                                                                    overflow: 'hidden',
-                                                                    textOverflow: 'ellipsis',
-                                                                    whiteSpace: 'nowrap'
-                                                                }}>
-                                                                    {doctor.description.includes('||SPECIALITY:') 
-                                                                        ? doctor.description.split('||SPECIALITY:')[0] 
-                                                                        : doctor.description}
-                                                                </Typography>
-                                                            )}
-                                                        </Box>
-                                                    </TableCell>
-                                                    <TableCell sx={{ py: 2 }}>
-                                                        <Typography variant="body2" fontWeight="500" color="primary.main">
-                                                            {doctor.login}
-                                                        </Typography>
-                                                    </TableCell>
-                                                    <TableCell sx={{ py: 2 }}>
-                                                        <Typography variant="body2">
-                                                            {doctor.email || '-'}
-                                                        </Typography>
-                                                    </TableCell>
-                                                    <TableCell sx={{ py: 2 }}>
-                                                        <Typography variant="body2">
-                                                            {doctor.phone || '-'}
-                                                        </Typography>
-                                                    </TableCell>
-                                                    <TableCell sx={{ py: 2 }}>
-                                                        <Chip
-                                                            label={getGenderText(doctor.gender)}
-                                                            size="small"
-                                                            variant="outlined"
-                                                            color={doctor.gender === 'M' ? 'info' : 'secondary'}
-                                                            sx={{ 
-                                                                fontWeight: 'bold',
-                                                                borderRadius: '8px'
-                                                            }}
-                                                        />
-                                                    </TableCell>
-                                                    <TableCell sx={{ py: 2 }}>
-                                                        <Chip
-                                                            label={getDoctorTypeName(doctor.speciality, doctor.description)}
-                                                            color="primary"
-                                                            size="small"
-                                                            sx={{ 
-                                                                fontWeight: 'bold',
-                                                                borderRadius: '12px',
-                                                                boxShadow: '0 2px 8px rgba(102, 126, 234, 0.2)'
-                                                            }}
-                                                        />
-                                                    </TableCell>
-                                                    <TableCell sx={{ py: 2 }}>
-                                                        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
-                                                            <IconButton
-                                                                size="small"
-                                                                onClick={() => handleOpenDialog('view', doctor)}
-                                                                sx={{ 
-                                                                    color: 'info.main',
-                                                                    bgcolor: 'rgba(33, 150, 243, 0.1)',
-                                                                    '&:hover': {
-                                                                        bgcolor: 'rgba(33, 150, 243, 0.2)',
-                                                                        transform: 'scale(1.1)'
-                                                                    },
-                                                                    transition: 'all 0.2s ease'
-                                                                }}
-                                                            >
-                                                                <ViewIcon fontSize="small" />
-                                                            </IconButton>
-                                                            <IconButton
-                                                                size="small"
-                                                                onClick={() => handleOpenDialog('edit', doctor)}
-                                                                sx={{ 
-                                                                    color: 'warning.main',
-                                                                    bgcolor: 'rgba(255, 152, 0, 0.1)',
-                                                                    '&:hover': {
-                                                                        bgcolor: 'rgba(255, 152, 0, 0.2)',
-                                                                        transform: 'scale(1.1)'
-                                                                    },
-                                                                    transition: 'all 0.2s ease'
-                                                                }}
-                                                            >
-                                                                <EditIcon fontSize="small" />
-                                                            </IconButton>
-                                                            <IconButton
-                                                                size="small"
-                                                                onClick={() => handleDeleteClick(doctor)}
-                                                                sx={{ 
-                                                                    color: 'error.main',
-                                                                    bgcolor: 'rgba(244, 67, 54, 0.1)',
-                                                                    '&:hover': {
-                                                                        bgcolor: 'rgba(244, 67, 54, 0.2)',
-                                                                        transform: 'scale(1.1)'
-                                                                    },
-                                                                    transition: 'all 0.2s ease'
-                                                                }}
-                                                            >
-                                                                <DeleteIcon fontSize="small" />
-                                                            </IconButton>
-                                                        </Box>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))
-                                        ) : (
-                                            <TableRow>
-                                                <TableCell colSpan={8} sx={{ textAlign: 'center', py: 8 }}>
-                                                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-                                                        <PersonIcon sx={{ fontSize: 64, color: 'text.disabled' }} />
-                                                        <Typography variant="h6" color="text.secondary" fontWeight="500">
-                                                            {selectedSpeciality === 'all' 
-                                                                ? 'Hozircha shifokorlar ro\'yxati bo\'sh' 
-                                                                : 'Tanlangan mutaxassislik bo\'yicha shifokorlar topilmadi'
-                                                            }
-                                                        </Typography>
-                                                        <Typography variant="body2" color="text.disabled">
-                                                            Yangi shifokor qo'shish uchun "+" tugmasini bosing
-                                                        </Typography>
-                                                    </Box>
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </TableContainer>
-=======
-                        {/* Search and DataGrid */}
-                        <Paper elevation={3} sx={{ borderRadius: '16px', overflow: 'hidden' }}>
-                            <Box sx={{ p: 3, borderBottom: '1px solid #e0e0e0' }}>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                                    <Typography variant="h6" fontWeight="bold">
-                                        Shifokorlar ro'yxati
-                                    </Typography>
-                                    <Typography variant="body2" color="text.secondary">
-                                        Jami: {filteredDoctorsWithSearch.length} ta shifokor
-                                    </Typography>
-                                </Box>
-                                
-                                {/* Search Field */}
+
+                            {/* Search Field */}
+                            <Box sx={{ p: 3, borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
                                 <TextField
                                     fullWidth
                                     variant="outlined"
@@ -1274,13 +1007,17 @@ export default function Doctors() {
                                     }}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
-                                            borderRadius: '12px',
+                                            borderRadius: '16px',
                                             backgroundColor: '#f8f9fa',
+                                            border: '2px solid transparent',
                                             '&:hover': {
                                                 backgroundColor: '#f0f0f0',
+                                                border: '2px solid rgba(102, 126, 234, 0.2)',
                                             },
                                             '&.Mui-focused': {
                                                 backgroundColor: '#fff',
+                                                border: '2px solid #667eea',
+                                                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
                                             },
                                         },
                                     }}
@@ -1292,29 +1029,55 @@ export default function Doctors() {
                                 <DataGrid
                                     rows={filteredDoctorsWithSearch}
                                     columns={columns}
-                                    pageSize={paginationModel.pageSize}
-                                    page={paginationModel.page}
-                                    onPageChange={(newPage) => setPaginationModel(prev => ({ ...prev, page: newPage }))}
-                                    onPageSizeChange={(newPageSize) => setPaginationModel(prev => ({ ...prev, pageSize: newPageSize }))}
-                                    rowsPerPageOptions={[5, 10, 25, 50, 100]}
+                                    paginationModel={paginationModel}
+                                    onPaginationModelChange={setPaginationModel}
+                                    pageSizeOptions={[5, 10, 25, 50, 100]}
                                     checkboxSelection={false}
-                                    disableSelectionOnClick
+                                    disableRowSelectionOnClick
                                     sx={{
                                         border: 'none',
                                         '& .MuiDataGrid-cell': {
-                                            borderBottom: '1px solid #f0f0f0',
+                                            borderBottom: '1px solid rgba(0,0,0,0.06)',
+                                            py: 1.5,
                                         },
                                         '& .MuiDataGrid-columnHeaders': {
                                             backgroundColor: '#f8f9fa',
-                                            borderBottom: '2px solid #e0e0e0',
+                                            borderBottom: '2px solid #e9ecef',
                                             fontWeight: 'bold',
+                                            fontSize: '14px',
+                                            color: 'text.primary',
                                         },
-                                        '& .MuiDataGrid-row:hover': {
-                                            backgroundColor: '#f5f5f5',
+                                        '& .MuiDataGrid-row': {
+                                            '&:hover': {
+                                                backgroundColor: 'rgba(102, 126, 234, 0.04)',
+                                                transform: 'scale(1.001)',
+                                                boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                                            },
+                                            '&:nth-of-type(even)': {
+                                                backgroundColor: 'rgba(0,0,0,0.02)',
+                                            },
+                                            transition: 'all 0.2s ease',
                                         },
                                         '& .MuiDataGrid-footerContainer': {
-                                            borderTop: '2px solid #e0e0e0',
+                                            borderTop: '2px solid #e9ecef',
                                             backgroundColor: '#f8f9fa',
+                                        },
+                                        '& .MuiDataGrid-virtualScroller': {
+                                            '&::-webkit-scrollbar': {
+                                                width: '8px',
+                                                height: '8px',
+                                            },
+                                            '&::-webkit-scrollbar-track': {
+                                                backgroundColor: '#f1f1f1',
+                                                borderRadius: '4px',
+                                            },
+                                            '&::-webkit-scrollbar-thumb': {
+                                                backgroundColor: '#c1c1c1',
+                                                borderRadius: '4px',
+                                                '&:hover': {
+                                                    backgroundColor: '#a8a8a8',
+                                                },
+                                            },
                                         },
                                     }}
                                     localeText={{
@@ -1336,7 +1099,6 @@ export default function Doctors() {
                                     }}
                                 />
                             </Box>
->>>>>>> 63868771b88f7e2719a550c41b431491ed942257
                         </Paper>
                     </Box>
 
