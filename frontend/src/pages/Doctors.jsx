@@ -52,7 +52,7 @@ export default function Doctors() {
     const [selectedDoctor, setSelectedDoctor] = useState(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [doctorToDelete, setDoctorToDelete] = useState(null);
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [formData, setFormData] = useState({
         login: '',
         firstname: '',
