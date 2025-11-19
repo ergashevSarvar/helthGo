@@ -15,6 +15,63 @@
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
     <title>Hadicha Medical - Tibbiy Ta'lim Markazi</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+      /* Force 24-hour time format globally */
+      input[type="time"] {
+        color-scheme: light !important;
+      }
+      
+      /* Hide AM/PM field in WebKit browsers */
+      input[type="time"]::-webkit-datetime-edit-ampm-field {
+        display: none !important;
+      }
+      
+      /* Ensure proper time format display */
+      input[type="time"]::-webkit-datetime-edit {
+        color: inherit !important;
+      }
+      
+      /* Additional styling for time picker */
+      input[type="time"]::-webkit-calendar-picker-indicator {
+        opacity: 0.7;
+      }
+      
+      input[type="time"]::-webkit-calendar-picker-indicator:hover {
+        opacity: 1;
+      }
+    </style>
+    <script>
+      // Force 24-hour time format
+      document.addEventListener('DOMContentLoaded', function() {
+        // Set locale to force 24-hour format
+        if (navigator.language) {
+          document.documentElement.lang = 'en-GB'; // UK locale uses 24-hour format
+        }
+        
+        // Function to ensure 24-hour format for time inputs
+        function force24HourFormat() {
+          const timeInputs = document.querySelectorAll('input[type="time"]');
+          timeInputs.forEach(input => {
+            // Set attributes to force 24-hour format
+            input.setAttribute('data-format', '24');
+            input.style.colorScheme = 'light';
+            
+            // Remove AM/PM if present
+            const ampmField = input.shadowRoot?.querySelector('::-webkit-datetime-edit-ampm-field');
+            if (ampmField) {
+              ampmField.style.display = 'none';
+            }
+          });
+        }
+        
+        // Apply on page load
+        force24HourFormat();
+        
+        // Apply when new elements are added (for dynamic content)
+        const observer = new MutationObserver(force24HourFormat);
+        observer.observe(document.body, { childList: true, subtree: true });
+      });
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

@@ -1026,15 +1026,23 @@ export default function DoctorWorkingHours() {
                                                     InputLabelProps={{ shrink: true }}
                                                     inputProps={{
                                                         step: 300, // 5 min intervals
-                                                        'data-testid': `${day.key}-start-time`
+                                                        'data-testid': `${day.key}-start-time`,
+                                                        style: { colorScheme: 'dark' } // Force 24-hour format
                                                     }}
                                                     sx={{
                                                         '& .MuiOutlinedInput-root': {
                                                             borderRadius: '8px',
                                                         },
                                                         '& input[type="time"]': {
+                                                            colorScheme: 'light',
                                                             '&::-webkit-calendar-picker-indicator': {
                                                                 filter: 'invert(0.5)',
+                                                            },
+                                                            '&::-webkit-datetime-edit-ampm-field': {
+                                                                display: 'none',
+                                                            },
+                                                            '&::-webkit-datetime-edit': {
+                                                                color: 'inherit',
                                                             },
                                                         },
                                                     }}
@@ -1052,15 +1060,23 @@ export default function DoctorWorkingHours() {
                                                     InputLabelProps={{ shrink: true }}
                                                     inputProps={{
                                                         step: 300, // 5 min intervals
-                                                        'data-testid': `${day.key}-end-time`
+                                                        'data-testid': `${day.key}-end-time`,
+                                                        style: { colorScheme: 'dark' } // Force 24-hour format
                                                     }}
                                                     sx={{
                                                         '& .MuiOutlinedInput-root': {
                                                             borderRadius: '8px',
                                                         },
                                                         '& input[type="time"]': {
+                                                            colorScheme: 'light',
                                                             '&::-webkit-calendar-picker-indicator': {
                                                                 filter: 'invert(0.5)',
+                                                            },
+                                                            '&::-webkit-datetime-edit-ampm-field': {
+                                                                display: 'none',
+                                                            },
+                                                            '&::-webkit-datetime-edit': {
+                                                                color: 'inherit',
                                                             },
                                                         },
                                                     }}
