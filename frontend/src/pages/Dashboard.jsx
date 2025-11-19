@@ -19,6 +19,9 @@ import {
     AttachMoney as MoneyIcon,
     Class as ClassIcon,
     Book as BookIcon,
+    LocalHospital as LocalHospitalIcon,
+    AccessTime as AccessTimeIcon,
+    MedicalServices as MedicalServicesIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
@@ -98,33 +101,35 @@ export default function Dashboard() {
             case 'admin':
                 return [
                     {
-                        title: t('doctors'),
-                        value: '24',
+                        title: 'Shifokorlar',
+                        value: '32',
                         subtitle: t('active'),
-                        trend: '+3',
-                        icon: <SchoolIcon />,
+                        trend: '+5',
+                        icon: <LocalHospitalIcon />,
                         iconBg: '#e3f2fd',
                     },
                     {
-                        title: t('doctor_schedules'),
-                        value: '156',
+                        title: 'Ish vaqtlari',
+                        value: '187',
                         subtitle: t('since_last_week'),
-                        trend: '+12',
-                        icon: <TrendingUpIcon />,
+                        trend: '+15',
+                        icon: <AccessTimeIcon />,
                         iconBg: '#f3e5f5',
                     },
                     {
-                        title: t('categories'),
-                        value: '12',
+                        title: 'Jami ko\'rsatilgan xizmatlar',
+                        value: '847',
                         subtitle: t('active'),
-                        icon: <BookIcon />,
+                        trend: '+42',
+                        icon: <MedicalServicesIcon />,
                         iconBg: '#e8f5e9',
                     },
                     {
-                        title: t('top_categories'),
-                        value: '5',
-                        subtitle: t('medical_services'),
-                        icon: <ClassIcon />,
+                        title: 'Jami tushun (so\'mda)',
+                        value: '12,450,000',
+                        subtitle: 'Bu oy',
+                        trend: '+1,250,000',
+                        icon: <MoneyIcon />,
                         iconBg: '#fff3e0',
                     },
                 ];
