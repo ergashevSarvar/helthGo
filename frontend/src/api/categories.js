@@ -24,3 +24,12 @@ export const lowCategoryAPI = {
     update: (data) => api.post('/api/lowcat/update', data),
     delete: (id) => api.post('/api/lowcat/delete', { id })
 };
+
+// Holiday API calls
+export const holidayAPI = {
+    getAll: () => api.post('/api/holiday/all'),
+    create: (data) => api.post('/api/holiday/create', data),
+    update: (data) => api.post('/api/holiday/update', data),
+    delete: (id) => api.post('/api/holiday/delete', { id }),
+    getByUserId: (userId) => api.post('/api/holiday/byUserId', { userId })
+};

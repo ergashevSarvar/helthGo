@@ -54,7 +54,9 @@ export default function LowCategories() {
         nameRu: '',
         categoryId: '',
         price1: 0,
-        price2: 0
+        price2: 0,
+        treatTime: 0,
+        breakTime: 0
     });
 
     useEffect(() => {
@@ -115,7 +117,9 @@ export default function LowCategories() {
                 nameRu: category.nameRu || '',
                 categoryId: category.categoryId || '',
                 price1: category.price1 || 0,
-                price2: category.price2 || 0
+                price2: category.price2 || 0,
+                treatTime: category.treatTime || 0,
+                breakTime: category.breakTime || 0
             });
         } else {
             setSelectedCategory(null);
@@ -124,7 +128,9 @@ export default function LowCategories() {
                 nameRu: '',
                 categoryId: '',
                 price1: 0,
-                price2: 0
+                price2: 0,
+                treatTime: 0,
+                breakTime: 0
             });
         }
         setDialogOpen(true);
@@ -138,7 +144,9 @@ export default function LowCategories() {
             nameRu: '',
             categoryId: '',
             price1: 0,
-            price2: 0
+            price2: 0,
+            treatTime: 0,
+            breakTime: 0
         });
     };
 
@@ -227,6 +235,11 @@ export default function LowCategories() {
         return new Intl.NumberFormat('uz-UZ').format(price) + ' UZS';
     };
 
+    const formatTime = (minutes) => {
+        if (!minutes || minutes === 0) return '-';
+        return `${minutes} daqiqa`;
+    };
+
     return (
         <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
             <Sidebar
@@ -292,6 +305,8 @@ export default function LowCategories() {
                                     <TableCell sx={{ fontWeight: 600 }}>Asosiy kategoriya</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Narx 1</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Narx 2</TableCell>
+                                    <TableCell sx={{ fontWeight: 600 }}>O'rtacha muolaja vaqti</TableCell>
+                                    <TableCell sx={{ fontWeight: 600 }}>Tanaffus vaqti</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Yaratilgan</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Amallar</TableCell>
                                 </TableRow>
@@ -329,6 +344,16 @@ export default function LowCategories() {
                                             </Typography>
                                         </TableCell>
                                         <TableCell>
+                                            <Typography variant="body2" color="info.main">
+                                                {formatTime(category.treatTime)}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Typography variant="body2" color="warning.main">
+                                                {formatTime(category.breakTime)}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell>
                                             <Typography variant="body2" color="text.secondary">
                                                 {formatDate(category.insTime)}
                                             </Typography>
@@ -355,7 +380,7 @@ export default function LowCategories() {
                                 ))}
                                 {lowCategories.length === 0 && !loading && (
                                     <TableRow>
-                                        <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                                        <TableCell colSpan={10} align="center" sx={{ py: 4 }}>
                                             <Typography color="text.secondary">
                                                 {t('no_data')}
                                             </Typography>
@@ -418,6 +443,26 @@ export default function LowCategories() {
                                 value={formData.price2}
                                 onChange={(e) => setFormData({ ...formData, price2: parseInt(e.target.value) || 0 })}
                                 inputProps={{ min: 0 }}
+                            />
+                        </Box>
+                        <Box sx={{ display: 'flex', gap: 2 }}>
+                            <TextField
+                                fullWidth
+                                label="O'rtacha muolaja vaqti (daqiqa)"
+                                type="number"
+                                value={formData.treatTime}
+                                onChange={(e) => setFormData({ ...formData, treatTime: parseInt(e.target.value) || 0 })}
+                                inputProps={{ min: 0 }}
+                                helperText="Muolaja uchun ketadigan o'rtacha vaqt"
+                            />
+                            <TextField
+                                fullWidth
+                                label="Tanaffus vaqti (daqiqa)"
+                                type="number"
+                                value={formData.breakTime}
+                                onChange={(e) => setFormData({ ...formData, breakTime: parseInt(e.target.value) || 0 })}
+                                inputProps={{ min: 0 }}
+                                helperText="Keyingi bemor uchun tanaffus vaqti"
                             />
                         </Box>
                     </Stack>
