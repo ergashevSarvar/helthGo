@@ -98,12 +98,20 @@ export default function Holidays() {
 
     const validateForm = () => {
         const errors = {};
+        const now = new Date();
         
         if (!formData.userId) {
             errors.userId = t('holiday_user_required');
         }
         if (!formData.startDateTime) {
             errors.startDateTime = t('holiday_start_date_required');
+        } else {
+            const start = new Date(formData.startDateTime);
+            if (start < now) {
+                errors.startDateTime = i18n.language === 'ru' 
+                    ? 'Бошланиш вақти бўлган вақтдан олдин бўлиши мумкин эмас' 
+                    : 'Boshlanish vaqti o\'tgan vaqtdan oldin bo\'lishi mumkin emas';
+            }
         }
         if (!formData.endDateTime) {
             errors.endDateTime = t('holiday_end_date_required');
@@ -193,6 +201,32 @@ export default function Holidays() {
             if (!validateForm()) {
                 toast.error(t('holiday_validation_error'));
                 return;
+            }
+
+            // Check if user has active (not finished) holiday
+            try {
+                const userHolidaysResponse = await holidayAPI.getByUserId(formData.userId);
+                if (userHolidaysResponse.data.resultCode === 0) {
+                    const userHolidays = userHolidaysResponse.data.data || [];
+                    const now = new Date();
+                    
+                    // Check if there's an active holiday (end date hasn't passed)
+                    const activeHoliday = userHolidays.find(holiday => {
+                        const endDate = new Date(holiday.endDateTime);
+                        return endDate >= now;
+                    });
+                    
+                    if (activeHoliday) {
+                        const errorMessage = i18n.language === 'ru'
+                            ? `У этого сотрудника есть незавершенный отпуск до ${formatDateTime(activeHoliday.endDateTime)}. Пожалуйста, дождитесь окончания текущего отпуска.`
+                            : `Ushbu xodimda tugallanmagan ta'til mavjud. Ta'til tugash sanasi: ${formatDateTime(activeHoliday.endDateTime)}. Iltimos, joriy ta'til tugaguniga qadar kuting.`;
+                        toast.error(errorMessage);
+                        return;
+                    }
+                }
+            } catch (error) {
+                console.error('Error checking user holidays:', error);
+                // Continue with creation if check fails
             }
 
             // Convert datetime-local format to ISO string for backend
@@ -667,6 +701,9 @@ export default function Holidays() {
                                     required
                                     error={!!validationErrors.startDateTime}
                                     helperText={validationErrors.startDateTime}
+                                    inputProps={{
+                                        min: new Date().toISOString().slice(0, 16),
+                                    }}
                                     InputLabelProps={{
                                         shrink: true,
                                     }}
