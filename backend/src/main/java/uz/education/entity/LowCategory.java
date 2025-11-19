@@ -35,8 +35,30 @@ public class LowCategory extends AbstractAuditingEntity{
     @Column(name = "price_1", length = 20)
     private Integer price1 = 0;
 
+    @Column(name = "treat_time", length = 20)
+    private Integer treatTime = 0;
+
+    @Column(name = "break_time", length = 20)
+    private Integer breakTime = 0;
+
     @Column(name = "price_2", length = 20)
     private Integer price2 = 0;
+
+    public Integer getTreatTime() {
+        return treatTime;
+    }
+
+    public void setTreatTime(Integer treatTime) {
+        this.treatTime = treatTime;
+    }
+
+    public Integer getBreakTime() {
+        return breakTime;
+    }
+
+    public void setBreakTime(Integer breakTime) {
+        this.breakTime = breakTime;
+    }
 
     public Long getId() {
         return id;

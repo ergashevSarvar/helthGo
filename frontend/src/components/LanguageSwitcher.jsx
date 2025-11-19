@@ -25,7 +25,7 @@ export const RussiaFlag = () => (
 );
 
 const languages = [
-    { code: 'uz', name: "O'zbekcha", displayLabel: 'UZ', flag: <UzbekistanFlag /> },
+    { code: 'uz', name: 'Ўзбекча', displayLabel: 'UZ', flag: <UzbekistanFlag /> },
     { code: 'ru', name: 'Русский', displayLabel: 'RU', flag: <RussiaFlag /> },
 ];
 
