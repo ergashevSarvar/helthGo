@@ -24,10 +24,7 @@ import {
 import { DataGrid } from '@mui/x-data-grid';
 import {
     Add as AddIcon,
-    Edit as EditIcon,
-    Delete as DeleteIcon,
     Visibility as ViewIcon,
-    Event as EventIcon,
     Search as SearchIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
@@ -45,10 +42,7 @@ export default function Holidays() {
     const [holidays, setHolidays] = useState([]);
     const [doctors, setDoctors] = useState([]);
     const [openDialog, setOpenDialog] = useState(false);
-    const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
-    const [selectedHoliday, setSelectedHoliday] = useState(null);
-    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-    const [holidayToDelete, setHolidayToDelete] = useState(null);
+    const [dialogMode, setDialogMode] = useState('create'); // create, view
     const { t, i18n } = useTranslation();
     const [formData, setFormData] = useState({
         userId: '',
@@ -136,7 +130,6 @@ export default function Holidays() {
 
     const handleOpenDialog = async (mode, holiday = null) => {
         setDialogMode(mode);
-        setSelectedHoliday(holiday);
         
         if (mode === 'create') {
             setFormData({
@@ -146,7 +139,7 @@ export default function Holidays() {
                 startDateTime: '',
                 endDateTime: '',
             });
-        } else if ((mode === 'edit' || mode === 'view') && holiday) {
+        } else if (mode === 'view' && holiday) {
             setDialogLoading(true);
             try {
                 // Format dates for datetime-local input
@@ -164,7 +157,6 @@ export default function Holidays() {
                     startDateTime: startDate,
                     endDateTime: endDate,
                 });
-                setSelectedHoliday(holiday);
             } catch (error) {
                 console.error('Error loading holiday:', error);
                 toast.error(t('holiday_load_error'));
@@ -178,7 +170,6 @@ export default function Holidays() {
 
     const handleCloseDialog = () => {
         setOpenDialog(false);
-        setSelectedHoliday(null);
         setFormData({
             userId: '',
             type: 0,
@@ -207,18 +198,12 @@ export default function Holidays() {
             // Convert datetime-local format to ISO string for backend
             const holidayData = {
                 ...formData,
-                id: dialogMode === 'edit' ? selectedHoliday.id : null,
                 startDateTime: formData.startDateTime ? new Date(formData.startDateTime).toISOString() : null,
                 endDateTime: formData.endDateTime ? new Date(formData.endDateTime).toISOString() : null,
                 type: parseInt(formData.type) || 0,
             };
 
-            let response;
-            if (dialogMode === 'create') {
-                response = await holidayAPI.create(holidayData);
-            } else {
-                response = await holidayAPI.update(holidayData);
-            }
+            const response = await holidayAPI.create(holidayData);
 
             if (response.data.resultCode === 0) {
                 toast.success(response.data.resultNote || t('holiday_save_success'));
@@ -235,35 +220,6 @@ export default function Holidays() {
                                t('holiday_save_error');
             toast.error(errorMessage);
         }
-    };
-
-    const handleDeleteClick = (holiday) => {
-        setHolidayToDelete(holiday);
-        setDeleteDialogOpen(true);
-    };
-
-    const handleDeleteConfirm = async () => {
-        if (!holidayToDelete) return;
-        
-        try {
-            const response = await holidayAPI.delete(holidayToDelete.id);
-            if (response.data.resultCode === 0) {
-                toast.success(i18n.language === 'ru' ? 'Та\'тил успешно удален' : 'Ta\'til muvaffaqiyatli o\'chirildi');
-                fetchHolidays();
-                setDeleteDialogOpen(false);
-                setHolidayToDelete(null);
-            } else {
-                toast.error(response.data.resultNote || (i18n.language === 'ru' ? 'Ошибка при удалении' : 'O\'chirishda xatolik yuz berdi'));
-            }
-        } catch (error) {
-            console.error('Error deleting holiday:', error);
-            toast.error(error.response?.data?.resultNote || (i18n.language === 'ru' ? 'Ошибка при удалении та\'тила' : 'O\'chirishda xatolik yuz berdi'));
-        }
-    };
-
-    const handleDeleteCancel = () => {
-        setDeleteDialogOpen(false);
-        setHolidayToDelete(null);
     };
 
     const getDoctorName = (userId) => {
@@ -353,7 +309,7 @@ export default function Holidays() {
         {
             field: 'actions',
             headerName: t('actions'),
-            width: 140,
+            width: 80,
             flex: 0,
             renderCell: (params) => (
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
@@ -363,20 +319,6 @@ export default function Holidays() {
                         sx={{ color: 'info.main' }}
                     >
                         <ViewIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                        size="small"
-                        onClick={() => handleOpenDialog('edit', params.row)}
-                        sx={{ color: 'warning.main' }}
-                    >
-                        <EditIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                        size="small"
-                        onClick={() => handleDeleteClick(params.row)}
-                        sx={{ color: 'error.main' }}
-                    >
-                        <DeleteIcon fontSize="small" />
                     </IconButton>
                 </Box>
             ),
@@ -646,7 +588,6 @@ export default function Holidays() {
             >
                 <DialogTitle>
                     {dialogMode === 'create' && t('holiday_create_title')}
-                    {dialogMode === 'edit' && t('holiday_edit_title')}
                     {dialogMode === 'view' && t('holiday_view_title')}
                 </DialogTitle>
                 
@@ -769,118 +710,6 @@ export default function Holidays() {
                             {t('save')}
                         </Button>
                     )}
-                </DialogActions>
-            </Dialog>
-
-            {/* Delete Confirmation Dialog */}
-            <Dialog
-                open={deleteDialogOpen}
-                onClose={handleDeleteCancel}
-                maxWidth="sm"
-                fullWidth
-                PaperProps={{
-                    sx: { 
-                        borderRadius: '16px',
-                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
-                    }
-                }}
-            >
-                <DialogTitle sx={{ 
-                    pb: 1,
-                    background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
-                    color: 'white',
-                    borderRadius: '16px 16px 0 0'
-                }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Box sx={{ 
-                            bgcolor: 'rgba(255,255,255,0.2)', 
-                            borderRadius: '50%', 
-                            p: 1,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                        }}>
-                            <DeleteIcon sx={{ fontSize: 28 }} />
-                        </Box>
-                        <Typography variant="h6" fontWeight="bold">
-                            {i18n.language === 'ru' ? 'Подтверждение удаления' : 'O\'chirishni tasdiqlash'}
-                        </Typography>
-                    </Box>
-                </DialogTitle>
-                
-                <DialogContent sx={{ pt: 3, pb: 2 }}>
-                    <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
-                        {i18n.language === 'ru' 
-                            ? 'Вы уверены, что хотите удалить та\'тил?'
-                            : 'Ta\'tilni o\'chirishni xohlaysizmi?'
-                        }
-                    </Typography>
-                    {holidayToDelete && (
-                        <Box sx={{ 
-                            bgcolor: 'rgba(255, 107, 107, 0.1)', 
-                            borderRadius: '8px', 
-                            p: 2,
-                            border: '1px solid rgba(255, 107, 107, 0.2)'
-                        }}>
-                            <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1, color: 'error.main' }}>
-                                {t('holiday_doctor')}:
-                            </Typography>
-                            <Typography variant="body1" sx={{ color: 'text.primary' }}>
-                                {getDoctorName(holidayToDelete.userId)}
-                            </Typography>
-                            <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
-                                {t('holiday_start_date')}: {formatDateTime(holidayToDelete.startDateTime)}
-                            </Typography>
-                            <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }}>
-                                {t('holiday_end_date')}: {formatDateTime(holidayToDelete.endDateTime)}
-                            </Typography>
-                        </Box>
-                    )}
-                    <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary', fontStyle: 'italic' }}>
-                        {i18n.language === 'ru' 
-                            ? 'Это действие нельзя отменить.'
-                            : 'Bu amalni bekor qilib bo\'lmaydi.'
-                        }
-                    </Typography>
-                </DialogContent>
-                
-                <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
-                    <Button
-                        onClick={handleDeleteCancel}
-                        variant="outlined"
-                        sx={{
-                            borderRadius: '8px',
-                            textTransform: 'none',
-                            px: 3,
-                            borderColor: 'grey.300',
-                            color: 'text.primary',
-                            '&:hover': {
-                                borderColor: 'grey.400',
-                                bgcolor: 'grey.50'
-                            }
-                        }}
-                    >
-                        {i18n.language === 'ru' ? 'Отмена' : 'Bekor qilish'}
-                    </Button>
-                    <Button
-                        onClick={handleDeleteConfirm}
-                        variant="contained"
-                        color="error"
-                        sx={{
-                            borderRadius: '8px',
-                            textTransform: 'none',
-                            px: 3,
-                            background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
-                            boxShadow: '0 4px 12px rgba(255, 107, 107, 0.3)',
-                            '&:hover': {
-                                background: 'linear-gradient(135deg, #ee5a6f 0%, #dd4a5f 100%)',
-                                boxShadow: '0 6px 16px rgba(255, 107, 107, 0.4)'
-                            }
-                        }}
-                        startIcon={<DeleteIcon />}
-                    >
-                        {i18n.language === 'ru' ? 'Удалить' : 'O\'chirish'}
-                    </Button>
                 </DialogActions>
             </Dialog>
 
