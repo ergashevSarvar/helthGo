@@ -21,7 +21,6 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../api/axios';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
-import TelegramCloseButton from '../components/TelegramCloseButton';
 import useSwipeNavigation from '../hooks/useSwipeNavigation';
 import { normalizeDoctor } from '../utils/doctorHelpers';
 
@@ -354,10 +353,7 @@ export default function TelegramDashboard() {
                         {copy.title}
                     </Typography>
                 </Box>
-                <Stack direction="row" spacing={1}>
-                    <TelegramLanguageToggle ariaLabel={copy.toggleLabel} />
-                    <TelegramCloseButton />
-                </Stack>
+                <TelegramLanguageToggle ariaLabel={copy.toggleLabel} />
             </Header>
 
             <SearchBar elevation={4}>

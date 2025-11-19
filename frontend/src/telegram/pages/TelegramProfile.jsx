@@ -20,8 +20,8 @@ import 'react-toastify/dist/ReactToastify.css';
 import api from '../../api/axios';
 import { initTelegramWebApp, isTelegramWebApp } from '../../utils/telegram';
 import { UzbekistanFlag } from '../../components/LanguageSwitcher';
-import TelegramCloseButton from '../components/TelegramCloseButton';
 import useSwipeNavigation from '../hooks/useSwipeNavigation';
+import useTelegramBackButton from '../hooks/useTelegramBackButton';
 
 const Page = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
@@ -67,6 +67,7 @@ const FilledTextField = styled(TextField)({
 export default function TelegramProfile() {
     const navigate = useNavigate();
     useSwipeNavigation();
+    useTelegramBackButton(() => navigate(-1), [navigate]);
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState({
         firstname: '',
@@ -174,12 +175,9 @@ export default function TelegramProfile() {
                         Foydalanuvchi ma'lumotlari
                     </Typography>
                 </Stack>
-                <Stack direction="row" spacing={1} alignItems="center">
-                    <Box sx={{ display: 'flex' }}>
-                        <UzbekistanFlag />
-                    </Box>
-                    <TelegramCloseButton size="small" />
-                </Stack>
+                <Box sx={{ display: 'flex' }}>
+                    <UzbekistanFlag />
+                </Box>
             </Box>
 
             <form onSubmit={handleSubmit}>

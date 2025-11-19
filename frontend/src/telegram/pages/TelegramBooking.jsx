@@ -28,10 +28,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../api/axios';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
-import TelegramCloseButton from '../components/TelegramCloseButton';
 import { normalizeDoctor, normalizeDoctorList } from '../utils/doctorHelpers';
 import { categoryAPI, lowCategoryAPI, topCategoryAPI } from '../../api/categories';
 import useSwipeNavigation from '../hooks/useSwipeNavigation';
+import useTelegramBackButton from '../hooks/useTelegramBackButton';
 
 const Page = styled(Box)({
     minHeight: '100vh',
@@ -189,6 +189,7 @@ export default function TelegramBooking() {
     const navigate = useNavigate();
     const location = useLocation();
     useSwipeNavigation();
+    useTelegramBackButton(() => navigate(-1), [navigate]);
     const dayOptions = useMemo(() => generateDays(5), []);
     const activeLangCode = i18n.language?.split('-')[0] || 'uz';
     const initialDoctorRef = useRef(location.state?.doctor || null);
@@ -579,10 +580,7 @@ export default function TelegramBooking() {
                         {t('booking.title', 'Joy band qilish')}
                     </Typography>
                 </Stack>
-                <Stack direction="row" spacing={1}>
-                    <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
-                    <TelegramCloseButton />
-                </Stack>
+                <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
             </Stack>
 
             <Stack spacing={1.2} mb={1.5}>
