@@ -1,12 +1,14 @@
-// src/telegram/pages/TelegramBooking.jsx
-import React, { useMemo, useRef, useState } from 'react';
+﻿// src/telegram/pages/TelegramBooking.jsx
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Avatar,
     Box,
     Button,
+    CircularProgress,
     Chip,
     Divider,
     IconButton,
+    InputBase,
     Paper,
     Stack,
     Typography,
@@ -20,8 +22,11 @@ import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import StarRateRoundedIcon from '@mui/icons-material/StarRateRounded';
 import ConfirmationNumberRoundedIcon from '@mui/icons-material/ConfirmationNumberRounded';
 import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import api from '../../api/axios';
+import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
+import { normalizeDoctor, normalizeDoctorList } from '../utils/doctorHelpers';
 
 const Page = styled(Box)({
     minHeight: '100vh',
@@ -79,10 +84,10 @@ const TimeChip = styled(Button, {
     boxShadow: active ? '0 12px 26px rgba(13,110,253,0.28)' : 'none',
 }));
 
-const baseDoctorTypes = [
-    { id: 'consult', name: 'Doktor qabuliga yozilish', icon: '🩺' },
-    { id: 'stom', name: 'Stomatolog', icon: '🦷' },
-    { id: 'uzi', name: 'UZI apparati', icon: '🛡️' },
+const fallbackTypeOptions = [
+    { id: 'consult', nameUz: 'Doktor qabuliga yozilish', nameRu: 'Запись к врачу', icon: '🩺' },
+    { id: 'stom', nameUz: 'Stomatolog', nameRu: 'Стоматолог', icon: '🦷' },
+    { id: 'uzi', nameUz: 'UZI apparati', nameRu: 'УЗИ аппараты', icon: '🩻' },
 ];
 
 const dailySlots = [
@@ -101,29 +106,6 @@ const dailySlots = [
     '03:00 PM',
     '03:30 PM',
     '04:00 PM',
-];
-
-const doctors = [
-    {
-        id: 'd1',
-        name: 'Dr. Hamza Tariq',
-        specialization: 'Senior Surgeon',
-        rating: 4.9,
-        price: 120000,
-        bookingCode: 'AD5456',
-        avatar:
-            'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=200&q=80',
-    },
-    {
-        id: 'd2',
-        name: 'Dr. Alina Fatima',
-        specialization: 'Senior Surgeon',
-        rating: 5.0,
-        price: 125000,
-        bookingCode: 'AD9685',
-        avatar:
-            'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=200&q=80',
-    },
 ];
 
 const monthNames = [
@@ -158,56 +140,241 @@ const generateDays = (count = 5) => {
 };
 
 export default function TelegramBooking() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
+    const location = useLocation();
     const dayOptions = useMemo(() => generateDays(5), []);
-    const [selectedType, setSelectedType] = useState(baseDoctorTypes[0].id);
+    const activeLangCode = i18n.language?.split('-')[0] || 'uz';
+    const initialDoctorRef = useRef(location.state?.doctor || null);
+    const bookingRef = useRef(null);
+    const [doctorTypes, setDoctorTypes] = useState([]);
+    const [typeLoading, setTypeLoading] = useState(false);
+    const [selectedType, setSelectedType] = useState(() =>
+        initialDoctorRef.current?.speciality ? String(initialDoctorRef.current.speciality) : ''
+    );
     const [selectedDate, setSelectedDate] = useState(dayOptions[0].value);
     const [selectedTime, setSelectedTime] = useState('');
-    const [selectedDoctor, setSelectedDoctor] = useState(doctors[0]);
-    const bookingRef = useRef(null);
+    const [rawDoctors, setRawDoctors] = useState(() =>
+        initialDoctorRef.current ? [initialDoctorRef.current] : []
+    );
+    const [selectedDoctorId, setSelectedDoctorId] = useState(initialDoctorRef.current?.id || null);
+    const [doctorLoading, setDoctorLoading] = useState(false);
+    const [searchQuery, setSearchQuery] = useState(() => {
+        const normalized = initialDoctorRef.current
+            ? normalizeDoctor(initialDoctorRef.current, activeLangCode)
+            : null;
+        return normalized?.name || '';
+    });
+    const [searchTouched, setSearchTouched] = useState(false);
+
+    const filterOptions = useMemo(() => {
+        if (doctorTypes.length) {
+            return doctorTypes.map((type, index) => ({
+                id: String(type.id),
+                nameUz: type.nameUz,
+                nameRu: type.nameRu,
+                icon:
+                    fallbackTypeOptions[index % fallbackTypeOptions.length]?.icon ||
+                    fallbackTypeOptions[0].icon,
+            }));
+        }
+        return fallbackTypeOptions;
+    }, [doctorTypes]);
+
+    useEffect(() => {
+        const loadDoctorTypes = async () => {
+            setTypeLoading(true);
+            try {
+                const response = await api.post('/api/doctortype/all', {});
+                if (response.data?.resultCode === 0) {
+                    setDoctorTypes(response.data?.data || []);
+                } else {
+                    setDoctorTypes([]);
+                }
+            } catch (error) {
+                setDoctorTypes([]);
+            } finally {
+                setTypeLoading(false);
+            }
+        };
+        loadDoctorTypes();
+    }, []);
+
+    useEffect(() => {
+        if (!filterOptions.length) return;
+        const exists = filterOptions.some((type) => String(type.id) === String(selectedType));
+        if (exists && selectedType) {
+            return;
+        }
+        if (initialDoctorRef.current?.speciality && doctorTypes.length) {
+            setSelectedType(String(initialDoctorRef.current.speciality));
+        } else {
+            setSelectedType(String(filterOptions[0].id));
+        }
+    }, [selectedType, filterOptions, doctorTypes.length]);
+
+    const fetchDoctorsBySpeciality = useCallback(
+        async (specialityId) => {
+            if (!specialityId) return;
+            if (!doctorTypes.length) return;
+
+            setDoctorLoading(true);
+            try {
+                const response = await api.post('/api/doctor/bySpeciality', {
+                    specialityId: String(specialityId),
+                });
+                if (response.data?.resultCode === 0) {
+                    let doctorsList = response.data?.data || [];
+                    if (
+                        initialDoctorRef.current &&
+                        String(initialDoctorRef.current.speciality) === String(specialityId)
+                    ) {
+                        const exists = doctorsList.some((doc) => doc.id === initialDoctorRef.current.id);
+                        if (!exists) {
+                            doctorsList = [initialDoctorRef.current, ...doctorsList];
+                        }
+                    }
+                    setRawDoctors(doctorsList);
+                    if (doctorsList.length) {
+                        if (!doctorsList.some((doc) => doc.id === selectedDoctorId)) {
+                            setSelectedDoctorId(doctorsList[0].id);
+                        }
+                    } else {
+                        setSelectedDoctorId(null);
+                    }
+                } else {
+                    const fallback = initialDoctorRef.current ? [initialDoctorRef.current] : [];
+                    setRawDoctors(fallback);
+                    setSelectedDoctorId(fallback[0]?.id || null);
+                }
+            } catch (error) {
+                const fallback = initialDoctorRef.current ? [initialDoctorRef.current] : [];
+                setRawDoctors(fallback);
+                setSelectedDoctorId(fallback[0]?.id || null);
+            } finally {
+                setDoctorLoading(false);
+            }
+        },
+        [doctorTypes.length, selectedDoctorId]
+    );
+
+    useEffect(() => {
+        if (!selectedType) return;
+        if (!doctorTypes.length) return;
+        fetchDoctorsBySpeciality(selectedType);
+    }, [selectedType, doctorTypes.length, fetchDoctorsBySpeciality]);
+
+    useEffect(() => {
+        if (!searchTouched && initialDoctorRef.current) {
+            const normalized = normalizeDoctor(initialDoctorRef.current, activeLangCode);
+            setSearchQuery(normalized?.name || '');
+        }
+    }, [activeLangCode, searchTouched]);
+
+    const normalizedDoctors = useMemo(
+        () => normalizeDoctorList(rawDoctors, activeLangCode),
+        [rawDoctors, activeLangCode]
+    );
+
+    useEffect(() => {
+        if (!selectedDoctorId && normalizedDoctors.length) {
+            setSelectedDoctorId(normalizedDoctors[0].id);
+        }
+    }, [normalizedDoctors, selectedDoctorId]);
+
+    const effectiveSearch = searchTouched ? searchQuery.trim().toLowerCase() : '';
+
+    const filteredDoctors = useMemo(() => {
+        if (!effectiveSearch) return normalizedDoctors;
+        return normalizedDoctors.filter((doctor) => {
+            const content = `${doctor.name} ${doctor.specialization} ${doctor.bookingCode}`
+                .toLowerCase()
+                .replace(/\s+/g, ' ');
+            return content.includes(effectiveSearch);
+        });
+    }, [normalizedDoctors, effectiveSearch]);
+
+    const currentDoctor = useMemo(() => {
+        if (selectedDoctorId) {
+            const matched = normalizedDoctors.find((doctor) => doctor.id === selectedDoctorId);
+            if (matched) {
+                return matched;
+            }
+        }
+        return normalizedDoctors[0] || null;
+    }, [normalizedDoctors, selectedDoctorId]);
 
     const selectedDay = dayOptions.find((d) => d.value === selectedDate);
+    const selectedFilter = filterOptions.find((type) => String(type.id) === String(selectedType));
+    const selectedFilterName =
+        selectedFilter && activeLangCode === 'ru'
+            ? selectedFilter.nameRu || selectedFilter.nameUz
+            : selectedFilter?.nameUz || selectedFilter?.nameRu || '';
 
     const goBack = () => navigate(-1);
 
+    const handleSearchChange = (event) => {
+        setSearchTouched(true);
+        setSearchQuery(event.target.value);
+    };
+
+    const handleDoctorSelect = (doctorId) => {
+        setSelectedDoctorId(doctorId);
+        if (bookingRef.current) {
+            bookingRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
+
     const goAccept = () => {
-        if (!selectedTime || !selectedDoctor) return;
+        if (!selectedTime || !currentDoctor) return;
         navigate('/telegram/booking/accept', {
             state: {
-                doctor: selectedDoctor,
+                doctor: currentDoctor,
                 date: selectedDay,
                 time: selectedTime,
+                filters: {
+                    specialityId: selectedType,
+                    specialityName: selectedFilterName,
+                    searchQuery,
+                },
             },
         });
     };
 
     return (
         <Page>
-            <Stack direction="row" alignItems="center" spacing={1} mb={2}>
-                <IconButton size="small" onClick={goBack} sx={{ color: '#1d4ed8' }}>
-                    <ArrowBackIosNewRoundedIcon />
-                </IconButton>
-                <Typography fontWeight={800} fontSize="1.2rem" color="#1d4ed8">
-                    {t('booking.title', 'Joy band qilish')}
-                </Typography>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
+                <Stack direction="row" alignItems="center" spacing={1}>
+                    <IconButton size="small" onClick={goBack} sx={{ color: '#1d4ed8' }}>
+                        <ArrowBackIosNewRoundedIcon />
+                    </IconButton>
+                    <Typography fontWeight={800} fontSize="1.2rem" color="#1d4ed8">
+                        {t('booking.title', 'Joy band qilish')}
+                    </Typography>
+                </Stack>
+                <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
             </Stack>
 
             <Stack spacing={1} mb={1.5}>
-                {baseDoctorTypes.map((type) => (
+                {filterOptions.map((type) => (
                     <FilterChip
                         key={type.id}
                         label={
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
                                 <span style={{ fontSize: 16 }}>{type.icon}</span>
-                                {type.name}
+                                {activeLangCode === 'ru' ? type.nameRu || type.nameUz : type.nameUz || type.nameRu}
                             </Box>
                         }
                         clickable
-                        active={selectedType === type.id}
-                        onClick={() => setSelectedType(type.id)}
+                        active={String(selectedType) === String(type.id)}
+                        onClick={() => setSelectedType(String(type.id))}
                     />
                 ))}
+                {typeLoading && (
+                    <Typography fontSize="0.85rem" color="#6b7280">
+                        {t('booking.loadingSpecialities', "Mutaxassisliklar yuklanmoqda...")}
+                    </Typography>
+                )}
             </Stack>
 
             <Card ref={bookingRef} sx={{ mb: 2 }}>
@@ -224,38 +391,50 @@ export default function TelegramBooking() {
                     }}
                 >
                     <SearchIcon sx={{ color: '#64748b' }} />
-                    <Typography color="#94a3b8" fontWeight={600}>
-                        {t('booking.search', "Shifokor F.I.Sh orqali qidiruv")}
-                    </Typography>
+                    <InputBase
+                        fullWidth
+                        value={searchQuery}
+                        onChange={handleSearchChange}
+                        placeholder={t('booking.search', "Shifokor F.I.Sh orqali qidiruv")}
+                        sx={{ ml: 1, fontWeight: 600, color: '#0f172a' }}
+                    />
                 </Box>
 
-                <Stack direction="row" spacing={1.5} alignItems="center" mb={2}>
-                    <Avatar
-                        src={selectedDoctor.avatar}
-                        alt={selectedDoctor.name}
-                        sx={{ width: 64, height: 64, borderRadius: 14 }}
-                    />
-                    <Box sx={{ flex: 1 }}>
-                        <Typography fontWeight={800}>{selectedDoctor.name}</Typography>
-                        <Typography color="#6b7280" fontSize="0.95rem">
-                            {selectedDoctor.specialization}
-                        </Typography>
-                        <Stack direction="row" alignItems="center" spacing={1} mt={0.5}>
-                            <StarRateRoundedIcon sx={{ color: '#fbbf24', fontSize: 20 }} />
-                            <Typography fontWeight={700}>{selectedDoctor.rating}</Typography>
-                            <Divider orientation="vertical" flexItem />
-                            <Typography color="#0f172a" fontWeight={700}>
-                                120 000 so'm
+                {currentDoctor ? (
+                    <Stack direction="row" spacing={1.5} alignItems="center" mb={2}>
+                        <Avatar
+                            src={currentDoctor.avatar}
+                            alt={currentDoctor.name}
+                            sx={{ width: 64, height: 64, borderRadius: 14 }}
+                        />
+                        <Box sx={{ flex: 1 }}>
+                            <Typography fontWeight={800}>{currentDoctor.name}</Typography>
+                            <Typography color="#6b7280" fontSize="0.95rem">
+                                {currentDoctor.specialization}
                             </Typography>
-                        </Stack>
-                    </Box>
-                    <Chip
-                        variant="outlined"
-                        label={`Bron: ${selectedDoctor.bookingCode}`}
-                        icon={<ConfirmationNumberRoundedIcon />}
-                        sx={{ borderRadius: 12 }}
-                    />
-                </Stack>
+                            <Stack direction="row" alignItems="center" spacing={1} mt={0.5}>
+                                <StarRateRoundedIcon sx={{ color: '#fbbf24', fontSize: 20 }} />
+                                <Typography fontWeight={700}>{currentDoctor.rating}</Typography>
+                                <Divider orientation="vertical" flexItem />
+                                <Typography color="#0f172a" fontWeight={700}>
+                                    120 000 so'm
+                                </Typography>
+                            </Stack>
+                        </Box>
+                        <Chip
+                            variant="outlined"
+                            label={`Bron: ${currentDoctor.bookingCode}`}
+                            icon={<ConfirmationNumberRoundedIcon />}
+                            sx={{ borderRadius: 12 }}
+                        />
+                    </Stack>
+                ) : (
+                    <Typography color="#6b7280" textAlign="center" mb={2}>
+                        {doctorLoading
+                            ? t('booking.loadingDoctors', 'Shifokorlar yuklanmoqda...')
+                            : t('booking.noDoctor', 'Shifokorlar topilmadi')}
+                    </Typography>
+                )}
 
                 <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1}>
                     <Typography fontWeight={800}>{t('booking.chooseDay', 'Noyabr oyning kuni')}</Typography>
@@ -312,53 +491,81 @@ export default function TelegramBooking() {
                 {t('booking.results', 'Natijalar')}
             </Typography>
             <Stack spacing={1.4} pb={6}>
-                {doctors.map((doctor) => (
-                    <Card
-                        key={doctor.id}
+                {doctorLoading ? (
+                    <Paper
                         sx={{
-                            display: 'flex',
-                            gap: 1.4,
-                            alignItems: 'center',
-                            cursor: 'pointer',
-                        }}
-                        onClick={() => {
-                            setSelectedDoctor(doctor);
-                            if (bookingRef.current) {
-                                bookingRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                            }
+                            p: 2,
+                            textAlign: 'center',
+                            borderRadius: 12,
+                            border: '1px dashed #dbe1f7',
                         }}
                     >
-                        <Avatar
-                            src={doctor.avatar}
-                            alt={doctor.name}
-                            sx={{ width: 70, height: 70, borderRadius: 16 }}
-                        />
-                        <Box sx={{ flex: 1 }}>
-                            <Typography fontWeight={800}>{doctor.name}</Typography>
-                            <Typography color="#6b7280">{doctor.specialization}</Typography>
-                            <Stack direction="row" spacing={1} alignItems="center" mt={0.5}>
-                                <AccessTimeRoundedIcon sx={{ fontSize: 18, color: '#334155' }} />
-                                <Typography color="#334155" fontSize="0.95rem">
-                                    09:00-16:00
-                                </Typography>
-                                <StarRateRoundedIcon sx={{ fontSize: 18, color: '#fbbf24' }} />
-                                <Typography fontWeight={700}>{doctor.rating.toFixed(1)}</Typography>
-                            </Stack>
-                            <Typography color="#6b7280" fontSize="0.9rem">
-                                Bron raqami: {doctor.bookingCode}
+                        <Stack alignItems="center" spacing={1}>
+                            <CircularProgress size={24} />
+                            <Typography color="#6b7280">
+                                {t('booking.loadingDoctors', 'Shifokorlar yuklanmoqda...')}
                             </Typography>
-                        </Box>
-                        <IconButton
+                        </Stack>
+                    </Paper>
+                ) : filteredDoctors.length ? (
+                    filteredDoctors.map((doctor) => (
+                        <Card
+                            key={doctor.id}
                             sx={{
-                                backgroundColor: selectedDoctor?.id === doctor.id ? '#1d4ed8' : '#111827',
-                                color: '#fff',
-                                borderRadius: 14,
+                                display: 'flex',
+                                gap: 1.4,
+                                alignItems: 'center',
+                                cursor: 'pointer',
                             }}
+                            onClick={() => handleDoctorSelect(doctor.id)}
                         >
-                            <ArrowForwardIosRoundedIcon fontSize="small" />
-                        </IconButton>
-                    </Card>
-                ))}
+                            <Avatar
+                                src={doctor.avatar}
+                                alt={doctor.name}
+                                sx={{ width: 70, height: 70, borderRadius: 16 }}
+                            />
+                            <Box sx={{ flex: 1 }}>
+                                <Typography fontWeight={800}>{doctor.name}</Typography>
+                                <Typography color="#6b7280">{doctor.specialization}</Typography>
+                                <Stack direction="row" spacing={1} alignItems="center" mt={0.5}>
+                                    <AccessTimeRoundedIcon sx={{ fontSize: 18, color: '#334155' }} />
+                                    <Typography color="#334155" fontSize="0.95rem">
+                                        {doctor.time}
+                                    </Typography>
+                                    <StarRateRoundedIcon sx={{ fontSize: 18, color: '#fbbf24' }} />
+                                    <Typography fontWeight={700}>{doctor.rating}</Typography>
+                                </Stack>
+                                <Typography color="#6b7280" fontSize="0.9rem">
+                                    {t('booking.bookingCodeLabel', 'Bron raqami')}: {doctor.bookingCode}
+                                </Typography>
+                            </Box>
+                            <IconButton
+                                sx={{
+                                    backgroundColor:
+                                        String(selectedDoctorId) === String(doctor.id) ? '#1d4ed8' : '#111827',
+                                    color: '#fff',
+                                    borderRadius: 14,
+                                }}
+                                onClick={() => handleDoctorSelect(doctor.id)}
+                            >
+                                <ArrowForwardIosRoundedIcon fontSize="small" />
+                            </IconButton>
+                        </Card>
+                    ))
+                ) : (
+                    <Paper
+                        sx={{
+                            p: 2,
+                            textAlign: 'center',
+                            borderRadius: 12,
+                            border: '1px dashed #dbe1f7',
+                        }}
+                    >
+                        <Typography color="#6b7280">
+                            {t('booking.noDoctor', 'Shifokorlar topilmadi')}
+                        </Typography>
+                    </Paper>
+                )}
             </Stack>
 
             <Box
@@ -375,7 +582,7 @@ export default function TelegramBooking() {
                 <Button
                     fullWidth
                     variant="contained"
-                    disabled={!selectedTime}
+                    disabled={!selectedTime || !currentDoctor}
                     onClick={goAccept}
                     startIcon={<CreditCardRoundedIcon />}
                     sx={{
@@ -394,3 +601,4 @@ export default function TelegramBooking() {
         </Page>
     );
 }
+
