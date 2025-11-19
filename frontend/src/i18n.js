@@ -34,7 +34,7 @@ const resources = {
 
             // New Role-based Menu Items
             "doctors": "Шифокорлар",
-            "doctor_schedules": "Шифокор иш вақтлари",
+            "doctor_schedules": "Иш вақтлари",
             "patients": "Беморлар",
             "queues": "Навбатлар",
             "top_categories": "Юқори категориялар",
