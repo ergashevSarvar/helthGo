@@ -27,16 +27,29 @@ public class DoctorsWHService {
     /**
      * Create new doctor working hours
      */
-    public DoctorsWHResponse createDoctorWorkingHours(DoctorsWHRequest request) {
+    public DoctorsWHResponse createDoctorWorkingHours(DoctorsWHRequest request, String language) {
         // Check if user exists
         Optional<User> userOpt = userRepository.findById(request.userId());
         if (userOpt.isEmpty()) {
-            throw new RuntimeException("User not found with ID: " + request.userId());
+            String errorMsg = "ru".equals(language) 
+                ? "Пользователь не найден с ID: " + request.userId()
+                : "Foydalanuvchi topilmadi ID: " + request.userId();
+            throw new RuntimeException(errorMsg);
         }
 
         // Check if working hours already exist for this user
         if (doctorsWHRepository.existsByUserId(request.userId())) {
-            throw new RuntimeException("Working hours already exist for user ID: " + request.userId());
+            User user = userOpt.get();
+            // Get user's full name (FISH)
+            String fullName = buildFullName(user.getLastname(), user.getFirstname(), user.getMiddlename());
+            
+            String errorMsg;
+            if ("ru".equals(language)) {
+                errorMsg = "Рабочие часы уже существуют для врача: " + fullName;
+            } else {
+                errorMsg = "Shifokor uchun ish vaqtlari allaqachon mavjud: " + fullName;
+            }
+            throw new RuntimeException(errorMsg);
         }
 
         DoctorsWH doctorsWH = DoctorsWH.builder()
@@ -192,5 +205,24 @@ public class DoctorsWHService {
     @Transactional(readOnly = true)
     public boolean hasDoctorWorkingHours(String userId) {
         return doctorsWHRepository.existsByUserId(userId);
+    }
+
+    /**
+     * Build full name (FISH) from lastname, firstname, and middlename
+     */
+    private String buildFullName(String lastname, String firstname, String middlename) {
+        StringBuilder fullName = new StringBuilder();
+        if (lastname != null && !lastname.trim().isEmpty()) {
+            fullName.append(lastname.trim());
+        }
+        if (firstname != null && !firstname.trim().isEmpty()) {
+            if (fullName.length() > 0) fullName.append(" ");
+            fullName.append(firstname.trim());
+        }
+        if (middlename != null && !middlename.trim().isEmpty()) {
+            if (fullName.length() > 0) fullName.append(" ");
+            fullName.append(middlename.trim());
+        }
+        return fullName.length() > 0 ? fullName.toString() : "Noma'lum";
     }
 }

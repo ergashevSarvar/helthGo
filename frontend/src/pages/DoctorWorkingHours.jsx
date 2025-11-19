@@ -33,9 +33,9 @@ import {
     Search as SearchIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
-import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
+import i18n from '../i18n';
 
 export default function DoctorWorkingHours() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -55,7 +55,6 @@ export default function DoctorWorkingHours() {
     const [selectedWorkingHour, setSelectedWorkingHour] = useState(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [workingHourToDelete, setWorkingHourToDelete] = useState(null);
-    const { i18n } = useTranslation();
     const [formData, setFormData] = useState({
         userId: '',
         monday: 0,
@@ -601,11 +600,11 @@ export default function DoctorWorkingHours() {
             }
         } catch (error) {
             console.error('Error saving working hours:', error);
-            // Show specific error message from backend
+            // Show specific error message from backend (already in correct language)
             const errorMessage = error.response?.data?.resultNote || 
                                error.response?.data?.message || 
                                error.message || 
-                               'Saqlashda xatolik yuz berdi';
+                               (i18n.language === 'ru' ? 'Ошибка при сохранении' : 'Saqlashda xatolik yuz berdi');
             toast.error(errorMessage);
         }
     };

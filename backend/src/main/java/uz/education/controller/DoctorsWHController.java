@@ -1,5 +1,6 @@
 package uz.education.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -20,12 +21,30 @@ public class DoctorsWHController {
     private DoctorsWHService doctorsWHService;
 
     @PostMapping("/create")
-    public ResponseEntity<ApiResponse<DoctorsWHResponse>> createDoctorWorkingHours(@Valid @RequestBody DoctorsWHRequest request) {
+    public ResponseEntity<ApiResponse<DoctorsWHResponse>> createDoctorWorkingHours(
+            @Valid @RequestBody DoctorsWHRequest request,
+            HttpServletRequest httpRequest) {
         try {
-            DoctorsWHResponse response = doctorsWHService.createDoctorWorkingHours(request);
-            return ResponseEntity.ok(ApiResponse.success(response, "Doctor working hours created successfully"));
+            // Get language from Accept-Language header, default to 'uz'
+            String language = httpRequest.getHeader("Accept-Language");
+            if (language == null || language.isEmpty()) {
+                language = "uz";
+            } else {
+                // Extract language code (e.g., "uz" from "uz" or "ru" from "ru")
+                language = language.toLowerCase().split(",")[0].trim();
+                if (!language.equals("ru") && !language.equals("uz")) {
+                    language = "uz"; // Default to uz if not ru or uz
+                }
+            }
+            
+            DoctorsWHResponse response = doctorsWHService.createDoctorWorkingHours(request, language);
+            String successMsg = "ru".equals(language) 
+                ? "Рабочие часы врача успешно созданы"
+                : "Shifokor ish vaqtlari muvaffaqiyatli yaratildi";
+            return ResponseEntity.ok(ApiResponse.success(response, successMsg));
         } catch (Exception e) {
-            return ResponseEntity.ok(ApiResponse.error(1, "Failed to create doctor working hours: " + e.getMessage()));
+            // Error message is already in the correct language from service
+            return ResponseEntity.ok(ApiResponse.error(1, e.getMessage()));
         }
     }
 
