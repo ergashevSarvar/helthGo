@@ -227,7 +227,7 @@ export default function Dashboard() {
                     overflow: 'hidden',
                 }}
             >
-                <DashboardHeader user={userData} title="Dashboard" />
+                <DashboardHeader user={userData} title={t('page_dashboard')} />
 
                 {/* Welcome Section with Logo */}
                 <Paper

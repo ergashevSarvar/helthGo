@@ -22,10 +22,13 @@ import {
     Cancel as CancelIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
+import DashboardHeader from '../components/DashboardHeader';
 import api from '../api/axios';
 
 export default function Profile() {
+    const { t } = useTranslation();
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('profile');
     const [loading, setLoading] = useState(true);
@@ -379,6 +382,7 @@ export default function Profile() {
 
                 {/* Profile Content */}
                 <Box sx={{ px: { xs: 2, md: 4 }, pb: 4 }}>
+                    <DashboardHeader user={userData} title={t('page_profile')} />
                     {/* Profile Header Card */}
                     <Paper
                         elevation={3}

@@ -71,7 +71,7 @@ const resources = {
             "medical_center": "Тиббий марказ",
             
             // Dashboard Welcome
-            "dashboard_welcome_message": "Ҳадича Медикал тизимига хуш келибсиз. Барча хизматлар ва маълумотлар бу ерда.",
+            "dashboard_welcome_message": "Hadicha Medical тиббий марказига хуш келибсиз. Барча хизматлар ва маълумотлар бу ерда.",
 
             // Profile
             "edit": "Таҳрирлаш",
@@ -108,6 +108,18 @@ const resources = {
             "exit_system": "Тизимдан чиқиш",
             "exit_confirm_title": "Тизимдан чиқиш",
             "exit_confirm_text": "Ҳақиқатан ҳам тизимдан чиқмоқчимисиз?",
+
+            // Page Titles
+            "page_dashboard": "Бош саҳифа",
+            "page_doctors": "Шифокорлар",
+            "page_doctors_subtitle": "Тиббий марказ шифокорлари бошқаруви",
+            "page_doctor_working_hours": "Шифокор Иш Вақтлари",
+            "page_doctor_working_hours_subtitle": "Шифокорлар иш жадвалини бошқариш",
+            "page_profile": "Профил",
+            "page_categories": "Категориялар",
+            "page_top_categories": "Юқори категориялар",
+            "page_low_categories": "Қуйи категориялар",
+            "page_courses": "Курслар",
 
         }
     },
@@ -177,7 +189,7 @@ const resources = {
             "medical_center": "Медицинский центр",
             
             // Dashboard Welcome
-            "dashboard_welcome_message": "Добро пожаловать в систему Hadicha Medical. Все услуги и информация здесь.",
+            "dashboard_welcome_message": "Добро пожаловать в медицинский центр Hadicha Medical. Все услуги и информация здесь.",
 
             // Profile
             "edit": "Редактировать",
@@ -212,6 +224,18 @@ const resources = {
             "exit_system": "Выйти из системы",
             "exit_confirm_title": "Выход из системы",
             "exit_confirm_text": "Вы действительно хотите выйти из системы?",
+
+            // Page Titles
+            "page_dashboard": "Главная",
+            "page_doctors": "Врачи",
+            "page_doctors_subtitle": "Управление врачами медицинского центра",
+            "page_doctor_working_hours": "Расписание врачей",
+            "page_doctor_working_hours_subtitle": "Управление расписанием врачей",
+            "page_profile": "Профиль",
+            "page_categories": "Категории",
+            "page_top_categories": "Верхние категории",
+            "page_low_categories": "Подкатегории",
+            "page_courses": "Курсы",
 
         }
     }

@@ -52,7 +52,7 @@ export default function Doctors() {
     const [selectedDoctor, setSelectedDoctor] = useState(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [doctorToDelete, setDoctorToDelete] = useState(null);
-    const { i18n } = useTranslation();
+    const { t } = useTranslation();
     const [formData, setFormData] = useState({
         login: '',
         firstname: '',
@@ -874,10 +874,10 @@ export default function Doctors() {
                         }}
                     >
                         <Typography variant="h6" fontWeight="600">
-                            Shifokorlar
+                            {t('page_doctors')}
                         </Typography>
                         <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
-                            Tibbiy markaz shifokorlari boshqaruvi
+                            {t('page_doctors_subtitle')}
                         </Typography>
                     </Box>
 

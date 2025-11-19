@@ -33,6 +33,7 @@ import {
     Search as SearchIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
 import i18n from '../i18n';
@@ -55,6 +56,7 @@ export default function DoctorWorkingHours() {
     const [selectedWorkingHour, setSelectedWorkingHour] = useState(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [workingHourToDelete, setWorkingHourToDelete] = useState(null);
+    const { t } = useTranslation();
     const [formData, setFormData] = useState({
         userId: '',
         monday: 0,
@@ -701,10 +703,10 @@ export default function DoctorWorkingHours() {
                         }}
                     >
                         <Typography variant="h6" fontWeight="600">
-                            Shifokor Ish Vaqtlari
+                            {t('page_doctor_working_hours')}
                         </Typography>
                         <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
-                            Shifokorlar ish jadvalini boshqarish
+                            {t('page_doctor_working_hours_subtitle')}
                         </Typography>
                     </Box>
 
