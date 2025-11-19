@@ -67,12 +67,16 @@ export default function TelegramBookingAccept() {
     const goBack = () => navigate(-1);
 
     const filterChips = [];
-    if (booking.filters?.specialityName) {
-        filterChips.push(booking.filters.specialityName);
-    }
-    if (booking.filters?.searchQuery) {
-        filterChips.push(booking.filters.searchQuery);
-    }
+    const pushChip = (value) => {
+        if (typeof value === 'string' && value.trim()) {
+            filterChips.push(value.trim());
+        }
+    };
+    pushChip(booking.filters?.specialityName);
+    pushChip(booking.filters?.topCategory);
+    pushChip(booking.filters?.category);
+    pushChip(booking.filters?.lowCategory);
+    pushChip(booking.filters?.searchQuery);
 
     return (
         <Page>

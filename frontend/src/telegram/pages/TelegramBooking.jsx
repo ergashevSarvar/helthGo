@@ -1,5 +1,6 @@
 ﻿// src/telegram/pages/TelegramBooking.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Autocomplete from '@mui/material/Autocomplete';
 import {
     Avatar,
     Box,
@@ -11,6 +12,7 @@ import {
     InputBase,
     Paper,
     Stack,
+    TextField,
     Typography,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
@@ -27,6 +29,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../../api/axios';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
 import { normalizeDoctor, normalizeDoctorList } from '../utils/doctorHelpers';
+import { categoryAPI, lowCategoryAPI, topCategoryAPI } from '../../api/categories';
 
 const Page = styled(Box)({
     minHeight: '100vh',
@@ -90,6 +93,13 @@ const fallbackTypeOptions = [
     { id: 'uzi', nameUz: 'UZI apparati', nameRu: 'УЗИ аппараты', icon: '🩻' },
 ];
 
+const mapCategoryOptions = (items = []) =>
+    (items || []).map((item) => ({
+        id: item?.id != null ? String(item.id) : '',
+        nameUz: item?.nameUz || '',
+        nameRu: item?.nameRu || '',
+    }));
+
 const dailySlots = [
     '09:00 AM',
     '09:30 AM',
@@ -149,6 +159,15 @@ export default function TelegramBooking() {
     const bookingRef = useRef(null);
     const [doctorTypes, setDoctorTypes] = useState([]);
     const [typeLoading, setTypeLoading] = useState(false);
+    const [topCategoryOptions, setTopCategoryOptions] = useState([]);
+    const [categoryOptions, setCategoryOptions] = useState([]);
+    const [lowCategoryOptions, setLowCategoryOptions] = useState([]);
+    const [topCategoryLoading, setTopCategoryLoading] = useState(false);
+    const [categoryLoading, setCategoryLoading] = useState(false);
+    const [lowCategoryLoading, setLowCategoryLoading] = useState(false);
+    const [selectedTopCategoryId, setSelectedTopCategoryId] = useState(null);
+    const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+    const [selectedLowCategoryId, setSelectedLowCategoryId] = useState(null);
     const [selectedType, setSelectedType] = useState(() =>
         initialDoctorRef.current?.speciality ? String(initialDoctorRef.current.speciality) : ''
     );
@@ -166,6 +185,15 @@ export default function TelegramBooking() {
         return normalized?.name || '';
     });
     const [searchTouched, setSearchTouched] = useState(false);
+    const getCategoryLabel = useCallback(
+        (item) => {
+            if (!item) return '';
+            return activeLangCode === 'ru'
+                ? item.nameRu || item.nameUz || ''
+                : item.nameUz || item.nameRu || '';
+        },
+        [activeLangCode]
+    );
 
     const filterOptions = useMemo(() => {
         if (doctorTypes.length) {
@@ -199,6 +227,90 @@ export default function TelegramBooking() {
         };
         loadDoctorTypes();
     }, []);
+
+    useEffect(() => {
+        let isActive = true;
+        const loadTopCategories = async () => {
+            setTopCategoryLoading(true);
+            try {
+                const response = await topCategoryAPI.getAll();
+                if (!isActive) return;
+                if (response.data?.resultCode === 0) {
+                    const mapped = mapCategoryOptions(response.data?.data);
+                    setTopCategoryOptions(mapped);
+                    if (!selectedTopCategoryId && mapped.length) {
+                        setSelectedTopCategoryId(mapped[0].id);
+                    }
+                } else {
+                    setTopCategoryOptions([]);
+                }
+            } catch (error) {
+                if (isActive) {
+                    setTopCategoryOptions([]);
+                }
+            } finally {
+                if (isActive) {
+                    setTopCategoryLoading(false);
+                }
+            }
+        };
+        const loadCategories = async () => {
+            setCategoryLoading(true);
+            try {
+                const response = await categoryAPI.getAll();
+                if (!isActive) return;
+                if (response.data?.resultCode === 0) {
+                    const mapped = mapCategoryOptions(response.data?.data);
+                    setCategoryOptions(mapped);
+                    if (!selectedCategoryId && mapped.length) {
+                        setSelectedCategoryId(mapped[0].id);
+                    }
+                } else {
+                    setCategoryOptions([]);
+                }
+            } catch (error) {
+                if (isActive) {
+                    setCategoryOptions([]);
+                }
+            } finally {
+                if (isActive) {
+                    setCategoryLoading(false);
+                }
+            }
+        };
+        const loadLowCategories = async () => {
+            setLowCategoryLoading(true);
+            try {
+                const response = await lowCategoryAPI.getAll();
+                if (!isActive) return;
+                if (response.data?.resultCode === 0) {
+                    const mapped = mapCategoryOptions(response.data?.data);
+                    setLowCategoryOptions(mapped);
+                    if (!selectedLowCategoryId && mapped.length) {
+                        setSelectedLowCategoryId(mapped[0].id);
+                    }
+                } else {
+                    setLowCategoryOptions([]);
+                }
+            } catch (error) {
+                if (isActive) {
+                    setLowCategoryOptions([]);
+                }
+            } finally {
+                if (isActive) {
+                    setLowCategoryLoading(false);
+                }
+            }
+        };
+
+        loadTopCategories();
+        loadCategories();
+        loadLowCategories();
+
+        return () => {
+            isActive = false;
+        };
+    }, []); 
 
     useEffect(() => {
         if (!filterOptions.length) return;
@@ -276,6 +388,19 @@ export default function TelegramBooking() {
         [rawDoctors, activeLangCode]
     );
 
+    const topCategoryValue = useMemo(
+        () => topCategoryOptions.find((opt) => opt.id === selectedTopCategoryId) || null,
+        [topCategoryOptions, selectedTopCategoryId]
+    );
+    const categoryValue = useMemo(
+        () => categoryOptions.find((opt) => opt.id === selectedCategoryId) || null,
+        [categoryOptions, selectedCategoryId]
+    );
+    const lowCategoryValue = useMemo(
+        () => lowCategoryOptions.find((opt) => opt.id === selectedLowCategoryId) || null,
+        [lowCategoryOptions, selectedLowCategoryId]
+    );
+
     useEffect(() => {
         if (!selectedDoctorId && normalizedDoctors.length) {
             setSelectedDoctorId(normalizedDoctors[0].id);
@@ -310,6 +435,37 @@ export default function TelegramBooking() {
         selectedFilter && activeLangCode === 'ru'
             ? selectedFilter.nameRu || selectedFilter.nameUz
             : selectedFilter?.nameUz || selectedFilter?.nameRu || '';
+    const noOptionsText = t('booking.noOptions', "Ma'lumot topilmadi");
+    const loadingOptionsText = t('booking.loadingOptions', "Ma'lumotlar yuklanmoqda...");
+    const selectRows = [
+        {
+            id: 'top',
+            icon: '🩺',
+            placeholder: t('booking.topCategoryPlaceholder', 'Yuqori kategoriya'),
+            options: topCategoryOptions,
+            value: topCategoryValue,
+            loading: topCategoryLoading,
+            onChange: (option) => setSelectedTopCategoryId(option?.id || null),
+        },
+        {
+            id: 'cat',
+            icon: '🦷',
+            placeholder: t('booking.categoryPlaceholder', 'Kategoriya'),
+            options: categoryOptions,
+            value: categoryValue,
+            loading: categoryLoading,
+            onChange: (option) => setSelectedCategoryId(option?.id || null),
+        },
+        {
+            id: 'low',
+            icon: '🖥️',
+            placeholder: t('booking.lowCategoryPlaceholder', 'Quyi kategoriya'),
+            options: lowCategoryOptions,
+            value: lowCategoryValue,
+            loading: lowCategoryLoading,
+            onChange: (option) => setSelectedLowCategoryId(option?.id || null),
+        },
+    ];
 
     const goBack = () => navigate(-1);
 
@@ -336,6 +492,9 @@ export default function TelegramBooking() {
                     specialityId: selectedType,
                     specialityName: selectedFilterName,
                     searchQuery,
+                    topCategory: topCategoryValue ? getCategoryLabel(topCategoryValue) : '',
+                    category: categoryValue ? getCategoryLabel(categoryValue) : '',
+                    lowCategory: lowCategoryValue ? getCategoryLabel(lowCategoryValue) : '',
                 },
             },
         });
@@ -353,6 +512,57 @@ export default function TelegramBooking() {
                     </Typography>
                 </Stack>
                 <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
+            </Stack>
+
+            <Stack spacing={1.2} mb={1.5}>
+                {selectRows.map((row) => (
+                    <Paper
+                        key={row.id}
+                        sx={{
+                            borderRadius: 16,
+                            px: 1.5,
+                            py: 0.8,
+                            backgroundColor: '#fff',
+                            boxShadow: '0 12px 30px rgba(15,23,42,0.08)',
+                        }}
+                    >
+                        <Autocomplete
+                            options={row.options}
+                            value={row.value}
+                            onChange={(event, newValue) => row.onChange(newValue)}
+                            getOptionLabel={(option) => getCategoryLabel(option)}
+                            isOptionEqualToValue={(option, value) =>
+                                option?.id && value?.id ? option.id === value.id : option === value
+                            }
+                            loading={row.loading}
+                            loadingText={loadingOptionsText}
+                            noOptionsText={noOptionsText}
+                            popupIcon={<ArrowForwardIosRoundedIcon sx={{ fontSize: 16, color: '#1d4ed8' }} />}
+                            forcePopupIcon
+                            ListboxProps={{ style: { maxHeight: 220 } }}
+                            renderInput={(params) => (
+                                <TextField
+                                    {...params}
+                                    placeholder={
+                                        row.value ? getCategoryLabel(row.value) || row.placeholder : row.placeholder
+                                    }
+                                    variant="standard"
+                                    InputProps={{
+                                        ...params.InputProps,
+                                        disableUnderline: true,
+                                        startAdornment: (
+                                            <Box sx={{ display: 'flex', alignItems: 'center', mr: 1, fontSize: 20 }}>
+                                                <span role="img" aria-hidden="true">
+                                                    {row.icon}
+                                                </span>
+                                            </Box>
+                                        ),
+                                    }}
+                                />
+                            )}
+                        />
+                    </Paper>
+                ))}
             </Stack>
 
             <Stack spacing={1} mb={1.5}>
