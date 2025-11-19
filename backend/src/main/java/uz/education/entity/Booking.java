@@ -1,0 +1,182 @@
+package uz.education.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+import org.hibernate.annotations.UuidGenerator;
+
+import java.util.Date;
+
+@Entity
+@Table(name = "BOOKING", indexes = {@Index(columnList = "id", unique = true)})
+@NoArgsConstructor
+@AllArgsConstructor
+public class Booking extends AbstractAuditingEntity {
+
+    @Id
+    @UuidGenerator(style = UuidGenerator.Style.RANDOM)
+    @Column(name = "id", nullable = false, updatable = false, columnDefinition = "VARCHAR(50)")
+    private String id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "PATIENT_ID", insertable = false, updatable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    @JsonIgnore
+    private User patient;
+
+    @Column(name = "PATIENT_ID", length = 50, nullable = false)
+    private String patientId;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "DOCTOR_ID", insertable = false, updatable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    @JsonIgnore
+    private User doctor;
+
+    @Column(name = "DOCTOR_ID", length = 50, nullable = false)
+    private String doctorId;
+
+    @Column(name = "LOW_CATEGORY_ID", nullable = false)
+    private Long lowCategoryId;
+
+    @Column(name = "TOP_CATEGORY_ID", nullable = false)
+    private Long topCategoryId;
+
+    @Column(name = "CATEGORY_ID", nullable = false)
+    private Long categoryId;
+
+    @Column(name = "status", nullable = false)
+    private Integer status = 0; // 0 - pending, 1 - confirmed, 2 - completed, 3 - cancelled
+
+    @Column(name = "status_payment", nullable = false)
+    private Integer statusPayment = 0; // 0 - pending, 1 - paid
+
+    @Column(name = "description", length = 1000)
+    private String description = "";
+
+    @Column(name = "price", nullable = false)
+    private Integer price = 0;
+
+    @Column(name = "finished_time", columnDefinition = " timestamp default null")
+    @Temporal(TemporalType.TIMESTAMP)
+    private Date finishedTime;
+
+    @Column(name = "notes", length = 1000)
+    private String notes = ""; // Additional notes from doctor or admin
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public User getPatient() {
+        return patient;
+    }
+
+    public void setPatient(User patient) {
+        this.patient = patient;
+    }
+
+    public String getPatientId() {
+        return patientId;
+    }
+
+    public void setPatientId(String patientId) {
+        this.patientId = patientId;
+    }
+
+    public User getDoctor() {
+        return doctor;
+    }
+
+    public void setDoctor(User doctor) {
+        this.doctor = doctor;
+    }
+
+    public String getDoctorId() {
+        return doctorId;
+    }
+
+    public void setDoctorId(String doctorId) {
+        this.doctorId = doctorId;
+    }
+
+    public Long getLowCategoryId() {
+        return lowCategoryId;
+    }
+
+    public void setLowCategoryId(Long lowCategoryId) {
+        this.lowCategoryId = lowCategoryId;
+    }
+
+    public Long getTopCategoryId() {
+        return topCategoryId;
+    }
+
+    public void setTopCategoryId(Long topCategoryId) {
+        this.topCategoryId = topCategoryId;
+    }
+
+    public Long getCategoryId() {
+        return categoryId;
+    }
+
+    public void setCategoryId(Long categoryId) {
+        this.categoryId = categoryId;
+    }
+
+    public Integer getStatus() {
+        return status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
+    }
+
+    public Integer getStatusPayment() {
+        return statusPayment;
+    }
+
+    public void setStatusPayment(Integer statusPayment) {
+        this.statusPayment = statusPayment;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public Integer getPrice() {
+        return price;
+    }
+
+    public void setPrice(Integer price) {
+        this.price = price;
+    }
+
+    public Date getFinishedTime() {
+        return finishedTime;
+    }
+
+    public void setFinishedTime(Date finishedTime) {
+        this.finishedTime = finishedTime;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+}
+

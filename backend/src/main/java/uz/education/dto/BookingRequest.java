@@ -1,0 +1,124 @@
+package uz.education.dto;
+
+import java.time.LocalDate;
+
+public class BookingRequest {
+    private String id;
+    private String patientId;
+    private String doctorId;
+    private Long lowCategoryId;
+    private Long topCategoryId;
+    private Long categoryId;
+    private Integer status;
+    private Integer statusPayment;
+    private String description;
+    private Integer price;
+    private String notes;
+    private LocalDate startDate; // For date range filtering
+    private LocalDate endDate;   // For date range filtering
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getPatientId() {
+        return patientId;
+    }
+
+    public void setPatientId(String patientId) {
+        this.patientId = patientId;
+    }
+
+    public String getDoctorId() {
+        return doctorId;
+    }
+
+    public void setDoctorId(String doctorId) {
+        this.doctorId = doctorId;
+    }
+
+    public Long getLowCategoryId() {
+        return lowCategoryId;
+    }
+
+    public void setLowCategoryId(Long lowCategoryId) {
+        this.lowCategoryId = lowCategoryId;
+    }
+
+    public Long getTopCategoryId() {
+        return topCategoryId;
+    }
+
+    public void setTopCategoryId(Long topCategoryId) {
+        this.topCategoryId = topCategoryId;
+    }
+
+    public Long getCategoryId() {
+        return categoryId;
+    }
+
+    public void setCategoryId(Long categoryId) {
+        this.categoryId = categoryId;
+    }
+
+    public Integer getStatus() {
+        return status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
+    }
+
+    public Integer getStatusPayment() {
+        return statusPayment;
+    }
+
+    public void setStatusPayment(Integer statusPayment) {
+        this.statusPayment = statusPayment;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public Integer getPrice() {
+        return price;
+    }
+
+    public void setPrice(Integer price) {
+        this.price = price;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public void setStartDate(LocalDate startDate) {
+        this.startDate = startDate;
+    }
+
+    public LocalDate getEndDate() {
+        return endDate;
+    }
+
+    public void setEndDate(LocalDate endDate) {
+        this.endDate = endDate;
+    }
+}
+

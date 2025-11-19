@@ -1,0 +1,103 @@
+package uz.education.controller;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import uz.education.dto.ApiResponse;
+import uz.education.dto.BookingRequest;
+import uz.education.entity.Booking;
+import uz.education.services.BookingService;
+
+import java.util.List;
+import java.util.Optional;
+
+@RestController
+@RequestMapping("/api/booking")
+@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000", "https://mermaid.uz", "https://www.mermaid.uz", "https://mctac.uz", "https://www.mctac.uz", "http://www.mctac.uz"})
+public class BookingController {
+
+    @Autowired
+    private BookingService bookingService;
+
+    @PostMapping("/save")
+    public ResponseEntity<ApiResponse<Booking>> saveBooking(@RequestBody Booking booking) {
+        try {
+            if (booking.getPatientId() == null || booking.getPatientId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(60, "Bemor ID kiritilishi shart"));
+            }
+            if (booking.getDoctorId() == null || booking.getDoctorId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(61, "Shifokor ID kiritilishi shart"));
+            }
+            if (booking.getLowCategoryId() == null) {
+                return ResponseEntity.ok(ApiResponse.error(62, "Quyi kategoriya ID kiritilishi shart"));
+            }
+            if (booking.getTopCategoryId() == null) {
+                return ResponseEntity.ok(ApiResponse.error(63, "Yuqori kategoriya ID kiritilishi shart"));
+            }
+            if (booking.getCategoryId() == null) {
+                return ResponseEntity.ok(ApiResponse.error(64, "Kategoriya ID kiritilishi shart"));
+            }
+
+            Booking savedBooking;
+            if (booking.getId() != null && !booking.getId().trim().isEmpty()) {
+                // Update existing booking
+                savedBooking = bookingService.updateBooking(booking.getId(), booking);
+                if (savedBooking != null) {
+                    return ResponseEntity.ok(ApiResponse.success(savedBooking, "Booking muvaffaqiyatli yangilandi"));
+                }
+                return ResponseEntity.ok(ApiResponse.error(65, "Booking topilmadi"));
+            } else {
+                // Create new booking
+                savedBooking = bookingService.saveBooking(booking);
+                return ResponseEntity.ok(ApiResponse.success(savedBooking, "Booking muvaffaqiyatli yaratildi"));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(66, "Booking saqlashda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/getAll")
+    public ResponseEntity<ApiResponse<List<Booking>>> getAllBookings(@RequestBody(required = false) BookingRequest request) {
+        try {
+            List<Booking> bookings;
+            if (request != null && request.getStartDate() != null && request.getEndDate() != null) {
+                bookings = bookingService.getAllBookingsByDateRange(request.getStartDate(), request.getEndDate());
+            } else {
+                bookings = bookingService.getAllBookings();
+            }
+            return ResponseEntity.ok(ApiResponse.success(bookings, "Booking'lar muvaffaqiyatli olindi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(67, "Booking'larni olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/getAllByDoctorId")
+    public ResponseEntity<ApiResponse<List<Booking>>> getAllByDoctorId(@RequestBody BookingRequest request) {
+        try {
+            if (request.getDoctorId() == null || request.getDoctorId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(68, "Shifokor ID kiritilishi shart"));
+            }
+            List<Booking> bookings = bookingService.getBookingsByDoctorId(request.getDoctorId());
+            return ResponseEntity.ok(ApiResponse.success(bookings, "Shifokor booking'lari muvaffaqiyatli olindi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(69, "Shifokor booking'larini olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/getById")
+    public ResponseEntity<ApiResponse<Booking>> getById(@RequestBody BookingRequest request) {
+        try {
+            if (request.getId() == null || request.getId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(70, "Booking ID kiritilishi shart"));
+            }
+            Optional<Booking> booking = bookingService.getBookingById(request.getId());
+            if (booking.isPresent()) {
+                return ResponseEntity.ok(ApiResponse.success(booking.get(), "Booking muvaffaqiyatli olindi"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(71, "Booking topilmadi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(72, "Booking olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+}
+
