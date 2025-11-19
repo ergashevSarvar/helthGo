@@ -72,12 +72,13 @@ public class DoctorsWHService {
     }
 
     /**
-     * Get all doctors working hours
+     * Get all doctors working hours (excluding deleted)
      */
     @Transactional(readOnly = true)
     public List<DoctorsWHResponse> getAllDoctorsWorkingHours() {
         return doctorsWHRepository.findAllWithUsers()
                 .stream()
+                .filter(wh -> wh.getIsDeleted() == null || wh.getIsDeleted() == 0) // Extra safety check
                 .map(DoctorsWHResponse::fromEntity)
                 .collect(Collectors.toList());
     }
@@ -141,23 +142,37 @@ public class DoctorsWHService {
     }
 
     /**
-     * Delete doctor working hours
+     * Soft delete doctor working hours (set isDeleted = 1)
      */
     public void deleteDoctorWorkingHours(String id) {
-        if (!doctorsWHRepository.existsById(id)) {
-            throw new RuntimeException("Doctor working hours not found with ID: " + id);
+        DoctorsWH existing = doctorsWHRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Doctor working hours not found with ID: " + id));
+        
+        // Check if already deleted
+        if (existing.getIsDeleted() != null && existing.getIsDeleted() == 1) {
+            throw new RuntimeException("Doctor working hours already deleted");
         }
-        doctorsWHRepository.deleteById(id);
+        
+        // Soft delete: set isDeleted = 1
+        existing.setIsDeleted(1);
+        doctorsWHRepository.save(existing);
     }
 
     /**
-     * Delete doctor working hours by user ID
+     * Soft delete doctor working hours by user ID (set isDeleted = 1)
      */
     public void deleteDoctorWorkingHoursByUserId(String userId) {
-        if (!doctorsWHRepository.existsByUserId(userId)) {
-            throw new RuntimeException("Doctor working hours not found for user ID: " + userId);
+        DoctorsWH existing = doctorsWHRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Doctor working hours not found for user ID: " + userId));
+        
+        // Check if already deleted
+        if (existing.getIsDeleted() != null && existing.getIsDeleted() == 1) {
+            throw new RuntimeException("Doctor working hours already deleted");
         }
-        doctorsWHRepository.deleteByUserId(userId);
+        
+        // Soft delete: set isDeleted = 1
+        existing.setIsDeleted(1);
+        doctorsWHRepository.save(existing);
     }
 
     /**

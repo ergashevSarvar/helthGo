@@ -105,6 +105,11 @@ public class DoctorsWH extends AbstractAuditingEntity {
     @Column(name = "sunday_end_time", columnDefinition = "TIME")
     private LocalTime sundayEndTime;
 
+    // === Soft Delete Field ===
+    @Column(name = "is_deleted", nullable = false)
+    @Builder.Default
+    private Integer isDeleted = 0;
+
     public String getId() {
         return id;
     }
@@ -295,5 +300,13 @@ public class DoctorsWH extends AbstractAuditingEntity {
 
     public void setSundayEndTime(LocalTime sundayEndTime) {
         this.sundayEndTime = sundayEndTime;
+    }
+
+    public Integer getIsDeleted() {
+        return isDeleted;
+    }
+
+    public void setIsDeleted(Integer isDeleted) {
+        this.isDeleted = isDeleted;
     }
 }

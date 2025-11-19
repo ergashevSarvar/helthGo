@@ -1024,9 +1024,18 @@ export default function DoctorWorkingHours() {
                                                     onChange={handleInputChange}
                                                     disabled={dialogMode === 'view' || formData[day.key] === 0}
                                                     InputLabelProps={{ shrink: true }}
+                                                    inputProps={{
+                                                        step: 300, // 5 min intervals
+                                                        'data-testid': `${day.key}-start-time`
+                                                    }}
                                                     sx={{
                                                         '& .MuiOutlinedInput-root': {
                                                             borderRadius: '8px',
+                                                        },
+                                                        '& input[type="time"]': {
+                                                            '&::-webkit-calendar-picker-indicator': {
+                                                                filter: 'invert(0.5)',
+                                                            },
                                                         },
                                                     }}
                                                 />
@@ -1041,9 +1050,18 @@ export default function DoctorWorkingHours() {
                                                     onChange={handleInputChange}
                                                     disabled={dialogMode === 'view' || formData[day.key] === 0}
                                                     InputLabelProps={{ shrink: true }}
+                                                    inputProps={{
+                                                        step: 300, // 5 min intervals
+                                                        'data-testid': `${day.key}-end-time`
+                                                    }}
                                                     sx={{
                                                         '& .MuiOutlinedInput-root': {
                                                             borderRadius: '8px',
+                                                        },
+                                                        '& input[type="time"]': {
+                                                            '&::-webkit-calendar-picker-indicator': {
+                                                                filter: 'invert(0.5)',
+                                                            },
                                                         },
                                                     }}
                                                 />
