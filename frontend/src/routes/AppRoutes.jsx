@@ -10,6 +10,7 @@ import Categories from '../pages/Categories';
 import LowCategories from '../pages/LowCategories';
 import Doctors from '../pages/Doctors';
 import DoctorWorkingHours from '../pages/DoctorWorkingHours';
+import Holidays from '../pages/Holidays';
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
 
 // Legacy Telegram entry that keeps old /telegram-login links working
@@ -58,6 +59,11 @@ export default function AppRoutes() {
             <Route path="/doctor-working-hours" element={
                 <RoleProtectedRoute roles={["admin", "manager"]}>
                     <DoctorWorkingHours />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/holidays" element={
+                <RoleProtectedRoute roles={["superadmin", "admin"]}>
+                    <Holidays />
                 </RoleProtectedRoute>
             } />
             <Route path="/telegram-login" element={<TelegramLoginRedirect />} />

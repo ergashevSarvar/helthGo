@@ -50,6 +50,7 @@ import {
     SupervisorAccount as SuperAdminIcon,
     ExitToApp as ExitIcon,
     Logout as LogoutIcon,
+    Event as HolidayIcon,
 } from '@mui/icons-material';
 
 const drawerWidth = 260;
@@ -79,6 +80,7 @@ const getMenuSections = (userType, t) => {
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
                 { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
                 { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
+                { text: t('holidays'), icon: <HolidayIcon />, id: 'holidays' },
                 { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
                 { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
             ]
@@ -113,6 +115,7 @@ const getMenuSections = (userType, t) => {
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
                 { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
                 { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
+                { text: t('holidays'), icon: <HolidayIcon />, id: 'holidays' },
             ]
         },
         {
@@ -204,6 +207,9 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 break;
             case 'doctor_schedules':
                 navigate('/doctor-working-hours');
+                break;
+            case 'holidays':
+                navigate('/holidays');
                 break;
             case 'patients':
                 navigate('/patients');
