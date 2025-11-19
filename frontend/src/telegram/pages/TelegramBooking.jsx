@@ -28,8 +28,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../api/axios';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
+import TelegramCloseButton from '../components/TelegramCloseButton';
 import { normalizeDoctor, normalizeDoctorList } from '../utils/doctorHelpers';
 import { categoryAPI, lowCategoryAPI, topCategoryAPI } from '../../api/categories';
+import useSwipeNavigation from '../hooks/useSwipeNavigation';
 
 const Page = styled(Box)({
     minHeight: '100vh',
@@ -100,6 +102,39 @@ const mapCategoryOptions = (items = []) =>
         nameRu: item?.nameRu || '',
     }));
 
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const buildCacheKey = (name) => `telegram-cache-${name}`;
+
+const readCache = (key) => {
+    if (typeof window === 'undefined') return null;
+    try {
+        const raw = sessionStorage.getItem(buildCacheKey(key));
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (Date.now() - parsed.timestamp < CACHE_TTL) {
+            return parsed.data;
+        }
+    } catch (error) {
+        console.warn('Failed to read cache', error);
+    }
+    return null;
+};
+
+const writeCache = (key, data) => {
+    if (typeof window === 'undefined') return;
+    try {
+        sessionStorage.setItem(
+            buildCacheKey(key),
+            JSON.stringify({
+                timestamp: Date.now(),
+                data,
+            })
+        );
+    } catch (error) {
+        console.warn('Failed to write cache', error);
+    }
+};
+
 const dailySlots = [
     '09:00 AM',
     '09:30 AM',
@@ -153,6 +188,7 @@ export default function TelegramBooking() {
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
+    useSwipeNavigation();
     const dayOptions = useMemo(() => generateDays(5), []);
     const activeLangCode = i18n.language?.split('-')[0] || 'uz';
     const initialDoctorRef = useRef(location.state?.doctor || null);
@@ -210,17 +246,26 @@ export default function TelegramBooking() {
     }, [doctorTypes]);
 
     useEffect(() => {
+        const cachedTypes = readCache('doctor-types');
+        if (cachedTypes?.length) {
+            setDoctorTypes(cachedTypes);
+        }
+
         const loadDoctorTypes = async () => {
             setTypeLoading(true);
             try {
                 const response = await api.post('/api/doctortype/all', {});
                 if (response.data?.resultCode === 0) {
-                    setDoctorTypes(response.data?.data || []);
+                    const list = response.data?.data || [];
+                    setDoctorTypes(list);
+                    writeCache('doctor-types', list);
                 } else {
                     setDoctorTypes([]);
                 }
             } catch (error) {
-                setDoctorTypes([]);
+                if (!cachedTypes) {
+                    setDoctorTypes([]);
+                }
             } finally {
                 setTypeLoading(false);
             }
@@ -230,6 +275,26 @@ export default function TelegramBooking() {
 
     useEffect(() => {
         let isActive = true;
+
+        const cachedTop = readCache('top-categories');
+        if (cachedTop?.length) {
+            const mapped = mapCategoryOptions(cachedTop);
+            setTopCategoryOptions(mapped);
+            setSelectedTopCategoryId((prev) => prev || (mapped[0]?.id ?? prev));
+        }
+        const cachedCat = readCache('categories');
+        if (cachedCat?.length) {
+            const mapped = mapCategoryOptions(cachedCat);
+            setCategoryOptions(mapped);
+            setSelectedCategoryId((prev) => prev || (mapped[0]?.id ?? prev));
+        }
+        const cachedLow = readCache('low-categories');
+        if (cachedLow?.length) {
+            const mapped = mapCategoryOptions(cachedLow);
+            setLowCategoryOptions(mapped);
+            setSelectedLowCategoryId((prev) => prev || (mapped[0]?.id ?? prev));
+        }
+
         const loadTopCategories = async () => {
             setTopCategoryLoading(true);
             try {
@@ -238,14 +303,15 @@ export default function TelegramBooking() {
                 if (response.data?.resultCode === 0) {
                     const mapped = mapCategoryOptions(response.data?.data);
                     setTopCategoryOptions(mapped);
-                    if (!selectedTopCategoryId && mapped.length) {
-                        setSelectedTopCategoryId(mapped[0].id);
+                    writeCache('top-categories', response.data?.data || []);
+                    if (mapped.length) {
+                        setSelectedTopCategoryId((prev) => prev || mapped[0].id);
                     }
-                } else {
+                } else if (!cachedTop) {
                     setTopCategoryOptions([]);
                 }
             } catch (error) {
-                if (isActive) {
+                if (isActive && !cachedTop) {
                     setTopCategoryOptions([]);
                 }
             } finally {
@@ -262,14 +328,15 @@ export default function TelegramBooking() {
                 if (response.data?.resultCode === 0) {
                     const mapped = mapCategoryOptions(response.data?.data);
                     setCategoryOptions(mapped);
-                    if (!selectedCategoryId && mapped.length) {
-                        setSelectedCategoryId(mapped[0].id);
+                    writeCache('categories', response.data?.data || []);
+                    if (mapped.length) {
+                        setSelectedCategoryId((prev) => prev || mapped[0].id);
                     }
-                } else {
+                } else if (!cachedCat) {
                     setCategoryOptions([]);
                 }
             } catch (error) {
-                if (isActive) {
+                if (isActive && !cachedCat) {
                     setCategoryOptions([]);
                 }
             } finally {
@@ -286,14 +353,15 @@ export default function TelegramBooking() {
                 if (response.data?.resultCode === 0) {
                     const mapped = mapCategoryOptions(response.data?.data);
                     setLowCategoryOptions(mapped);
-                    if (!selectedLowCategoryId && mapped.length) {
-                        setSelectedLowCategoryId(mapped[0].id);
+                    writeCache('low-categories', response.data?.data || []);
+                    if (mapped.length) {
+                        setSelectedLowCategoryId((prev) => prev || mapped[0].id);
                     }
-                } else {
+                } else if (!cachedLow) {
                     setLowCategoryOptions([]);
                 }
             } catch (error) {
-                if (isActive) {
+                if (isActive && !cachedLow) {
                     setLowCategoryOptions([]);
                 }
             } finally {
@@ -511,7 +579,10 @@ export default function TelegramBooking() {
                         {t('booking.title', 'Joy band qilish')}
                     </Typography>
                 </Stack>
-                <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
+                <Stack direction="row" spacing={1}>
+                    <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
+                    <TelegramCloseButton />
+                </Stack>
             </Stack>
 
             <Stack spacing={1.2} mb={1.5}>
@@ -615,6 +686,7 @@ export default function TelegramBooking() {
                         <Avatar
                             src={currentDoctor.avatar}
                             alt={currentDoctor.name}
+                            imgProps={{ loading: 'lazy' }}
                             sx={{ width: 64, height: 64, borderRadius: 14 }}
                         />
                         <Box sx={{ flex: 1 }}>
@@ -732,6 +804,7 @@ export default function TelegramBooking() {
                             <Avatar
                                 src={doctor.avatar}
                                 alt={doctor.name}
+                                imgProps={{ loading: 'lazy' }}
                                 sx={{ width: 70, height: 70, borderRadius: 16 }}
                             />
                             <Box sx={{ flex: 1 }}>

@@ -9,7 +9,9 @@ import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
 import QrCode2RoundedIcon from '@mui/icons-material/QrCode2Rounded';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import TelegramCloseButton from '../components/TelegramCloseButton';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
+import useSwipeNavigation from '../hooks/useSwipeNavigation';
 
 const Page = styled(Box)({
     minHeight: '100vh',
@@ -33,6 +35,7 @@ export default function TelegramBookingSuccess() {
     const navigate = useNavigate();
     const { state } = useLocation();
     const booking = state || {};
+    useSwipeNavigation();
 
     const goHome = () => navigate('/telegram/dashboard');
     const goBack = () => navigate(-1);
@@ -49,7 +52,10 @@ export default function TelegramBookingSuccess() {
                         {t('payment.title', "To'lov")}
                     </Typography>
                 </Stack>
-                <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
+                <Stack direction="row" spacing={1}>
+                    <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
+                    <TelegramCloseButton />
+                </Stack>
             </Stack>
 
             <Stack alignItems="center" spacing={2} textAlign="center" mt={2}>

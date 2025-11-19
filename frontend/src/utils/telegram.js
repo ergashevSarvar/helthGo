@@ -66,7 +66,16 @@ export const closeTelegramWebApp = () => {
     const webApp = getTelegramWebApp();
     if (webApp) {
         webApp.close();
+        return true;
     }
+    if (window.history.length > 1) {
+        window.history.back();
+        return false;
+    }
+    if (typeof window.close === 'function') {
+        window.close();
+    }
+    return false;
 };
 
 export const expandTelegramWebApp = () => {

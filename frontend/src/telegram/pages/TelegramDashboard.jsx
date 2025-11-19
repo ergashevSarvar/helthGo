@@ -21,6 +21,8 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../api/axios';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
+import TelegramCloseButton from '../components/TelegramCloseButton';
+import useSwipeNavigation from '../hooks/useSwipeNavigation';
 import { normalizeDoctor } from '../utils/doctorHelpers';
 
 const Page = styled(Box)(({ theme }) => ({
@@ -195,7 +197,7 @@ const DoctorCard = ({ doctor, bookingLabel, onSelect }) => (
                 : undefined
         }
     >
-        <DoctorAvatar src={doctor.avatar} alt={doctor.name} />
+        <DoctorAvatar src={doctor.avatar} alt={doctor.name} imgProps={{ loading: 'lazy' }} />
         <Box sx={{ flex: 1 }}>
             <Box
                 sx={{
@@ -270,6 +272,7 @@ const DoctorCard = ({ doctor, bookingLabel, onSelect }) => (
 export default function TelegramDashboard() {
     const { i18n } = useTranslation();
     const navigate = useNavigate();
+    useSwipeNavigation();
     const activeLangCode = languageConfig[i18n.language?.split('-')[0]]
         ? i18n.language.split('-')[0]
         : 'uz';
@@ -351,7 +354,10 @@ export default function TelegramDashboard() {
                         {copy.title}
                     </Typography>
                 </Box>
-                <TelegramLanguageToggle ariaLabel={copy.toggleLabel} />
+                <Stack direction="row" spacing={1}>
+                    <TelegramLanguageToggle ariaLabel={copy.toggleLabel} />
+                    <TelegramCloseButton />
+                </Stack>
             </Header>
 
             <SearchBar elevation={4}>
@@ -383,6 +389,7 @@ export default function TelegramDashboard() {
                                     <Avatar
                                         src={ui.avatar}
                                         alt={ui.name}
+                                        imgProps={{ loading: 'lazy' }}
                                         sx={{ width: 50, height: 50, borderRadius: 14 }}
                                     />
                                     <Box>

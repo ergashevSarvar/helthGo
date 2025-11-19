@@ -20,6 +20,8 @@ import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
+import TelegramCloseButton from '../components/TelegramCloseButton';
+import useSwipeNavigation from '../hooks/useSwipeNavigation';
 
 const Page = styled(Box)({
     minHeight: '100vh',
@@ -57,6 +59,7 @@ export default function TelegramBookingAccept() {
     const navigate = useNavigate();
     const { state } = useLocation();
     const [method, setMethod] = useState('payme');
+    useSwipeNavigation();
 
     const booking = state || {};
 
@@ -89,7 +92,10 @@ export default function TelegramBookingAccept() {
                         {t('payment.title', "To'lov")}
                     </Typography>
                 </Stack>
-                <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
+                <Stack direction="row" spacing={1}>
+                    <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
+                    <TelegramCloseButton />
+                </Stack>
             </Stack>
 
             {filterChips.length > 0 && (
@@ -109,6 +115,7 @@ export default function TelegramBookingAccept() {
                     <Avatar
                         src={booking.doctor?.avatar}
                         alt={booking.doctor?.name}
+                        imgProps={{ loading: 'lazy' }}
                         sx={{ width: 70, height: 70, borderRadius: 16 }}
                     />
                     <Box sx={{ flex: 1 }}>

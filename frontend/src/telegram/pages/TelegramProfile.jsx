@@ -8,6 +8,7 @@ import {
     InputLabel,
     MenuItem,
     Select,
+    Stack,
     TextField,
     Typography,
 } from '@mui/material';
@@ -19,6 +20,8 @@ import 'react-toastify/dist/ReactToastify.css';
 import api from '../../api/axios';
 import { initTelegramWebApp, isTelegramWebApp } from '../../utils/telegram';
 import { UzbekistanFlag } from '../../components/LanguageSwitcher';
+import TelegramCloseButton from '../components/TelegramCloseButton';
+import useSwipeNavigation from '../hooks/useSwipeNavigation';
 
 const Page = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
@@ -63,6 +66,7 @@ const FilledTextField = styled(TextField)({
 
 export default function TelegramProfile() {
     const navigate = useNavigate();
+    useSwipeNavigation();
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState({
         firstname: '',
@@ -150,27 +154,32 @@ export default function TelegramProfile() {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     mb: 3,
+                    gap: 1,
                 }}
             >
-                <IconButton
-                    size="small"
-                    onClick={() => navigate(-1)}
-                    sx={{ color: '#2563eb' }}
-                >
-                    <ArrowBackIosNewRoundedIcon />
-                </IconButton>
-                <Typography
-                    fontWeight={800}
-                    fontSize="1.3rem"
-                    color="#2563eb"
-                    textAlign="center"
-                    sx={{ flex: 1 }}
-                >
-                    Foydalanuvchi ma'lumotlari
-                </Typography>
-                <Box sx={{ ml: 1 }}>
-                    <UzbekistanFlag />
-                </Box>
+                <Stack direction="row" alignItems="center" spacing={1}>
+                    <IconButton
+                        size="small"
+                        onClick={() => navigate(-1)}
+                        sx={{ color: '#2563eb' }}
+                    >
+                        <ArrowBackIosNewRoundedIcon />
+                    </IconButton>
+                    <Typography
+                        fontWeight={800}
+                        fontSize="1.3rem"
+                        color="#2563eb"
+                        textAlign="center"
+                    >
+                        Foydalanuvchi ma'lumotlari
+                    </Typography>
+                </Stack>
+                <Stack direction="row" spacing={1} alignItems="center">
+                    <Box sx={{ display: 'flex' }}>
+                        <UzbekistanFlag />
+                    </Box>
+                    <TelegramCloseButton size="small" />
+                </Stack>
             </Box>
 
             <form onSubmit={handleSubmit}>
@@ -295,4 +304,3 @@ export default function TelegramProfile() {
         </Page>
     );
 }
-
