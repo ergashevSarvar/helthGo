@@ -99,5 +99,29 @@ public class BookingController {
             return ResponseEntity.ok(ApiResponse.error(72, "Booking olishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
+
+    @PostMapping("/getAvailableTimeSlots")
+    public ResponseEntity<ApiResponse<List<String>>> getAvailableTimeSlots(@RequestBody BookingRequest request) {
+        try {
+            if (request.getDoctorId() == null || request.getDoctorId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(73, "Shifokor ID kiritilishi shart"));
+            }
+            if (request.getDate() == null) {
+                return ResponseEntity.ok(ApiResponse.error(74, "Sana kiritilishi shart"));
+            }
+            
+            List<String> availableSlots = bookingService.getAvailableTimeSlots(
+                request.getDoctorId(), 
+                request.getDate()
+            );
+            
+            return ResponseEntity.ok(ApiResponse.success(
+                availableSlots, 
+                "Shifokor bosh vaqtlari muvaffaqiyatli olindi"
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(75, "Bosh vaqtlarni olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
 }
 
