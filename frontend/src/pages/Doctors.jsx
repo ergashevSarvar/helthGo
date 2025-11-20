@@ -35,6 +35,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
+import { lowCategoryAPI } from '../api/categories';
 
 export default function Doctors() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -77,6 +78,10 @@ export default function Doctors() {
         page: 0,
         pageSize: 10,
     });
+    const [servicesDialogOpen, setServicesDialogOpen] = useState(false);
+    const [availableServices, setAvailableServices] = useState([]);
+    const [selectedServices, setSelectedServices] = useState([]);
+    const [draggedItem, setDraggedItem] = useState(null);
 
     useEffect(() => {
         const storedUserData = localStorage.getItem('userData');
@@ -498,6 +503,11 @@ export default function Doctors() {
                     setPhotoPreview(getPhotoUrl(doctor.photo));
                     setSelectedDoctor(doctor);
                 }
+                
+                // Load doctor services if editing
+                if (mode === 'edit' && doctor?.id) {
+                    await loadDoctorServices(doctor.id);
+                }
             } catch (error) {
                 console.error('Error fetching doctor details:', error);
                 
@@ -564,6 +574,8 @@ export default function Doctors() {
         setSelectedPhoto(null);
         setPhotoPreview(null);
         setValidationErrors({});
+        setSelectedServices([]);
+        setAvailableServices([]);
     };
 
     const handleInputChange = (e) => {
@@ -605,6 +617,32 @@ export default function Doctors() {
             });
 
             if (response.data.resultCode === 0) {
+                const savedUser = response.data.data;
+                const userId = savedUser?.id || (dialogMode === 'edit' ? selectedDoctor.id : null);
+                
+                // Save doctor services if services are selected
+                if (userId && selectedServices.length > 0) {
+                    try {
+                        const servicesToSave = selectedServices.map(lowCategoryId => {
+                            const service = availableServices.find(s => s.id.toString() === lowCategoryId.toString());
+                            return {
+                                userId: userId,
+                                lowCategoryId: lowCategoryId.toString(),
+                                topCategoryId: service?.topCategoryId || null,
+                                categoryId: service?.categoryId || null
+                            };
+                        });
+                        
+                        await api.post('/api/doctorservices/save', {
+                            userId: userId,
+                            services: servicesToSave
+                        });
+                    } catch (error) {
+                        console.error('Error saving doctor services:', error);
+                        toast.error('Xizmatlarni saqlashda xatolik yuz berdi');
+                    }
+                }
+                
                 toast.success(response.data.resultNote || 'Shifokor ma\'lumotlari muvaffaqiyatli saqlandi!');
                 handleCloseDialog();
                 fetchDoctors(); // Refresh the list
@@ -687,6 +725,93 @@ export default function Doctors() {
         }
         
         return null;
+    };
+
+    const loadAvailableServices = async () => {
+        try {
+            const response = await lowCategoryAPI.getAll();
+            if (response.data.resultCode === 0) {
+                const services = response.data.data || [];
+                setAvailableServices(services);
+            }
+        } catch (error) {
+            console.error('Error loading services:', error);
+            toast.error('Xizmatlarni yuklashda xatolik');
+        }
+    };
+
+    const loadDoctorServices = async (userId) => {
+        try {
+            const response = await api.post('/api/doctorservices/byUserId', { userId });
+            if (response.data.resultCode === 0) {
+                const services = response.data.data || [];
+                // Extract lowCategoryIds from services
+                const lowCategoryIds = services.map(s => s.lowCategoryId).filter(Boolean);
+                setSelectedServices(lowCategoryIds);
+            }
+        } catch (error) {
+            console.error('Error loading doctor services:', error);
+        }
+    };
+
+    const getServiceName = (service) => {
+        if (!service) return '';
+        const currentLang = i18n.language || 'uz';
+        return currentLang === 'ru' ? (service.nameRu || service.nameUz) : (service.nameUz || service.nameRu);
+    };
+
+    const handleOpenServicesDialog = async () => {
+        await loadAvailableServices();
+        if (dialogMode === 'edit' && selectedDoctor?.id) {
+            await loadDoctorServices(selectedDoctor.id);
+        }
+        setServicesDialogOpen(true);
+    };
+
+    const handleCloseServicesDialog = () => {
+        setServicesDialogOpen(false);
+    };
+
+    const handleDragStart = (e, item, source) => {
+        setDraggedItem({ item, source });
+        e.dataTransfer.effectAllowed = 'move';
+    };
+
+    const handleDragOver = (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+    };
+
+    const handleDrop = (e, target) => {
+        e.preventDefault();
+        if (!draggedItem) return;
+
+        const { item, source } = draggedItem;
+        
+        if (source === 'available' && target === 'selected') {
+            // Move from available to selected
+            const itemId = typeof item === 'object' ? item.id.toString() : item.toString();
+            if (!selectedServices.includes(itemId)) {
+                setSelectedServices([...selectedServices, itemId]);
+            }
+        } else if (source === 'selected' && target === 'available') {
+            // Move from selected to available
+            const itemId = typeof item === 'object' ? item.id.toString() : item.toString();
+            setSelectedServices(selectedServices.filter(id => id !== itemId));
+        }
+        
+        setDraggedItem(null);
+    };
+
+    const handleServiceClick = (serviceId, isSelected) => {
+        const idStr = serviceId.toString();
+        if (isSelected) {
+            setSelectedServices(selectedServices.filter(id => id !== idStr));
+        } else {
+            if (!selectedServices.includes(idStr)) {
+                setSelectedServices([...selectedServices, idStr]);
+            }
+        }
     };
 
     // DataGrid columns definition
@@ -1188,10 +1313,10 @@ export default function Doctors() {
             <Dialog
                 open={openDialog}
                 onClose={handleCloseDialog}
-                maxWidth="md"
+                maxWidth="xl"
                 fullWidth
                 PaperProps={{
-                    sx: { borderRadius: '16px' }
+                    sx: { borderRadius: '16px', maxWidth: '90vw' }
                 }}
             >
                 <DialogTitle>
@@ -1208,6 +1333,8 @@ export default function Doctors() {
                         </Box>
                     ) : (
                         <Grid container spacing={2} sx={{ mt: 1 }}>
+                        {/* Left Column - Form Fields */}
+                        <Grid item xs={12} md={7}>
                         {/* Photo Upload Section */}
                         <Grid item xs={12}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
@@ -1468,6 +1595,42 @@ export default function Doctors() {
                             />
                         </Grid>
                         </Grid>
+                        {/* Right Column - Services Button */}
+                        <Grid item xs={12} md={5}>
+                            <Box sx={{ 
+                                border: '2px dashed #e0e0e0', 
+                                borderRadius: '12px', 
+                                p: 3, 
+                                textAlign: 'center',
+                                minHeight: '400px',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                gap: 2
+                            }}>
+                                <Button
+                                    variant="contained"
+                                    onClick={handleOpenServicesDialog}
+                                    disabled={dialogMode === 'view'}
+                                    sx={{
+                                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                        px: 4,
+                                        py: 1.5,
+                                        fontSize: '16px',
+                                        fontWeight: 'bold'
+                                    }}
+                                >
+                                    Xizmatlar
+                                </Button>
+                                {selectedServices.length > 0 && (
+                                    <Typography variant="body2" color="text.secondary">
+                                        {selectedServices.length} ta xizmat tanlangan
+                                    </Typography>
+                                )}
+                            </Box>
+                        </Grid>
+                        </Grid>
                     )}
                 </DialogContent>
                 
@@ -1598,6 +1761,134 @@ export default function Doctors() {
                         startIcon={<DeleteIcon />}
                     >
                         {i18n.language === 'ru' ? 'Удалить' : 'O\'chirish'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Services Selection Dialog */}
+            <Dialog
+                open={servicesDialogOpen}
+                onClose={handleCloseServicesDialog}
+                maxWidth="md"
+                fullWidth
+                PaperProps={{
+                    sx: { borderRadius: '16px' }
+                }}
+            >
+                <DialogTitle>
+                    Xizmatlarni tanlash
+                </DialogTitle>
+                <DialogContent>
+                    <Grid container spacing={2} sx={{ mt: 1 }}>
+                        {/* Available Services */}
+                        <Grid item xs={6}>
+                            <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
+                                Mavjud xizmatlar
+                            </Typography>
+                            <Box
+                                sx={{
+                                    border: '2px solid #e0e0e0',
+                                    borderRadius: '8px',
+                                    minHeight: '400px',
+                                    maxHeight: '500px',
+                                    overflowY: 'auto',
+                                    p: 2,
+                                    backgroundColor: '#f9f9f9'
+                                }}
+                                onDragOver={handleDragOver}
+                                onDrop={(e) => handleDrop(e, 'available')}
+                            >
+                                {availableServices
+                                    .filter(service => !selectedServices.includes(service.id.toString()))
+                                    .map((service) => (
+                                        <Box
+                                            key={service.id}
+                                            draggable
+                                            onDragStart={(e) => handleDragStart(e, service, 'available')}
+                                            onClick={() => handleServiceClick(service.id, false)}
+                                            sx={{
+                                                p: 2,
+                                                mb: 1,
+                                                border: '1px solid #ddd',
+                                                borderRadius: '8px',
+                                                backgroundColor: 'white',
+                                                cursor: 'move',
+                                                '&:hover': {
+                                                    backgroundColor: '#f0f0f0',
+                                                    borderColor: '#667eea'
+                                                }
+                                            }}
+                                        >
+                                            <Typography variant="body2" fontWeight={500}>
+                                                {getServiceName(service)}
+                                            </Typography>
+                                        </Box>
+                                    ))}
+                                {availableServices.filter(service => !selectedServices.includes(service.id.toString())).length === 0 && (
+                                    <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
+                                        Barcha xizmatlar tanlangan
+                                    </Typography>
+                                )}
+                            </Box>
+                        </Grid>
+                        {/* Selected Services */}
+                        <Grid item xs={6}>
+                            <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
+                                Tanlangan xizmatlar
+                            </Typography>
+                            <Box
+                                sx={{
+                                    border: '2px solid #667eea',
+                                    borderRadius: '8px',
+                                    minHeight: '400px',
+                                    maxHeight: '500px',
+                                    overflowY: 'auto',
+                                    p: 2,
+                                    backgroundColor: '#f0f4ff'
+                                }}
+                                onDragOver={handleDragOver}
+                                onDrop={(e) => handleDrop(e, 'selected')}
+                            >
+                                {selectedServices.map((serviceId) => {
+                                    const service = availableServices.find(s => s.id.toString() === serviceId);
+                                    if (!service) return null;
+                                    return (
+                                        <Box
+                                            key={serviceId}
+                                            draggable
+                                            onDragStart={(e) => handleDragStart(e, service, 'selected')}
+                                            onClick={() => handleServiceClick(service.id, true)}
+                                            sx={{
+                                                p: 2,
+                                                mb: 1,
+                                                border: '1px solid #667eea',
+                                                borderRadius: '8px',
+                                                backgroundColor: 'white',
+                                                cursor: 'move',
+                                                '&:hover': {
+                                                    backgroundColor: '#e8f0ff',
+                                                    borderColor: '#764ba2'
+                                                }
+                                            }}
+                                        >
+                                            <Typography variant="body2" fontWeight={500}>
+                                                {getServiceName(service)}
+                                            </Typography>
+                                        </Box>
+                                    );
+                                })}
+                                {selectedServices.length === 0 && (
+                                    <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
+                                        Xizmatlarni tanlash uchun chapdan o'ngga suring
+                                    </Typography>
+                                )}
+                            </Box>
+                        </Grid>
+                    </Grid>
+                </DialogContent>
+                <DialogActions sx={{ p: 3 }}>
+                    <Button onClick={handleCloseServicesDialog} variant="contained">
+                        Saqlash
                     </Button>
                 </DialogActions>
             </Dialog>

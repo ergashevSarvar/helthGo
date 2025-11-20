@@ -41,3 +41,10 @@ export const specializationAPI = {
     update: (data) => api.post('/api/doctortype/update', data),
     delete: (id) => api.post('/api/doctortype/delete', { id })
 };
+
+// DoctorServices API calls
+export const doctorServicesAPI = {
+    getByUserId: (userId) => api.post('/api/doctorservices/byUserId', { userId }),
+    save: (data) => api.post('/api/doctorservices/save', data),
+    delete: (userId) => api.post('/api/doctorservices/delete', { userId })
+};
