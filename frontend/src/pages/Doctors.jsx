@@ -451,7 +451,7 @@ export default function Doctors() {
                         passport_no: doctorDetails.passport_no || '',
                         pinfl: doctorDetails.pinfl || '',
                         userType: doctorDetails.userType || 'doctor',
-                        speciality: doctorDetails.speciality || '',
+                        speciality: doctorDetails.speciality ? String(doctorDetails.speciality) : '',
                         description: doctorDetails.description || '',
                         passwordOpen: '',
                     });
@@ -476,7 +476,7 @@ export default function Doctors() {
                         passport_no: doctor.passport_no || '',
                         pinfl: doctor.pinfl || '',
                         userType: doctor.userType || 'doctor',
-                        speciality: doctor.speciality || '',
+                        speciality: doctor.speciality ? String(doctor.speciality) : '',
                         description: doctor.description || '',
                         passwordOpen: '',
                     });
@@ -1254,13 +1254,13 @@ export default function Doctors() {
                                     <InputLabel>Mutaxassislik *</InputLabel>
                                     <Select
                                         name="speciality"
-                                        value={formData.speciality}
+                                        value={formData.speciality ? String(formData.speciality) : ''}
                                         onChange={handleInputChange}
                                         label="Mutaxassislik *"
                                         required
                                     >
                                         {doctorTypes.map((type) => (
-                                            <MenuItem key={type.id} value={type.id.toString()}>
+                                            <MenuItem key={type.id} value={String(type.id)}>
                                                 {i18n.language === 'ru' ? (type.nameRu || type.nameUz) : (type.nameUz || type.nameRu)}
                                             </MenuItem>
                                         ))}
