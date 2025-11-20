@@ -786,7 +786,7 @@ export default function Doctors() {
             }
         } catch (error) {
             console.error('Error loading services:', error);
-            toast.error('Xizmatlarni yuklashda xatolik');
+            // Don't show toast error - silently fail to avoid blocking dialog opening
         }
     };
 
@@ -1767,23 +1767,25 @@ export default function Doctors() {
                                                                 {getServiceName(service)}
                                                             </Typography>
                                                         </Box>
-                                                        <IconButton
-                                                            size="small"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleServiceClick(service.id, true);
-                                                            }}
-                                                            sx={{
-                                                                flexShrink: 0,
-                                                                color: 'error.main',
-                                                                '&:hover': {
-                                                                    backgroundColor: 'error.light',
-                                                                    color: 'error.dark'
-                                                                }
-                                                            }}
-                                                        >
-                                                            <CloseIcon fontSize="small" />
-                                                        </IconButton>
+                                                        {dialogMode !== 'view' && (
+                                                            <IconButton
+                                                                size="small"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleServiceClick(service.id, true);
+                                                                }}
+                                                                sx={{
+                                                                    flexShrink: 0,
+                                                                    color: 'error.main',
+                                                                    '&:hover': {
+                                                                        backgroundColor: 'error.light',
+                                                                        color: 'error.dark'
+                                                                    }
+                                                                }}
+                                                            >
+                                                                <CloseIcon fontSize="small" />
+                                                            </IconButton>
+                                                        )}
                                                     </Box>
                                                 );
                                             })}
@@ -2118,23 +2120,25 @@ export default function Doctors() {
                                                     {getServiceName(service)}
                                                 </Typography>
                                             </Box>
-                                            <IconButton
-                                                size="small"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleServiceClick(service.id, true);
-                                                }}
-                                                sx={{
-                                                    flexShrink: 0,
-                                                    color: 'error.main',
-                                                    '&:hover': {
-                                                        backgroundColor: 'error.light',
-                                                        color: 'error.dark'
-                                                    }
-                                                }}
-                                            >
-                                                <CloseIcon fontSize="small" />
-                                            </IconButton>
+                                            {dialogMode !== 'view' && (
+                                                <IconButton
+                                                    size="small"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleServiceClick(service.id, true);
+                                                    }}
+                                                    sx={{
+                                                        flexShrink: 0,
+                                                        color: 'error.main',
+                                                        '&:hover': {
+                                                            backgroundColor: 'error.light',
+                                                            color: 'error.dark'
+                                                        }
+                                                    }}
+                                                >
+                                                    <CloseIcon fontSize="small" />
+                                                </IconButton>
+                                            )}
                                         </Box>
                                     );
                                 })}
