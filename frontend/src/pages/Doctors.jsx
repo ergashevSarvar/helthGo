@@ -296,27 +296,38 @@ export default function Doctors() {
             }
         }
         
-        // Fallback to original method if backend data not available
-        if (!specialityId || specialityId === '' || doctorTypes.length === 0) {
+        // Normalize specialityId - handle null, undefined, empty string
+        if (!specialityId || specialityId === '' || specialityId === 'null' || specialityId === 'undefined') {
+            if (doctorTypes.length === 0) {
+                return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
+            }
+            // If specialityId is empty but doctorTypes exist, return unknown
+            return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
+        }
+        
+        // If doctorTypes not loaded yet, return unknown
+        if (doctorTypes.length === 0) {
             return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
         }
         
         // Try different comparison methods
         let doctorType = null;
         
-        // Method 1: Direct ID comparison (number to number)
-        doctorType = doctorTypes.find(dt => dt.id === specialityId);
+        // Normalize specialityId to string and trim
+        const specialityIdStr = String(specialityId).trim();
         
-        // Method 2: String comparison
-        if (!doctorType) {
-            const specialityIdStr = String(specialityId).trim();
-            doctorType = doctorTypes.find(dt => String(dt.id).trim() === specialityIdStr);
+        // Method 1: String comparison (most reliable)
+        doctorType = doctorTypes.find(dt => String(dt.id).trim() === specialityIdStr);
+        
+        // Method 2: Number comparison (convert string to number)
+        if (!doctorType && !isNaN(specialityIdStr)) {
+            const specialityIdNum = Number(specialityIdStr);
+            doctorType = doctorTypes.find(dt => dt.id === specialityIdNum);
         }
         
-        // Method 3: Number comparison (convert string to number)
-        if (!doctorType && !isNaN(specialityId)) {
-            const specialityIdNum = Number(specialityId);
-            doctorType = doctorTypes.find(dt => dt.id === specialityIdNum);
+        // Method 3: Direct ID comparison (number to number) - fallback
+        if (!doctorType && typeof specialityId === 'number') {
+            doctorType = doctorTypes.find(dt => dt.id === specialityId);
         }
         
         if (doctorType) {
@@ -329,6 +340,7 @@ export default function Doctors() {
         }
         
         // If still not found, return unknown
+        console.warn('DoctorType not found for specialityId:', specialityId, 'Available types:', doctorTypes.map(t => t.id));
         return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
     };
 
@@ -410,6 +422,11 @@ export default function Doctors() {
         setDialogMode(mode);
         setSelectedDoctor(doctor);
         
+        // Ensure doctorTypes are loaded before opening dialog
+        if (doctorTypes.length === 0) {
+            await fetchDoctorTypes();
+        }
+        
         if (mode === 'create') {
             setFormData({
                 login: '',
@@ -464,12 +481,14 @@ export default function Doctors() {
                     setSelectedPhoto(null);
                     setPhotoPreview(getPhotoUrl(doctorDetails.photo));
                     setSelectedDoctor(doctorDetails);
+                    console.log('Set selectedDoctor with speciality:', doctorDetails.speciality);
                 } else {
                     // Show specific error message from API
                     const errorMessage = response.data.resultNote || 'Foydalanuvchi ma\'lumotlari topilmadi';
                     toast.error(errorMessage);
                     
                     // Fallback to using the data from the table
+                    const fallbackSpeciality = doctor.speciality ? String(doctor.speciality).trim() : '';
                     setFormData({
                         login: doctor.login || '',
                         firstname: doctor.firstname || '',
@@ -482,12 +501,14 @@ export default function Doctors() {
                         passport_no: doctor.passport_no || '',
                         pinfl: doctor.pinfl || '',
                         userType: doctor.userType || 'doctor',
-                        speciality: doctor.speciality ? String(doctor.speciality) : '',
+                        speciality: fallbackSpeciality,
                         description: doctor.description || '',
                         passwordOpen: '',
                     });
                     setSelectedPhoto(null);
                     setPhotoPreview(getPhotoUrl(doctor.photo));
+                    setSelectedDoctor(doctor);
+                    console.log('Set selectedDoctor (fallback) with speciality:', doctor.speciality);
                 }
             } catch (error) {
                 console.error('Error fetching doctor details:', error);
@@ -504,6 +525,7 @@ export default function Doctors() {
                 toast.error(errorMessage);
                 
                 // Fallback to using the data from the table
+                const fallbackSpeciality = doctor.speciality ? String(doctor.speciality).trim() : '';
                 setFormData({
                     login: doctor.login || '',
                     firstname: doctor.firstname || '',
@@ -516,12 +538,14 @@ export default function Doctors() {
                     passport_no: doctor.passport_no || '',
                     pinfl: doctor.pinfl || '',
                     userType: doctor.userType || 'doctor',
-                    speciality: doctor.speciality || '',
+                    speciality: fallbackSpeciality,
                     description: doctor.description || '',
                     passwordOpen: '',
                 });
                 setSelectedPhoto(null);
                 setPhotoPreview(getPhotoUrl(doctor.photo));
+                setSelectedDoctor(doctor);
+                console.log('Set selectedDoctor (error fallback) with speciality:', doctor.speciality);
             } finally {
                 setDialogLoading(false);
             }
@@ -1251,9 +1275,16 @@ export default function Doctors() {
                                 <TextField
                                     fullWidth
                                     label="Mutaxassislik *"
-                                    value={getDoctorTypeName(formData.speciality, selectedDoctor?.description)}
+                                    value={(() => {
+                                        const specialityId = formData.speciality || selectedDoctor?.speciality;
+                                        const description = selectedDoctor?.description || formData.description;
+                                        console.log('View mode - specialityId:', specialityId, 'description:', description, 'doctorTypes length:', doctorTypes.length);
+                                        const name = getDoctorTypeName(specialityId, description);
+                                        console.log('View mode - resolved name:', name);
+                                        return name;
+                                    })()}
                                     disabled={true}
-                                    placeholder={!formData.speciality ? 'Ma\'lumot kiritilmagan' : ''}
+                                    placeholder={!formData.speciality && !selectedDoctor?.speciality ? 'Ma\'lumot kiritilmagan' : ''}
                                 />
                             ) : (
                                 <FormControl fullWidth error={!!validationErrors.speciality}>
