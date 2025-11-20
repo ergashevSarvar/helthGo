@@ -82,22 +82,31 @@ const setFullscreenStyles = () => {
     if (typeof document === 'undefined') return;
     document.documentElement.style.height = '100%';
     document.documentElement.style.backgroundColor = '#ffffff';
+    document.documentElement.style.overscrollBehaviorY = 'contain';
     document.body.style.height = '100%';
     document.body.style.margin = '0';
     document.body.style.backgroundColor = '#ffffff';
+    document.body.style.overscrollBehaviorY = 'contain';
+    document.body.style.overscrollBehaviorX = 'none';
+    document.body.style.touchAction = 'manipulation';
+    const root = document.getElementById('root');
+    if (root) {
+        root.style.minHeight = '100%';
+        root.style.height = '100%';
+    }
 };
 
 const enforceFullscreen = (webApp) => {
     if (!webApp) return () => {};
 
-    const ensureExpanded = () => {
-        if (typeof webApp.expand === 'function' && !webApp.isExpanded) {
+    const ensureExpanded = (force = false) => {
+        if (typeof webApp.expand === 'function' && (force || !webApp.isExpanded)) {
             webApp.expand();
         }
         if (typeof webApp.disableVerticalSwipes === 'function') {
             webApp.disableVerticalSwipes();
         }
-        if (typeof webApp.requestFullscreen === 'function') {
+        if ((force || !webApp.isExpanded) && typeof webApp.requestFullscreen === 'function') {
             try {
                 webApp.requestFullscreen();
             } catch (e) {
@@ -109,15 +118,30 @@ const enforceFullscreen = (webApp) => {
     ensureExpanded();
 
     if (typeof webApp.onEvent === 'function' && typeof webApp.offEvent === 'function') {
-        const handler = () => ensureExpanded();
+        const handler = (event) => {
+            if (!event?.isExpanded || event?.isStateStable === false) {
+                ensureExpanded(true);
+            }
+        };
         webApp.onEvent('viewportChanged', handler);
-        return () => webApp.offEvent('viewportChanged', handler);
+        const offViewport = () => webApp.offEvent('viewportChanged', handler);
+
+        const closingHandler = () => ensureExpanded(true);
+        webApp.onEvent('themeChanged', closingHandler);
+        return () => {
+            offViewport();
+            webApp.offEvent('themeChanged', closingHandler);
+        };
     }
 
     if (typeof window !== 'undefined') {
-        const resizeHandler = () => ensureExpanded();
+        const resizeHandler = () => ensureExpanded(true);
         window.addEventListener('resize', resizeHandler);
-        return () => window.removeEventListener('resize', resizeHandler);
+        window.addEventListener('focus', resizeHandler);
+        return () => {
+            window.removeEventListener('resize', resizeHandler);
+            window.removeEventListener('focus', resizeHandler);
+        };
     }
 
     return () => {};

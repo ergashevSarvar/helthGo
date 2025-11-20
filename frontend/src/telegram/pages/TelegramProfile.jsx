@@ -18,12 +18,12 @@ import { useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import api from '../../api/axios';
-import { initTelegramWebApp, isTelegramWebApp } from '../../utils/telegram';
 import { useTranslation } from 'react-i18next';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
-import { getTelegramLang } from '../utils/language';
 import useSwipeNavigation from '../hooks/useSwipeNavigation';
 import useTelegramBackButton from '../hooks/useTelegramBackButton';
+import useTelegramViewport from '../hooks/useTelegramViewport';
+import { getTelegramLang } from '../utils/language';
 
 const Page = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
@@ -118,6 +118,7 @@ export default function TelegramProfile() {
     const copy = languageCopy[lang];
     useSwipeNavigation();
     useTelegramBackButton(() => navigate(-1), [navigate]);
+    useTelegramViewport();
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState({
         firstname: '',
@@ -132,10 +133,6 @@ export default function TelegramProfile() {
     });
 
     useEffect(() => {
-        if (isTelegramWebApp()) {
-            initTelegramWebApp();
-        }
-
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
             const user = JSON.parse(storedUserData);

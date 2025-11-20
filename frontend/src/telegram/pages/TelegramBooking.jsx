@@ -33,6 +33,7 @@ import { topCategoryAPI, categoryAPI, lowCategoryAPI } from "../../api/categorie
 
 import useSwipeNavigation from "../hooks/useSwipeNavigation";
 import useTelegramBackButton from "../hooks/useTelegramBackButton";
+import useTelegramViewport from "../hooks/useTelegramViewport";
 import TelegramLanguageToggle from "../components/TelegramLanguageToggle";
 import { getTelegramLang } from "../utils/language";
 
@@ -127,6 +128,7 @@ export default function TelegramBooking() {
 
   useSwipeNavigation();
   useTelegramBackButton(() => navigate(-1), [navigate]);
+  useTelegramViewport();
 
   const bookingRef = useRef(null);
 

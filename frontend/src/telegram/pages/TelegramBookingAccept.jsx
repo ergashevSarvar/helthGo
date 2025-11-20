@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
 import useSwipeNavigation from '../hooks/useSwipeNavigation';
 import useTelegramBackButton from '../hooks/useTelegramBackButton';
+import useTelegramViewport from '../hooks/useTelegramViewport';
 import { getTelegramLang } from '../utils/language';
 
 const Page = styled(Box)({
@@ -93,6 +94,7 @@ export default function TelegramBookingAccept() {
     const [method, setMethod] = useState('payme');
     useSwipeNavigation();
     useTelegramBackButton(() => navigate(-1), [navigate]);
+    useTelegramViewport();
 
     const booking = state || {};
     const lang = getTelegramLang(i18n.language);
