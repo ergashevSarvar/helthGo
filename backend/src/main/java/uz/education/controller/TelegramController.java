@@ -9,12 +9,14 @@ import uz.education.services.TelegramBotService;
 @RestController
 @RequestMapping("/api/telegram")
 @RequiredArgsConstructor
+@CrossOrigin(origins = "*")
 public class TelegramController {
 
     private final TelegramBotService telegramBotService;
 
     @PostMapping("/webhook")
     public BotApiMethod<?> webhook(@RequestBody Update update) {
+        System.out.println("Webhook received: " + update);
         return telegramBotService.onWebhookUpdateReceived(update);
     }
 }

@@ -51,6 +51,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/telegram/webhook").permitAll() // Allow Telegram webhook
                         .requestMatchers("/photos/**").permitAll() // Allow access to photos
                         .anyRequest().authenticated()
                 )

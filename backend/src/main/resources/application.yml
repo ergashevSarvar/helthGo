@@ -33,5 +33,5 @@ telegram:
 # old    token: "${TELEGRAM_BOT_TOKEN:8558392381:AAEtFP1QFiIrnLawdMhoXj2MZT6S9vp-bd0}"
     token: "${TELEGRAM_BOT_TOKEN:8558392381:AAFgdEsaWC1AVTFrLO3MnXDlal58am4_WbY}"
     username: mermaid_clinics_bot
-    webhook-url: https://api.mctac.uz/api/telegram/webhook
+    webhook-url: https://www.mctac.uz/api/telegram/webhook
     web-app-url: www.mctac.uz
