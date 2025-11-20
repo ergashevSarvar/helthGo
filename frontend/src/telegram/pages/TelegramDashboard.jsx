@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../../api/axios';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
 import useSwipeNavigation from '../hooks/useSwipeNavigation';
+import useTelegramViewport from '../hooks/useTelegramViewport';
 import { normalizeDoctor } from '../utils/doctorHelpers';
 import { getTelegramLang } from '../utils/language';
 
@@ -275,6 +276,7 @@ export default function TelegramDashboard() {
     const { i18n } = useTranslation();
     const navigate = useNavigate();
     useSwipeNavigation();
+    useTelegramViewport();
     const activeLangCode = getTelegramLang(i18n.language);
     const copy = languageConfig[activeLangCode];
     const [searchQuery, setSearchQuery] = useState('');

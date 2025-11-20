@@ -10,8 +10,9 @@ import { styled } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import api from '../../api/axios';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
+import useTelegramViewport from '../hooks/useTelegramViewport';
 import { getTelegramLang } from '../utils/language';
-import { isTelegramWebApp, getTelegramInitData, getUrlParams, initTelegramWebApp, isTelegramProfileComplete } from '../../utils/telegram';
+import { getTelegramInitData, getUrlParams, isTelegramProfileComplete } from '../../utils/telegram';
 
 const TelegramContainer = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
@@ -119,6 +120,7 @@ export default function TelegramLogin() {
     const [statusKey, setStatusKey] = useState(StatusKeys.CONNECTING);
     const navigate = useNavigate();
     const statusText = copy.statuses[statusKey] || copy.statuses.connecting;
+    useTelegramViewport();
 
     useEffect(() => {
         prefetchTelegramScreens();
@@ -126,10 +128,6 @@ export default function TelegramLogin() {
         const handleTelegramAuth = async () => {
             try {
                 setStatusKey(StatusKeys.CONNECTING);
-
-                if (isTelegramWebApp()) {
-                    initTelegramWebApp();
-                }
 
                 const urlParams = getUrlParams();
 
