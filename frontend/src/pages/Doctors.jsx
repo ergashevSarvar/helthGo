@@ -36,7 +36,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
-import { lowCategoryAPI, categoryAPI, topCategoryAPI } from '../api/categories';
+import { lowCategoryAPI, categoryAPI, topCategoryAPI, doctorServicesAPI } from '../api/categories';
 
 export default function Doctors() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -447,6 +447,7 @@ export default function Doctors() {
             });
             setSelectedPhoto(null);
             setPhotoPreview(null);
+            setSelectedServices([]); // Clear selected services for create mode
         } else if ((mode === 'edit' || mode === 'view') && doctor) {
             // For edit and view modes, fetch detailed doctor information using the API
             setDialogLoading(true);
@@ -508,9 +509,13 @@ export default function Doctors() {
                     setSelectedDoctor(doctor);
                 }
                 
-                // Load doctor services if editing
-                if (mode === 'edit' && doctor?.id) {
-                    await loadDoctorServices(doctor.id);
+                // Load doctor services for both edit and view modes
+                const doctorId = doctorDetails?.id || doctor?.id;
+                if ((mode === 'edit' || mode === 'view') && doctorId) {
+                    await loadDoctorServices(doctorId);
+                } else {
+                    // Clear selected services for create mode
+                    setSelectedServices([]);
                 }
             } catch (error) {
                 console.error('Error fetching doctor details:', error);
@@ -547,6 +552,11 @@ export default function Doctors() {
                 setSelectedPhoto(null);
                 setPhotoPreview(getPhotoUrl(doctor.photo));
                 setSelectedDoctor(doctor);
+                
+                // Load doctor services even in catch block for edit/view modes
+                if ((mode === 'edit' || mode === 'view') && doctor?.id) {
+                    await loadDoctorServices(doctor.id);
+                }
             } finally {
                 setDialogLoading(false);
             }
