@@ -352,7 +352,7 @@ export default function Profile() {
     }
 
     return (
-        <>
+        <React.Fragment>
             <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
                 <Sidebar
                     user={userData}
@@ -513,11 +513,11 @@ export default function Profile() {
                             )}
                         </Box>
                     </Paper>
-
+                </Box>
                 </Box>
             </Box>
             <ToastContainer position="top-right" autoClose={3000} />
-        </>
+        </React.Fragment>
     );
 }
 
