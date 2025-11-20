@@ -16,7 +16,29 @@ public class TelegramController {
 
     @PostMapping("/webhook")
     public BotApiMethod<?> webhook(@RequestBody Update update) {
-        System.out.println("Webhook received: " + update);
-        return telegramBotService.onWebhookUpdateReceived(update);
+        try {
+            System.out.println("========================================");
+            System.out.println("Webhook received at: " + java.time.LocalDateTime.now());
+            System.out.println("Update ID: " + (update != null ? update.getUpdateId() : "NULL"));
+            if (update != null && update.hasMessage()) {
+                System.out.println("Message from: " + update.getMessage().getFrom().getUserName());
+                System.out.println("Message text: " + update.getMessage().getText());
+                System.out.println("Chat ID: " + update.getMessage().getChatId());
+            }
+            System.out.println("========================================");
+            
+            if (update == null) {
+                System.err.println("ERROR: Update is NULL!");
+                return null;
+            }
+            
+            BotApiMethod<?> result = telegramBotService.onWebhookUpdateReceived(update);
+            System.out.println("Webhook processed successfully, returning: " + (result != null ? result.getClass().getSimpleName() : "null"));
+            return result;
+        } catch (Exception e) {
+            System.err.println("ERROR in webhook endpoint: " + e.getMessage());
+            e.printStackTrace();
+            return null;
+        }
     }
 }
