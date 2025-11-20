@@ -7,8 +7,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.context.event.EventListener;
-import org.telegram.telegrambots.meta.api.methods.updates.SetWebhook;
+import org.telegram.telegrambots.meta.TelegramBotsApi;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
+import org.telegram.telegrambots.updatesreceivers.DefaultBotSession;
 import uz.education.services.TelegramBotService;
 
 @Configuration
@@ -28,39 +29,32 @@ public class TelegramBotConfig {
     @EventListener(ContextRefreshedEvent.class)
     public void init() {
         try {
-            // Set webhook for the bot
-            if (webhookUrl == null || webhookUrl.isEmpty()) {
-                System.err.println("WARNING: Webhook URL is not configured. Please set telegram.bot.webhook-url in application.yml");
-                return;
-            }
-            
-            // Clean webhook URL - remove trailing slashes and ensure it's correct
-            String cleanWebhookUrl = webhookUrl.trim();
-            if (cleanWebhookUrl.endsWith("/")) {
-                cleanWebhookUrl = cleanWebhookUrl.substring(0, cleanWebhookUrl.length() - 1);
-            }
-            
-            System.out.println("Setting webhook URL to: " + cleanWebhookUrl);
-            
-            SetWebhook setWebhook = new SetWebhook();
-            setWebhook.setUrl(cleanWebhookUrl);
-            setWebhook.setDropPendingUpdates(true); // Drop pending updates when setting webhook
-            
-            telegramBotService.setWebhook(setWebhook);
-            System.out.println("Telegram bot webhook set successfully to: " + cleanWebhookUrl);
-            
-            // Verify webhook was set correctly
+            // Delete existing webhook first
+            System.out.println("Deleting existing webhook to use long polling...");
             try {
-                var webhookInfo = telegramBotService.getWebhookInfo();
-                System.out.println("Webhook info: " + webhookInfo.getUrl());
-                if (!cleanWebhookUrl.equals(webhookInfo.getUrl())) {
-                    System.err.println("WARNING: Webhook URL mismatch! Expected: " + cleanWebhookUrl + ", Got: " + webhookInfo.getUrl());
-                }
+                org.telegram.telegrambots.meta.api.methods.updates.DeleteWebhook deleteWebhook = 
+                    new org.telegram.telegrambots.meta.api.methods.updates.DeleteWebhook();
+                deleteWebhook.setDropPendingUpdates(true);
+                telegramBotService.execute(deleteWebhook);
+                System.out.println("Webhook deleted successfully.");
             } catch (Exception e) {
-                System.err.println("Failed to verify webhook: " + e.getMessage());
+                System.out.println("Note: Could not delete webhook (might not exist): " + e.getMessage());
             }
+            
+            // Register bot for long polling
+            System.out.println("Registering bot for long polling...");
+            TelegramBotsApi botsApi = new TelegramBotsApi(DefaultBotSession.class);
+            botsApi.registerBot(telegramBotService);
+            
+            System.out.println("========================================");
+            System.out.println("Telegram Bot successfully registered in Long Polling mode");
+            System.out.println("Bot is now listening for updates...");
+            System.out.println("========================================");
         } catch (TelegramApiException e) {
-            System.err.println("Failed to set Telegram bot webhook: " + e.getMessage());
+            System.err.println("Failed to register Telegram bot: " + e.getMessage());
+            e.printStackTrace();
+        } catch (Exception e) {
+            System.err.println("Error during bot initialization: " + e.getMessage());
             e.printStackTrace();
         }
     }

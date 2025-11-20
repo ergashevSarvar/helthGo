@@ -6,10 +6,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
-import org.telegram.telegrambots.bots.TelegramWebhookBot;
+import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import uz.education.entity.User;
 import uz.education.repository.UserRepository;
-import org.telegram.telegrambots.meta.api.methods.BotApiMethod;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.objects.*;
@@ -21,7 +20,7 @@ import java.util.*;
 
 @Service
 @ConditionalOnProperty(name = "telegram.bot.enabled", havingValue = "true", matchIfMissing = true)
-public class TelegramBotService extends TelegramWebhookBot {
+public class TelegramBotService extends TelegramLongPollingBot {
 
     @Value("${telegram.bot.token}")
     private String botToken;
@@ -47,12 +46,10 @@ public class TelegramBotService extends TelegramWebhookBot {
     @PostConstruct
     public void init() {
         System.out.println("========================================");
-        System.out.println("TelegramBotService initialized");
+        System.out.println("TelegramBotService initialized (Long Polling Mode)");
         System.out.println("Bot Token: " + (botToken != null ? botToken.substring(0, Math.min(10, botToken.length())) + "..." : "NULL"));
         System.out.println("Bot Username: " + botUsername);
-        System.out.println("Webhook URL: " + webhookUrl);
         System.out.println("Web App URL: " + webAppUrl);
-        System.out.println("Bot Path: " + getBotPath());
         System.out.println("========================================");
     }
 
@@ -63,18 +60,7 @@ public class TelegramBotService extends TelegramWebhookBot {
     public String getBotUsername() { return botUsername; }
 
     @Override
-    public String getBotPath() {
-        if (webhookUrl != null && !webhookUrl.isEmpty()) {
-            try {
-                var uri = java.net.URI.create(webhookUrl);
-                return uri.getPath();
-            } catch (Exception ignored) {}
-        }
-        return "/api/telegram/webhook";
-    }
-
-    @Override
-    public BotApiMethod<?> onWebhookUpdateReceived(Update update) {
+    public void onUpdateReceived(Update update) {
         System.out.println("Received update: " + update);
         
         new Thread(() -> {
@@ -137,8 +123,6 @@ public class TelegramBotService extends TelegramWebhookBot {
                 }
             }
         }).start();
-
-        return null;
     }
 
     // ------------------------------
