@@ -35,7 +35,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
-import { lowCategoryAPI } from '../api/categories';
+import { lowCategoryAPI, categoryAPI, topCategoryAPI } from '../api/categories';
 
 export default function Doctors() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -83,6 +83,8 @@ export default function Doctors() {
     const [selectedServices, setSelectedServices] = useState([]);
     const [draggedItem, setDraggedItem] = useState(null);
     const [servicesDialogPosition, setServicesDialogPosition] = useState('center'); // 'center' or 'right'
+    const [categories, setCategories] = useState([]);
+    const [topCategories, setTopCategories] = useState([]);
 
     useEffect(() => {
         const storedUserData = localStorage.getItem('userData');
@@ -730,10 +732,23 @@ export default function Doctors() {
 
     const loadAvailableServices = async () => {
         try {
-            const response = await lowCategoryAPI.getAll();
-            if (response.data.resultCode === 0) {
-                const services = response.data.data || [];
+            const [lowRes, catRes, topRes] = await Promise.all([
+                lowCategoryAPI.getAll(),
+                categoryAPI.getAll(),
+                topCategoryAPI.getAll()
+            ]);
+            
+            if (lowRes.data.resultCode === 0) {
+                const services = lowRes.data.data || [];
                 setAvailableServices(services);
+            }
+            
+            if (catRes.data.resultCode === 0) {
+                setCategories(catRes.data.data || []);
+            }
+            
+            if (topRes.data.resultCode === 0) {
+                setTopCategories(topRes.data.data || []);
             }
         } catch (error) {
             console.error('Error loading services:', error);
@@ -759,6 +774,42 @@ export default function Doctors() {
         if (!service) return '';
         const currentLang = i18n.language || 'uz';
         return currentLang === 'ru' ? (service.nameRu || service.nameUz) : (service.nameUz || service.nameRu);
+    };
+
+    const getCategoryName = (categoryId) => {
+        if (!categoryId) return '';
+        const category = categories.find(cat => cat.id.toString() === categoryId.toString());
+        if (!category) return '';
+        const currentLang = i18n.language || 'uz';
+        return currentLang === 'ru' ? (category.nameRu || category.nameUz) : (category.nameUz || category.nameRu);
+    };
+
+    const getTopCategoryName = (topCategoryId) => {
+        if (!topCategoryId) return '';
+        const topCategory = topCategories.find(tc => tc.id.toString() === topCategoryId.toString());
+        if (!topCategory) return '';
+        const currentLang = i18n.language || 'uz';
+        return currentLang === 'ru' ? (topCategory.nameRu || topCategory.nameUz) : (topCategory.nameUz || topCategory.nameRu);
+    };
+
+    const getFullServicePath = (service) => {
+        if (!service) return '';
+        const parts = [];
+        
+        if (service.topCategoryId) {
+            const topCatName = getTopCategoryName(service.topCategoryId);
+            if (topCatName) parts.push(topCatName);
+        }
+        
+        if (service.categoryId) {
+            const catName = getCategoryName(service.categoryId);
+            if (catName) parts.push(catName);
+        }
+        
+        const serviceName = getServiceName(service);
+        if (serviceName) parts.push(serviceName);
+        
+        return parts.join(' > ');
     };
 
     const handleOpenServicesDialog = async () => {
@@ -1615,7 +1666,11 @@ export default function Doctors() {
                                 display: 'flex',
                                 flexDirection: 'column',
                                 alignItems: 'flex-start',
-                                gap: 2
+                                gap: 2,
+                                border: '1px solid #e0e0e0',
+                                borderRadius: '8px',
+                                p: 2,
+                                backgroundColor: '#fafafa'
                             }}>
                                 <Button
                                     variant="contained"
@@ -1842,10 +1897,18 @@ export default function Doctors() {
                                                 mb: 1,
                                                 border: '1px solid #ddd',
                                                 borderRadius: '8px',
-                                                backgroundColor: 'white'
+                                                backgroundColor: 'white',
+                                                transition: 'all 0.2s ease',
+                                                '&:hover': {
+                                                    backgroundColor: '#f5f5f5',
+                                                    borderColor: '#667eea'
+                                                }
                                             }}
                                         >
-                                            <Typography variant="body2">
+                                            <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                                                {getFullServicePath(service)}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                                                 {getServiceName(service)}
                                             </Typography>
                                         </Box>
@@ -1886,19 +1949,24 @@ export default function Doctors() {
                                             onDragStart={(e) => handleDragStart(e, service, 'available')}
                                             onClick={() => handleServiceClick(service.id, false)}
                                             sx={{
-                                                p: 2,
+                                                p: 1.5,
                                                 mb: 1,
                                                 border: '1px solid #ddd',
                                                 borderRadius: '8px',
                                                 backgroundColor: 'white',
                                                 cursor: 'move',
+                                                transition: 'all 0.2s ease',
                                                 '&:hover': {
                                                     backgroundColor: '#f0f0f0',
-                                                    borderColor: '#667eea'
+                                                    borderColor: '#667eea',
+                                                    transform: 'translateX(4px)'
                                                 }
                                             }}
                                         >
-                                            <Typography variant="body2" fontWeight={500}>
+                                            <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                                                {getFullServicePath(service)}
+                                            </Typography>
+                                            <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.875rem' }}>
                                                 {getServiceName(service)}
                                             </Typography>
                                         </Box>
@@ -1938,19 +2006,24 @@ export default function Doctors() {
                                             onDragStart={(e) => handleDragStart(e, service, 'selected')}
                                             onClick={() => handleServiceClick(service.id, true)}
                                             sx={{
-                                                p: 2,
+                                                p: 1.5,
                                                 mb: 1,
                                                 border: '1px solid #667eea',
                                                 borderRadius: '8px',
                                                 backgroundColor: 'white',
                                                 cursor: 'move',
+                                                transition: 'all 0.2s ease',
                                                 '&:hover': {
                                                     backgroundColor: '#e8f0ff',
-                                                    borderColor: '#764ba2'
+                                                    borderColor: '#764ba2',
+                                                    transform: 'translateX(-4px)'
                                                 }
                                             }}
                                         >
-                                            <Typography variant="body2" fontWeight={500}>
+                                            <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                                                {getFullServicePath(service)}
+                                            </Typography>
+                                            <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.875rem' }}>
                                                 {getServiceName(service)}
                                             </Typography>
                                         </Box>
