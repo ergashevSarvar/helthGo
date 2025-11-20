@@ -4,7 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
-import org.telegram.telegrambots.bots.TelegramLongPollingBot;
+import org.telegram.telegrambots.bots.TelegramWebhookBot;
 import uz.education.entity.User;
 import uz.education.repository.UserRepository;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
@@ -25,7 +25,7 @@ import java.util.List;
 
 @Service
 @ConditionalOnProperty(name = "telegram.bot.enabled", havingValue = "true", matchIfMissing = true)
-public class TelegramBotService extends TelegramLongPollingBot {
+public class TelegramBotService extends TelegramWebhookBot {
 
     @Value("${telegram.bot.token}")
     private String botToken;
@@ -35,6 +35,9 @@ public class TelegramBotService extends TelegramLongPollingBot {
 
     @Value("${telegram.bot.web-app-url}")
     private String webAppUrl;
+
+    @Value("${telegram.bot.webhook-url:}")
+    private String webhookUrl;
 
     @Autowired
     private UserRepository userRepository;
@@ -51,30 +54,52 @@ public class TelegramBotService extends TelegramLongPollingBot {
     }
 
     @Override
-    public void onUpdateReceived(Update update) {
-        if (update.hasMessage()) {
-            Message message = update.getMessage();
-            String chatId = message.getChatId().toString();
-
-            if (message.hasText()) {
-                String messageText = message.getText();
-                
-                if (messageText.equals("/start")) {
-                    handleStartCommand(chatId, message);
-                } else if (messageText.equals("🇺🇿 O'zbek tili") || messageText.equals("🇺🇿 Ўзбек тили")) {
-                    handleLanguageSelection(chatId, "uz");
-                } else if (messageText.equals("🇷🇺 Русский язык")) {
-                    handleLanguageSelection(chatId, "ru");
-                } else if (messageText.equals("📱 Telefon raqamni ulashish") || messageText.equals("📱 Поделиться номером")) {
-                    // This is handled by contact sharing, but we can show instruction
-                    sendPhoneInstructionMessage(chatId, getUserLanguage(chatId));
-                }
-            } else if (message.hasContact()) {
-                handleContactReceived(chatId, message);
+    public String getBotPath() {
+        // Return the webhook path (without domain)
+        // e.g., if webhook-url is https://www.mctac.uz/api/telegram/webhook
+        // return "/api/telegram/webhook"
+        if (webhookUrl != null && !webhookUrl.isEmpty()) {
+            try {
+                java.net.URI uri = java.net.URI.create(webhookUrl);
+                return uri.getPath();
+            } catch (Exception e) {
+                return "/api/telegram/webhook";
             }
-        } else if (update.hasCallbackQuery()) {
-            handleCallbackQuery(update.getCallbackQuery());
         }
+        return "/api/telegram/webhook";
+    }
+
+    @Override
+    public org.telegram.telegrambots.meta.api.methods.BotApiMethod<?> onWebhookUpdateReceived(Update update) {
+        // Process update in background thread to return quickly
+        new Thread(() -> {
+            if (update.hasMessage()) {
+                Message message = update.getMessage();
+                String chatId = message.getChatId().toString();
+
+                if (message.hasText()) {
+                    String messageText = message.getText();
+                    
+                    if (messageText.equals("/start")) {
+                        handleStartCommand(chatId, message);
+                    } else if (messageText.equals("🇺🇿 O'zbek tili") || messageText.equals("🇺🇿 Ўзбек тили")) {
+                        handleLanguageSelection(chatId, "uz");
+                    } else if (messageText.equals("🇷🇺 Русский язык")) {
+                        handleLanguageSelection(chatId, "ru");
+                    } else if (messageText.equals("📱 Telefon raqamni ulashish") || messageText.equals("📱 Поделиться номером")) {
+                        // This is handled by contact sharing, but we can show instruction
+                        sendPhoneInstructionMessage(chatId, getUserLanguage(chatId));
+                    }
+                } else if (message.hasContact()) {
+                    handleContactReceived(chatId, message);
+                }
+            } else if (update.hasCallbackQuery()) {
+                handleCallbackQuery(update.getCallbackQuery());
+            }
+        }).start();
+        
+        // Return null as we handle responses asynchronously via execute() method
+        return null;
     }
 
     private void handleStartCommand(String chatId, Message message) {

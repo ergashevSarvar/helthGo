@@ -19,7 +19,9 @@ public class TelegramController {
     @PostMapping("/webhook")
     public ResponseEntity<String> webhook(@RequestBody Update update) {
         try {
-            telegramBotService.onUpdateReceived(update);
+            // TelegramWebhookBot handles updates via onWebhookUpdateReceived
+            // The controller just receives and passes the update
+            telegramBotService.onWebhookUpdateReceived(update);
             return ResponseEntity.ok("OK");
         } catch (Exception e) {
             System.err.println("Webhook error: " + e.getMessage());
