@@ -3,6 +3,7 @@ package uz.education.services;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.bots.TelegramWebhookBot;
 import uz.education.entity.User;
@@ -14,7 +15,6 @@ import org.telegram.telegrambots.meta.api.objects.*;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.*;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.*;
 import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
-import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.util.*;
 
@@ -37,6 +37,12 @@ public class TelegramBotService extends TelegramWebhookBot {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    // Store selected language per chatId until phone is received
+    private final Map<String, String> chatLanguageMap = new HashMap<>();
+
     @Override
     public String getBotToken() { return botToken; }
 
@@ -56,31 +62,51 @@ public class TelegramBotService extends TelegramWebhookBot {
 
     @Override
     public BotApiMethod<?> onWebhookUpdateReceived(Update update) {
-
+        System.out.println("Received update: " + update);
+        
         new Thread(() -> {
             try {
                 if (update.hasMessage()) {
                     Message msg = update.getMessage();
                     String chatId = msg.getChatId().toString();
+                    System.out.println("Processing message from chatId: " + chatId);
 
                     if (msg.hasText()) {
-                        switch (msg.getText()) {
-                            case "/start" -> handleStart(chatId, msg);
-                            case "🇺🇿 O'zbek tili" -> requestPhone(chatId, "uz");
-                            case "🇷🇺 Русский язык" -> requestPhone(chatId, "ru");
+                        String text = msg.getText();
+                        System.out.println("Message text: " + text);
+                        
+                        switch (text) {
+                            case "/start" -> {
+                                System.out.println("Handling /start command");
+                                handleStart(chatId, msg);
+                            }
+                            case "🇺🇿 O'zbek tili" -> {
+                                System.out.println("Handling Uzbek language selection");
+                                requestPhone(chatId, "uz");
+                            }
+                            case "🇷🇺 Русский язык" -> {
+                                System.out.println("Handling Russian language selection");
+                                requestPhone(chatId, "ru");
+                            }
+                            default -> {
+                                System.out.println("Unknown text command: " + text);
+                            }
                         }
                     }
 
                     if (msg.hasContact()) {
+                        System.out.println("Processing contact");
                         handleContact(chatId, msg);
                     }
 
                 } else if (update.hasCallbackQuery()) {
+                    System.out.println("Processing callback query");
                     AnswerCallbackQuery ack = new AnswerCallbackQuery(update.getCallbackQuery().getId());
                     execute(ack);
                 }
 
             } catch (Exception e) {
+                System.err.println("Error processing update: " + e.getMessage());
                 e.printStackTrace();
             }
         }).start();
@@ -92,46 +118,66 @@ public class TelegramBotService extends TelegramWebhookBot {
     //  START HANDLING
     // ------------------------------
     private void handleStart(String chatId, Message msg) {
-        Long tgId = msg.getFrom().getId();
-        String telegramId = tgId.toString();
+        System.out.println("handleStart called for chatId: " + chatId);
+        try {
+            Long tgId = msg.getFrom().getId();
+            String telegramId = tgId.toString();
+            System.out.println("Telegram ID: " + telegramId);
 
-        Optional<User> userOpt = userRepository.findByTelegramId(telegramId);
+            Optional<User> userOpt = userRepository.findByTelegramId(telegramId);
 
-        if (userOpt.isPresent() && userOpt.get().getPhone() != null) {
-            User u = userOpt.get();
-            sendWebAppButton(chatId, u.getPhone(), telegramId, u.getLang() != null ? u.getLang() : "uz");
-            return;
+            if (userOpt.isPresent() && userOpt.get().getPhone() != null && !userOpt.get().getPhone().isEmpty()) {
+                User u = userOpt.get();
+                System.out.println("Existing user found with phone: " + u.getPhone());
+                String lang = u.getLang() != null && !u.getLang().isEmpty() ? u.getLang() : "uz";
+                sendWebAppButton(chatId, u.getPhone(), telegramId, lang);
+                return;
+            }
+
+            System.out.println("No existing user found, sending language selection");
+            sendLanguageSelect(chatId);
+        } catch (Exception e) {
+            System.err.println("Error in handleStart: " + e.getMessage());
+            e.printStackTrace();
         }
-
-        sendLanguageSelect(chatId);
     }
 
     // ------------------------------
     //  LANGUAGE SELECT
     // ------------------------------
     private void sendLanguageSelect(String chatId) {
-        SendMessage msg = new SendMessage(chatId,
-                "🏥 Mermaid Clinics botiga xush kelibsiz!\n" +
-                "Добро пожаловать!\n\n" +
-                "Tilni tanlang / Выберите язык:");
+        System.out.println("sendLanguageSelect called for chatId: " + chatId);
+        try {
+            SendMessage msg = new SendMessage(chatId,
+                    "🏥 Mermaid Clinics botiga xush kelibsiz!\n" +
+                    "Добро пожаловать!\n\n" +
+                    "Tilni tanlang / Выберите язык:");
 
-        ReplyKeyboardMarkup markup = new ReplyKeyboardMarkup();
-        markup.setResizeKeyboard(true);
+            ReplyKeyboardMarkup markup = new ReplyKeyboardMarkup();
+            markup.setResizeKeyboard(true);
 
-        List<KeyboardRow> rows = new ArrayList<>();
-        rows.add(new KeyboardRow(List.of(new KeyboardButton("🇺🇿 O'zbek tili"))));
-        rows.add(new KeyboardRow(List.of(new KeyboardButton("🇷🇺 Русский язык"))));
+            List<KeyboardRow> rows = new ArrayList<>();
+            rows.add(new KeyboardRow(List.of(new KeyboardButton("🇺🇿 O'zbek tili"))));
+            rows.add(new KeyboardRow(List.of(new KeyboardButton("🇷🇺 Русский язык"))));
 
-        markup.setKeyboard(rows);
-        msg.setReplyMarkup(markup);
+            markup.setKeyboard(rows);
+            msg.setReplyMarkup(markup);
 
-        safe(msg);
+            System.out.println("Sending language selection message");
+            safe(msg);
+        } catch (Exception e) {
+            System.err.println("Error in sendLanguageSelect: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     // ------------------------------
     //  PHONE REQUEST
     // ------------------------------
     private void requestPhone(String chatId, String lang) {
+        // Store selected language for this chat
+        chatLanguageMap.put(chatId, lang);
+        
         SendMessage msg = new SendMessage(chatId,
                 lang.equals("ru") ?
                         "📱 Отправьте ваш номер телефона:" :
@@ -158,24 +204,137 @@ public class TelegramBotService extends TelegramWebhookBot {
         Contact c = msg.getContact();
         String phone = c.getPhoneNumber().replaceAll("[^0-9]", "");
         String telegramId = c.getUserId().toString();
+        
+        // Get selected language from map, default to "uz"
+        String lang = chatLanguageMap.getOrDefault(chatId, "uz");
+        chatLanguageMap.remove(chatId); // Clean up after use
+        
+        // Get user info from Telegram
+        org.telegram.telegrambots.meta.api.objects.User telegramUser = msg.getFrom();
+        String tgUsername = telegramUser.getUserName() != null ? telegramUser.getUserName() : "";
+        String tgUserId = telegramUser.getId().toString();
+        String firstName = telegramUser.getFirstName() != null ? telegramUser.getFirstName() : "";
+        String lastName = telegramUser.getLastName() != null ? telegramUser.getLastName() : "";
 
-        Optional<User> userOpt = userRepository.findByPhone(phone);
+        // Prepare password: phone + *
+        String password = phone + "*";
+        String encodedPassword = passwordEncoder.encode(password);
+
+        // Try to find existing user by phone or telegram_id
+        Optional<User> userOptByPhone = userRepository.findByPhone(phone);
+        Optional<User> userOptByTelegramId = userRepository.findByTelegramId(telegramId);
+        Optional<User> userOptByLogin = userRepository.findByLogin(phone);
+
         User user;
 
-        if (userOpt.isPresent()) {
-            user = userOpt.get();
+        if (userOptByPhone.isPresent()) {
+            // User exists by phone
+            user = userOptByPhone.get();
+            
+            // Update telegram info if not set
+            if (user.getTelegramId() == null || user.getTelegramId().isEmpty()) {
+                user.setTelegramId(telegramId);
+            }
+            if (user.getTgUserId() == null || user.getTgUserId().isEmpty()) {
+                user.setTgUserId(tgUserId);
+            }
+            if (user.getTgUsername() == null || user.getTgUsername().isEmpty()) {
+                user.setTgUsername(tgUsername);
+            }
+            
+            // Update language
+            user.setLang(lang);
+            
+            // Update password if needed (phone + *)
+            if (user.getPassword() == null || user.getPassword().isEmpty() || 
+                !passwordEncoder.matches(password, user.getPassword())) {
+                user.setPassword(encodedPassword);
+            }
+            
+            // Update login if empty
+            if (user.getLogin() == null || user.getLogin().isEmpty()) {
+                user.setLogin(phone);
+            }
+            
+        } else if (userOptByTelegramId.isPresent()) {
+            // User exists by telegram_id
+            user = userOptByTelegramId.get();
+            
+            // Update phone if not set
+            if (user.getPhone() == null || user.getPhone().isEmpty()) {
+                user.setPhone(phone);
+            }
+            
+            // Update telegram info
+            user.setTgUserId(tgUserId);
+            if (tgUsername != null && !tgUsername.isEmpty()) {
+                user.setTgUsername(tgUsername);
+            }
+            
+            // Update language
+            user.setLang(lang);
+            
+            // Update password if needed
+            if (user.getPassword() == null || user.getPassword().isEmpty() || 
+                !passwordEncoder.matches(password, user.getPassword())) {
+                user.setPassword(encodedPassword);
+            }
+            
+            // Update login if empty
+            if (user.getLogin() == null || user.getLogin().isEmpty()) {
+                user.setLogin(phone);
+            }
+            
+        } else if (userOptByLogin.isPresent()) {
+            // User exists by login (phone number)
+            user = userOptByLogin.get();
+            
+            // Update phone if not set
+            if (user.getPhone() == null || user.getPhone().isEmpty()) {
+                user.setPhone(phone);
+            }
+            
+            // Update telegram info
+            user.setTelegramId(telegramId);
+            user.setTgUserId(tgUserId);
+            if (tgUsername != null && !tgUsername.isEmpty()) {
+                user.setTgUsername(tgUsername);
+            }
+            
+            // Update language
+            user.setLang(lang);
+            
+            // Update password if needed
+            if (user.getPassword() == null || user.getPassword().isEmpty() || 
+                !passwordEncoder.matches(password, user.getPassword())) {
+                user.setPassword(encodedPassword);
+            }
+            
         } else {
+            // Create new user
             user = new User();
+            user.setLogin(phone);
+            user.setPassword(encodedPassword);
             user.setPhone(phone);
+            user.setTelegramId(telegramId);
+            user.setTgUserId(tgUserId);
+            user.setTgUsername(tgUsername);
+            user.setLang(lang);
+            user.setFirstname(firstName);
+            user.setLastname(lastName);
+            user.setUserType("user");
+            user.setState(0);
+            user.setEmailConfirmed(0);
         }
 
-        user.setTelegramId(telegramId);
-        user.setLang("uz");
         userRepository.save(user);
 
-        safe(new SendMessage(chatId, "✅ Telefon raqamingiz qabul qilindi."));
+        String successMessage = lang.equals("ru") ? 
+            "✅ Ваш номер телефона принят." : 
+            "✅ Telefon raqamingiz qabul qilindi.";
+        safe(new SendMessage(chatId, successMessage));
 
-        sendWebAppButton(chatId, phone, telegramId, "uz");
+        sendWebAppButton(chatId, phone, telegramId, lang);
     }
 
     // ------------------------------
@@ -212,7 +371,13 @@ public class TelegramBotService extends TelegramWebhookBot {
     // Helper safe sender
     // ------------------------------
     private void safe(SendMessage msg) {
-        try { execute(msg); }
-        catch (Exception e) { e.printStackTrace(); }
+        try {
+            System.out.println("Sending message to chatId: " + msg.getChatId());
+            execute(msg);
+            System.out.println("Message sent successfully");
+        } catch (Exception e) {
+            System.err.println("Error sending message: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 }
