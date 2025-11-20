@@ -24,7 +24,6 @@ import {
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
-import DashboardHeader from '../components/DashboardHeader';
 import api from '../api/axios';
 
 export default function Profile() {
@@ -382,7 +381,6 @@ export default function Profile() {
 
                 {/* Profile Content */}
                 <Box sx={{ px: { xs: 2, md: 4 }, pb: 4 }}>
-                    <DashboardHeader user={userData} title={t('page_profile')} />
                     {/* Profile Header Card */}
                     <Paper
                         elevation={3}
@@ -512,6 +510,214 @@ export default function Profile() {
                                 </Box>
                             )}
                         </Box>
+                    </Paper>
+
+                    {/* Profile Details */}
+                    <Paper
+                        elevation={3}
+                        sx={{
+                            p: 4,
+                            borderRadius: '20px',
+                            backgroundColor: '#fff',
+                        }}
+                    >
+                        <Typography variant="h5" fontWeight="bold" sx={{ color: '#2d3748', mb: 4 }}>
+                            Shaxsiy Ma'lumotlar
+                        </Typography>
+
+                        <Grid container spacing={3}>
+                            {/* Login */}
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    fullWidth
+                                    label="Login"
+                                    name="login"
+                                    value={formData.login}
+                                    onChange={handleInputChange}
+                                    disabled={!editMode}
+                                    variant="outlined"
+                                />
+                            </Grid>
+
+                            {/* Firstname */}
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    fullWidth
+                                    label="Ism"
+                                    name="firstname"
+                                    value={formData.firstname}
+                                    onChange={handleInputChange}
+                                    disabled={!editMode}
+                                    variant="outlined"
+                                />
+                            </Grid>
+
+                            {/* Lastname */}
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    fullWidth
+                                    label="Familiya"
+                                    name="lastname"
+                                    value={formData.lastname}
+                                    onChange={handleInputChange}
+                                    disabled={!editMode}
+                                    variant="outlined"
+                                />
+                            </Grid>
+
+                            {/* Middlename */}
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    fullWidth
+                                    label="Otasining ismi"
+                                    name="middlename"
+                                    value={formData.middlename}
+                                    onChange={handleInputChange}
+                                    disabled={!editMode}
+                                    variant="outlined"
+                                />
+                            </Grid>
+
+                            {/* Email */}
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    fullWidth
+                                    label="Email"
+                                    name="email"
+                                    type="email"
+                                    value={formData.email}
+                                    onChange={handleInputChange}
+                                    disabled={!editMode}
+                                    variant="outlined"
+                                />
+                            </Grid>
+
+                            {/* Phone */}
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    fullWidth
+                                    label="Telefon"
+                                    name="phone"
+                                    value={formData.phone}
+                                    onChange={handleInputChange}
+                                    disabled={!editMode}
+                                    variant="outlined"
+                                />
+                            </Grid>
+
+                            {/* Address */}
+                            <Grid item xs={12}>
+                                <TextField
+                                    fullWidth
+                                    label="Manzil"
+                                    name="address"
+                                    value={formData.address}
+                                    onChange={handleInputChange}
+                                    disabled={!editMode}
+                                    variant="outlined"
+                                    multiline
+                                    rows={3}
+                                />
+                            </Grid>
+
+                            {/* Gender */}
+                            <Grid item xs={12} sm={6}>
+                                <FormControl fullWidth disabled={!editMode}>
+                                    <InputLabel>Jins</InputLabel>
+                                    <Select
+                                        name="gender"
+                                        value={formData.gender}
+                                        onChange={handleSelectChange}
+                                        label="Jins"
+                                    >
+                                        <MenuItem value="male">Erkak</MenuItem>
+                                        <MenuItem value="female">Ayol</MenuItem>
+                                    </Select>
+                                </FormControl>
+                            </Grid>
+
+                            {/* User Type */}
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    fullWidth
+                                    label="Foydalanuvchi turi"
+                                    name="userType"
+                                    value={formData.userType}
+                                    onChange={handleInputChange}
+                                    disabled={!editMode}
+                                    variant="outlined"
+                                />
+                            </Grid>
+
+                            {/* Passport No */}
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    fullWidth
+                                    label="Passport raqami"
+                                    name="passport_no"
+                                    value={formData.passport_no}
+                                    onChange={handleInputChange}
+                                    disabled={!editMode}
+                                    variant="outlined"
+                                />
+                            </Grid>
+
+                            {/* PINFL */}
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    fullWidth
+                                    label="PINFL"
+                                    name="pinfl"
+                                    value={formData.pinfl}
+                                    onChange={handleInputChange}
+                                    disabled={!editMode}
+                                    variant="outlined"
+                                />
+                            </Grid>
+
+                            {/* Description */}
+                            <Grid item xs={12}>
+                                <TextField
+                                    fullWidth
+                                    label="Tavsif"
+                                    name="description"
+                                    value={formData.description}
+                                    onChange={handleInputChange}
+                                    disabled={!editMode}
+                                    variant="outlined"
+                                    multiline
+                                    rows={4}
+                                />
+                            </Grid>
+
+                            {/* Password Fields - Only show in edit mode */}
+                            {editMode && (
+                                <>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            label="Yangi parol"
+                                            name="passwordOpen"
+                                            type="password"
+                                            value={formData.passwordOpen}
+                                            onChange={handleInputChange}
+                                            variant="outlined"
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            label="Parolni tasdiqlash"
+                                            name="passwordConfirm"
+                                            type="password"
+                                            value={formData.passwordConfirm}
+                                            onChange={handleInputChange}
+                                            variant="outlined"
+                                        />
+                                    </Grid>
+                                </>
+                            )}
+                        </Grid>
                     </Paper>
                 </Box>
                 </Box>
