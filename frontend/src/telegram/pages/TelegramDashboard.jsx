@@ -23,6 +23,7 @@ import api from '../../api/axios';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
 import useSwipeNavigation from '../hooks/useSwipeNavigation';
 import { normalizeDoctor } from '../utils/doctorHelpers';
+import { getTelegramLang } from '../utils/language';
 
 const Page = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
@@ -120,52 +121,43 @@ const SearchResultItem = styled(Box)(({ theme }) => ({
 
 const languageConfig = {
     uz: {
-        title: 'Med ped klinikasi',
-        search: "Shifokor F.I.Sh orqali qidiruv",
-        announcements: "E'lonlar",
-        bookings: 'Bronlarim',
-        bookingLabel: 'Bron raqami:',
-        primaryCta: 'Bron qilish',
-        toggleLabel: "Tilni o'zgartirish",
-        searchHint: "Kamida 2 ta belgi kiriting va qidiruvni boshlang",
-        searchNoResults: 'Natija topilmadi',
-        searchError: 'Qidiruvda xatolik yuz berdi',
-        searchLoading: 'Qidirilmoqda...',
+        title: 'Hadicha medical',
+        search: 'Шифокор Ф.И.Ш бўйича қидириш',
+        announcements: 'Эълонлар',
+        bookings: 'Бронлар рўйхати',
+        bookingLabel: 'Брон санаси:',
+        primaryCta: 'Брон қилиш',
+        toggleLabel: 'Тилни алмаштириш',
+        searchHint: 'Қидириш учун камида 2 та белгини киритинг',
+        searchNoResults: 'Ҳеч нарса топилмади',
+        searchError: 'Қидиришда хатолик юз берди',
+        searchLoading: 'Қидирилмоқда...',
     },
     ru: {
-        title: 'Мед пед клиникасы',
+        title: 'Хадича медикал',
         search: 'Поиск врача по Ф.И.О.',
         announcements: 'Объявления',
-        bookings: 'Мои записи',
-        bookingLabel: 'Номер брони:',
-        primaryCta: 'Забронировать',
+        bookings: 'Список записей',
+        bookingLabel: 'Дата записи:',
+        primaryCta: 'Записаться',
         toggleLabel: 'Сменить язык',
-        searchHint: 'Введите минимум 2 символа, чтобы начать поиск',
+        searchHint: 'Введите минимум 2 символа для поиска',
         searchNoResults: 'Ничего не найдено',
         searchError: 'Произошла ошибка при поиске',
         searchLoading: 'Поиск...',
     },
-    en: {
-        title: 'Med Ped Clinic',
-        search: 'Search doctor by full name',
-        announcements: 'Announcements',
-        bookings: 'My bookings',
-        bookingLabel: 'Booking ID:',
-        primaryCta: 'Book now',
-        toggleLabel: 'Change language',
-        searchHint: 'Type at least 2 characters to start searching',
-        searchNoResults: 'No doctors found',
-        searchError: 'Unable to search right now',
-        searchLoading: 'Searching...',
-    },
 };
+
 
 const doctorData = [
     {
         id: 'demo-1',
         name: 'Dr. Hamza Tariq',
-        specialization: 'Senior Surgeon',
-        time: '10:30 AM-3:30 PM',
+        specialization: {
+            uz: '???? ??????? ??????',
+            ru: '??????? ??????',
+        },
+        time: '10:30-15:30',
         bookingCode: 'AD5456',
         rating: '4.9',
         avatar:
@@ -174,8 +166,11 @@ const doctorData = [
     {
         id: 'demo-2',
         name: 'Dr. Alina Fatima',
-        specialization: 'Senior Surgeon',
-        time: '10:30 AM-3:30 PM',
+        specialization: {
+            uz: '?????????',
+            ru: '?????????',
+        },
+        time: '09:00-14:00',
         bookingCode: 'AD9685',
         rating: '5.0',
         avatar:
@@ -183,7 +178,15 @@ const doctorData = [
     },
 ];
 
-const DoctorCard = ({ doctor, bookingLabel, onSelect }) => (
+const getDoctorSpecialization = (specialization, lang) => {
+    if (!specialization) return '';
+    if (typeof specialization === 'string') {
+        return specialization;
+    }
+    return specialization[lang] || specialization.uz || specialization.ru || '';
+};
+
+const DoctorCard = ({ doctor, bookingLabel, onSelect, lang }) => (
     <Card
         onClick={onSelect}
         sx={
@@ -221,7 +224,7 @@ const DoctorCard = ({ doctor, bookingLabel, onSelect }) => (
                         fontStyle="italic"
                         lineHeight={1.3}
                     >
-                        {doctor.specialization}
+                        {getDoctorSpecialization(doctor.specialization, lang)}
                     </Typography>
                 </Box>
                 <Rating>
@@ -272,9 +275,7 @@ export default function TelegramDashboard() {
     const { i18n } = useTranslation();
     const navigate = useNavigate();
     useSwipeNavigation();
-    const activeLangCode = languageConfig[i18n.language?.split('-')[0]]
-        ? i18n.language.split('-')[0]
-        : 'uz';
+    const activeLangCode = getTelegramLang(i18n.language);
     const copy = languageConfig[activeLangCode];
     const [searchQuery, setSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState([]);
@@ -420,6 +421,7 @@ export default function TelegramDashboard() {
                         key={`announcement-${index}`}
                         doctor={doctor}
                         bookingLabel={copy.bookingLabel}
+                        lang={activeLangCode}
                     />
                 ))}
             </Box>
@@ -431,6 +433,7 @@ export default function TelegramDashboard() {
                         key={`booking-${index}`}
                         doctor={doctor}
                         bookingLabel={copy.bookingLabel}
+                        lang={activeLangCode}
                     />
                 ))}
             </Box>

@@ -1,13 +1,14 @@
 // src/telegram/routes/TelegramRoutes.jsx
-import React from 'react';
+import React, { lazy, Suspense, useMemo } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import TelegramLogin from '../pages/TelegramLogin';
-import TelegramDashboard from '../pages/TelegramDashboard';
-import TelegramProfile from '../pages/TelegramProfile';
-import TelegramBooking from '../pages/TelegramBooking';
-import TelegramBookingAccept from '../pages/TelegramBookingAccept';
-import TelegramBookingSuccess from '../pages/TelegramBookingSuccess';
 import { isTelegramProfileComplete } from '../../utils/telegram';
+
+const TelegramLogin = lazy(() => import('../pages/TelegramLogin'));
+const TelegramDashboard = lazy(() => import('../pages/TelegramDashboard'));
+const TelegramProfile = lazy(() => import('../pages/TelegramProfile'));
+const TelegramBooking = lazy(() => import('../pages/TelegramBooking'));
+const TelegramBookingAccept = lazy(() => import('../pages/TelegramBookingAccept'));
+const TelegramBookingSuccess = lazy(() => import('../pages/TelegramBookingSuccess'));
 
 // Protected Route for Telegram users
 const TelegramProtectedRoute = ({ children, requireProfileComplete = false }) => {
@@ -37,10 +38,30 @@ const TelegramProtectedRoute = ({ children, requireProfileComplete = false }) =>
     return children;
 };
 
+const TelegramRouteFallback = () => {
+    const styles = useMemo(
+        () => ({
+            minHeight: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontFamily: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
+            color: '#0f172a',
+            background: 'linear-gradient(180deg, #f7f8ff 0%, #f3f6ff 30%, #ffffff 100%)',
+        }),
+        []
+    );
+    return (
+        <div style={styles}>
+            <span>Тизим юкланмоқда...</span>
+        </div>
+    );
+};
+
 export default function TelegramRoutes() {
     return (
-        // TEST
-        <Routes>
+        <Suspense fallback={<TelegramRouteFallback />}>
+            <Routes>
             <Route path="/login" element={<TelegramLogin />} />
             <Route 
                 path="/profile" 
@@ -84,5 +105,6 @@ export default function TelegramRoutes() {
             />
             <Route path="/" element={<Navigate to="/telegram/login" replace />} />
         </Routes>
+        </Suspense>
     );
 }

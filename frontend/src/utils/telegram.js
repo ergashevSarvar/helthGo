@@ -10,9 +10,7 @@ export const isTelegramWebApp = () => {
     );
 };
 
-export const getTelegramWebApp = () => {
-    return window.Telegram?.WebApp;
-};
+export const getTelegramWebApp = () => window.Telegram?.WebApp;
 
 export const getTelegramInitData = () => {
     const webApp = getTelegramWebApp();
@@ -78,62 +76,107 @@ export const closeTelegramWebApp = () => {
     return false;
 };
 
+let fullscreenCleanup = null;
+
+const setFullscreenStyles = () => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.style.height = '100%';
+    document.documentElement.style.backgroundColor = '#ffffff';
+    document.body.style.height = '100%';
+    document.body.style.margin = '0';
+    document.body.style.backgroundColor = '#ffffff';
+};
+
+const enforceFullscreen = (webApp) => {
+    if (!webApp) return () => {};
+
+    const ensureExpanded = () => {
+        if (typeof webApp.expand === 'function' && !webApp.isExpanded) {
+            webApp.expand();
+        }
+        if (typeof webApp.disableVerticalSwipes === 'function') {
+            webApp.disableVerticalSwipes();
+        }
+        if (typeof webApp.requestFullscreen === 'function') {
+            try {
+                webApp.requestFullscreen();
+            } catch (e) {
+                // requestFullscreen might not be supported everywhere
+            }
+        }
+    };
+
+    ensureExpanded();
+
+    if (typeof webApp.onEvent === 'function' && typeof webApp.offEvent === 'function') {
+        const handler = () => ensureExpanded();
+        webApp.onEvent('viewportChanged', handler);
+        return () => webApp.offEvent('viewportChanged', handler);
+    }
+
+    if (typeof window !== 'undefined') {
+        const resizeHandler = () => ensureExpanded();
+        window.addEventListener('resize', resizeHandler);
+        return () => window.removeEventListener('resize', resizeHandler);
+    }
+
+    return () => {};
+};
+
 export const expandTelegramWebApp = () => {
     const webApp = getTelegramWebApp();
-    if (webApp) {
-        webApp.expand();
-        webApp.ready(); // Tell Telegram the WebApp is ready
-    }
+    if (!webApp) return;
+    webApp.expand();
+    webApp.ready();
+    fullscreenCleanup?.();
+    setFullscreenStyles();
+    fullscreenCleanup = enforceFullscreen(webApp);
 };
 
 // Initialize Telegram WebApp
 export const initTelegramWebApp = () => {
     const webApp = getTelegramWebApp();
-    if (webApp) {
-        webApp.ready();
-        webApp.expand();
-        
-        // Set theme colors
-        try {
-            webApp.setHeaderColor('#667eea');
-            webApp.setBackgroundColor('#ffffff');
-        } catch (e) {
-            console.log('Theme colors not supported in this Telegram version');
-        }
-        
-        // Custom Uzbek closing confirmation
-        try {
-            // Add custom beforeunload event for Uzbek warning
-            window.addEventListener('beforeunload', (event) => {
-                // This message will be shown in the user's browser language, not our custom text
-                // But we can at least try to set a custom message
-                const message = "O'zgarishlar saqlanmagan bo'lishi mumkin. Chiqishni xohlaysizmi?";
-                event.preventDefault();
-                event.returnValue = message; // For older browsers
-                return message; // For modern browsers
-            });
-            
-            // Also enable Telegram's built-in confirmation as backup
-            webApp.enableClosingConfirmation();
-        } catch (e) {
-            console.log('Closing confirmation not supported in this Telegram version');
-        }
-        
-        // Set theme
-        if (webApp.colorScheme === 'dark') {
-            document.body.classList.add('dark-theme');
-        }
-        
-        console.log('Telegram WebApp initialized:', {
-            user: webApp.initDataUnsafe?.user,
-            platform: webApp.platform,
-            version: webApp.version,
-            initData: webApp.initData
-        });
-        
-        return true;
+    if (!webApp) {
+        return false;
     }
-    return false;
+
+    webApp.ready();
+    webApp.expand();
+    setFullscreenStyles();
+    fullscreenCleanup?.();
+    fullscreenCleanup = enforceFullscreen(webApp);
+
+    // Keep Telegram confirmation dialog for close icon
+    try {
+        webApp.enableClosingConfirmation();
+    } catch (e) {
+        console.log('Closing confirmation not supported in this Telegram version');
+    }
+
+    // Set theme colors if supported
+    try {
+        webApp.setHeaderColor('#667eea');
+        webApp.setBackgroundColor('#ffffff');
+    } catch (e) {
+        console.log('Theme colors not supported in this Telegram version');
+    }
+
+    if (typeof webApp.disableVerticalSwipes === 'function') {
+        webApp.disableVerticalSwipes();
+    }
+
+    if (webApp.colorScheme === 'dark' && typeof document !== 'undefined') {
+        document.body.classList.add('dark-theme');
+    }
+
+    console.log('Telegram WebApp initialized:', {
+        user: webApp.initDataUnsafe?.user,
+        platform: webApp.platform,
+        version: webApp.version,
+        initData: webApp.initData,
+    });
+
+    return true;
 };
 
 export const showTelegramAlert = (message) => {

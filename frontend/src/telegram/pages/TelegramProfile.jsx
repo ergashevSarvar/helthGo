@@ -19,7 +19,9 @@ import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import api from '../../api/axios';
 import { initTelegramWebApp, isTelegramWebApp } from '../../utils/telegram';
-import { UzbekistanFlag } from '../../components/LanguageSwitcher';
+import { useTranslation } from 'react-i18next';
+import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
+import { getTelegramLang } from '../utils/language';
 import useSwipeNavigation from '../hooks/useSwipeNavigation';
 import useTelegramBackButton from '../hooks/useTelegramBackButton';
 
@@ -64,8 +66,56 @@ const FilledTextField = styled(TextField)({
     },
 });
 
+const languageCopy = {
+    uz: {
+        title: "Фойдаланувчи маълумотлари",
+        lastname: "Фамилия",
+        firstname: "Исм",
+        middlename: "Отасининг исми",
+        mainPhone: "Асосий телефон рақам",
+        extraPhone: "Қўшимча телефон рақам",
+        gender: "Жинси",
+        birthDate: "Туғилган сана",
+        birthPlaceholder: "КК / ОО / ЙЙЙЙ",
+        genderOptions: {
+            female: "Аёл",
+            male: "Эркак",
+        },
+        save: "Сақлаш",
+        saving: "Сақланмоқда...",
+        toggleLabel: "Тилни ўзгартириш",
+        success: "Профиль муваффақиятли янгиланди!",
+        tokenError: "Токен топилмади. Илтимос, қайта кириң.",
+        error: "Профиль янгиланишида хатолик",
+    },
+    ru: {
+        title: "Данные пользователя",
+        lastname: "Фамилия",
+        firstname: "Имя",
+        middlename: "Отчество",
+        mainPhone: "Основной номер телефона",
+        extraPhone: "Дополнительный номер телефона",
+        gender: "Пол",
+        birthDate: "Дата рождения",
+        birthPlaceholder: "ДД / ММ / ГГГГ",
+        genderOptions: {
+            female: "Женщина",
+            male: "Мужчина",
+        },
+        save: "Сохранить",
+        saving: "Сохраняем...",
+        toggleLabel: "Сменить язык",
+        success: "Профиль успешно обновлён!",
+        tokenError: "Токен не найден. Войдите снова.",
+        error: "Ошибка при обновлении профиля",
+    },
+};
+
 export default function TelegramProfile() {
     const navigate = useNavigate();
+    const { i18n } = useTranslation();
+    const lang = getTelegramLang(i18n.language);
+    const copy = languageCopy[lang];
     useSwipeNavigation();
     useTelegramBackButton(() => navigate(-1), [navigate]);
     const [loading, setLoading] = useState(false);
@@ -118,7 +168,7 @@ export default function TelegramProfile() {
         try {
             const token = localStorage.getItem('token');
             if (!token) {
-                toast.error('Token topilmadi. Qayta kiring.');
+                toast.error(copy.tokenError);
                 navigate('/telegram/login');
                 return;
             }
@@ -135,13 +185,13 @@ export default function TelegramProfile() {
                 `${formData.firstname || ''} ${formData.lastname || ''}`.trim()
             );
 
-            toast.success('Profil muvaffaqiyatli yangilandi!');
+            toast.success(copy.success);
             setTimeout(() => {
                 navigate('/telegram/dashboard');
             }, 1200);
         } catch (error) {
             console.error('Profile update error:', error);
-            toast.error(error.response?.data?.message || 'Profil yangilashda xatolik');
+            toast.error(error.response?.data?.message || copy.error);
         } finally {
             setLoading(false);
         }
@@ -172,16 +222,14 @@ export default function TelegramProfile() {
                         color="#2563eb"
                         textAlign="center"
                     >
-                        Foydalanuvchi ma'lumotlari
+                        {copy.title}
                     </Typography>
                 </Stack>
-                <Box sx={{ display: 'flex' }}>
-                    <UzbekistanFlag />
-                </Box>
+                <TelegramLanguageToggle ariaLabel={copy.toggleLabel} />
             </Box>
 
             <form onSubmit={handleSubmit}>
-                <FieldLabel>Familiya</FieldLabel>
+                <FieldLabel>{copy.lastname}</FieldLabel>
                 <InputShell>
                     <FilledTextField
                         fullWidth
@@ -192,7 +240,7 @@ export default function TelegramProfile() {
                     />
                 </InputShell>
 
-                <FieldLabel>Ism</FieldLabel>
+                <FieldLabel>{copy.firstname}</FieldLabel>
                 <InputShell>
                     <FilledTextField
                         fullWidth
@@ -203,7 +251,7 @@ export default function TelegramProfile() {
                     />
                 </InputShell>
 
-                <FieldLabel>Otasining ismi</FieldLabel>
+                <FieldLabel>{copy.middlename}</FieldLabel>
                 <InputShell>
                     <FilledTextField
                         fullWidth
@@ -214,7 +262,7 @@ export default function TelegramProfile() {
                     />
                 </InputShell>
 
-                <FieldLabel>Asosiy telefon raqam</FieldLabel>
+                <FieldLabel>{copy.mainPhone}</FieldLabel>
                 <InputShell>
                     <FilledTextField
                         fullWidth
@@ -226,7 +274,7 @@ export default function TelegramProfile() {
                     />
                 </InputShell>
 
-                <FieldLabel>Qo'shimcha telefon raqam</FieldLabel>
+                <FieldLabel>{copy.extraPhone}</FieldLabel>
                 <InputShell>
                     <FilledTextField
                         fullWidth
@@ -237,11 +285,11 @@ export default function TelegramProfile() {
                     />
                 </InputShell>
 
-                <FieldLabel>Jinsi</FieldLabel>
+                <FieldLabel>{copy.gender}</FieldLabel>
                 <InputShell>
                     <FormControl fullWidth variant="standard">
                         <InputLabel shrink={false} sx={{ display: 'none' }}>
-                            Jinsi
+                            {copy.gender}
                         </InputLabel>
                         <Select
                             name="gender"
@@ -249,19 +297,19 @@ export default function TelegramProfile() {
                             onChange={handleInputChange}
                             disableUnderline
                         >
-                            <MenuItem value="Ayol">Ayol</MenuItem>
-                            <MenuItem value="Erkak">Erkak</MenuItem>
+                            <MenuItem value="Ayol">{copy.genderOptions.female}</MenuItem>
+                            <MenuItem value="Erkak">{copy.genderOptions.male}</MenuItem>
                         </Select>
                     </FormControl>
                 </InputShell>
 
-                <FieldLabel>Tug'ilgan Sana</FieldLabel>
+                <FieldLabel>{copy.birthDate}</FieldLabel>
                 <InputShell>
                     <FilledTextField
                         fullWidth
                         variant="standard"
                         name="birthDate"
-                        placeholder="DD / MM / YYY"
+                        placeholder={copy.birthPlaceholder}
                         value={formData.birthDate}
                         onChange={handleInputChange}
                     />
@@ -283,7 +331,7 @@ export default function TelegramProfile() {
                             boxShadow: '0 18px 36px rgba(13,110,253,0.32)',
                         }}
                     >
-                        {loading ? 'Saqlanmoqda...' : 'Saqlash'}
+                        {loading ? copy.saving : copy.save}
                     </Button>
                 </Box>
             </form>

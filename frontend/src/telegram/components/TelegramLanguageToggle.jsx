@@ -3,8 +3,7 @@ import React from 'react';
 import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { RussiaFlag, UzbekistanFlag } from '../../components/LanguageSwitcher';
-
-const languageOrder = ['uz', 'ru', 'en'];
+import { TELEGRAM_LANGS, getTelegramLang } from '../utils/language';
 
 const baseStyles = {
     cursor: 'pointer',
@@ -19,9 +18,8 @@ const baseStyles = {
 
 export default function TelegramLanguageToggle({ sx = {}, ariaLabel }) {
     const { i18n } = useTranslation();
-    const activeLangCode = languageOrder.includes(i18n.language?.split('-')[0])
-        ? i18n.language.split('-')[0]
-        : 'uz';
+    const languageOrder = TELEGRAM_LANGS;
+    const activeLangCode = getTelegramLang(i18n.language);
 
     const toggleLanguage = () => {
         const currentIndex = languageOrder.indexOf(activeLangCode);

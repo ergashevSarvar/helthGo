@@ -3,7 +3,7 @@
     'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=200&q=80',
 ];
 
-const DEFAULT_ROLE_UZ = 'Shifokor';
+const DEFAULT_ROLE_UZ = '???????';
 const DEFAULT_ROLE_RU = 'Врач';
 
 const getFallbackAvatar = (index = 0) => FALLBACK_AVATARS[index % FALLBACK_AVATARS.length];
@@ -29,7 +29,7 @@ const buildFullName = (doctor) => {
     if (parts.length) {
         return parts.join(' ');
     }
-    return doctor?.login || 'Doctor';
+    return doctor?.login || '???????';
 };
 
 const formatRating = (doctor) => {

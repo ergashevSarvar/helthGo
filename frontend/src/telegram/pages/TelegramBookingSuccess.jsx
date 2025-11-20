@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
 import useSwipeNavigation from '../hooks/useSwipeNavigation';
 import useTelegramBackButton from '../hooks/useTelegramBackButton';
+import { getTelegramLang } from '../utils/language';
 
 const Page = styled(Box)({
     minHeight: '100vh',
@@ -30,13 +31,42 @@ const Card = styled(Paper)({
     border: '1px solid #e0e7ff',
 });
 
+const languageCopy = {
+    uz: {
+        title: 'Тўлов',
+        languageToggle: 'Тилни ўзгартириш',
+        successTitle: 'Табриклаймиз',
+        successSubtitle: 'Тўлов муваффақиятли амалга оширилди',
+        booked: 'Сиз учрашувни муваффақиятли банд қилдингиз',
+        info: 'Муассасага ташриф буюриб QR-кодни ресепшнга тақдим этинг ва брон чекини олинг.',
+        back: 'Бош менюга қайтиш',
+        doctorName: 'Др. Оливия Тёрнер, M.D.',
+        monthFallback: 'Ой',
+        timeFallback: '10:00',
+    },
+    ru: {
+        title: 'Оплата',
+        languageToggle: 'Сменить язык',
+        successTitle: 'Поздравляем',
+        successSubtitle: 'Оплата прошла успешно',
+        booked: 'Вы успешно забронировали приём',
+        info: 'Приходите в клинику, покажите QR-код на ресепшене и получите чек брони.',
+        back: 'Вернуться в меню',
+        doctorName: 'Др. Оливия Тёрнер, M.D.',
+        monthFallback: 'Месяц',
+        timeFallback: '10:00',
+    },
+};
+
 export default function TelegramBookingSuccess() {
-    const { t } = useTranslation();
+    const { i18n } = useTranslation();
     const navigate = useNavigate();
     const { state } = useLocation();
     const booking = state || {};
     useSwipeNavigation();
     useTelegramBackButton(() => navigate(-1), [navigate]);
+    const lang = getTelegramLang(i18n.language);
+    const copy = languageCopy[lang];
 
     const goHome = () => navigate('/telegram/dashboard');
     const goBack = () => navigate(-1);
@@ -50,27 +80,27 @@ export default function TelegramBookingSuccess() {
                         style={{ cursor: 'pointer', color: '#1d4ed8' }}
                     />
                     <Typography fontWeight={800} fontSize="1.2rem" color="#1d4ed8">
-                        {t('payment.title', "To'lov")}
+                        {copy.title}
                     </Typography>
                 </Stack>
-                <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
+                <TelegramLanguageToggle ariaLabel={copy.languageToggle} />
             </Stack>
 
             <Stack alignItems="center" spacing={2} textAlign="center" mt={2}>
                 <CheckCircleOutlineRoundedIcon sx={{ fontSize: 120, color: '#1d4ed8' }} />
                 <Typography variant="h4" fontWeight={800} color="#1d4ed8">
-                    {t('success.title', 'Tabriklaymiz')}
+                    {copy.successTitle}
                 </Typography>
                 <Typography variant="h6" color="#1d4ed8">
-                    {t('success.subtitle', "To'lov muvaffaqiyatli o'tkazildi")}
+                    {copy.successSubtitle}
                 </Typography>
 
                 <Card sx={{ width: '100%', maxWidth: 500 }}>
                     <Typography color="#475569" fontWeight={600} mb={0.5}>
-                        {t('success.booked', 'Siz uchrashuvni muvaffaqiyatli band qildingiz')}
+                        {copy.booked}
                     </Typography>
                     <Typography fontWeight={800} fontSize="1.1rem" color="#111827">
-                        {booking.doctor?.name || 'Dr. Olivia Turner, M.D.'}
+                        {booking.doctor?.name || copy.doctorName}
                     </Typography>
                     <Stack direction="row" spacing={1} justifyContent="center" mt={1}>
                         <Card
@@ -85,7 +115,7 @@ export default function TelegramBookingSuccess() {
                             <Stack direction="row" spacing={0.6} alignItems="center">
                                 <CalendarMonthRoundedIcon sx={{ fontSize: 16, color: '#1d4ed8' }} />
                                 <Typography fontWeight={700} color="#1d4ed8">
-                                    {booking.date?.month || 'Month'} {booking.date?.label || '24'}
+                                    {booking.date?.month || copy.monthFallback} {booking.date?.label || '24'}
                                 </Typography>
                             </Stack>
                         </Card>
@@ -101,7 +131,7 @@ export default function TelegramBookingSuccess() {
                             <Stack direction="row" spacing={0.6} alignItems="center">
                                 <AccessTimeRoundedIcon sx={{ fontSize: 16, color: '#1d4ed8' }} />
                                 <Typography fontWeight={700} color="#1d4ed8">
-                                    {booking.time || '10:00 AM'}
+                                    {booking.time || copy.timeFallback}
                                 </Typography>
                             </Stack>
                         </Card>
@@ -109,10 +139,7 @@ export default function TelegramBookingSuccess() {
                 </Card>
 
                 <Typography color="#1f2937" fontSize="0.95rem" px={2}>
-                    {t(
-                        'success.info',
-                        'Muassasaga tashrif buyurib QR kodni receptionga taqdim eting va bron chekinini chiqarib oling'
-                    )}
+                    {copy.info}
                 </Typography>
 
                 <QrCode2RoundedIcon sx={{ fontSize: 160, color: '#0f172a' }} />
@@ -131,7 +158,7 @@ export default function TelegramBookingSuccess() {
                         boxShadow: '0 18px 36px rgba(13,110,253,0.32)',
                     }}
                 >
-                    {t('success.back', 'Bosh menyuga qaytish')}
+                    {copy.back}
                 </Button>
             </Stack>
         </Page>

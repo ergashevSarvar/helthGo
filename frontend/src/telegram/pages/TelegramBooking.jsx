@@ -34,6 +34,7 @@ import { topCategoryAPI, categoryAPI, lowCategoryAPI } from "../../api/categorie
 import useSwipeNavigation from "../hooks/useSwipeNavigation";
 import useTelegramBackButton from "../hooks/useTelegramBackButton";
 import TelegramLanguageToggle from "../components/TelegramLanguageToggle";
+import { getTelegramLang } from "../utils/language";
 
 // ---------------------------------------------
 // STYLES
@@ -56,13 +57,45 @@ const Card = styled(Paper)({
 // ---------------------------------------------
 // CONSTANTS
 // ---------------------------------------------
-const monthNames = [
-  "Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun",
-  "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"
-];
-const dayNames = ["Ya", "Du", "Se", "Cho", "Pay", "Ju", "Sha"];
+const bookingCopy = {
+  uz: {
+    header: "Жой банд қилиш",
+    topCategory: "Юқори тоифа",
+    category: "Категория",
+    lowCategory: "Қуйи категория",
+    searchPlaceholder: "Шифокор Ф.И.Ш орқали қидириш",
+    emptyState: "Шифокор топилмади",
+    pickDay: "Кунни танланг",
+    timesLabel: "Мавжуд вақтлар",
+    bookingLabel: "Брон:",
+    button: "Брон қилиш",
+    months: [
+      "Январ", "Феврал", "Март", "Апрел", "Май", "Июн",
+      "Июл", "Август", "Сентябр", "Октябр", "Ноябр", "Декабр"
+    ],
+    days: ["Як", "Ду", "Се", "Чо", "Пай", "Жу", "Ша"],
+  },
+  ru: {
+    header: "Бронирование визита",
+    topCategory: "Верхняя категория",
+    category: "Категория",
+    lowCategory: "Нижняя категория",
+    searchPlaceholder: "Поиск врача по Ф.И.О.",
+    emptyState: "Врач не найден",
+    pickDay: "Выберите день",
+    timesLabel: "Доступное время",
+    bookingLabel: "Бронь:",
+    button: "Записаться",
+    months: [
+      "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+      "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
+    ],
+    days: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
+  },
+};
 
-const generateDays = (cnt = 5) => {
+const generateDays = (lang, cnt = 5) => {
+  const config = bookingCopy[lang] || bookingCopy.uz;
   const today = new Date();
   return Array.from({ length: cnt }).map((_, i) => {
     const d = new Date(today);
@@ -70,8 +103,8 @@ const generateDays = (cnt = 5) => {
     return {
       value: d.toISOString().split("T")[0],
       label: d.getDate(),
-      weekday: dayNames[d.getDay()],
-      month: monthNames[d.getMonth()],
+      weekday: config.days[d.getDay()],
+      month: config.months[d.getMonth()],
     };
   });
 };
@@ -88,8 +121,9 @@ const dailySlots = [
 // ---------------------------------------------
 export default function TelegramBooking() {
   const navigate = useNavigate();
-  const { t, i18n } = useTranslation();
-  const activeLang = i18n.language?.split("-")[0] || "uz";
+  const { i18n } = useTranslation();
+  const activeLang = getTelegramLang(i18n.language);
+  const copy = bookingCopy[activeLang];
 
   useSwipeNavigation();
   useTelegramBackButton(() => navigate(-1), [navigate]);
@@ -97,8 +131,8 @@ export default function TelegramBooking() {
   const bookingRef = useRef(null);
 
   // -------------------- STATE --------------------
-  const days = useMemo(() => generateDays(5), []);
-  const [selectedDate, setSelectedDate] = useState(days[0].value);
+  const days = useMemo(() => generateDays(activeLang, 5), [activeLang]);
+  const [selectedDate, setSelectedDate] = useState(() => (days[0]?.value || ""));
   const [selectedTime, setSelectedTime] = useState("");
 
   const [topCategories, setTopCategories] = useState([]);
@@ -115,31 +149,53 @@ export default function TelegramBooking() {
   const [search, setSearch] = useState("");
   const [searchLoading, setSearchLoading] = useState(false);
 
+  useEffect(() => {
+    if (!days.length) return;
+    setSelectedDate((prev) => (days.some((day) => day.value === prev) ? prev : days[0].value));
+  }, [days]);
+
   // -------------------- LOAD CATEGORIES --------------------
   useEffect(() => {
+    let active = true;
     (async () => {
       try {
-        const r1 = await topCategoryAPI.getAll();
-        if (r1.data?.resultCode === 0) {
-          setTopCategories(r1.data.data);
-          setTopId(r1.data.data[0]?.id);
+        const [topRes, categoryRes, lowRes] = await Promise.all([
+          topCategoryAPI.getAll(),
+          categoryAPI.getAll(),
+          lowCategoryAPI.getAll(),
+        ]);
+        if (!active) return;
+
+        if (topRes.data?.resultCode === 0) {
+          const data = topRes.data.data || [];
+          setTopCategories(data);
+          if (data.length) {
+            setTopId((prev) => prev ?? data[0]?.id ?? null);
+          }
         }
 
-        const r2 = await categoryAPI.getAll();
-        if (r2.data?.resultCode === 0) {
-          setCategories(r2.data.data);
-          setCatId(r2.data.data[0]?.id);
+        if (categoryRes.data?.resultCode === 0) {
+          const data = categoryRes.data.data || [];
+          setCategories(data);
+          if (data.length) {
+            setCatId((prev) => prev ?? data[0]?.id ?? null);
+          }
         }
 
-        const r3 = await lowCategoryAPI.getAll();
-        if (r3.data?.resultCode === 0) {
-          setLowCategories(r3.data.data);
-          setLowId(r3.data.data[0]?.id);
+        if (lowRes.data?.resultCode === 0) {
+          const data = lowRes.data.data || [];
+          setLowCategories(data);
+          if (data.length) {
+            setLowId((prev) => prev ?? data[0]?.id ?? null);
+          }
         }
-      } catch {
-        console.log("Category error");
+      } catch (error) {
+        console.log("Category error", error);
       }
     })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // -------------------- LOAD ALL DOCTORS --------------------
@@ -166,7 +222,7 @@ export default function TelegramBooking() {
         if (res.data?.resultCode === 0) {
             const list = res.data.data;
 
-            // LOW CATEGORY ID YO‘Q — uni allDoctors dan topib qo‘shamiz
+            // LOW CATEGORY ID YO'Q - uni allDoctors dan topib qo'shamiz
             const enriched = list.map((item) => {
                 const real = allDoctors.find((d) => d.id === item.id);
                 return {
@@ -176,9 +232,10 @@ export default function TelegramBooking() {
             });
 
             // endi filter ishlaydi
-            const finalList = enriched.filter(
-                (d) => String(d.lowCategoryId) === String(lowId)
-            );
+            const targetCategory = lowCategoryId ?? lowId;
+            const finalList = targetCategory
+                ? enriched.filter((d) => String(d.lowCategoryId) === String(targetCategory))
+                : enriched;
 
             setDoctors(finalList);
             }
@@ -187,7 +244,7 @@ export default function TelegramBooking() {
         setSearchLoading(false);
       }
     },
-    []
+    [allDoctors, lowId]
   );
 
   // -------------------- SEARCH INPUT --------------------
@@ -242,7 +299,7 @@ export default function TelegramBooking() {
             <ArrowBackIosNewRoundedIcon />
           </IconButton>
           <Typography fontWeight={800} fontSize="1.15rem" sx={{ color: "#2563eb" }}>
-            Joy band qilish
+            {copy.header}
           </Typography>
         </Stack>
         <TelegramLanguageToggle />
@@ -257,7 +314,7 @@ export default function TelegramBooking() {
             getOptionLabel={getCategoryLabel}
             onChange={(e, val) => setTopId(val?.id)}
             renderInput={(p) => (
-              <TextField {...p} variant="standard" placeholder="Yuqori kategoriya"
+              <TextField {...p} variant="standard" placeholder={copy.topCategory}
                 InputProps={{ ...p.InputProps, disableUnderline: true }}
               />
             )}
@@ -271,7 +328,7 @@ export default function TelegramBooking() {
             getOptionLabel={getCategoryLabel}
             onChange={(e, val) => setCatId(val?.id)}
             renderInput={(p) => (
-              <TextField {...p} variant="standard" placeholder="Kategoriya"
+              <TextField {...p} variant="standard" placeholder={copy.category}
                 InputProps={{ ...p.InputProps, disableUnderline: true }}
               />
             )}
@@ -285,7 +342,7 @@ export default function TelegramBooking() {
             getOptionLabel={getCategoryLabel}
             onChange={(e, val) => setLowId(val?.id)}
             renderInput={(p) => (
-              <TextField {...p} variant="standard" placeholder="Quyi kategoriya"
+              <TextField {...p} variant="standard" placeholder={copy.lowCategory}
                 InputProps={{ ...p.InputProps, disableUnderline: true }}
               />
             )}
@@ -307,7 +364,7 @@ export default function TelegramBooking() {
           <SearchIcon sx={{ color: "#64748b" }} />
           <InputBase
             fullWidth
-            placeholder="Shifokor F.I.Sh orqali qidiruv"
+            placeholder={copy.searchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             sx={{ ml: 1, fontWeight: 500 }}
@@ -322,7 +379,7 @@ export default function TelegramBooking() {
 
         {!searchLoading && doctors.length === 0 && (
           <Typography textAlign="center" color="#6b7280" py={2}>
-            Shifokor topilmadi
+            {copy.emptyState}
           </Typography>
         )}
 
@@ -361,7 +418,7 @@ export default function TelegramBooking() {
                 </Stack>
 
                 <Chip
-                  label={`Bron: ${d.id.slice(0, 6)}`}
+                  label={`${copy.bookingLabel} ${d.id.slice(0, 6)}`}
                   icon={<ConfirmationNumberRoundedIcon />}
                   sx={{
                     mt: 1,
@@ -388,7 +445,7 @@ export default function TelegramBooking() {
       <Card ref={bookingRef}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.5}>
           <Typography fontWeight={800} fontSize="1.1rem">
-            Kunni tanlang
+            {copy.pickDay}
           </Typography>
           <Chip
             label={selectedMonth}
@@ -440,7 +497,7 @@ export default function TelegramBooking() {
 
         {/* TIME SELECT */}
         <Typography fontWeight={800} fontSize="1rem" sx={{ mt: 3, mb: 1 }}>
-          Mavjud vaqtlar
+          {copy.timesLabel}
         </Typography>
 
         <Box
@@ -509,7 +566,7 @@ export default function TelegramBooking() {
             boxShadow: "0 18px 36px rgba(37,99,235,0.40)",
           }}
         >
-          Bron qilish
+          {copy.button}
         </Button>
       </Box>
     </Page>

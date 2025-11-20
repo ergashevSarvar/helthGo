@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
 import useSwipeNavigation from '../hooks/useSwipeNavigation';
 import useTelegramBackButton from '../hooks/useTelegramBackButton';
+import { getTelegramLang } from '../utils/language';
 
 const Page = styled(Box)({
     minHeight: '100vh',
@@ -54,8 +55,39 @@ const PaymentOption = styled(Button, {
     boxShadow: active ? '0 12px 30px rgba(13,110,253,0.18)' : 'none',
 }));
 
+const languageCopy = {
+    uz: {
+        title: 'Тўлов',
+        languageToggle: 'Тилни ўзгартириш',
+        paymentMethod: 'Тўлов усули',
+        paymentNotice: 'Тўловни тасдиқланг',
+        paymentDescription:
+            'Қуйидаги «Тўлов қилиш» тугмасини босинг, танланган тўлов провайдерига йўналтирамиз.',
+        payButton: 'Тўлов қилиш',
+        doctorName: 'Др. Оливия Тёрнер',
+        doctorSpecialization: 'Олий тоифали жарроҳ',
+        monthFallback: 'Ой',
+        timeFallback: '10:00',
+        cardOption: 'Карта',
+    },
+    ru: {
+        title: 'Оплата',
+        languageToggle: 'Сменить язык',
+        paymentMethod: 'Способ оплаты',
+        paymentNotice: 'Подтвердите оплату',
+        paymentDescription:
+            'Нажмите кнопку «Оплатить», и мы перенаправим вас к выбранному провайдеру.',
+        payButton: 'Оплатить',
+        doctorName: 'Др. Оливия Тёрнер',
+        doctorSpecialization: 'Старший хирург',
+        monthFallback: 'Месяц',
+        timeFallback: '10:00',
+        cardOption: 'Карта',
+    },
+};
+
 export default function TelegramBookingAccept() {
-    const { t } = useTranslation();
+    const { i18n } = useTranslation();
     const navigate = useNavigate();
     const { state } = useLocation();
     const [method, setMethod] = useState('payme');
@@ -63,6 +95,8 @@ export default function TelegramBookingAccept() {
     useTelegramBackButton(() => navigate(-1), [navigate]);
 
     const booking = state || {};
+    const lang = getTelegramLang(i18n.language);
+    const copy = languageCopy[lang];
 
     const handleContinue = () => {
         navigate('/telegram/booking/success', { state: booking });
@@ -90,10 +124,10 @@ export default function TelegramBookingAccept() {
                         <ArrowBackIosNewRoundedIcon />
                     </IconButton>
                     <Typography fontWeight={800} fontSize="1.2rem" color="#1d4ed8">
-                        {t('payment.title', "To'lov")}
+                        {copy.title}
                     </Typography>
                 </Stack>
-                <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
+                <TelegramLanguageToggle ariaLabel={copy.languageToggle} />
             </Stack>
 
             {filterChips.length > 0 && (
@@ -117,17 +151,17 @@ export default function TelegramBookingAccept() {
                         sx={{ width: 70, height: 70, borderRadius: 16 }}
                     />
                     <Box sx={{ flex: 1 }}>
-                        <Typography fontWeight={800}>{booking.doctor?.name || 'Dr. Olivia Turner'}</Typography>
+                        <Typography fontWeight={800}>{booking.doctor?.name || copy.doctorName}</Typography>
                         <Typography color="#6b7280">
-                            {booking.doctor?.specialization || 'Senior Surgeon'}
+                            {booking.doctor?.specialization || copy.doctorSpecialization}
                         </Typography>
                         <Stack direction="row" spacing={1} alignItems="center" mt={0.5}>
                             <CalendarMonthRoundedIcon sx={{ fontSize: 18, color: '#1d4ed8' }} />
                             <Typography fontWeight={700}>
-                                {booking.date?.month || 'Month'} {booking.date?.label || '24'}
+                                {booking.date?.month || copy.monthFallback} {booking.date?.label || '24'}
                             </Typography>
                             <AccessTimeRoundedIcon sx={{ fontSize: 18, color: '#1d4ed8' }} />
-                            <Typography fontWeight={700}>{booking.time || '10:00 AM'}</Typography>
+                            <Typography fontWeight={700}>{booking.time || copy.timeFallback}</Typography>
                         </Stack>
                     </Box>
                 </Stack>
@@ -135,13 +169,13 @@ export default function TelegramBookingAccept() {
 
             <Card sx={{ mb: 2 }}>
                 <Typography fontWeight={800} mb={1}>
-                    {t('payment.method', "To'lov usuli")}
+                    {copy.paymentMethod}
                 </Typography>
                 <Stack direction="row" spacing={1}>
                     {[
                         { id: 'payme', label: 'Payme' },
                         { id: 'click', label: 'Click' },
-                        { id: 'card', label: 'Karta' },
+                        { id: 'card', label: copy.cardOption },
                     ].map((opt) => (
                         <PaymentOption
                             key={opt.id}
@@ -158,13 +192,10 @@ export default function TelegramBookingAccept() {
             <Card>
                 <Stack direction="row" alignItems="center" spacing={1}>
                     <CheckCircleOutlineRoundedIcon sx={{ color: '#1d4ed8' }} />
-                    <Typography fontWeight={800}>{t('payment.notice', "To'lovni tasdiqlang")}</Typography>
+                    <Typography fontWeight={800}>{copy.paymentNotice}</Typography>
                 </Stack>
                 <Typography color="#6b7280" mt={1}>
-                    {t(
-                        'payment.description',
-                        'Quyidagi "To\'lov qilish" tugmasini bosing, tanlangan to\'lov provayderiga yo\'naltiramiz.'
-                    )}
+                    {copy.paymentDescription}
                 </Typography>
             </Card>
 
@@ -194,7 +225,7 @@ export default function TelegramBookingAccept() {
                         boxShadow: '0 18px 36px rgba(13,110,253,0.32)',
                     }}
                 >
-                    {t('payment.pay', "To'lov qilish")}
+                    {copy.payButton}
                 </Button>
             </Box>
         </Page>

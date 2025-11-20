@@ -1,13 +1,16 @@
 // src/telegram/pages/TelegramLogin.jsx
 import React, { useState, useEffect } from 'react';
 import {
-    Box, Typography, CircularProgress, Paper, Container
+    Box, Typography, CircularProgress, Paper
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { styled } from '@mui/material/styles';
+import { useTranslation } from 'react-i18next';
 import api from '../../api/axios';
+import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
+import { getTelegramLang } from '../utils/language';
 import { isTelegramWebApp, getTelegramInitData, getUrlParams, initTelegramWebApp, isTelegramProfileComplete } from '../../utils/telegram';
 
 const TelegramContainer = styled(Box)(({ theme }) => ({
@@ -29,47 +32,129 @@ const LoadingCard = styled(Paper)(({ theme }) => ({
     boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
 }));
 
+let telegramPrefetchStarted = false;
+const prefetchTelegramScreens = () => {
+    if (telegramPrefetchStarted || typeof window === 'undefined') {
+        return;
+    }
+    telegramPrefetchStarted = true;
+    const loadScreens = () =>
+        Promise.all([
+            import('./TelegramDashboard'),
+            import('./TelegramProfile'),
+            import('./TelegramBooking'),
+            import('./TelegramBookingAccept'),
+            import('./TelegramBookingSuccess'),
+        ]).catch(() => undefined);
+
+    if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(() => loadScreens());
+    } else {
+        setTimeout(() => loadScreens(), 800);
+    }
+};
+
+const languageCopy = {
+    uz: {
+        brandTitle: 'Hadicha Medical',
+        subtitle: 'Telegram веб-илова',
+        instruction: 'Муаммо бўлса, ботни қайта ишга туширинг',
+        toggleLabel: 'Тилни ўзгартириш',
+        statuses: {
+            connecting: 'Telegram орқали кирилмоқда...',
+            missingParams: 'Telegram маълумотлари топилмади',
+            checkingUser: 'Фойдаланувчи маълумотлари текширилмоқда...',
+            profileNew: 'Янги профиль яратилди. Маълумотларни тўлдиринг...',
+            profileIncomplete: 'Профиль маълумотларини тўлдиринг...',
+            success: 'Муваффақиятли! Дашборд очилмоқда...',
+            error: 'Хатолик юз берди',
+        },
+        toasts: {
+            missingParams: 'Илтимос, Telegram бот орқали кириң',
+            profileNew: 'Telegram орқали янги фойдаланувчи яратилди. Профиль маълумотларини тўлдиринг.',
+            profileIncomplete: 'Telegram орқали муваффақиятли кириш! Профиль маълумотларини тўлдиринг.',
+            success: 'Telegram орқали муваффақиятли кириш!',
+            error: 'Telegram орқали киришда хатолик',
+        },
+    },
+    ru: {
+        brandTitle: 'Hadicha Medical',
+        subtitle: 'Telegram веб-приложение',
+        instruction: 'Если возникли проблемы, перезапустите бота',
+        toggleLabel: 'Сменить язык',
+        statuses: {
+            connecting: 'Выполняется вход через Telegram...',
+            missingParams: 'Данные от Telegram не найдены',
+            checkingUser: 'Проверяем данные пользователя...',
+            profileNew: 'Создан новый профиль. Заполните данные...',
+            profileIncomplete: 'Заполните данные профиля...',
+            success: 'Готово! Загружаем панель...',
+            error: 'Произошла ошибка',
+        },
+        toasts: {
+            missingParams: 'Пожалуйста, войдите через Telegram-бота',
+            profileNew: 'Через Telegram создан новый пользователь. Заполните профиль.',
+            profileIncomplete: 'Успешный вход через Telegram! Заполните профиль.',
+            success: 'Успешный вход через Telegram!',
+            error: 'Ошибка входа через Telegram',
+        },
+    },
+};
+
+const StatusKeys = {
+    CONNECTING: 'connecting',
+    MISSING_PARAMS: 'missingParams',
+    CHECKING: 'checkingUser',
+    PROFILE_NEW: 'profileNew',
+    PROFILE_INCOMPLETE: 'profileIncomplete',
+    SUCCESS: 'success',
+    ERROR: 'error',
+};
+
 export default function TelegramLogin() {
+    const { i18n } = useTranslation();
+    const lang = getTelegramLang(i18n.language);
+    const copy = languageCopy[lang];
     const [loading, setLoading] = useState(true);
-    const [status, setStatus] = useState('Telegram orqali kirish...');
+    const [statusKey, setStatusKey] = useState(StatusKeys.CONNECTING);
     const navigate = useNavigate();
+    const statusText = copy.statuses[statusKey] || copy.statuses.connecting;
 
     useEffect(() => {
+        prefetchTelegramScreens();
+        const copyForEffect = languageCopy[getTelegramLang(i18n.language)];
         const handleTelegramAuth = async () => {
             try {
-                // Initialize Telegram WebApp if available
+                setStatusKey(StatusKeys.CONNECTING);
+
                 if (isTelegramWebApp()) {
                     initTelegramWebApp();
                 }
 
-                // Check if we have URL parameters from Telegram bot
                 const urlParams = getUrlParams();
-                
+
                 if (!urlParams.phone || !urlParams.telegram_id) {
-                    setStatus('Telegram ma\'lumotlari topilmadi');
-                    toast.error('Telegram bot orqali kiring');
+                    setStatusKey(StatusKeys.MISSING_PARAMS);
+                    toast.error(copyForEffect.toasts.missingParams);
                     return;
                 }
 
-                setStatus('Foydalanuvchi ma\'lumotlari tekshirilmoqda...');
+                setStatusKey(StatusKeys.CHECKING);
 
-                // Get Telegram user data if available
                 const telegramData = getTelegramInitData();
                 const telegramUser = telegramData?.user;
-                
-                // Authenticate with backend
+
                 const res = await api.post('/api/auth/telegram-login', {
                     phone: urlParams.phone,
                     telegramId: urlParams.telegram_id,
                     firstName: telegramUser?.first_name || '',
                     lastName: telegramUser?.last_name || ''
                 });
-                
-                // Store token and user data
+
                 localStorage.setItem('token', res.data.token);
                 localStorage.setItem('user', res.data.fullName || res.data.firstName || 'User');
-                localStorage.setItem('telegramUser', 'true'); // Mark as Telegram user
-                
+                localStorage.setItem('telegramUser', 'true');
+
                 const userWasMissing = !res.data.user;
                 const normalizedUser = res.data.user ? { ...res.data.user } : {
                     firstname: telegramUser?.first_name || '',
@@ -80,53 +165,56 @@ export default function TelegramLogin() {
                     address: '',
                     gender: ''
                 };
-                
+
                 localStorage.setItem('userData', JSON.stringify(normalizedUser));
-                
+
                 console.log('Telegram auth successful:', res.data);
-                
-                // Check if user needs to complete profile
+
                 const needsProfile = !isTelegramProfileComplete(normalizedUser);
-                
+
                 if (needsProfile) {
-                    setStatus(userWasMissing 
-                        ? 'Yangi profil yaratildi. Ma\'lumotlarni to\'ldiring...' 
-                        : 'Profil ma\'lumotlarini to\'ldiring...');
-                    toast.success(userWasMissing 
-                        ? 'Telegram orqali yangi foydalanuvchi yaratildi. Profil ma\'lumotlarini to\'ldiring.' 
-                        : 'Telegram orqali muvaffaqiyatli kirish! Profil ma\'lumotlarini to\'ldiring.');
+                    if (userWasMissing) {
+                        setStatusKey(StatusKeys.PROFILE_NEW);
+                        toast.success(copyForEffect.toasts.profileNew);
+                    } else {
+                        setStatusKey(StatusKeys.PROFILE_INCOMPLETE);
+                        toast.success(copyForEffect.toasts.profileIncomplete);
+                    }
                     setTimeout(() => {
                         navigate('/telegram/profile');
                     }, 1000);
                 } else {
-                    setStatus('Muvaffaqiyatli! Dashboard ochilmoqda...');
-                    toast.success('Telegram orqali muvaffaqiyatli kirish!');
+                    setStatusKey(StatusKeys.SUCCESS);
+                    toast.success(copyForEffect.toasts.success);
                     setTimeout(() => {
                         navigate('/telegram/dashboard');
                     }, 1000);
                 }
-                
+
             } catch (err) {
                 console.error('Telegram auth error:', err);
-                setStatus('Xatolik yuz berdi');
-                toast.error(err.response?.data?.message || 'Telegram orqali kirish xato');
+                setStatusKey(StatusKeys.ERROR);
+                toast.error(err.response?.data?.message || copyForEffect.toasts.error);
             } finally {
                 setLoading(false);
             }
         };
-        
+
         handleTelegramAuth();
     }, [navigate]);
 
     return (
         <TelegramContainer>
             <LoadingCard elevation={3}>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+                    <TelegramLanguageToggle ariaLabel={copy.toggleLabel} />
+                </Box>
                 <Box sx={{ mb: 3 }}>
                     <Typography variant="h4" fontWeight="bold" color="primary" gutterBottom>
-                        🏥 Mermaid Clinics
+                        {copy.brandTitle}
                     </Typography>
                     <Typography variant="h6" color="text.secondary">
-                        Telegram Web App
+                        {copy.subtitle}
                     </Typography>
                 </Box>
 
@@ -137,12 +225,12 @@ export default function TelegramLogin() {
                 )}
 
                 <Typography variant="body1" sx={{ mb: 2 }}>
-                    {status}
+                    {statusText}
                 </Typography>
 
                 {!loading && (
                     <Typography variant="body2" color="text.secondary">
-                        Agar muammo bo'lsa, botni qayta ishga tushiring
+                        {copy.instruction}
                     </Typography>
                 )}
             </LoadingCard>
