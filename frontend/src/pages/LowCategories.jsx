@@ -253,6 +253,12 @@ export default function LowCategories() {
         return currentLang === 'ru' ? (topCategory.nameRu || topCategory.nameUz) : (topCategory.nameUz || topCategory.nameRu);
     };
 
+    const getTopCategoryNameById = (topCategoryId) => {
+        if (!topCategoryId) return '-';
+        const topCategory = topCategories.find(tc => tc.id.toString() === topCategoryId);
+        return topCategory ? getTopCategoryName(topCategory) : 'Noma\'lum';
+    };
+
     const formatPrice = (price) => {
         if (!price || price === 0) return '-';
         return new Intl.NumberFormat('uz-UZ').format(price) + ' UZS';
@@ -325,12 +331,12 @@ export default function LowCategories() {
                                     <TableCell sx={{ fontWeight: 600 }}>ID</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Nomi (UZ)</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Nomi (RU)</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>Asosiy kategoriya</TableCell>
+                                    <TableCell sx={{ fontWeight: 600 }}>Yuqori kategoriya</TableCell>
+                                    <TableCell sx={{ fontWeight: 600 }}>Kategoriya</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Narx 1</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Narx 2</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>O'rtacha muolaja vaqti</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Tanaffus vaqti</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>Yaratilgan</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Amallar</TableCell>
                                 </TableRow>
                             </TableHead>
@@ -349,6 +355,11 @@ export default function LowCategories() {
                                         <TableCell>
                                             <Typography variant="body2">
                                                 {category.nameRu || '-'}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Typography variant="body2" color="primary">
+                                                {getTopCategoryNameById(category.topCategoryId)}
                                             </Typography>
                                         </TableCell>
                                         <TableCell>
@@ -374,11 +385,6 @@ export default function LowCategories() {
                                         <TableCell>
                                             <Typography variant="body2" color="warning.main">
                                                 {formatTime(category.breakTime)}
-                                            </Typography>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Typography variant="body2" color="text.secondary">
-                                                {formatDate(category.insTime)}
                                             </Typography>
                                         </TableCell>
                                         <TableCell>
