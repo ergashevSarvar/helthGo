@@ -1608,6 +1608,7 @@ export default function Doctors() {
                             />
                         </Grid>
                         </Grid>
+                        </Grid>
                         {/* Right Column - Services Button */}
                         <Grid item xs={12} md={4}>
                             <Box sx={{ 
