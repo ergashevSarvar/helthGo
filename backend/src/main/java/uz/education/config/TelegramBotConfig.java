@@ -34,12 +34,31 @@ public class TelegramBotConfig {
                 return;
             }
             
+            // Clean webhook URL - remove trailing slashes and ensure it's correct
+            String cleanWebhookUrl = webhookUrl.trim();
+            if (cleanWebhookUrl.endsWith("/")) {
+                cleanWebhookUrl = cleanWebhookUrl.substring(0, cleanWebhookUrl.length() - 1);
+            }
+            
+            System.out.println("Setting webhook URL to: " + cleanWebhookUrl);
+            
             SetWebhook setWebhook = new SetWebhook();
-            setWebhook.setUrl(webhookUrl);
+            setWebhook.setUrl(cleanWebhookUrl);
             setWebhook.setDropPendingUpdates(true); // Drop pending updates when setting webhook
             
             telegramBotService.setWebhook(setWebhook);
-            System.out.println("Telegram bot webhook set successfully to: " + webhookUrl);
+            System.out.println("Telegram bot webhook set successfully to: " + cleanWebhookUrl);
+            
+            // Verify webhook was set correctly
+            try {
+                var webhookInfo = telegramBotService.getWebhookInfo();
+                System.out.println("Webhook info: " + webhookInfo.getUrl());
+                if (!cleanWebhookUrl.equals(webhookInfo.getUrl())) {
+                    System.err.println("WARNING: Webhook URL mismatch! Expected: " + cleanWebhookUrl + ", Got: " + webhookInfo.getUrl());
+                }
+            } catch (Exception e) {
+                System.err.println("Failed to verify webhook: " + e.getMessage());
+            }
         } catch (TelegramApiException e) {
             System.err.println("Failed to set Telegram bot webhook: " + e.getMessage());
             e.printStackTrace();
