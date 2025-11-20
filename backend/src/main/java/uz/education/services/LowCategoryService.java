@@ -33,6 +33,7 @@ public class LowCategoryService {
             lowCategory.setNameUz(lowCategoryDetails.getNameUz());
             lowCategory.setNameRu(lowCategoryDetails.getNameRu());
             lowCategory.setCategoryId(lowCategoryDetails.getCategoryId());
+            lowCategory.setTopCategoryId(lowCategoryDetails.getTopCategoryId());
             lowCategory.setPrice1(lowCategoryDetails.getPrice1());
             lowCategory.setPrice2(lowCategoryDetails.getPrice2());
             lowCategory.setTreatTime(lowCategoryDetails.getTreatTime());

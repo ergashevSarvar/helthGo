@@ -36,15 +36,16 @@ import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Sidebar from '../components/Sidebar';
 import DashboardHeader from '../components/DashboardHeader';
-import { lowCategoryAPI, categoryAPI } from '../api/categories';
+import { lowCategoryAPI, categoryAPI, topCategoryAPI } from '../api/categories';
 
 export default function LowCategories() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('low_categories');
     const [userData, setUserData] = useState(null);
     const [lowCategories, setLowCategories] = useState([]);
     const [categories, setCategories] = useState([]);
+    const [topCategories, setTopCategories] = useState([]);
     const [loading, setLoading] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -53,6 +54,7 @@ export default function LowCategories() {
         nameUz: '',
         nameRu: '',
         categoryId: '',
+        topCategoryId: '',
         price1: 0,
         price2: 0,
         treatTime: 0,
@@ -71,6 +73,7 @@ export default function LowCategories() {
         }
         loadLowCategories();
         loadCategories();
+        loadTopCategories();
     }, []);
 
     const loadLowCategories = async () => {
@@ -101,6 +104,17 @@ export default function LowCategories() {
         }
     };
 
+    const loadTopCategories = async () => {
+        try {
+            const response = await topCategoryAPI.getAll();
+            if (response.data.resultCode === 0) {
+                setTopCategories(response.data.data || []);
+            }
+        } catch (error) {
+            console.error('Error loading top categories:', error);
+        }
+    };
+
     const handleMenuItemClick = (itemId) => {
         setActiveItem(itemId);
     };
@@ -116,6 +130,7 @@ export default function LowCategories() {
                 nameUz: category.nameUz || '',
                 nameRu: category.nameRu || '',
                 categoryId: category.categoryId || '',
+                topCategoryId: category.topCategoryId || '',
                 price1: category.price1 || 0,
                 price2: category.price2 || 0,
                 treatTime: category.treatTime || 0,
@@ -127,6 +142,7 @@ export default function LowCategories() {
                 nameUz: '',
                 nameRu: '',
                 categoryId: '',
+                topCategoryId: '',
                 price1: 0,
                 price2: 0,
                 treatTime: 0,
@@ -143,6 +159,7 @@ export default function LowCategories() {
             nameUz: '',
             nameRu: '',
             categoryId: '',
+            topCategoryId: '',
             price1: 0,
             price2: 0,
             treatTime: 0,
@@ -230,6 +247,18 @@ export default function LowCategories() {
         return category ? category.nameUz : 'Noma\'lum';
     };
 
+    const getTopCategoryName = (topCategory) => {
+        if (!topCategory) return '';
+        const currentLang = i18n.language || 'uz';
+        return currentLang === 'ru' ? (topCategory.nameRu || topCategory.nameUz) : (topCategory.nameUz || topCategory.nameRu);
+    };
+
+    const getTopCategoryNameById = (topCategoryId) => {
+        if (!topCategoryId) return '-';
+        const topCategory = topCategories.find(tc => tc.id.toString() === topCategoryId);
+        return topCategory ? getTopCategoryName(topCategory) : 'Noma\'lum';
+    };
+
     const formatPrice = (price) => {
         if (!price || price === 0) return '-';
         return new Intl.NumberFormat('uz-UZ').format(price) + ' UZS';
@@ -302,12 +331,12 @@ export default function LowCategories() {
                                     <TableCell sx={{ fontWeight: 600 }}>ID</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Nomi (UZ)</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Nomi (RU)</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>Asosiy kategoriya</TableCell>
+                                    <TableCell sx={{ fontWeight: 600 }}>Yuqori kategoriya</TableCell>
+                                    <TableCell sx={{ fontWeight: 600 }}>Kategoriya</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Narx 1</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Narx 2</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>O'rtacha muolaja vaqti</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Tanaffus vaqti</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>Yaratilgan</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Amallar</TableCell>
                                 </TableRow>
                             </TableHead>
@@ -326,6 +355,11 @@ export default function LowCategories() {
                                         <TableCell>
                                             <Typography variant="body2">
                                                 {category.nameRu || '-'}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Typography variant="body2" color="primary">
+                                                {getTopCategoryNameById(category.topCategoryId)}
                                             </Typography>
                                         </TableCell>
                                         <TableCell>
@@ -351,11 +385,6 @@ export default function LowCategories() {
                                         <TableCell>
                                             <Typography variant="body2" color="warning.main">
                                                 {formatTime(category.breakTime)}
-                                            </Typography>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Typography variant="body2" color="text.secondary">
-                                                {formatDate(category.insTime)}
                                             </Typography>
                                         </TableCell>
                                         <TableCell>
@@ -413,20 +442,36 @@ export default function LowCategories() {
                             value={formData.nameRu}
                             onChange={(e) => setFormData({ ...formData, nameRu: e.target.value })}
                         />
-                        <FormControl fullWidth required>
-                            <InputLabel>Asosiy kategoriya</InputLabel>
-                            <Select
-                                value={formData.categoryId}
-                                label="Asosiy kategoriya"
-                                onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                            >
-                                {categories.map((category) => (
-                                    <MenuItem key={category.id} value={category.id.toString()}>
-                                        {category.nameUz}
-                                    </MenuItem>
-                                ))}
-                            </Select>
-                        </FormControl>
+                        <Box sx={{ display: 'flex', gap: 2 }}>
+                            <FormControl fullWidth required>
+                                <InputLabel>Asosiy kategoriya</InputLabel>
+                                <Select
+                                    value={formData.categoryId}
+                                    label="Asosiy kategoriya"
+                                    onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                                >
+                                    {categories.map((category) => (
+                                        <MenuItem key={category.id} value={category.id.toString()}>
+                                            {category.nameUz}
+                                        </MenuItem>
+                                    ))}
+                                </Select>
+                            </FormControl>
+                            <FormControl fullWidth>
+                                <InputLabel>Yuqori kategoriya</InputLabel>
+                                <Select
+                                    value={formData.topCategoryId}
+                                    label="Yuqori kategoriya"
+                                    onChange={(e) => setFormData({ ...formData, topCategoryId: e.target.value })}
+                                >
+                                    {topCategories.map((topCategory) => (
+                                        <MenuItem key={topCategory.id} value={topCategory.id.toString()}>
+                                            {getTopCategoryName(topCategory)}
+                                        </MenuItem>
+                                    ))}
+                                </Select>
+                            </FormControl>
+                        </Box>
                         <Box sx={{ display: 'flex', gap: 2 }}>
                             <TextField
                                 fullWidth
