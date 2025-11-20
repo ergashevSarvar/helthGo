@@ -82,6 +82,7 @@ export default function Doctors() {
     const [availableServices, setAvailableServices] = useState([]);
     const [selectedServices, setSelectedServices] = useState([]);
     const [draggedItem, setDraggedItem] = useState(null);
+    const [servicesDialogPosition, setServicesDialogPosition] = useState('center'); // 'center' or 'right'
 
     useEffect(() => {
         const storedUserData = localStorage.getItem('userData');
@@ -770,6 +771,17 @@ export default function Doctors() {
 
     const handleCloseServicesDialog = () => {
         setServicesDialogOpen(false);
+        setServicesDialogPosition('center');
+    };
+
+    const handleSaveServices = () => {
+        // Move dialog to right side temporarily
+        setServicesDialogPosition('right');
+        // Close after a moment to show remaining services
+        setTimeout(() => {
+            setServicesDialogOpen(false);
+            setServicesDialogPosition('center');
+        }, 2000);
     };
 
     const handleDragStart = (e, item, source) => {
@@ -1334,7 +1346,8 @@ export default function Doctors() {
                     ) : (
                         <Grid container spacing={2} sx={{ mt: 1 }}>
                         {/* Left Column - Form Fields */}
-                        <Grid item xs={12} md={7}>
+                        <Grid item xs={12} md={8}>
+                        <Grid container spacing={2}>
                         {/* Photo Upload Section */}
                         <Grid item xs={12}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
@@ -1596,17 +1609,11 @@ export default function Doctors() {
                         </Grid>
                         </Grid>
                         {/* Right Column - Services Button */}
-                        <Grid item xs={12} md={5}>
+                        <Grid item xs={12} md={4}>
                             <Box sx={{ 
-                                border: '2px dashed #e0e0e0', 
-                                borderRadius: '12px', 
-                                p: 3, 
-                                textAlign: 'center',
-                                minHeight: '400px',
                                 display: 'flex',
                                 flexDirection: 'column',
-                                justifyContent: 'center',
-                                alignItems: 'center',
+                                alignItems: 'flex-start',
                                 gap: 2
                             }}>
                                 <Button
@@ -1618,15 +1625,37 @@ export default function Doctors() {
                                         px: 4,
                                         py: 1.5,
                                         fontSize: '16px',
-                                        fontWeight: 'bold'
+                                        fontWeight: 'bold',
+                                        width: '100%'
                                     }}
                                 >
                                     Xizmatlar
                                 </Button>
                                 {selectedServices.length > 0 && (
-                                    <Typography variant="body2" color="text.secondary">
-                                        {selectedServices.length} ta xizmat tanlangan
-                                    </Typography>
+                                    <Box sx={{ 
+                                        width: '100%',
+                                        border: '1px solid #e0e0e0',
+                                        borderRadius: '8px',
+                                        p: 2,
+                                        maxHeight: '400px',
+                                        overflowY: 'auto'
+                                    }}>
+                                        <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
+                                            Tanlangan xizmatlar ({selectedServices.length}):
+                                        </Typography>
+                                        {selectedServices.map((serviceId) => {
+                                            const service = availableServices.find(s => s.id.toString() === serviceId);
+                                            if (!service) return null;
+                                            return (
+                                                <Chip
+                                                    key={serviceId}
+                                                    label={getServiceName(service)}
+                                                    size="small"
+                                                    sx={{ m: 0.5 }}
+                                                />
+                                            );
+                                        })}
+                                    </Box>
                                 )}
                             </Box>
                         </Grid>
@@ -1772,14 +1801,63 @@ export default function Doctors() {
                 maxWidth="md"
                 fullWidth
                 PaperProps={{
-                    sx: { borderRadius: '16px' }
+                    sx: { 
+                        borderRadius: '16px',
+                        position: servicesDialogPosition === 'right' ? 'fixed' : 'relative',
+                        right: servicesDialogPosition === 'right' ? 0 : 'auto',
+                        top: servicesDialogPosition === 'right' ? 0 : 'auto',
+                        margin: servicesDialogPosition === 'right' ? 0 : 'auto',
+                        transition: 'all 0.3s ease'
+                    }
                 }}
             >
                 <DialogTitle>
                     Xizmatlarni tanlash
                 </DialogTitle>
                 <DialogContent>
-                    <Grid container spacing={2} sx={{ mt: 1 }}>
+                    {servicesDialogPosition === 'right' ? (
+                        <Box sx={{ p: 2 }}>
+                            <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
+                                Qolgan xizmatlar
+                            </Typography>
+                            <Box
+                                sx={{
+                                    border: '2px solid #e0e0e0',
+                                    borderRadius: '8px',
+                                    minHeight: '300px',
+                                    maxHeight: '400px',
+                                    overflowY: 'auto',
+                                    p: 2,
+                                    backgroundColor: '#f9f9f9'
+                                }}
+                            >
+                                {availableServices
+                                    .filter(service => !selectedServices.includes(service.id.toString()))
+                                    .map((service) => (
+                                        <Box
+                                            key={service.id}
+                                            sx={{
+                                                p: 1.5,
+                                                mb: 1,
+                                                border: '1px solid #ddd',
+                                                borderRadius: '8px',
+                                                backgroundColor: 'white'
+                                            }}
+                                        >
+                                            <Typography variant="body2">
+                                                {getServiceName(service)}
+                                            </Typography>
+                                        </Box>
+                                    ))}
+                                {availableServices.filter(service => !selectedServices.includes(service.id.toString())).length === 0 && (
+                                    <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
+                                        Barcha xizmatlar tanlangan
+                                    </Typography>
+                                )}
+                            </Box>
+                        </Box>
+                    ) : (
+                        <Grid container spacing={2} sx={{ mt: 1 }}>
                         {/* Available Services */}
                         <Grid item xs={6}>
                             <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
@@ -1885,9 +1963,13 @@ export default function Doctors() {
                             </Box>
                         </Grid>
                     </Grid>
+                    )}
                 </DialogContent>
                 <DialogActions sx={{ p: 3 }}>
-                    <Button onClick={handleCloseServicesDialog} variant="contained">
+                    <Button onClick={handleCloseServicesDialog}>
+                        Bekor qilish
+                    </Button>
+                    <Button onClick={handleSaveServices} variant="contained">
                         Saqlash
                     </Button>
                 </DialogActions>
