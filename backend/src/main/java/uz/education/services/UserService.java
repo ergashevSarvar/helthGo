@@ -652,6 +652,7 @@ public class UserService implements UserDetailsService {
         responseUser.setExperience(savedUser.getExperience());
         responseUser.setTgUserId(savedUser.getTgUserId());
         responseUser.setTgUsername(savedUser.getTgUsername());
+        responseUser.setSpeciality(savedUser.getSpeciality());
         
         // Convert photo to base64 for frontend display (only for response)
         if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
