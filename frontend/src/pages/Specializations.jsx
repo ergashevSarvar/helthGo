@@ -376,9 +376,8 @@ export default function Specializations() {
                         </Box>
                     ) : (
                         <Box sx={{ 
-                            height: 'auto',
-                            minHeight: 400,
-                            maxHeight: 'calc(100vh - 400px)',
+                            height: 'calc(100vh - 400px)',
+                            minHeight: 500,
                             width: '100%'
                         }}>
                             <DataGrid
@@ -389,7 +388,7 @@ export default function Specializations() {
                                 pageSizeOptions={[5, 10, 25, 50]}
                                 checkboxSelection={false}
                                 disableRowSelectionOnClick
-                                autoHeight
+                                pagination
                                 sx={{
                                     border: 'none',
                                     '& .MuiDataGrid-main': {
@@ -424,6 +423,8 @@ export default function Specializations() {
                                         backgroundColor: '#f8f9fa',
                                         minHeight: '52px',
                                         px: 2,
+                                        display: 'flex',
+                                        alignItems: 'center',
                                     },
                                 }}
                                 getRowId={(row) => row.id}
