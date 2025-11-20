@@ -1,16 +1,10 @@
 // src/pages/Specializations.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
     Box,
     Paper,
     Typography,
     Button,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
     IconButton,
     Dialog,
     DialogTitle,
@@ -19,12 +13,15 @@ import {
     TextField,
     Stack,
     CircularProgress,
+    InputAdornment,
 } from '@mui/material';
+import { DataGrid } from '@mui/x-data-grid';
 import {
     Add as AddIcon,
     Edit as EditIcon,
     Delete as DeleteIcon,
     Work as WorkIcon,
+    Search as SearchIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { toast, ToastContainer } from 'react-toastify';
@@ -46,6 +43,11 @@ export default function Specializations() {
     const [formData, setFormData] = useState({
         nameUz: '',
         nameRu: ''
+    });
+    const [searchText, setSearchText] = useState('');
+    const [paginationModel, setPaginationModel] = useState({
+        page: 0,
+        pageSize: 10,
     });
 
     useEffect(() => {
@@ -183,6 +185,93 @@ export default function Specializations() {
         }
     };
 
+    // Filter specializations based on search text
+    const filteredSpecializations = useMemo(() => {
+        if (!searchText) return specializations;
+        
+        const searchLower = searchText.toLowerCase();
+        return specializations.filter((spec) => {
+            const nameUz = (spec.nameUz || '').toLowerCase();
+            const nameRu = (spec.nameRu || '').toLowerCase();
+            const id = String(spec.id || '').toLowerCase();
+            
+            return (
+                nameUz.includes(searchLower) ||
+                nameRu.includes(searchLower) ||
+                id.includes(searchLower)
+            );
+        });
+    }, [specializations, searchText]);
+
+    // Define DataGrid columns
+    const columns = [
+        {
+            field: 'id',
+            headerName: 'ID',
+            width: 100,
+            flex: 0,
+        },
+        {
+            field: 'nameUz',
+            headerName: 'Nomi (UZ)',
+            flex: 1,
+            minWidth: 200,
+            renderCell: (params) => (
+                <Typography variant="body2" fontWeight={500}>
+                    {params.value || '-'}
+                </Typography>
+            ),
+        },
+        {
+            field: 'nameRu',
+            headerName: 'Nomi (RU)',
+            flex: 1,
+            minWidth: 200,
+            renderCell: (params) => (
+                <Typography variant="body2">
+                    {params.value || '-'}
+                </Typography>
+            ),
+        },
+        {
+            field: 'insTime',
+            headerName: 'Yaratilgan',
+            width: 150,
+            flex: 0,
+            renderCell: (params) => (
+                <Typography variant="body2" color="text.secondary">
+                    {formatDate(params.value)}
+                </Typography>
+            ),
+        },
+        {
+            field: 'actions',
+            headerName: 'Amallar',
+            width: 120,
+            flex: 0,
+            sortable: false,
+            filterable: false,
+            renderCell: (params) => (
+                <Stack direction="row" spacing={1}>
+                    <IconButton
+                        size="small"
+                        color="primary"
+                        onClick={() => handleOpenDialog(params.row)}
+                    >
+                        <EditIcon />
+                    </IconButton>
+                    <IconButton
+                        size="small"
+                        color="error"
+                        onClick={() => handleOpenDeleteDialog(params.row)}
+                    >
+                        <DeleteIcon />
+                    </IconButton>
+                </Stack>
+            ),
+        },
+    ];
+
     return (
         <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
             <Sidebar
@@ -209,100 +298,153 @@ export default function Specializations() {
                 <Paper
                     elevation={0}
                     sx={{
-                        p: 3,
-                        borderRadius: '12px',
-                        border: '1px solid #e0e0e0',
+                        borderRadius: '20px',
+                        overflow: 'hidden',
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
+                        border: '1px solid rgba(0,0,0,0.05)',
                         mt: 3,
                     }}
                 >
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                    <Box sx={{ 
+                        px: 3, 
+                        py: 2,
+                        borderBottom: '1px solid rgba(0,0,0,0.06)',
+                        backgroundColor: '#f8f9fa',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between'
+                    }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                             <WorkIcon color="primary" />
                             <Typography variant="h5" fontWeight="bold">
                                 {t('specializations')}
                             </Typography>
                         </Box>
-                        <Button
-                            variant="contained"
-                            startIcon={<AddIcon />}
-                            onClick={() => handleOpenDialog()}
-                            sx={{ borderRadius: '8px' }}
-                        >
-                            {t('add_new')}
-                        </Button>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                            <Typography variant="body2" color="text.secondary">
+                                {filteredSpecializations.length} {t('specializations')}
+                            </Typography>
+                            <Button
+                                variant="contained"
+                                startIcon={<AddIcon />}
+                                onClick={() => handleOpenDialog()}
+                                sx={{ borderRadius: '8px' }}
+                            >
+                                {t('add_new')}
+                            </Button>
+                        </Box>
                     </Box>
 
-                    {loading && (
+                    {/* Search Field */}
+                    <Box sx={{ px: 3, py: 2, borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
+                        <TextField
+                            fullWidth
+                            variant="outlined"
+                            placeholder={t('search_specializations') || "Mutaxassislik qidirish (nomi, ID...)"}
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon color="action" />
+                                    </InputAdornment>
+                                ),
+                            }}
+                            sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    borderRadius: '16px',
+                                    backgroundColor: '#f8f9fa',
+                                    border: '2px solid transparent',
+                                    '&:hover': {
+                                        backgroundColor: '#f0f0f0',
+                                        border: '2px solid rgba(102, 126, 234, 0.2)',
+                                    },
+                                    '&.Mui-focused': {
+                                        backgroundColor: '#fff',
+                                        border: '2px solid #667eea',
+                                        boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+                                    },
+                                },
+                            }}
+                        />
+                    </Box>
+                    
+                    {/* DataGrid */}
+                    {loading ? (
                         <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
                             <CircularProgress />
                         </Box>
-                    )}
-
-                    <TableContainer>
-                        <Table>
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell sx={{ fontWeight: 600 }}>ID</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>Nomi (UZ)</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>Nomi (RU)</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>Yaratilgan</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>Amallar</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {specializations.map((specialization) => (
-                                    <TableRow
-                                        key={specialization.id}
-                                        sx={{ '&:hover': { backgroundColor: '#f5f5f5' } }}
-                                    >
-                                        <TableCell>{specialization.id}</TableCell>
-                                        <TableCell>
-                                            <Typography variant="body2" fontWeight={500}>
-                                                {specialization.nameUz || '-'}
-                                            </Typography>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Typography variant="body2">
-                                                {specialization.nameRu || '-'}
-                                            </Typography>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Typography variant="body2" color="text.secondary">
-                                                {formatDate(specialization.insTime)}
-                                            </Typography>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Stack direction="row" spacing={1}>
-                                                <IconButton
-                                                    size="small"
-                                                    color="primary"
-                                                    onClick={() => handleOpenDialog(specialization)}
-                                                >
-                                                    <EditIcon />
-                                                </IconButton>
-                                                <IconButton
-                                                    size="small"
-                                                    color="error"
-                                                    onClick={() => handleOpenDeleteDialog(specialization)}
-                                                >
-                                                    <DeleteIcon />
-                                                </IconButton>
-                                            </Stack>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                                {specializations.length === 0 && !loading && (
-                                    <TableRow>
-                                        <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
+                    ) : (
+                        <Box sx={{ 
+                            height: 'auto',
+                            minHeight: 400,
+                            maxHeight: 'calc(100vh - 400px)',
+                            width: '100%'
+                        }}>
+                            <DataGrid
+                                rows={filteredSpecializations}
+                                columns={columns}
+                                paginationModel={paginationModel}
+                                onPaginationModelChange={setPaginationModel}
+                                pageSizeOptions={[5, 10, 25, 50]}
+                                checkboxSelection={false}
+                                disableRowSelectionOnClick
+                                autoHeight
+                                sx={{
+                                    border: 'none',
+                                    '& .MuiDataGrid-main': {
+                                        borderRadius: 0,
+                                    },
+                                    '& .MuiDataGrid-cell': {
+                                        borderBottom: '1px solid rgba(0,0,0,0.06)',
+                                        py: 1.5,
+                                        px: 2,
+                                    },
+                                    '& .MuiDataGrid-columnHeaders': {
+                                        backgroundColor: '#f8f9fa',
+                                        borderBottom: '2px solid #e9ecef',
+                                        fontWeight: 'bold',
+                                        fontSize: '14px',
+                                        color: 'text.primary',
+                                        '& .MuiDataGrid-columnHeader': {
+                                            px: 2,
+                                        },
+                                    },
+                                    '& .MuiDataGrid-row': {
+                                        '&:hover': {
+                                            backgroundColor: 'rgba(102, 126, 234, 0.04)',
+                                        },
+                                        '&:nth-of-type(even)': {
+                                            backgroundColor: 'rgba(0,0,0,0.02)',
+                                        },
+                                        transition: 'all 0.2s ease',
+                                    },
+                                    '& .MuiDataGrid-footerContainer': {
+                                        borderTop: '2px solid #e9ecef',
+                                        backgroundColor: '#f8f9fa',
+                                        minHeight: '52px',
+                                        px: 2,
+                                    },
+                                }}
+                                getRowId={(row) => row.id}
+                                slots={{
+                                    noRowsOverlay: () => (
+                                        <Box sx={{ 
+                                            display: 'flex', 
+                                            justifyContent: 'center', 
+                                            alignItems: 'center', 
+                                            height: '100%',
+                                            py: 4
+                                        }}>
                                             <Typography color="text.secondary">
                                                 {t('no_data')}
                                             </Typography>
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
+                                        </Box>
+                                    ),
+                                }}
+                            />
+                        </Box>
+                    )}
                 </Paper>
             </Box>
 
