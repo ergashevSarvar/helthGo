@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import jakarta.annotation.PostConstruct;
 import org.telegram.telegrambots.bots.TelegramWebhookBot;
 import uz.education.entity.User;
 import uz.education.repository.UserRepository;
@@ -42,6 +43,18 @@ public class TelegramBotService extends TelegramWebhookBot {
 
     // Store selected language per chatId until phone is received
     private final Map<String, String> chatLanguageMap = new HashMap<>();
+
+    @PostConstruct
+    public void init() {
+        System.out.println("========================================");
+        System.out.println("TelegramBotService initialized");
+        System.out.println("Bot Token: " + (botToken != null ? botToken.substring(0, Math.min(10, botToken.length())) + "..." : "NULL"));
+        System.out.println("Bot Username: " + botUsername);
+        System.out.println("Webhook URL: " + webhookUrl);
+        System.out.println("Web App URL: " + webAppUrl);
+        System.out.println("Bot Path: " + getBotPath());
+        System.out.println("========================================");
+    }
 
     @Override
     public String getBotToken() { return botToken; }
@@ -108,6 +121,20 @@ public class TelegramBotService extends TelegramWebhookBot {
             } catch (Exception e) {
                 System.err.println("Error processing update: " + e.getMessage());
                 e.printStackTrace();
+                
+                // Try to send error message to user
+                try {
+                    if (update.hasMessage()) {
+                        Message msg = update.getMessage();
+                        String chatId = msg.getChatId().toString();
+                        SendMessage errorMsg = new SendMessage(chatId, 
+                            "❌ Xatolik yuz berdi. Iltimos, qayta urinib ko'ring.\n" +
+                            "❌ Произошла ошибка. Пожалуйста, попробуйте снова.");
+                        safe(errorMsg);
+                    }
+                } catch (Exception ex) {
+                    System.err.println("Failed to send error message: " + ex.getMessage());
+                }
             }
         }).start();
 
