@@ -439,6 +439,12 @@ export default function Doctors() {
                 
                 if (response.data.resultCode === 0 && response.data.data) {
                     const doctorDetails = response.data.data;
+                    // Convert speciality to string for Select component
+                    const specialityValue = doctorDetails.speciality != null && doctorDetails.speciality !== '' 
+                        ? String(doctorDetails.speciality).trim() 
+                        : '';
+                    console.log('Doctor details speciality:', doctorDetails.speciality, 'Converted to:', specialityValue);
+                    console.log('Available doctor types:', doctorTypes.map(t => ({ id: t.id, idType: typeof t.id, name: t.nameUz })));
                     setFormData({
                         login: doctorDetails.login || '',
                         firstname: doctorDetails.firstname || '',
@@ -451,7 +457,7 @@ export default function Doctors() {
                         passport_no: doctorDetails.passport_no || '',
                         pinfl: doctorDetails.pinfl || '',
                         userType: doctorDetails.userType || 'doctor',
-                        speciality: doctorDetails.speciality ? String(doctorDetails.speciality) : '',
+                        speciality: specialityValue,
                         description: doctorDetails.description || '',
                         passwordOpen: '',
                     });
@@ -1254,16 +1260,27 @@ export default function Doctors() {
                                     <InputLabel>Mutaxassislik *</InputLabel>
                                     <Select
                                         name="speciality"
-                                        value={formData.speciality ? String(formData.speciality) : ''}
+                                        value={formData.speciality != null && formData.speciality !== '' ? String(formData.speciality).trim() : ''}
                                         onChange={handleInputChange}
                                         label="Mutaxassislik *"
                                         required
+                                        displayEmpty
                                     >
-                                        {doctorTypes.map((type) => (
-                                            <MenuItem key={type.id} value={String(type.id)}>
-                                                {i18n.language === 'ru' ? (type.nameRu || type.nameUz) : (type.nameUz || type.nameRu)}
+                                        {doctorTypes.length === 0 ? (
+                                            <MenuItem value="" disabled>
+                                                <em>Mutaxassisliklar yuklanmoqda...</em>
                                             </MenuItem>
-                                        ))}
+                                        ) : (
+                                            doctorTypes.map((type) => {
+                                                const typeIdStr = String(type.id).trim();
+                                                const formSpecialityStr = formData.speciality ? String(formData.speciality).trim() : '';
+                                                return (
+                                                    <MenuItem key={type.id} value={typeIdStr}>
+                                                        {i18n.language === 'ru' ? (type.nameRu || type.nameUz) : (type.nameUz || type.nameRu)}
+                                                    </MenuItem>
+                                                );
+                                            })
+                                        )}
                                     </Select>
                                     {validationErrors.speciality && (
                                         <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
