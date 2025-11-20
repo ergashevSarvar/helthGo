@@ -428,6 +428,17 @@ export default function Doctors() {
             await fetchDoctorTypes();
         }
         
+        // Load available services, categories, and topCategories if not already loaded
+        // This is needed to display selected services properly
+        if (availableServices.length === 0 || categories.length === 0 || topCategories.length === 0) {
+            try {
+                await loadAvailableServices();
+            } catch (error) {
+                console.error('Error loading available services:', error);
+                // Don't block dialog opening if services fail to load
+            }
+        }
+        
         if (mode === 'create') {
             setFormData({
                 login: '',
@@ -512,7 +523,13 @@ export default function Doctors() {
                 // Load doctor services for both edit and view modes
                 const doctorId = doctorDetails?.id || doctor?.id;
                 if ((mode === 'edit' || mode === 'view') && doctorId) {
-                    await loadDoctorServices(doctorId);
+                    try {
+                        await loadDoctorServices(doctorId);
+                    } catch (serviceError) {
+                        // Silently handle service loading errors - don't block dialog opening
+                        console.error('Error loading doctor services:', serviceError);
+                        setSelectedServices([]);
+                    }
                 } else {
                     // Clear selected services for create mode
                     setSelectedServices([]);
@@ -555,7 +572,13 @@ export default function Doctors() {
                 
                 // Load doctor services even in catch block for edit/view modes
                 if ((mode === 'edit' || mode === 'view') && doctor?.id) {
-                    await loadDoctorServices(doctor.id);
+                    try {
+                        await loadDoctorServices(doctor.id);
+                    } catch (serviceError) {
+                        // Silently handle service loading errors
+                        console.error('Error loading doctor services in catch block:', serviceError);
+                        setSelectedServices([]);
+                    }
                 }
             } finally {
                 setDialogLoading(false);
@@ -769,15 +792,19 @@ export default function Doctors() {
 
     const loadDoctorServices = async (userId) => {
         try {
-            const response = await api.post('/api/doctorservices/byUserId', { userId });
-            if (response.data.resultCode === 0) {
+            const response = await doctorServicesAPI.getByUserId(userId);
+            if (response.data?.resultCode === 0) {
                 const services = response.data.data || [];
                 // Extract lowCategoryIds from services
                 const lowCategoryIds = services.map(s => s.lowCategoryId).filter(Boolean);
                 setSelectedServices(lowCategoryIds);
+            } else {
+                console.warn('Doctor services response error:', response.data?.resultNote);
+                setSelectedServices([]);
             }
         } catch (error) {
             console.error('Error loading doctor services:', error);
+            setSelectedServices([]);
         }
     };
 
