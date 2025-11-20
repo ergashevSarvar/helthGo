@@ -537,16 +537,22 @@ export default function Doctors() {
             } catch (error) {
                 console.error('Error fetching doctor details:', error);
                 
-                // Show specific error message
-                let errorMessage = 'Ma\'lumotlarni yuklashda xatolik yuz berdi';
-                if (error.response?.status === 403) {
-                    errorMessage = 'Ruxsat berilmagan (403). Foydalanuvchi ma\'lumotlarini ko\'rish huquqi yo\'q';
-                } else if (error.response?.data?.resultNote) {
-                    errorMessage = error.response.data.resultNote;
-                } else if (error.response?.data?.message) {
-                    errorMessage = error.response.data.message;
+                // Only show toast error for critical client errors (4xx status codes)
+                // Don't show error for network issues, server errors (5xx), or if we can fallback to table data
+                if (error.response && typeof error.response.status === 'number' && 
+                    error.response.status >= 400 && error.response.status < 500) {
+                    // Only show for client errors (4xx), not for server errors or network issues
+                    let errorMessage = 'Ma\'lumotlarni yuklashda xatolik yuz berdi';
+                    if (error.response.status === 403) {
+                        errorMessage = 'Ruxsat berilmagan (403). Foydalanuvchi ma\'lumotlarini ko\'rish huquqi yo\'q';
+                    } else if (error.response.data?.resultNote) {
+                        errorMessage = error.response.data.resultNote;
+                    } else if (error.response.data?.message) {
+                        errorMessage = error.response.data.message;
+                    }
+                    toast.error(errorMessage);
                 }
-                toast.error(errorMessage);
+                // If no real error response, network error, or server error, silently fallback to table data
                 
                 // Fallback to using the data from the table
                 const fallbackSpeciality = doctor.speciality ? String(doctor.speciality).trim() : '';
