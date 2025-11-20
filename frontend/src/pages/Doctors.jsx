@@ -1233,10 +1233,10 @@ export default function Doctors() {
                                 name="login"
                                 value={formData.login}
                                 onChange={handleInputChange}
-                                disabled={dialogMode === 'view'}
+                                disabled={dialogMode === 'view' || dialogMode === 'edit'}
                                 required
                                 error={!!validationErrors.login}
-                                helperText={validationErrors.login}
+                                helperText={validationErrors.login || (dialogMode === 'edit' ? 'Login o\'zgartirib bo\'lmaydi' : '')}
                                 placeholder={dialogMode === 'view' && !formData.login ? 'Ma\'lumot kiritilmagan' : ''}
                             />
                         </Grid>
