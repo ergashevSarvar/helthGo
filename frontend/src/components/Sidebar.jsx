@@ -51,6 +51,7 @@ import {
     ExitToApp as ExitIcon,
     Logout as LogoutIcon,
     Event as HolidayIcon,
+    Work as SpecializationIcon,
 } from '@mui/icons-material';
 
 const drawerWidth = 260;
@@ -91,6 +92,7 @@ const getMenuSections = (userType, t) => {
                 { text: t('top_categories'), icon: <TopCategoryIcon />, id: 'top_categories' },
                 { text: t('categories'), icon: <CategoryIcon />, id: 'categories' },
                 { text: t('low_categories'), icon: <LowCategoryIcon />, id: 'low_categories' },
+                { text: t('specializations'), icon: <SpecializationIcon />, id: 'specializations' },
             ]
         },
         {
@@ -124,6 +126,7 @@ const getMenuSections = (userType, t) => {
                 { text: t('top_categories'), icon: <TopCategoryIcon />, id: 'top_categories' },
                 { text: t('categories'), icon: <CategoryIcon />, id: 'categories' },
                 { text: t('low_categories'), icon: <LowCategoryIcon />, id: 'low_categories' },
+                { text: t('specializations'), icon: <SpecializationIcon />, id: 'specializations' },
             ]
         },
         {
@@ -225,6 +228,9 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 break;
             case 'low_categories':
                 navigate('/low-categories');
+                break;
+            case 'specializations':
+                navigate('/specializations');
                 break;
             case 'settings':
                 navigate('/settings');

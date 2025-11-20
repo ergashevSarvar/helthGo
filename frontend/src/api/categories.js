@@ -33,3 +33,11 @@ export const holidayAPI = {
     delete: (id) => api.post('/api/holiday/delete', { id }),
     getByUserId: (userId) => api.post('/api/holiday/byUserId', { userId })
 };
+
+// Specialization (DoctorType) API calls
+export const specializationAPI = {
+    getAll: () => api.post('/api/doctortype/all'),
+    create: (data) => api.post('/api/doctortype/create', data),
+    update: (data) => api.post('/api/doctortype/update', data),
+    delete: (id) => api.post('/api/doctortype/delete', { id })
+};

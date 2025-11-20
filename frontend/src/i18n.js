@@ -40,6 +40,7 @@ const resources = {
             "top_categories": "Юқори категориялар",
             "categories": "Категориялар", 
             "low_categories": "Қуйи категориялар",
+            "specializations": "Мутахассисликлар",
             
             // Menu Section Titles
             "menu_main": "АСОСИЙ",
@@ -121,6 +122,7 @@ const resources = {
             "page_low_categories": "Қуйи категориялар",
             "page_courses": "Курслар",
             "page_holidays": "Та'тиллар",
+            "page_specializations": "Мутахассисликлар",
             "page_holidays_subtitle": "Шифокорлар та'тиllarini бошқариш",
 
             // Holidays
@@ -148,6 +150,12 @@ const resources = {
             "holiday_error": "Хатолик юз берди",
             "loading": "Маълумотлар юкланмоқда...",
             "close": "Ёпиш",
+
+            // Specializations
+            "add_new": "Янги қўшиш",
+            "add_specialization": "Янги мутахассислик",
+            "edit_specialization": "Мутахассисликни таҳрирлаш",
+            "confirm_delete_specialization": "мутахассисликни ўчиришни истайсизми",
 
         }
     },
@@ -186,6 +194,7 @@ const resources = {
             "top_categories": "Верхние категории",
             "categories": "Категории",
             "low_categories": "Подкатегории",
+            "specializations": "Специализации",
             
             // Menu Section Titles
             "menu_main": "ОСНОВНОЕ",
@@ -265,6 +274,7 @@ const resources = {
             "page_low_categories": "Подкатегории",
             "page_courses": "Курсы",
             "page_holidays": "Отпуска",
+            "page_specializations": "Специализации",
             "page_holidays_subtitle": "Управление отпусками врачей",
 
             // Holidays
@@ -292,6 +302,12 @@ const resources = {
             "holiday_error": "Произошла ошибка",
             "loading": "Загрузка данных...",
             "close": "Закрыть",
+
+            // Specializations
+            "add_new": "Добавить новое",
+            "add_specialization": "Новая специализация",
+            "edit_specialization": "Редактировать специализацию",
+            "confirm_delete_specialization": "специализацию удалить?",
 
         }
     }

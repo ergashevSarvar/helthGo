@@ -21,9 +21,9 @@ public class DoctorTypeController {
     public ResponseEntity<ApiResponse<List<DoctorType>>> getAllDoctorTypes() {
         try {
             List<DoctorType> doctorTypes = doctorTypeService.getAllDoctorTypes();
-            return ResponseEntity.ok(ApiResponse.success(doctorTypes, "Shifokor turlari muvaffaqiyatli olindi"));
+            return ResponseEntity.ok(ApiResponse.success(doctorTypes, "Mutaxassisliklar muvaffaqiyatli olindi"));
         } catch (Exception e) {
-            return ResponseEntity.ok(ApiResponse.error(11, "Shifokor turlarini olishda xatolik yuz berdi"));
+            return ResponseEntity.ok(ApiResponse.error(11, "Mutaxassisliklarni olishda xatolik yuz berdi"));
         }
     }
 
@@ -31,43 +31,47 @@ public class DoctorTypeController {
     public ResponseEntity<ApiResponse<DoctorType>> createDoctorType(@RequestBody DoctorType doctorType) {
         try {
             if (doctorType.getNameUz() == null || doctorType.getNameUz().trim().isEmpty()) {
-                return ResponseEntity.ok(ApiResponse.error(12, "Shifokor turi nomi kiritilishi shart"));
+                return ResponseEntity.ok(ApiResponse.error(12, "Mutaxassislik nomi kiritilishi shart"));
             }
             DoctorType createdDoctorType = doctorTypeService.createDoctorType(doctorType);
-            return ResponseEntity.ok(ApiResponse.success(createdDoctorType, "Shifokor turi muvaffaqiyatli yaratildi"));
+            return ResponseEntity.ok(ApiResponse.success(createdDoctorType, "Mutaxassislik muvaffaqiyatli yaratildi"));
         } catch (Exception e) {
-            return ResponseEntity.ok(ApiResponse.error(13, "Shifokor turi yaratishda xatolik yuz berdi"));
+            return ResponseEntity.ok(ApiResponse.error(13, "Mutaxassislik yaratishda xatolik yuz berdi"));
         }
     }
 
     @PostMapping("/update")
-    public ResponseEntity<ApiResponse<DoctorType>> updateDoctorType(@RequestBody UpdateRequest request) {
+    public ResponseEntity<ApiResponse<DoctorType>> updateDoctorType(@RequestBody DoctorType doctorType) {
         try {
-            if (request.data().getNameUz() == null || request.data().getNameUz().trim().isEmpty()) {
-                return ResponseEntity.ok(ApiResponse.error(14, "Shifokor turi nomi kiritilishi shart"));
+            if (doctorType.getId() == null) {
+                return ResponseEntity.ok(ApiResponse.error(14, "Mutaxassislik ID kiritilishi shart"));
             }
-            DoctorType updatedDoctorType = doctorTypeService.updateDoctorType(request.id(), request.data());
+            if (doctorType.getNameUz() == null || doctorType.getNameUz().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(15, "Mutaxassislik nomi kiritilishi shart"));
+            }
+            DoctorType updatedDoctorType = doctorTypeService.updateDoctorType(doctorType.getId(), doctorType);
             if (updatedDoctorType != null) {
-                return ResponseEntity.ok(ApiResponse.success(updatedDoctorType, "Shifokor turi muvaffaqiyatli yangilandi"));
-            } else {
-                return ResponseEntity.ok(ApiResponse.error(15, "Shifokor turi topilmadi"));
+                return ResponseEntity.ok(ApiResponse.success(updatedDoctorType, "Mutaxassislik muvaffaqiyatli yangilandi"));
             }
+            return ResponseEntity.ok(ApiResponse.error(16, "Mutaxassislik topilmadi"));
         } catch (Exception e) {
-            return ResponseEntity.ok(ApiResponse.error(16, "Shifokor turini yangilashda xatolik yuz berdi"));
+            return ResponseEntity.ok(ApiResponse.error(17, "Mutaxassislik yangilashda xatolik yuz berdi"));
         }
     }
 
     @PostMapping("/delete")
-    public ResponseEntity<ApiResponse<String>> deleteDoctorType(@RequestBody IdRequest request) {
+    public ResponseEntity<ApiResponse<String>> deleteDoctorType(@RequestBody DoctorType doctorType) {
         try {
-            boolean deleted = doctorTypeService.deleteDoctorType(request.id());
-            if (deleted) {
-                return ResponseEntity.ok(ApiResponse.success("Deleted", "Shifokor turi muvaffaqiyatli o'chirildi"));
-            } else {
-                return ResponseEntity.ok(ApiResponse.error(17, "Shifokor turi topilmadi"));
+            if (doctorType.getId() == null) {
+                return ResponseEntity.ok(ApiResponse.error(18, "Mutaxassislik ID kiritilishi shart"));
             }
+            boolean deleted = doctorTypeService.deleteDoctorType(doctorType.getId());
+            if (deleted) {
+                return ResponseEntity.ok(ApiResponse.success("Mutaxassislik muvaffaqiyatli o'chirildi", "Mutaxassislik muvaffaqiyatli o'chirildi"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(19, "Mutaxassislik topilmadi"));
         } catch (Exception e) {
-            return ResponseEntity.ok(ApiResponse.error(18, "Shifokor turini o'chirishda xatolik yuz berdi"));
+            return ResponseEntity.ok(ApiResponse.error(20, "Mutaxassislik o'chirishda xatolik yuz berdi"));
         }
     }
 
@@ -81,6 +85,4 @@ public class DoctorTypeController {
         }
     }
 
-    public record IdRequest(Long id) {}
-    public record UpdateRequest(Long id, DoctorType data) {}
 }
