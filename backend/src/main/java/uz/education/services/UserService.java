@@ -293,6 +293,7 @@ public class UserService implements UserDetailsService {
             existing.setPinfl(user.getPinfl() != null ? user.getPinfl() : existing.getPinfl());
             existing.setDescription(user.getDescription() != null ? user.getDescription() : existing.getDescription());
             existing.setLang(user.getLang() != null ? user.getLang() : existing.getLang());
+            existing.setSpeciality(user.getSpeciality() != null ? user.getSpeciality() : existing.getSpeciality());
             
             // Update updTime to current timestamp
             existing.setUpdTime(new java.util.Date());
