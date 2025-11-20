@@ -8,6 +8,8 @@ import uz.education.entity.DoctorServices;
 import uz.education.services.DoctorServicesService;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/doctorservices")
@@ -59,6 +61,21 @@ public class DoctorServicesController {
         } catch (Exception e) {
             System.err.println("Delete doctor services error: " + e.getMessage());
             return ResponseEntity.ok(ApiResponse.error(4, "Shifokor xizmatlarini o'chirishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/groupedCategories")
+    public ResponseEntity<ApiResponse<Map<String, Set<String>>>> getGroupedCategories(@RequestBody DoctorServicesRequest request) {
+        try {
+            if (request.getUserId() == null || request.getUserId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(1, "User ID kiritilishi shart"));
+            }
+            
+            Map<String, Set<String>> groupedCategories = doctorServicesService.getGroupedCategoriesByUserId(request.getUserId());
+            return ResponseEntity.ok(ApiResponse.success(groupedCategories, "Kategoriyalar muvaffaqiyatli guruhlandi"));
+        } catch (Exception e) {
+            System.err.println("Get grouped categories error: " + e.getMessage());
+            return ResponseEntity.ok(ApiResponse.error(5, "Kategoriyalarni guruhlashda xatolik yuz berdi: " + e.getMessage()));
         }
     }
 
