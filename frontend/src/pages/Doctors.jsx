@@ -1690,8 +1690,6 @@ export default function Doctors() {
                                 {selectedServices.length > 0 && (
                                     <Box sx={{ 
                                         width: '100%',
-                                        border: '1px solid #e0e0e0',
-                                        borderRadius: '8px',
                                         p: 2,
                                         maxHeight: 'calc(100vh - 400px)',
                                         overflowY: 'auto',
@@ -1712,8 +1710,9 @@ export default function Doctors() {
                                                         key={serviceId}
                                                         sx={{
                                                             p: 1,
+                                                            border: '1px solid #667eea',
                                                             borderRadius: '6px',
-                                                            backgroundColor: 'transparent',
+                                                            backgroundColor: '#f0f4ff',
                                                             wordBreak: 'break-word',
                                                             overflow: 'hidden',
                                                             display: 'flex',
