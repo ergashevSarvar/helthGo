@@ -25,6 +25,7 @@ import { DataGrid } from '@mui/x-data-grid';
 import {
     Add as AddIcon,
     Visibility as ViewIcon,
+    Delete as DeleteIcon,
     Search as SearchIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
@@ -43,6 +44,8 @@ export default function Holidays() {
     const [doctors, setDoctors] = useState([]);
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, view
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [holidayToDelete, setHolidayToDelete] = useState(null);
     const { t, i18n } = useTranslation();
     const [formData, setFormData] = useState({
         userId: '',
@@ -256,6 +259,39 @@ export default function Holidays() {
         }
     };
 
+    const handleDeleteClick = (holiday) => {
+        setHolidayToDelete(holiday);
+        setDeleteDialogOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!holidayToDelete) return;
+        
+        try {
+            const response = await holidayAPI.delete(holidayToDelete.id);
+            if (response.data.resultCode === 0) {
+                toast.success(response.data.resultNote || (i18n.language === 'ru' ? 'Отпуск успешно удален' : 'Ta\'til muvaffaqiyatli o\'chirildi'));
+                fetchHolidays();
+            } else {
+                toast.error(response.data.resultNote || (i18n.language === 'ru' ? 'Ошибка при удалении' : 'O\'chirishda xatolik'));
+            }
+        } catch (error) {
+            console.error('Error deleting holiday:', error);
+            const errorMessage = error.response?.data?.resultNote || 
+                               error.response?.data?.message || 
+                               error.message || 
+                               (i18n.language === 'ru' ? 'Ошибка при удалении' : 'O\'chirishda xatolik');
+            toast.error(errorMessage);
+        } finally {
+            handleDeleteCancel();
+        }
+    };
+
+    const handleDeleteCancel = () => {
+        setDeleteDialogOpen(false);
+        setHolidayToDelete(null);
+    };
+
     const getDoctorName = (userId) => {
         const doctor = doctors.find(d => d.id === userId);
         if (doctor) {
@@ -342,7 +378,7 @@ export default function Holidays() {
         {
             field: 'actions',
             headerName: t('actions'),
-            width: 80,
+            width: 120,
             flex: 0,
             renderCell: (params) => (
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
@@ -352,6 +388,13 @@ export default function Holidays() {
                         sx={{ color: 'info.main' }}
                     >
                         <ViewIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                        size="small"
+                        onClick={() => handleDeleteClick(params.row)}
+                        sx={{ color: 'error.main' }}
+                    >
+                        <DeleteIcon fontSize="small" />
                     </IconButton>
                 </Box>
             ),
@@ -746,6 +789,111 @@ export default function Holidays() {
                             {t('save')}
                         </Button>
                     )}
+                </DialogActions>
+            </Dialog>
+
+            {/* Delete Confirmation Dialog */}
+            <Dialog
+                open={deleteDialogOpen}
+                onClose={handleDeleteCancel}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{
+                    sx: { 
+                        borderRadius: '16px',
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+                    }
+                }}
+            >
+                <DialogContent sx={{ p: 4, textAlign: 'center' }}>
+                    <Box sx={{ 
+                        display: 'flex', 
+                        flexDirection: 'column', 
+                        alignItems: 'center',
+                        gap: 2
+                    }}>
+                        <Box sx={{
+                            width: 64,
+                            height: 64,
+                            borderRadius: '50%',
+                            backgroundColor: 'error.light',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            mb: 1
+                        }}>
+                            <DeleteIcon sx={{ fontSize: 28, color: 'error.main' }} />
+                        </Box>
+                        <Typography variant="h6" fontWeight="bold">
+                            {i18n.language === 'ru' ? 'Подтверждение удаления' : 'O\'chirishni tasdiqlash'}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                            {holidayToDelete && (
+                                <>
+                                    {i18n.language === 'ru' 
+                                        ? `Вы уверены, что хотите удалить отпуск для ${getDoctorName(holidayToDelete.userId)}?` 
+                                        : `Siz ${getDoctorName(holidayToDelete.userId)} uchun ta'tilni o'chirishni xohlaysizmi?`}
+                                    <br />
+                                    <Typography component="span" variant="body2" sx={{ mt: 1, display: 'block', fontWeight: 'bold' }}>
+                                        {i18n.language === 'ru' 
+                                            ? `Тип: ${getTypeName(holidayToDelete.type)}` 
+                                            : `Tur: ${getTypeName(holidayToDelete.type)}`}
+                                    </Typography>
+                                    <Typography component="span" variant="body2" sx={{ mt: 0.5, display: 'block' }}>
+                                        {i18n.language === 'ru' 
+                                            ? `Период: ${formatDateTime(holidayToDelete.startDateTime)} - ${formatDateTime(holidayToDelete.endDateTime)}` 
+                                            : `Davr: ${formatDateTime(holidayToDelete.startDateTime)} - ${formatDateTime(holidayToDelete.endDateTime)}`}
+                                    </Typography>
+                                </>
+                            )}
+                        </Typography>
+                        <Typography variant="caption" color="error" sx={{ mt: 1 }}>
+                            {i18n.language === 'ru' 
+                                ? 'Это действие нельзя отменить' 
+                                : 'Bu amalni bekor qilib bo\'lmaydi'}
+                        </Typography>
+                    </Box>
+                </DialogContent>
+                
+                <DialogActions sx={{ p: 3, justifyContent: 'center', gap: 2 }}>
+                    <Button
+                        onClick={handleDeleteCancel}
+                        variant="outlined"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            py: 1,
+                            minWidth: 120,
+                            borderColor: 'grey.300',
+                            color: 'text.primary',
+                            '&:hover': {
+                                borderColor: 'grey.400',
+                                backgroundColor: 'grey.50',
+                            },
+                        }}
+                    >
+                        {i18n.language === 'ru' ? 'Отмена' : 'Bekor qilish'}
+                    </Button>
+                    <Button
+                        onClick={handleDeleteConfirm}
+                        variant="contained"
+                        color="error"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            py: 1,
+                            minWidth: 120,
+                            boxShadow: '0 4px 12px rgba(211, 47, 47, 0.3)',
+                            '&:hover': {
+                                boxShadow: '0 6px 16px rgba(211, 47, 47, 0.4)',
+                            },
+                        }}
+                        startIcon={<DeleteIcon />}
+                    >
+                        {i18n.language === 'ru' ? 'Удалить' : 'O\'chirish'}
+                    </Button>
                 </DialogActions>
             </Dialog>
 
