@@ -1712,9 +1712,8 @@ export default function Doctors() {
                                                         key={serviceId}
                                                         sx={{
                                                             p: 1,
-                                                            border: '1px solid #667eea',
                                                             borderRadius: '6px',
-                                                            backgroundColor: '#f0f4ff',
+                                                            backgroundColor: 'transparent',
                                                             wordBreak: 'break-word',
                                                             overflow: 'hidden',
                                                             display: 'flex',
@@ -1912,7 +1911,12 @@ export default function Doctors() {
                 <DialogTitle>
                     Xizmatlarni tanlash
                 </DialogTitle>
-                <DialogContent>
+                <DialogContent sx={{ 
+                    minHeight: 'calc(100vh - 200px)',
+                    maxHeight: 'calc(100vh - 150px)',
+                    display: 'flex',
+                    flexDirection: 'column'
+                }}>
                     {servicesDialogPosition === 'right' ? (
                         <Box sx={{ p: 2 }}>
                             <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
@@ -1963,9 +1967,9 @@ export default function Doctors() {
                             </Box>
                         </Box>
                     ) : (
-                        <Grid container spacing={2} sx={{ mt: 1 }}>
+                        <Grid container spacing={2} sx={{ mt: 1, flex: 1, minHeight: 0 }}>
                         {/* Available Services */}
-                        <Grid item xs={6}>
+                        <Grid item xs={6} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                             <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
                                 Mavjud xizmatlar
                             </Typography>
@@ -1973,8 +1977,8 @@ export default function Doctors() {
                                 sx={{
                                     border: '2px solid #e0e0e0',
                                     borderRadius: '8px',
-                                    minHeight: '400px',
-                                    maxHeight: '500px',
+                                    flex: 1,
+                                    minHeight: 0,
                                     overflowY: 'auto',
                                     p: 2,
                                     backgroundColor: '#f9f9f9'
@@ -2023,7 +2027,7 @@ export default function Doctors() {
                             </Box>
                         </Grid>
                         {/* Selected Services */}
-                        <Grid item xs={6}>
+                        <Grid item xs={6} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                             <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
                                 Tanlangan xizmatlar
                             </Typography>
@@ -2031,8 +2035,8 @@ export default function Doctors() {
                                 sx={{
                                     border: '2px solid #667eea',
                                     borderRadius: '8px',
-                                    minHeight: '400px',
-                                    maxHeight: '500px',
+                                    flex: 1,
+                                    minHeight: 0,
                                     overflowY: 'auto',
                                     p: 2,
                                     backgroundColor: '#f0f4ff'
