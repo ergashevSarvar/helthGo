@@ -30,7 +30,8 @@ jwt:
 telegram:
   bot:
     enabled: ${TELEGRAM_BOT_ENABLED:true}
-    token: "${TELEGRAM_BOT_TOKEN:8558392381:AAEtFP1QFiIrnLawdMhoXj2MZT6S9vp-bd0}"
+# old    token: "${TELEGRAM_BOT_TOKEN:8558392381:AAEtFP1QFiIrnLawdMhoXj2MZT6S9vp-bd0}"
+    token: "${TELEGRAM_BOT_TOKEN:8558392381:AAFgdEsaWC1AVTFrLO3MnXDlal58am4_WbY}"
     username: ${TELEGRAM_BOT_USERNAME:mermaid_clinics_bot}
     webhook-url: ${TELEGRAM_BOT_WEBHOOK_URL:https://www.mctac.uz/api/telegram/webhook}
     web-app-url: ${TELEGRAM_BOT_WEB_APP_URL:www.mctac.uz}

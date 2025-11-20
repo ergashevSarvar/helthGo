@@ -115,12 +115,6 @@ export default function Doctors() {
             if (response.data.resultCode === 0) {
                 // API allaqachon faqat doctorlarni qaytaradi
                 const doctorsData = response.data.data;
-                console.log('Fetched doctors with speciality:', doctorsData.map(d => ({ 
-                    id: d.id, 
-                    login: d.login, 
-                    speciality: d.speciality, 
-                    specialityType: typeof d.speciality 
-                })));
                 setDoctors(doctorsData);
                 // Refresh statistics after fetching doctors
                 fetchDoctorStatistics();
@@ -192,7 +186,6 @@ export default function Doctors() {
             const response = await api.post('/api/doctortype/all', {});
             if (response.data.resultCode === 0) {
                 const types = response.data.data;
-                console.log('Fetched doctor types:', types.map(dt => ({ id: dt.id, nameUz: dt.nameUz, idType: typeof dt.id })));
                 setDoctorTypes(types);
             }
         } catch (error) {
@@ -340,7 +333,6 @@ export default function Doctors() {
         }
         
         // If still not found, return unknown
-        console.warn('DoctorType not found for specialityId:', specialityId, 'Available types:', doctorTypes.map(t => t.id));
         return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
     };
 
@@ -460,8 +452,6 @@ export default function Doctors() {
                     const specialityValue = doctorDetails.speciality != null && doctorDetails.speciality !== '' 
                         ? String(doctorDetails.speciality).trim() 
                         : '';
-                    console.log('Doctor details speciality:', doctorDetails.speciality, 'Converted to:', specialityValue);
-                    console.log('Available doctor types:', doctorTypes.map(t => ({ id: t.id, idType: typeof t.id, name: t.nameUz })));
                     setFormData({
                         login: doctorDetails.login || '',
                         firstname: doctorDetails.firstname || '',
@@ -481,7 +471,6 @@ export default function Doctors() {
                     setSelectedPhoto(null);
                     setPhotoPreview(getPhotoUrl(doctorDetails.photo));
                     setSelectedDoctor(doctorDetails);
-                    console.log('Set selectedDoctor with speciality:', doctorDetails.speciality);
                 } else {
                     // Show specific error message from API
                     const errorMessage = response.data.resultNote || 'Foydalanuvchi ma\'lumotlari topilmadi';
@@ -508,7 +497,6 @@ export default function Doctors() {
                     setSelectedPhoto(null);
                     setPhotoPreview(getPhotoUrl(doctor.photo));
                     setSelectedDoctor(doctor);
-                    console.log('Set selectedDoctor (fallback) with speciality:', doctor.speciality);
                 }
             } catch (error) {
                 console.error('Error fetching doctor details:', error);
@@ -545,7 +533,6 @@ export default function Doctors() {
                 setSelectedPhoto(null);
                 setPhotoPreview(getPhotoUrl(doctor.photo));
                 setSelectedDoctor(doctor);
-                console.log('Set selectedDoctor (error fallback) with speciality:', doctor.speciality);
             } finally {
                 setDialogLoading(false);
             }
@@ -1278,10 +1265,7 @@ export default function Doctors() {
                                     value={(() => {
                                         const specialityId = formData.speciality || selectedDoctor?.speciality;
                                         const description = selectedDoctor?.description || formData.description;
-                                        console.log('View mode - specialityId:', specialityId, 'description:', description, 'doctorTypes length:', doctorTypes.length);
-                                        const name = getDoctorTypeName(specialityId, description);
-                                        console.log('View mode - resolved name:', name);
-                                        return name;
+                                        return getDoctorTypeName(specialityId, description);
                                     })()}
                                     disabled={true}
                                     placeholder={!formData.speciality && !selectedDoctor?.speciality ? 'Ma\'lumot kiritilmagan' : ''}
