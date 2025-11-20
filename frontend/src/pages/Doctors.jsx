@@ -30,6 +30,7 @@ import {
     Visibility as ViewIcon,
     Person as PersonIcon,
     Search as SearchIcon,
+    Close as CloseIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -826,13 +827,9 @@ export default function Doctors() {
     };
 
     const handleSaveServices = () => {
-        // Move dialog to right side temporarily
-        setServicesDialogPosition('right');
-        // Close after a moment to show remaining services
-        setTimeout(() => {
-            setServicesDialogOpen(false);
-            setServicesDialogPosition('center');
-        }, 2000);
+        // Close dialog
+        setServicesDialogOpen(false);
+        setServicesDialogPosition('center');
     };
 
     const handleDragStart = (e, item, source) => {
@@ -1719,15 +1716,39 @@ export default function Doctors() {
                                                             borderRadius: '6px',
                                                             backgroundColor: '#f0f4ff',
                                                             wordBreak: 'break-word',
-                                                            overflow: 'hidden'
+                                                            overflow: 'hidden',
+                                                            display: 'flex',
+                                                            alignItems: 'flex-start',
+                                                            justifyContent: 'space-between',
+                                                            gap: 1,
+                                                            position: 'relative'
                                                         }}
                                                     >
-                                                        <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', display: 'block', mb: 0.3 }}>
-                                                            {getFullServicePath(service)}
-                                                        </Typography>
-                                                        <Typography variant="body2" sx={{ fontSize: '0.8rem', fontWeight: 500 }}>
-                                                            {getServiceName(service)}
-                                                        </Typography>
+                                                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                                                            <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', display: 'block', mb: 0.3 }}>
+                                                                {getFullServicePath(service)}
+                                                            </Typography>
+                                                            <Typography variant="body2" sx={{ fontSize: '0.8rem', fontWeight: 500 }}>
+                                                                {getServiceName(service)}
+                                                            </Typography>
+                                                        </Box>
+                                                        <IconButton
+                                                            size="small"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleServiceClick(service.id, true);
+                                                            }}
+                                                            sx={{
+                                                                flexShrink: 0,
+                                                                color: 'error.main',
+                                                                '&:hover': {
+                                                                    backgroundColor: 'error.light',
+                                                                    color: 'error.dark'
+                                                                }
+                                                            }}
+                                                        >
+                                                            <CloseIcon fontSize="small" />
+                                                        </IconButton>
                                                     </Box>
                                                 );
                                             })}
@@ -2038,6 +2059,10 @@ export default function Doctors() {
                                                 transition: 'all 0.2s ease',
                                                 wordBreak: 'break-word',
                                                 overflow: 'hidden',
+                                                display: 'flex',
+                                                alignItems: 'flex-start',
+                                                justifyContent: 'space-between',
+                                                gap: 1,
                                                 '&:hover': {
                                                     backgroundColor: '#e8f0ff',
                                                     borderColor: '#764ba2',
@@ -2045,12 +2070,31 @@ export default function Doctors() {
                                                 }
                                             }}
                                         >
-                                            <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5, lineHeight: 1.2 }}>
-                                                {getFullServicePath(service)}
-                                            </Typography>
-                                            <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.875rem', lineHeight: 1.3 }}>
-                                                {getServiceName(service)}
-                                            </Typography>
+                                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                                                <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5, lineHeight: 1.2 }}>
+                                                    {getFullServicePath(service)}
+                                                </Typography>
+                                                <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.875rem', lineHeight: 1.3 }}>
+                                                    {getServiceName(service)}
+                                                </Typography>
+                                            </Box>
+                                            <IconButton
+                                                size="small"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleServiceClick(service.id, true);
+                                                }}
+                                                sx={{
+                                                    flexShrink: 0,
+                                                    color: 'error.main',
+                                                    '&:hover': {
+                                                        backgroundColor: 'error.light',
+                                                        color: 'error.dark'
+                                                    }
+                                                }}
+                                            >
+                                                <CloseIcon fontSize="small" />
+                                            </IconButton>
                                         </Box>
                                     );
                                 })}
@@ -2065,11 +2109,11 @@ export default function Doctors() {
                     )}
                 </DialogContent>
                 <DialogActions sx={{ p: 3 }}>
-                    <Button onClick={handleCloseServicesDialog}>
-                        Bekor qilish
-                    </Button>
-                    <Button onClick={handleSaveServices} variant="contained">
-                        Saqlash
+                    <Button onClick={handleSaveServices} variant="contained" sx={{
+                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        px: 4
+                    }}>
+                        Okey
                     </Button>
                 </DialogActions>
             </Dialog>
