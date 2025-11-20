@@ -1,8 +1,9 @@
+// src/telegram/routes/TelegramRoutes.jsx
 import React, { lazy, Suspense, useEffect, useMemo } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { isTelegramProfileComplete } from '../../utils/telegram';
 
-// Lazy pages
+// Lazy loaded pages
 const TelegramLogin = lazy(() => import('../pages/TelegramLogin'));
 const TelegramDashboard = lazy(() => import('../pages/TelegramDashboard'));
 const TelegramProfile = lazy(() => import('../pages/TelegramProfile'));
@@ -10,30 +11,31 @@ const TelegramBooking = lazy(() => import('../pages/TelegramBooking'));
 const TelegramBookingAccept = lazy(() => import('../pages/TelegramBookingAccept'));
 const TelegramBookingSuccess = lazy(() => import('../pages/TelegramBookingSuccess'));
 
-// -------------------------
-// ⚙️ TELEGRAM PROTECTED ROUTE
-// -------------------------
+// ---------------------------------------------------------
+// 🔐 TELEGRAM PROTECTED ROUTE
+// ---------------------------------------------------------
 const TelegramProtectedRoute = ({ children, requireProfileComplete = false }) => {
     const isTelegramUser = localStorage.getItem('telegramUser');
     const token = localStorage.getItem('token');
 
     let userData = null;
-    const stored = localStorage.getItem('userData');
-
-    if (stored) {
-        try {
+    try {
+        const stored = localStorage.getItem('userData');
+        if (stored) {
             userData = JSON.parse(stored);
-        } catch (e) {
-            console.warn("Failed to parse userData", e);
         }
+    } catch (err) {
+        console.warn('❗ userData parse error:', err);
     }
 
+    // Not logged in → redirect
     if (!isTelegramUser || !token) {
         return <Navigate to="/telegram/login" replace />;
     }
 
     const profileComplete = isTelegramProfileComplete(userData);
 
+    // Profile not filled → redirect to profile form
     if (requireProfileComplete && !profileComplete) {
         return <Navigate to="/telegram/profile" replace />;
     }
@@ -41,55 +43,57 @@ const TelegramProtectedRoute = ({ children, requireProfileComplete = false }) =>
     return children;
 };
 
-// -------------------------
-// ⏳ LOADING SCREEN
-// -------------------------
+// ---------------------------------------------------------
+// ⏳ LOADING SCREEN (Suspense)
+// ---------------------------------------------------------
 const TelegramRouteFallback = () => {
-    const styles = useMemo(
+    const style = useMemo(
         () => ({
             minHeight: '100vh',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontFamily: "'Inter', system-ui",
-            color: '#0f172a',
             background: '#f6f8ff',
+            fontFamily: "'Inter', system-ui",
+            fontSize: '18px',
+            color: '#0f172a',
         }),
         []
     );
-
-    return <div style={styles}>Юкланмоқда...</div>;
+    return <div style={style}>Юкланмоқда...</div>;
 };
 
-// -------------------------
-// 🔥 **MAIN ROUTE COMPONENT WITH TELEGRAM INIT**
-// -------------------------
+// ---------------------------------------------------------
+// 🔥 MAIN TELEGRAM ROUTER + WebApp INIT
+// ---------------------------------------------------------
 export default function TelegramRoutes() {
     useEffect(() => {
-        // --------------------------------------------------------------------
-        // 🟢 Telegram WebApp INIT — this MUST be here (not App.js)
-        // --------------------------------------------------------------------
-        const tg = window.Telegram.WebApp;
+        const tg = window.Telegram?.WebApp;
+
+        if (!tg) {
+            console.warn("⚠ Telegram WebApp object not found (LOCAL mode)");
+            return;
+        }
 
         try {
-            tg.ready();
-            tg.expand();                  // Fullscreen
-            tg.enableClosingConfirmation(); // "Yopsang ma'lumotlar o‘chadi"
+            tg.ready();                      // Mark WebApp ready
+            tg.expand();                     // FULLSCREEN mode
+            tg.enableClosingConfirmation();  // Confirm before close
 
-            // Auto theme
-            document.body.style.background = tg.themeParams.bg_color;
-            document.body.style.color = tg.themeParams.text_color;
+            // Apply Telegram theme
+            document.body.style.background = tg.themeParams.bg_color || "#ffffff";
+            document.body.style.color = tg.themeParams.text_color || "#000000";
 
-            // Back button
+            // Back button handling
             tg.BackButton.show();
             tg.onEvent("backButtonClicked", () => {
-                if (window.confirm("Rostdan yopmoқchimisiz?")) {
+                if (window.confirm("Dasturdan chiqishni tasdiqlaysizmi?")) {
                     tg.close();
                 }
             });
 
-        } catch (e) {
-            console.warn("Telegram WebApp unavailable (LOCAL MODE)", e);
+        } catch (error) {
+            console.error("Telegram init error:", error);
         }
     }, []);
 
@@ -143,6 +147,7 @@ export default function TelegramRoutes() {
                     }
                 />
 
+                {/* Default redirect */}
                 <Route path="/" element={<Navigate to="/telegram/login" replace />} />
             </Routes>
         </Suspense>
