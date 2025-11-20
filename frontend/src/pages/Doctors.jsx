@@ -1670,7 +1670,10 @@ export default function Doctors() {
                                 border: '1px solid #e0e0e0',
                                 borderRadius: '8px',
                                 p: 2,
-                                backgroundColor: '#fafafa'
+                                backgroundColor: '#fafafa',
+                                height: '100%',
+                                boxSizing: 'border-box',
+                                overflow: 'hidden'
                             }}>
                                 <Button
                                     variant="contained"
@@ -1693,24 +1696,42 @@ export default function Doctors() {
                                         border: '1px solid #e0e0e0',
                                         borderRadius: '8px',
                                         p: 2,
-                                        maxHeight: '400px',
-                                        overflowY: 'auto'
+                                        maxHeight: 'calc(100vh - 400px)',
+                                        overflowY: 'auto',
+                                        overflowX: 'hidden',
+                                        boxSizing: 'border-box',
+                                        flex: 1,
+                                        minHeight: 0
                                     }}>
                                         <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
                                             Tanlangan xizmatlar ({selectedServices.length}):
                                         </Typography>
-                                        {selectedServices.map((serviceId) => {
-                                            const service = availableServices.find(s => s.id.toString() === serviceId);
-                                            if (!service) return null;
-                                            return (
-                                                <Chip
-                                                    key={serviceId}
-                                                    label={getServiceName(service)}
-                                                    size="small"
-                                                    sx={{ m: 0.5 }}
-                                                />
-                                            );
-                                        })}
+                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                            {selectedServices.map((serviceId) => {
+                                                const service = availableServices.find(s => s.id.toString() === serviceId);
+                                                if (!service) return null;
+                                                return (
+                                                    <Box
+                                                        key={serviceId}
+                                                        sx={{
+                                                            p: 1,
+                                                            border: '1px solid #667eea',
+                                                            borderRadius: '6px',
+                                                            backgroundColor: '#f0f4ff',
+                                                            wordBreak: 'break-word',
+                                                            overflow: 'hidden'
+                                                        }}
+                                                    >
+                                                        <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', display: 'block', mb: 0.3 }}>
+                                                            {getFullServicePath(service)}
+                                                        </Typography>
+                                                        <Typography variant="body2" sx={{ fontSize: '0.8rem', fontWeight: 500 }}>
+                                                            {getServiceName(service)}
+                                                        </Typography>
+                                                    </Box>
+                                                );
+                                            })}
+                                        </Box>
                                     </Box>
                                 )}
                             </Box>
@@ -1956,6 +1977,8 @@ export default function Doctors() {
                                                 backgroundColor: 'white',
                                                 cursor: 'move',
                                                 transition: 'all 0.2s ease',
+                                                wordBreak: 'break-word',
+                                                overflow: 'hidden',
                                                 '&:hover': {
                                                     backgroundColor: '#f0f0f0',
                                                     borderColor: '#667eea',
@@ -1963,10 +1986,10 @@ export default function Doctors() {
                                                 }
                                             }}
                                         >
-                                            <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                                            <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5, lineHeight: 1.2 }}>
                                                 {getFullServicePath(service)}
                                             </Typography>
-                                            <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.875rem' }}>
+                                            <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.875rem', lineHeight: 1.3 }}>
                                                 {getServiceName(service)}
                                             </Typography>
                                         </Box>
@@ -2013,6 +2036,8 @@ export default function Doctors() {
                                                 backgroundColor: 'white',
                                                 cursor: 'move',
                                                 transition: 'all 0.2s ease',
+                                                wordBreak: 'break-word',
+                                                overflow: 'hidden',
                                                 '&:hover': {
                                                     backgroundColor: '#e8f0ff',
                                                     borderColor: '#764ba2',
@@ -2020,10 +2045,10 @@ export default function Doctors() {
                                                 }
                                             }}
                                         >
-                                            <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                                            <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5, lineHeight: 1.2 }}>
                                                 {getFullServicePath(service)}
                                             </Typography>
-                                            <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.875rem' }}>
+                                            <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.875rem', lineHeight: 1.3 }}>
                                                 {getServiceName(service)}
                                             </Typography>
                                         </Box>
