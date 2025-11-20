@@ -26,6 +26,15 @@ public class LowCategory extends AbstractAuditingEntity{
     @Column(name = "CATEGORY_ID", length = 50)
     private String categoryId;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "TOP_CATEGORY_ID", insertable = false, updatable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    @JsonIgnore
+    private TopCategory topCategory;
+
+    @Column(name = "TOP_CATEGORY_ID", length = 50)
+    private String topCategoryId;
+
     @Column(name = "name_uz", length = 1200)
     private String nameUz = "";
 
@@ -43,6 +52,22 @@ public class LowCategory extends AbstractAuditingEntity{
 
     @Column(name = "price_2", length = 20)
     private Integer price2 = 0;
+
+    public TopCategory getTopCategory() {
+        return topCategory;
+    }
+
+    public void setTopCategory(TopCategory topCategory) {
+        this.topCategory = topCategory;
+    }
+
+    public String getTopCategoryId() {
+        return topCategoryId;
+    }
+
+    public void setTopCategoryId(String topCategoryId) {
+        this.topCategoryId = topCategoryId;
+    }
 
     public Integer getTreatTime() {
         return treatTime;
