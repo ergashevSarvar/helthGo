@@ -8,6 +8,7 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.annotations.UuidGenerator;
 
+import java.time.LocalDateTime;
 import java.util.Date;
 
 @Entity
@@ -57,12 +58,17 @@ public class Booking extends AbstractAuditingEntity {
     @Column(name = "description", length = 1000)
     private String description = "";
 
+    @Column(name = "payment_type", length = 100)
+    private String paymentType = "";
+
     @Column(name = "price", nullable = false)
     private Integer price = 0;
 
-    @Column(name = "finished_time", columnDefinition = " timestamp default null")
-    @Temporal(TemporalType.TIMESTAMP)
-    private Date finishedTime;
+    @Column(name = "start_time", columnDefinition = "TIMESTAMP(0) WITHOUT TIME ZONE")
+    private LocalDateTime startTime;
+
+    @Column(name = "finished_time", columnDefinition = "TIMESTAMP(0) WITHOUT TIME ZONE")
+    private LocalDateTime finishedTime;
 
     @Column(name = "notes", length = 1000)
     private String notes = ""; // Additional notes from doctor or admin
@@ -155,6 +161,14 @@ public class Booking extends AbstractAuditingEntity {
         this.description = description;
     }
 
+    public String getPaymentType() {
+        return paymentType;
+    }
+
+    public void setPaymentType(String paymentType) {
+        this.paymentType = paymentType;
+    }
+
     public Integer getPrice() {
         return price;
     }
@@ -163,11 +177,19 @@ public class Booking extends AbstractAuditingEntity {
         this.price = price;
     }
 
-    public Date getFinishedTime() {
+    public LocalDateTime getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(LocalDateTime startTime) {
+        this.startTime = startTime;
+    }
+
+    public LocalDateTime getFinishedTime() {
         return finishedTime;
     }
 
-    public void setFinishedTime(Date finishedTime) {
+    public void setFinishedTime(LocalDateTime finishedTime) {
         this.finishedTime = finishedTime;
     }
 

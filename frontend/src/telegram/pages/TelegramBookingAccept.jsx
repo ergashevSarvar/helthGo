@@ -1,4 +1,4 @@
-// src/telegram/pages/TelegramBookingAccept.jsx
+﻿// src/telegram/pages/TelegramBookingAccept.jsx
 import React, { useState } from 'react';
 import {
     Avatar,
@@ -19,6 +19,9 @@ import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlin
 import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
+import useSwipeNavigation from '../hooks/useSwipeNavigation';
+import useTelegramBackButton from '../hooks/useTelegramBackButton';
 
 const Page = styled(Box)({
     minHeight: '100vh',
@@ -56,6 +59,8 @@ export default function TelegramBookingAccept() {
     const navigate = useNavigate();
     const { state } = useLocation();
     const [method, setMethod] = useState('payme');
+    useSwipeNavigation();
+    useTelegramBackButton(() => navigate(-1), [navigate]);
 
     const booking = state || {};
 
@@ -65,22 +70,50 @@ export default function TelegramBookingAccept() {
 
     const goBack = () => navigate(-1);
 
+    const filterChips = [];
+    const pushChip = (value) => {
+        if (typeof value === 'string' && value.trim()) {
+            filterChips.push(value.trim());
+        }
+    };
+    pushChip(booking.filters?.specialityName);
+    pushChip(booking.filters?.topCategory);
+    pushChip(booking.filters?.category);
+    pushChip(booking.filters?.lowCategory);
+    pushChip(booking.filters?.searchQuery);
+
     return (
         <Page>
-            <Stack direction="row" alignItems="center" spacing={1} mb={2}>
-                <IconButton size="small" onClick={goBack} sx={{ color: '#1d4ed8' }}>
-                    <ArrowBackIosNewRoundedIcon />
-                </IconButton>
-                <Typography fontWeight={800} fontSize="1.2rem" color="#1d4ed8">
-                    {t('payment.title', 'To‘lov')}
-                </Typography>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
+                <Stack direction="row" alignItems="center" spacing={1}>
+                    <IconButton size="small" onClick={goBack} sx={{ color: '#1d4ed8' }}>
+                        <ArrowBackIosNewRoundedIcon />
+                    </IconButton>
+                    <Typography fontWeight={800} fontSize="1.2rem" color="#1d4ed8">
+                        {t('payment.title', "To'lov")}
+                    </Typography>
+                </Stack>
+                <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
             </Stack>
+
+            {filterChips.length > 0 && (
+                <Stack direction="row" spacing={1} flexWrap="wrap" mb={2}>
+                    {filterChips.map((label, index) => (
+                        <Chip
+                            key={`${label}-${index}`}
+                            label={label}
+                            sx={{ borderRadius: 12, backgroundColor: '#f2f4ff', fontWeight: 600 }}
+                        />
+                    ))}
+                </Stack>
+            )}
 
             <Card sx={{ mb: 2 }}>
                 <Stack direction="row" spacing={1.5} alignItems="center">
                     <Avatar
                         src={booking.doctor?.avatar}
                         alt={booking.doctor?.name}
+                        imgProps={{ loading: 'lazy' }}
                         sx={{ width: 70, height: 70, borderRadius: 16 }}
                     />
                     <Box sx={{ flex: 1 }}>
@@ -125,12 +158,12 @@ export default function TelegramBookingAccept() {
             <Card>
                 <Stack direction="row" alignItems="center" spacing={1}>
                     <CheckCircleOutlineRoundedIcon sx={{ color: '#1d4ed8' }} />
-                    <Typography fontWeight={800}>{t('payment.notice', 'To‘lovni tasdiqlang')}</Typography>
+                    <Typography fontWeight={800}>{t('payment.notice', "To'lovni tasdiqlang")}</Typography>
                 </Stack>
                 <Typography color="#6b7280" mt={1}>
                     {t(
                         'payment.description',
-                        'Quyidagi “To‘lov qilish” tugmasini bosing, tanlangan to‘lov provayderiga yo‘naltiramiz.'
+                        'Quyidagi "To\'lov qilish" tugmasini bosing, tanlangan to\'lov provayderiga yo\'naltiramiz.'
                     )}
                 </Typography>
             </Card>

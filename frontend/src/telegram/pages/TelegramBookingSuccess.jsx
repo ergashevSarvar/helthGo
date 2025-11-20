@@ -9,6 +9,9 @@ import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
 import QrCode2RoundedIcon from '@mui/icons-material/QrCode2Rounded';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
+import useSwipeNavigation from '../hooks/useSwipeNavigation';
+import useTelegramBackButton from '../hooks/useTelegramBackButton';
 
 const Page = styled(Box)({
     minHeight: '100vh',
@@ -32,20 +35,25 @@ export default function TelegramBookingSuccess() {
     const navigate = useNavigate();
     const { state } = useLocation();
     const booking = state || {};
+    useSwipeNavigation();
+    useTelegramBackButton(() => navigate(-1), [navigate]);
 
     const goHome = () => navigate('/telegram/dashboard');
     const goBack = () => navigate(-1);
 
     return (
         <Page>
-            <Stack direction="row" alignItems="center" spacing={1} mb={2}>
-                <ArrowBackIosNewRoundedIcon
-                    onClick={goBack}
-                    style={{ cursor: 'pointer', color: '#1d4ed8' }}
-                />
-                <Typography fontWeight={800} fontSize="1.2rem" color="#1d4ed8">
-                    Payment
-                </Typography>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
+                <Stack direction="row" alignItems="center" spacing={1}>
+                    <ArrowBackIosNewRoundedIcon
+                        onClick={goBack}
+                        style={{ cursor: 'pointer', color: '#1d4ed8' }}
+                    />
+                    <Typography fontWeight={800} fontSize="1.2rem" color="#1d4ed8">
+                        {t('payment.title', "To'lov")}
+                    </Typography>
+                </Stack>
+                <TelegramLanguageToggle ariaLabel={t('booking.languageToggle', "Tilni o'zgartirish")} />
             </Stack>
 
             <Stack alignItems="center" spacing={2} textAlign="center" mt={2}>

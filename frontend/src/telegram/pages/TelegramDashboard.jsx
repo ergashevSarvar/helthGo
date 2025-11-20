@@ -1,9 +1,10 @@
-// src/telegram/pages/TelegramDashboard.jsx
-import React from 'react';
+﻿// src/telegram/pages/TelegramDashboard.jsx
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     Avatar,
     Box,
     Button,
+    CircularProgress,
     IconButton,
     InputBase,
     Paper,
@@ -18,7 +19,10 @@ import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
 import ConfirmationNumberRoundedIcon from '@mui/icons-material/ConfirmationNumberRounded';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { RussiaFlag, UzbekistanFlag } from '../../components/LanguageSwitcher';
+import api from '../../api/axios';
+import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
+import useSwipeNavigation from '../hooks/useSwipeNavigation';
+import { normalizeDoctor } from '../utils/doctorHelpers';
 
 const Page = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
@@ -93,6 +97,27 @@ const PrimaryButton = styled(Button)({
     boxShadow: '0px 18px 38px rgba(46,91,255,0.35)',
 });
 
+const SearchResults = styled(Paper)(({ theme }) => ({
+    padding: theme.spacing(1.5),
+    borderRadius: 18,
+    boxShadow: '0px 16px 36px rgba(0,0,0,0.12)',
+    marginBottom: theme.spacing(3.5),
+}));
+
+const SearchResultItem = styled(Box)(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: theme.spacing(1),
+    borderRadius: 14,
+    transition: 'background-color 0.2s ease, transform 0.2s ease',
+    cursor: 'pointer',
+    '&:hover': {
+        backgroundColor: '#f4f6ff',
+        transform: 'translateY(-1px)',
+    },
+}));
+
 const languageConfig = {
     uz: {
         title: 'Med ped klinikasi',
@@ -102,15 +127,23 @@ const languageConfig = {
         bookingLabel: 'Bron raqami:',
         primaryCta: 'Bron qilish',
         toggleLabel: "Tilni o'zgartirish",
+        searchHint: "Kamida 2 ta belgi kiriting va qidiruvni boshlang",
+        searchNoResults: 'Natija topilmadi',
+        searchError: 'Qidiruvda xatolik yuz berdi',
+        searchLoading: 'Qidirilmoqda...',
     },
     ru: {
-        title: 'Мед пед клиника',
-        search: 'Поиск врача по Ф.И.О',
+        title: 'Мед пед клиникасы',
+        search: 'Поиск врача по Ф.И.О.',
         announcements: 'Объявления',
-        bookings: 'Мои брони',
+        bookings: 'Мои записи',
         bookingLabel: 'Номер брони:',
         primaryCta: 'Забронировать',
         toggleLabel: 'Сменить язык',
+        searchHint: 'Введите минимум 2 символа, чтобы начать поиск',
+        searchNoResults: 'Ничего не найдено',
+        searchError: 'Произошла ошибка при поиске',
+        searchLoading: 'Поиск...',
     },
     en: {
         title: 'Med Ped Clinic',
@@ -120,35 +153,50 @@ const languageConfig = {
         bookingLabel: 'Booking ID:',
         primaryCta: 'Book now',
         toggleLabel: 'Change language',
+        searchHint: 'Type at least 2 characters to start searching',
+        searchNoResults: 'No doctors found',
+        searchError: 'Unable to search right now',
+        searchLoading: 'Searching...',
     },
 };
 
-const languageOrder = ['uz', 'ru', 'en'];
-
 const doctorData = [
     {
+        id: 'demo-1',
         name: 'Dr. Hamza Tariq',
-        role: 'Senior Surgeon',
-        time: '10:30 AM–3:30',
-        booking: 'AD5456',
+        specialization: 'Senior Surgeon',
+        time: '10:30 AM-3:30 PM',
+        bookingCode: 'AD5456',
         rating: '4.9',
-        image:
+        avatar:
             'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=200&q=80',
     },
     {
+        id: 'demo-2',
         name: 'Dr. Alina Fatima',
-        role: 'Senior Surgeon',
-        time: '10:30 AM–3:30',
-        booking: 'AD9685',
+        specialization: 'Senior Surgeon',
+        time: '10:30 AM-3:30 PM',
+        bookingCode: 'AD9685',
         rating: '5.0',
-        image:
+        avatar:
             'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=200&q=80',
     },
 ];
 
-const DoctorCard = ({ doctor, bookingLabel }) => (
-    <Card>
-        <DoctorAvatar src={doctor.image} alt={doctor.name} />
+const DoctorCard = ({ doctor, bookingLabel, onSelect }) => (
+    <Card
+        onClick={onSelect}
+        sx={
+            onSelect
+                ? {
+                      cursor: 'pointer',
+                      transition: 'transform 0.2s ease',
+                      '&:hover': { transform: 'translateY(-2px)' },
+                  }
+                : undefined
+        }
+    >
+        <DoctorAvatar src={doctor.avatar} alt={doctor.name} imgProps={{ loading: 'lazy' }} />
         <Box sx={{ flex: 1 }}>
             <Box
                 sx={{
@@ -173,7 +221,7 @@ const DoctorCard = ({ doctor, bookingLabel }) => (
                         fontStyle="italic"
                         lineHeight={1.3}
                     >
-                        {doctor.role}
+                        {doctor.specialization}
                     </Typography>
                 </Box>
                 <Rating>
@@ -201,7 +249,7 @@ const DoctorCard = ({ doctor, bookingLabel }) => (
                     sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#b1b3b9' }}
                 >
                     <ConfirmationNumberRoundedIcon sx={{ fontSize: 16, color: '#b1b3b9' }} />
-                    {bookingLabel} {doctor.booking}
+                    {bookingLabel} {doctor.bookingCode}
                 </Typography>
             </Box>
         </Box>
@@ -223,16 +271,78 @@ const DoctorCard = ({ doctor, bookingLabel }) => (
 export default function TelegramDashboard() {
     const { i18n } = useTranslation();
     const navigate = useNavigate();
+    useSwipeNavigation();
     const activeLangCode = languageConfig[i18n.language?.split('-')[0]]
         ? i18n.language.split('-')[0]
         : 'uz';
     const copy = languageConfig[activeLangCode];
+    const [searchQuery, setSearchQuery] = useState('');
+    const [searchResults, setSearchResults] = useState([]);
+    const [searchLoading, setSearchLoading] = useState(false);
+    const [searchError, setSearchError] = useState('');
+    const trimmedSearch = searchQuery.trim();
+    const minCharsReached = trimmedSearch.length >= 2;
+    const shouldShowSearchPanel = trimmedSearch.length > 0;
 
-    const toggleLanguage = () => {
-        const currentIndex = languageOrder.indexOf(activeLangCode);
-        const nextLang = languageOrder[(currentIndex + 1) % languageOrder.length];
-        i18n.changeLanguage(nextLang);
-        localStorage.setItem('i18nextLng', nextLang);
+    const formattedSearchResults = useMemo(
+        () =>
+            searchResults
+                .map((doctor, index) => ({
+                    raw: doctor,
+                    ui: normalizeDoctor(doctor, activeLangCode, index),
+                }))
+                .filter((entry) => Boolean(entry.ui)),
+        [searchResults, activeLangCode]
+    );
+
+    useEffect(() => {
+        if (!minCharsReached) {
+            setSearchResults([]);
+            setSearchLoading(false);
+            setSearchError('');
+            return;
+        }
+
+        const localizedCopy = languageConfig[activeLangCode];
+        let isActive = true;
+        setSearchLoading(true);
+        const handler = setTimeout(async () => {
+            try {
+                const response = await api.post('/api/doctor/search', {
+                    searchingText: trimmedSearch,
+                });
+                if (!isActive) return;
+
+                if (response.data?.resultCode === 0) {
+                    const items = response.data?.data || [];
+                    setSearchResults(items);
+                    setSearchError(items.length ? '' : localizedCopy.searchNoResults);
+                } else {
+                    setSearchResults([]);
+                    setSearchError(response.data?.resultNote || localizedCopy.searchError);
+                }
+            } catch (error) {
+                if (!isActive) return;
+                setSearchResults([]);
+                setSearchError(localizedCopy.searchError);
+            } finally {
+                if (isActive) {
+                    setSearchLoading(false);
+                }
+            }
+        }, 350);
+
+        return () => {
+            isActive = false;
+            clearTimeout(handler);
+        };
+    }, [trimmedSearch, minCharsReached, activeLangCode]);
+
+    const handleDoctorSelect = (doctor) => {
+        if (!doctor) return;
+        navigate('/telegram/booking', { state: { doctor } });
+        setSearchQuery('');
+        setSearchResults([]);
     };
 
     return (
@@ -243,22 +353,7 @@ export default function TelegramDashboard() {
                         {copy.title}
                     </Typography>
                 </Box>
-                <Box
-                    onClick={toggleLanguage}
-                    aria-label={copy.toggleLabel}
-                    sx={{
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        borderRadius: 10,
-                        padding: '6px 10px',
-                        boxShadow: '0 10px 24px rgba(0,0,0,0.08)',
-                        backgroundColor: '#ffffff',
-                        '&:active': { transform: 'scale(0.98)' },
-                    }}
-                >
-                    {activeLangCode === 'ru' ? <RussiaFlag /> : <UzbekistanFlag />}
-                </Box>
+                <TelegramLanguageToggle ariaLabel={copy.toggleLabel} />
             </Header>
 
             <SearchBar elevation={4}>
@@ -266,10 +361,57 @@ export default function TelegramDashboard() {
                 <InputBase
                     fullWidth
                     placeholder={copy.search}
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
                     sx={{ fontSize: '0.95rem', color: '#5c5f6f' }}
                     inputProps={{ 'aria-label': copy.search }}
                 />
             </SearchBar>
+            {shouldShowSearchPanel && (
+                <SearchResults elevation={4}>
+                    {!minCharsReached ? (
+                        <Typography color="#6b7280" textAlign="center">
+                            {copy.searchHint}
+                        </Typography>
+                    ) : searchLoading ? (
+                        <Stack alignItems="center" spacing={1} py={1}>
+                            <CircularProgress size={22} />
+                            <Typography color="#6b7280">{copy.searchLoading}</Typography>
+                        </Stack>
+                    ) : formattedSearchResults.length ? (
+                        formattedSearchResults.map(({ ui, raw }) => (
+                            <SearchResultItem key={ui.id} onClick={() => handleDoctorSelect(raw)}>
+                                <Stack direction="row" spacing={1.5} alignItems="center" sx={{ flex: 1 }}>
+                                    <Avatar
+                                        src={ui.avatar}
+                                        alt={ui.name}
+                                        imgProps={{ loading: 'lazy' }}
+                                        sx={{ width: 50, height: 50, borderRadius: 14 }}
+                                    />
+                                    <Box>
+                                        <Typography fontWeight={700} color="#111827">
+                                            {ui.name}
+                                        </Typography>
+                                        <Typography color="#6b7280" fontSize="0.9rem">
+                                            {ui.specialization}
+                                        </Typography>
+                                    </Box>
+                                </Stack>
+                                <IconButton
+                                    size="small"
+                                    sx={{ color: '#1f2333', backgroundColor: '#f3f4f6' }}
+                                >
+                                    <ArrowForwardIosRoundedIcon fontSize="inherit" />
+                                </IconButton>
+                            </SearchResultItem>
+                        ))
+                    ) : (
+                        <Typography color="#6b7280" textAlign="center">
+                            {searchError || copy.searchNoResults}
+                        </Typography>
+                    )}
+                </SearchResults>
+            )}
 
             <Box sx={{ mb: 3 }}>
                 <SectionTitle>{copy.announcements}</SectionTitle>
@@ -311,4 +453,5 @@ export default function TelegramDashboard() {
         </Page>
     );
 }
+
 
