@@ -1,41 +1,39 @@
-// src/telegram/routes/TelegramRoutes.jsx
-import React, { lazy, Suspense, useEffect, useMemo } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
-import { isTelegramProfileComplete } from '../../utils/telegram';
+// med/frontend/src/telegram/routes/TelegramRoutes.jsx
+import React, { lazy, Suspense, useEffect, useMemo } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { isTelegramProfileComplete } from "../../utils/telegram";
+import TelegramLayout from "../components/TelegramLayout";
 
 // Lazy loaded pages
-const TelegramLogin = lazy(() => import('../pages/TelegramLogin'));
-const TelegramDashboard = lazy(() => import('../pages/TelegramDashboard'));
-const TelegramProfile = lazy(() => import('../pages/TelegramProfile'));
-const TelegramBooking = lazy(() => import('../pages/TelegramBooking'));
-const TelegramBookingAccept = lazy(() => import('../pages/TelegramBookingAccept'));
-const TelegramBookingSuccess = lazy(() => import('../pages/TelegramBookingSuccess'));
+const TelegramLogin = lazy(() => import("../pages/TelegramLogin"));
+const TelegramDashboard = lazy(() => import("../pages/TelegramDashboard"));
+const TelegramProfile = lazy(() => import("../pages/TelegramProfile"));
+const TelegramBooking = lazy(() => import("../pages/TelegramBooking"));
+const TelegramBookingAccept = lazy(() => import("../pages/TelegramBookingAccept"));
+const TelegramBookingSuccess = lazy(() => import("../pages/TelegramBookingSuccess"));
+
 
 // ---------------------------------------------------------
-// 🔐 TELEGRAM PROTECTED ROUTE
+// 🔐 PROTECTED ROUTE
 // ---------------------------------------------------------
 const TelegramProtectedRoute = ({ children, requireProfileComplete = false }) => {
-    const isTelegramUser = localStorage.getItem('telegramUser');
-    const token = localStorage.getItem('token');
+    const isTelegramUser = localStorage.getItem("telegramUser");
+    const token = localStorage.getItem("token");
 
     let userData = null;
     try {
-        const stored = localStorage.getItem('userData');
-        if (stored) {
-            userData = JSON.parse(stored);
-        }
-    } catch (err) {
-        console.warn('❗ userData parse error:', err);
+        const stored = localStorage.getItem("userData");
+        if (stored) userData = JSON.parse(stored);
+    } catch (e) {
+        console.warn("userData parse error:", e);
     }
 
-    // Not logged in → redirect
     if (!isTelegramUser || !token) {
         return <Navigate to="/telegram/login" replace />;
     }
 
     const profileComplete = isTelegramProfileComplete(userData);
 
-    // Profile not filled → redirect to profile form
     if (requireProfileComplete && !profileComplete) {
         return <Navigate to="/telegram/profile" replace />;
     }
@@ -43,48 +41,69 @@ const TelegramProtectedRoute = ({ children, requireProfileComplete = false }) =>
     return children;
 };
 
+
 // ---------------------------------------------------------
-// ⏳ LOADING SCREEN (Suspense)
+// ⏳ CUSTOM LOADING FALLBACK (YOUR LOADER HERE)
 // ---------------------------------------------------------
 const TelegramRouteFallback = () => {
     const style = useMemo(
         () => ({
-            minHeight: '100vh',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: '#f6f8ff',
-            fontFamily: "'Inter', system-ui",
-            fontSize: '18px',
-            color: '#0f172a',
+            height: "100vh",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "#0f172a",
         }),
         []
     );
-    return <div style={style}>Юкланмоқда...</div>;
+
+    return (
+        <div style={style}>
+            {/* → LOADER (YOU CAN CHANGE THIS GIF/PNG/SVG) */}
+            <img src="/loader.png" width="80" height="80" alt="loading..." />
+        </div>
+    );
 };
 
+
 // ---------------------------------------------------------
-// 🔥 MAIN TELEGRAM ROUTER + WebApp INIT
+// 🔥 MAIN ROUTER + TELEGRAM INIT + SAFE AREA
 // ---------------------------------------------------------
 export default function TelegramRoutes() {
     useEffect(() => {
         const tg = window.Telegram?.WebApp;
 
         if (!tg) {
-            console.warn("⚠ Telegram WebApp object not found (LOCAL mode)");
+            console.warn("⚠ Telegram WebApp object not found (local mode)");
             return;
         }
 
         try {
-            tg.ready();                      // Mark WebApp ready
-            tg.expand();                     // FULLSCREEN mode
-            tg.enableClosingConfirmation();  // Confirm before close
+            tg.ready();            // removes Telegram default loader
+            tg.expand();           // fullscreen
+            tg.enableClosingConfirmation();
 
-            // Apply Telegram theme
-            document.body.style.background = tg.themeParams.bg_color || "#ffffff";
-            document.body.style.color = tg.themeParams.text_color || "#000000";
+            // Theme vars
+            document.documentElement.style.setProperty(
+                "--tg-bg",
+                tg.themeParams.bg_color || "#ffffff"
+            );
+            document.documentElement.style.setProperty(
+                "--tg-text",
+                tg.themeParams.text_color || "#000000"
+            );
 
-            // Back button handling
+            document.body.style.background = "var(--tg-bg)";
+            document.body.style.color = "var(--tg-text)";
+
+            // Safe area
+            const topInset = tg.safeAreaInsets?.top || 0;
+            const bottomInset = tg.safeAreaInsets?.bottom || 0;
+
+            document.body.style.paddingTop = `calc(env(safe-area-inset-top) + ${topInset}px)`;
+            document.body.style.paddingBottom = `calc(env(safe-area-inset-bottom) + ${bottomInset}px)`;
+
+            // Back button
             tg.BackButton.show();
             tg.onEvent("backButtonClicked", () => {
                 if (window.confirm("Dasturdan chiqishni tasdiqlaysizmi?")) {
@@ -92,21 +111,31 @@ export default function TelegramRoutes() {
                 }
             });
 
-        } catch (error) {
-            console.error("Telegram init error:", error);
+        } catch (err) {
+            console.error("Telegram init error:", err);
         }
     }, []);
 
     return (
         <Suspense fallback={<TelegramRouteFallback />}>
             <Routes>
-                <Route path="/login" element={<TelegramLogin />} />
+
+                <Route
+                    path="/login"
+                    element={
+                        <TelegramLayout>
+                            <TelegramLogin />
+                        </TelegramLayout>
+                    }
+                />
 
                 <Route
                     path="/profile"
                     element={
                         <TelegramProtectedRoute>
-                            <TelegramProfile />
+                            <TelegramLayout>
+                                <TelegramProfile />
+                            </TelegramLayout>
                         </TelegramProtectedRoute>
                     }
                 />
@@ -115,7 +144,9 @@ export default function TelegramRoutes() {
                     path="/dashboard"
                     element={
                         <TelegramProtectedRoute requireProfileComplete>
-                            <TelegramDashboard />
+                            <TelegramLayout>
+                                <TelegramDashboard />
+                            </TelegramLayout>
                         </TelegramProtectedRoute>
                     }
                 />
@@ -124,7 +155,9 @@ export default function TelegramRoutes() {
                     path="/booking"
                     element={
                         <TelegramProtectedRoute requireProfileComplete>
-                            <TelegramBooking />
+                            <TelegramLayout>
+                                <TelegramBooking />
+                            </TelegramLayout>
                         </TelegramProtectedRoute>
                     }
                 />
@@ -133,7 +166,9 @@ export default function TelegramRoutes() {
                     path="/booking/accept"
                     element={
                         <TelegramProtectedRoute requireProfileComplete>
-                            <TelegramBookingAccept />
+                            <TelegramLayout>
+                                <TelegramBookingAccept />
+                            </TelegramLayout>
                         </TelegramProtectedRoute>
                     }
                 />
@@ -142,13 +177,15 @@ export default function TelegramRoutes() {
                     path="/booking/success"
                     element={
                         <TelegramProtectedRoute requireProfileComplete>
-                            <TelegramBookingSuccess />
+                            <TelegramLayout>
+                                <TelegramBookingSuccess />
+                            </TelegramLayout>
                         </TelegramProtectedRoute>
                     }
                 />
 
-                {/* Default redirect */}
                 <Route path="/" element={<Navigate to="/telegram/login" replace />} />
+
             </Routes>
         </Suspense>
     );
