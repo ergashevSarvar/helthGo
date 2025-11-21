@@ -2,6 +2,7 @@
 import React, { lazy, Suspense, useEffect, useMemo } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { isTelegramProfileComplete } from '../../utils/telegram';
+import '../styles/telegram.css';
 
 // Lazy loaded pages
 const TelegramLogin = lazy(() => import('../pages/TelegramLogin'));
@@ -76,15 +77,26 @@ export default function TelegramRoutes() {
         }
 
         try {
-            tg.ready();                      // Mark WebApp ready
-            tg.expand();                     // FULLSCREEN mode
-            tg.enableClosingConfirmation();  // Confirm before close
+            tg.ready();
+            tg.expand();
+            tg.enableClosingConfirmation();
 
-            // Apply Telegram theme
+            // Telegram theme
             document.body.style.background = tg.themeParams.bg_color || "#ffffff";
             document.body.style.color = tg.themeParams.text_color || "#000000";
 
-            // Back button handling
+            // 🔥 SAFE AREA hisoblash (asosiy yechim)
+            const safeTop = tg?.viewportStableHeight && tg?.viewportHeight 
+                ? Math.max(0, tg.viewportStableHeight - tg.viewportHeight)
+                : 40; // fallback
+
+            // CSS variable sifatida saqlaymiz
+            document.documentElement.style.setProperty(
+                '--tg-safe-area-top',
+                `${safeTop + 10}px`
+            );
+
+            // Back button
             tg.BackButton.show();
             tg.onEvent("backButtonClicked", () => {
                 if (window.confirm("Dasturdan chiqishni tasdiqlaysizmi?")) {
@@ -97,7 +109,9 @@ export default function TelegramRoutes() {
         }
     }, []);
 
-    return (
+
+return (
+    <div className="telegram-wrapper">
         <Suspense fallback={<TelegramRouteFallback />}>
             <Routes>
                 <Route path="/login" element={<TelegramLogin />} />
@@ -147,9 +161,10 @@ export default function TelegramRoutes() {
                     }
                 />
 
-                {/* Default redirect */}
                 <Route path="/" element={<Navigate to="/telegram/login" replace />} />
             </Routes>
         </Suspense>
-    );
+    </div>
+);
+
 }

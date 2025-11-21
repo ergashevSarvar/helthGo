@@ -1,0 +1,8 @@
+:root {
+    --tg-safe-area-top: 40px; /* fallback */
+}
+
+.telegram-wrapper {
+    padding-top: var(--tg-safe-area-top);
+    box-sizing: border-box;
+}
