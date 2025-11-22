@@ -50,14 +50,36 @@ public class BookingService {
         if (startDate != null && endDate != null) {
             return bookingRepository.findAllActive().stream()
                     .filter(booking -> {
-                        // Filter by insTime date if bookingDate field doesn't exist
-                        LocalDate bookingDate = booking.getInsTime() != null 
-                            ? booking.getInsTime().toInstant()
+                        // Filter by start_time and finished_time
+                        // Booking is included if it overlaps with the date range
+                        LocalDate bookingStartDate = null;
+                        LocalDate bookingFinishedDate = null;
+                        
+                        if (booking.getStartTime() != null) {
+                            bookingStartDate = booking.getStartTime().toLocalDate();
+                        }
+                        if (booking.getFinishedTime() != null) {
+                            bookingFinishedDate = booking.getFinishedTime().toLocalDate();
+                        }
+                        
+                        // If both dates are available, check if booking overlaps with range
+                        if (bookingStartDate != null && bookingFinishedDate != null) {
+                            return !bookingFinishedDate.isBefore(startDate) && !bookingStartDate.isAfter(endDate);
+                        } else if (bookingStartDate != null) {
+                            return !bookingStartDate.isBefore(startDate) && !bookingStartDate.isAfter(endDate);
+                        } else if (bookingFinishedDate != null) {
+                            return !bookingFinishedDate.isBefore(startDate) && !bookingFinishedDate.isAfter(endDate);
+                        }
+                        
+                        // Fallback to insTime if start_time and finished_time are not available
+                        if (booking.getInsTime() != null) {
+                            LocalDate insDate = booking.getInsTime().toInstant()
                                 .atZone(java.time.ZoneId.systemDefault())
-                                .toLocalDate()
-                            : null;
-                        if (bookingDate == null) return false;
-                        return !bookingDate.isBefore(startDate) && !bookingDate.isAfter(endDate);
+                                .toLocalDate();
+                            return !insDate.isBefore(startDate) && !insDate.isAfter(endDate);
+                        }
+                        
+                        return false;
                     })
                     .toList();
         }
@@ -89,6 +111,7 @@ public class BookingService {
             booking.setStatusPayment(bookingDetails.getStatusPayment());
             booking.setDescription(bookingDetails.getDescription());
             booking.setPrice(bookingDetails.getPrice());
+            booking.setStartTime(bookingDetails.getStartTime());
             booking.setFinishedTime(bookingDetails.getFinishedTime());
             booking.setNotes(bookingDetails.getNotes());
             return bookingRepository.save(booking);

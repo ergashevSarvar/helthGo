@@ -145,5 +145,22 @@ public class BookingController {
             return ResponseEntity.ok(ApiResponse.error(75, "Bosh vaqtlarni olishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
+
+    @PostMapping("/delete")
+    public ResponseEntity<ApiResponse<String>> deleteBooking(@RequestBody BookingRequest request) {
+        try {
+            if (request.getId() == null || request.getId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(77, "Booking ID kiritilishi shart"));
+            }
+            boolean deleted = bookingService.deleteBooking(request.getId());
+            if (deleted) {
+                return ResponseEntity.ok(ApiResponse.success("Booking muvaffaqiyatli o'chirildi"));
+            } else {
+                return ResponseEntity.ok(ApiResponse.error(78, "Booking topilmadi yoki allaqachon o'chirilgan"));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(79, "Booking o'chirishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
 }
 

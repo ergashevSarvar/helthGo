@@ -52,6 +52,7 @@ import {
     Logout as LogoutIcon,
     Event as HolidayIcon,
     Work as SpecializationIcon,
+    BookOnline as BookingIcon,
 } from '@mui/icons-material';
 
 const drawerWidth = 260;
@@ -82,6 +83,7 @@ const getMenuSections = (userType, t) => {
                 { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
                 { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
                 { text: t('holidays'), icon: <HolidayIcon />, id: 'holidays' },
+                { text: t('bookings'), icon: <BookingIcon />, id: 'bookings' },
                 { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
                 { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
             ]
@@ -118,6 +120,7 @@ const getMenuSections = (userType, t) => {
                 { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
                 { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
                 { text: t('holidays'), icon: <HolidayIcon />, id: 'holidays' },
+                { text: t('bookings'), icon: <BookingIcon />, id: 'bookings' },
             ]
         },
         {
@@ -231,6 +234,9 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 break;
             case 'specializations':
                 navigate('/specializations');
+                break;
+            case 'bookings':
+                navigate('/bookings');
                 break;
             case 'settings':
                 navigate('/settings');
