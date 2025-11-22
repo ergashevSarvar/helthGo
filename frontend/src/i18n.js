@@ -158,6 +158,11 @@ const resources = {
             "confirm_delete_specialization": "мутахассисликни ўчиришни истайсизми",
             "search_specializations": "Мутахассислик қидириш (номи, ID...)",
 
+            // Smena (Shift)
+            "smena": "Смена",
+            "smena_day": "Кундузги",
+            "smena_night": "Кечки",
+
         }
     },
     ru: {
@@ -310,6 +315,11 @@ const resources = {
             "edit_specialization": "Редактировать специализацию",
             "confirm_delete_specialization": "специализацию удалить?",
             "search_specializations": "Поиск специализации (название, ID...)",
+
+            // Smena (Shift)
+            "smena": "Смена",
+            "smena_day": "Дневная",
+            "smena_night": "Ночная",
 
         }
     }

@@ -123,6 +123,10 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Builder.Default
     private String speciality = "";
 
+    @Column(name = "smena", length = 30)
+    @Builder.Default
+    private String smena = "day";
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of();
@@ -138,6 +142,14 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Override public boolean isAccountNonLocked() { return true; }
     @Override public boolean isCredentialsNonExpired() { return true; }
     @Override public boolean isEnabled() { return true; }
+
+    public String getSmena() {
+        return smena;
+    }
+
+    public void setSmena(String smena) {
+        this.smena = smena;
+    }
 
     public String getSpeciality() {
         return speciality;

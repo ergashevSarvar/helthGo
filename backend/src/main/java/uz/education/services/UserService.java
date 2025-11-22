@@ -294,6 +294,7 @@ public class UserService implements UserDetailsService {
             existing.setDescription(user.getDescription() != null ? user.getDescription() : existing.getDescription());
             existing.setLang(user.getLang() != null ? user.getLang() : existing.getLang());
             existing.setSpeciality(user.getSpeciality() != null ? user.getSpeciality() : existing.getSpeciality());
+            existing.setSmena(user.getSmena() != null ? user.getSmena() : existing.getSmena());
             
             // Update updTime to current timestamp
             existing.setUpdTime(new java.util.Date());
@@ -346,6 +347,7 @@ public class UserService implements UserDetailsService {
             user.setId(null);
             user.setUserType(user.getUserType() != null ? user.getUserType() : "user");
             user.setGender(user.getGender() != null ? convertGenderToDatabase(user.getGender()) : "");
+            user.setSmena(user.getSmena() != null ? user.getSmena() : "day");
             user.setState(0);
             user.setEmailConfirmed(0);
             user.setLang(user.getLang() != null ? user.getLang() : "");

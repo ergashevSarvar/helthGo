@@ -59,8 +59,8 @@ export default function DoctorWorkingHours() {
     const { t } = useTranslation();
     const [formData, setFormData] = useState({
         userId: '',
-        dinnerStartTime: '13:00',
-        dinnerEndTime: '14:00',
+        dinnerStartTime: '12:30',
+        dinnerEndTime: '13:00',
         monday: 0,
         mondayStartTime: '09:00',
         mondayEndTime: '18:00',
@@ -391,8 +391,8 @@ export default function DoctorWorkingHours() {
         if (mode === 'create') {
             setFormData({
                 userId: '',
-                dinnerStartTime: '13:00',
-                dinnerEndTime: '14:00',
+                dinnerStartTime: '12:30',
+                dinnerEndTime: '13:00',
                 monday: 0,
                 mondayStartTime: '09:00',
                 mondayEndTime: '18:00',
@@ -427,8 +427,8 @@ export default function DoctorWorkingHours() {
                     const whDetails = response.data.data;
                     setFormData({
                         userId: whDetails.userId || '',
-                        dinnerStartTime: whDetails.dinnerStartTime?.substring(0, 5) || '13:00',
-                        dinnerEndTime: whDetails.dinnerEndTime?.substring(0, 5) || '14:00',
+                        dinnerStartTime: whDetails.dinnerStartTime?.substring(0, 5) || '12:30',
+                        dinnerEndTime: whDetails.dinnerEndTime?.substring(0, 5) || '13:00',
                         monday: whDetails.monday || 0,
                         mondayStartTime: whDetails.mondayStartTime?.substring(0, 5) || '09:00',
                         mondayEndTime: whDetails.mondayEndTime?.substring(0, 5) || '18:00',
@@ -456,8 +456,8 @@ export default function DoctorWorkingHours() {
                     // Fallback to using the data from the table
                     setFormData({
                         userId: workingHour.userId || '',
-                        dinnerStartTime: workingHour.dinnerStartTime?.substring(0, 5) || '13:00',
-                        dinnerEndTime: workingHour.dinnerEndTime?.substring(0, 5) || '14:00',
+                        dinnerStartTime: workingHour.dinnerStartTime?.substring(0, 5) || '12:30',
+                        dinnerEndTime: workingHour.dinnerEndTime?.substring(0, 5) || '13:00',
                         monday: workingHour.monday || 0,
                         mondayStartTime: workingHour.mondayStartTime?.substring(0, 5) || '09:00',
                         mondayEndTime: workingHour.mondayEndTime?.substring(0, 5) || '18:00',
@@ -488,8 +488,8 @@ export default function DoctorWorkingHours() {
                 // Fallback to using the data from the table
                 setFormData({
                     userId: workingHour.userId || '',
-                    dinnerStartTime: workingHour.dinnerStartTime?.substring(0, 5) || '13:00',
-                    dinnerEndTime: workingHour.dinnerEndTime?.substring(0, 5) || '14:00',
+                    dinnerStartTime: workingHour.dinnerStartTime?.substring(0, 5) || '12:30',
+                    dinnerEndTime: workingHour.dinnerEndTime?.substring(0, 5) || '13:00',
                     monday: workingHour.monday || 0,
                     mondayStartTime: workingHour.mondayStartTime?.substring(0, 5) || '09:00',
                     mondayEndTime: workingHour.mondayEndTime?.substring(0, 5) || '18:00',
@@ -526,8 +526,8 @@ export default function DoctorWorkingHours() {
         setSelectedWorkingHour(null);
         setFormData({
             userId: '',
-            dinnerStartTime: '13:00',
-            dinnerEndTime: '14:00',
+            dinnerStartTime: '12:30',
+            dinnerEndTime: '13:00',
             monday: 0,
             mondayStartTime: '09:00',
             mondayEndTime: '18:00',

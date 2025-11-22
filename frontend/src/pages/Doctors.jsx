@@ -68,6 +68,7 @@ export default function Doctors() {
         pinfl: '',
         userType: 'doctor',
         speciality: '',
+        smena: 'day',
         description: '',
         passwordOpen: '',
     });
@@ -453,6 +454,7 @@ export default function Doctors() {
                 pinfl: '',
                 userType: 'doctor',
                 speciality: '',
+                smena: 'day',
                 description: '',
                 passwordOpen: '',
             });
@@ -486,6 +488,7 @@ export default function Doctors() {
                         pinfl: doctorDetails.pinfl || '',
                         userType: doctorDetails.userType || 'doctor',
                         speciality: specialityValue,
+                        smena: doctorDetails.smena || 'day',
                         description: doctorDetails.description || '',
                         passwordOpen: '',
                     });
@@ -512,6 +515,7 @@ export default function Doctors() {
                         pinfl: doctor.pinfl || '',
                         userType: doctor.userType || 'doctor',
                         speciality: fallbackSpeciality,
+                        smena: doctor.smena || 'day',
                         description: doctor.description || '',
                         passwordOpen: '',
                     });
@@ -569,6 +573,7 @@ export default function Doctors() {
                     pinfl: doctor.pinfl || '',
                     userType: doctor.userType || 'doctor',
                     speciality: fallbackSpeciality,
+                    smena: doctor.smena || 'day',
                     description: doctor.description || '',
                     passwordOpen: '',
                 });
@@ -611,6 +616,7 @@ export default function Doctors() {
             pinfl: '',
             userType: 'doctor',
             speciality: '',
+            smena: 'day',
             description: '',
             passwordOpen: '',
         });
@@ -1535,6 +1541,21 @@ export default function Doctors() {
                                     )}
                                 </FormControl>
                             )}
+                        </Grid>
+                        <Grid item xs={12} sm={6}>
+                            <FormControl fullWidth>
+                                <InputLabel>Smena</InputLabel>
+                                <Select
+                                    name="smena"
+                                    value={formData.smena || 'day'}
+                                    onChange={handleInputChange}
+                                    disabled={dialogMode === 'view'}
+                                    label="Smena"
+                                >
+                                    <MenuItem value="day">{t('smena_day')}</MenuItem>
+                                    <MenuItem value="night">{t('smena_night')}</MenuItem>
+                                </Select>
+                            </FormControl>
                         </Grid>
                         <Grid item xs={12} sm={6}>
                             <TextField
