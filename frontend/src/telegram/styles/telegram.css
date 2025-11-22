@@ -1,8 +1,19 @@
 :root {
-    --tg-safe-area-top: 40px; /* fallback */
+    --tg-safe-top: 40px;
 }
 
+/* butun sahifar safe-top bilan boshlansin */
 .telegram-wrapper {
-    padding-top: var(--tg-safe-area-top);
-    box-sizing: border-box;
+    padding-top: var(--tg-safe-top);
+}
+
+/* header pastroqda joylashsin */
+.telegram-header {
+    padding-top: 10px;
+    margin-bottom: 12px;
+}
+
+/* til-select jungli bo‘lmasligi uchun */
+.lang-dropdown {
+    margin-top: 6px;
 }

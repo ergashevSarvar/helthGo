@@ -86,14 +86,14 @@ export default function TelegramRoutes() {
             document.body.style.color = tg.themeParams.text_color || "#000000";
 
             // 🔥 SAFE AREA hisoblash (asosiy yechim)
-            const safeTop = tg?.viewportStableHeight && tg?.viewportHeight 
-                ? Math.max(0, tg.viewportStableHeight - tg.viewportHeight)
-                : 40; // fallback
+            const safeTop =
+                tg.safeAreaInsets?.top ??
+                (tg.viewportStableHeight - tg.viewportHeight) ??
+                40;
 
-            // CSS variable sifatida saqlaymiz
             document.documentElement.style.setProperty(
-                '--tg-safe-area-top',
-                `${safeTop + 10}px`
+                "--tg-safe-top",
+                `${safeTop}px`
             );
 
             // Back button
