@@ -2,18 +2,25 @@ package uz.education.services;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import uz.education.dto.DoctorAvailableTimesResponse;
 import uz.education.entity.Booking;
 import uz.education.entity.DoctorsWH;
 import uz.education.entity.Holiday;
+import uz.education.entity.User;
 import uz.education.repository.BookingRepository;
 import uz.education.repository.DoctorsWHRepository;
+import uz.education.repository.DoctorServicesRepository;
+import uz.education.repository.UserRepository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.DayOfWeek;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -28,6 +35,12 @@ public class BookingService {
     
     @Autowired
     private HolidayService holidayService;
+    
+    @Autowired
+    private DoctorServicesRepository doctorServicesRepository;
+    
+    @Autowired
+    private UserRepository userRepository;
 
     public List<Booking> getAllBookings() {
         return bookingRepository.findAllActive();
@@ -96,9 +109,16 @@ public class BookingService {
 
     /**
      * Get available time slots for a doctor on a given date
+     * Rules:
+     * - Each appointment is 20 minutes + 5 minutes break = 25 minutes total
+     * - Lunch break: 13:00-14:00 (no appointments)
+     * - Check working hours from DoctorsWH
+     * - Check holidays (can be partial day)
+     * - Check bookings (start_time to finished_time intervals are blocked)
+     * 
      * @param doctorId Doctor's user ID
      * @param date Date to check availability
-     * @return List of available time slots in format "HH:mm" (e.g., "09:00", "09:30")
+     * @return List of available time slots in format "HH:mm" (e.g., "09:00", "09:25", "09:50")
      */
     public List<String> getAvailableTimeSlots(String doctorId, LocalDate date) {
         List<String> availableSlots = new ArrayList<>();
@@ -159,44 +179,159 @@ public class BookingService {
             return availableSlots; // Not a working day
         }
         
-        // 3. Check if doctor is on holiday on this date
+        // 3. Check if doctor is on holiday on this date (can be partial day)
         List<Holiday> holidays = holidayService.getHolidaysByUserId(doctorId);
         LocalDateTime dateStart = date.atStartOfDay();
+        LocalDateTime dateEnd = date.atTime(23, 59, 59);
         
+        // Check for full day holidays
         for (Holiday holiday : holidays) {
             if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
-                // Check if the date falls within the holiday range
-                // Date is within holiday if: dateStart >= holiday.start AND dateStart < holiday.end
-                if ((dateStart.isAfter(holiday.getStartDateTime()) || dateStart.isEqual(holiday.getStartDateTime())) &&
-                    dateStart.isBefore(holiday.getEndDateTime())) {
-                    return availableSlots; // Doctor is on holiday
+                // Check if the entire date is within holiday
+                if (!dateStart.isBefore(holiday.getStartDateTime()) && 
+                    !dateEnd.isAfter(holiday.getEndDateTime())) {
+                    return availableSlots; // Full day holiday
                 }
             }
         }
         
-        // 4. Get all pending bookings for this doctor on this date
+        // 4. Get all bookings for this doctor on this date (not just pending, all active bookings)
         LocalDateTime startOfDay = date.atStartOfDay();
         LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
-        List<Booking> bookings = bookingRepository.findByDoctorIdAndDateAndStatusPending(
-            doctorId, startOfDay, startOfNextDay);
-        
-        // Extract booked time slots
-        List<LocalTime> bookedTimes = bookings.stream()
-            .filter(b -> b.getStartTime() != null)
-            .map(b -> b.getStartTime().toLocalTime())
+        List<Booking> allBookings = bookingRepository.findByDoctorId(doctorId).stream()
+            .filter(b -> b.getStartTime() != null && 
+                        !b.getStartTime().isBefore(startOfDay) && 
+                        b.getStartTime().isBefore(startOfNextDay) &&
+                        b.isDeleted() == 0)
             .collect(Collectors.toList());
         
-        // 5. Generate all possible time slots (every 30 minutes)
-        LocalTime currentTime = startTime;
-        while (!currentTime.isAfter(endTime.minusMinutes(30))) {
-            // Check if this time slot is not booked
-            if (!bookedTimes.contains(currentTime)) {
-                availableSlots.add(currentTime.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")));
+        // 5. Check for partial day holidays and adjust working hours
+        LocalTime adjustedStartTime = startTime;
+        LocalTime adjustedEndTime = endTime;
+        
+        for (Holiday holiday : holidays) {
+            if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
+                LocalDate holidayStartDate = holiday.getStartDateTime().toLocalDate();
+                LocalDate holidayEndDate = holiday.getEndDateTime().toLocalDate();
+                
+                // If date is within holiday range, check if it's a partial day
+                if (!date.isBefore(holidayStartDate) && !date.isAfter(holidayEndDate)) {
+                    LocalTime holidayStartTime = holiday.getStartDateTime().toLocalTime();
+                    LocalTime holidayEndTime = holiday.getEndDateTime().toLocalTime();
+                    
+                    // If holiday starts on this date and is after work start
+                    if (date.equals(holidayStartDate) && holidayStartTime.isAfter(startTime)) {
+                        adjustedEndTime = holidayStartTime.isBefore(endTime) ? holidayStartTime : endTime;
+                    }
+                    // If holiday ends on this date and is before work end
+                    if (date.equals(holidayEndDate) && holidayEndTime.isBefore(endTime)) {
+                        adjustedStartTime = holidayEndTime.isAfter(startTime) ? holidayEndTime : startTime;
+                    }
+                }
             }
-            currentTime = currentTime.plusMinutes(30);
+        }
+        
+        // 6. Generate time slots (every 25 minutes: 20 min appointment + 5 min break)
+        LocalTime currentTime = adjustedStartTime;
+        LocalTime lunchStart = LocalTime.of(13, 0);
+        LocalTime lunchEnd = LocalTime.of(14, 0);
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("h:mm a");
+        
+        while (currentTime.isBefore(adjustedEndTime)) {
+            // Skip lunch break (13:00-14:00) - no appointments during this time
+            if ((currentTime.equals(lunchStart) || currentTime.isAfter(lunchStart)) && 
+                currentTime.isBefore(lunchEnd)) {
+                currentTime = lunchEnd;
+                continue;
+            }
+            
+            // Check if this slot conflicts with any booking
+            boolean isBooked = false;
+            LocalDateTime slotDateTime = date.atTime(currentTime);
+            
+            for (Booking booking : allBookings) {
+                if (booking.getStartTime() != null && booking.getFinishedTime() != null) {
+                    LocalDateTime bookingStart = booking.getStartTime();
+                    LocalDateTime bookingEnd = booking.getFinishedTime();
+                    LocalDateTime slotEnd = slotDateTime.plusMinutes(20);
+                    
+                    // Check if slot overlaps with booking in any way:
+                    // 1. Slot starts within booking: slotStart in [bookingStart, bookingEnd)
+                    // 2. Slot ends within booking: slotEnd in (bookingStart, bookingEnd]
+                    // 3. Slot completely contains booking: slotStart <= bookingStart && slotEnd >= bookingEnd
+                    // 4. Booking completely contains slot: bookingStart <= slotStart && bookingEnd >= slotEnd
+                    
+                    boolean overlaps = (!slotDateTime.isBefore(bookingStart) && slotDateTime.isBefore(bookingEnd)) ||
+                                      (slotEnd.isAfter(bookingStart) && !slotEnd.isAfter(bookingEnd)) ||
+                                      (!slotDateTime.isAfter(bookingStart) && !slotEnd.isBefore(bookingEnd)) ||
+                                      (!bookingStart.isAfter(slotDateTime) && !bookingEnd.isBefore(slotEnd));
+                    
+                    if (overlaps) {
+                        isBooked = true;
+                        break;
+                    }
+                }
+            }
+            
+            if (!isBooked) {
+                // Format as "h:mm a" (e.g., "9:00 AM", "9:25 AM")
+                String formattedTime = currentTime.format(formatter);
+                availableSlots.add(formattedTime);
+            }
+            
+            // Move to next slot (25 minutes later)
+            currentTime = currentTime.plusMinutes(25);
+            
+            // If we're about to enter lunch break, skip it
+            if (currentTime.isAfter(lunchStart) && currentTime.isBefore(lunchEnd)) {
+                currentTime = lunchEnd;
+            }
         }
         
         return availableSlots;
+    }
+    
+    /**
+     * Get available time slots for multiple doctors by categories
+     * @param date Date to check availability
+     * @param topCategoryId Top category ID (optional)
+     * @param categoryId Category ID (optional)
+     * @param lowCategoryId Low category ID (optional)
+     * @return Map with date as key, list of doctors with available times
+     */
+    public Map<String, List<DoctorAvailableTimesResponse>> getAvailableTimeSlotsByCategories(
+            LocalDate date, Long topCategoryId, Long categoryId, Long lowCategoryId) {
+        
+        Map<String, List<DoctorAvailableTimesResponse>> result = new HashMap<>();
+        List<DoctorAvailableTimesResponse> doctorsList = new ArrayList<>();
+        
+        // Find doctors by categories
+        String topCatStr = topCategoryId != null ? String.valueOf(topCategoryId) : null;
+        String catStr = categoryId != null ? String.valueOf(categoryId) : null;
+        String lowCatStr = lowCategoryId != null ? String.valueOf(lowCategoryId) : null;
+        
+        List<String> doctorIds = doctorServicesRepository.findDistinctUserIdsByCategories(
+            topCatStr, catStr, lowCatStr);
+        
+        // Get available times for each doctor
+        for (String doctorId : doctorIds) {
+            List<String> availableTimes = getAvailableTimeSlots(doctorId, date);
+            
+            // Get doctor name
+            Optional<User> userOpt = userRepository.findById(doctorId);
+            String doctorName = userOpt.map(u -> 
+                (u.getFirstname() + " " + u.getLastname()).trim()).orElse("Unknown Doctor");
+            
+            if (!availableTimes.isEmpty()) {
+                doctorsList.add(new DoctorAvailableTimesResponse(doctorId, doctorName, availableTimes));
+            }
+        }
+        
+        // Format date as string key
+        String dateKey = date.toString();
+        result.put(dateKey, doctorsList);
+        
+        return result;
     }
 }
 

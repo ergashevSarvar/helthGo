@@ -16,4 +16,19 @@ public interface DoctorServicesRepository extends JpaRepository<DoctorServices, 
     
     @Query("SELECT ds FROM DoctorServices ds WHERE ds.userId = :userId AND ds.lowCategoryId = :lowCategoryId AND (ds.isDeleted IS NULL OR ds.isDeleted = 0)")
     List<DoctorServices> findByUserIdAndLowCategoryId(@Param("userId") String userId, @Param("lowCategoryId") String lowCategoryId);
+    
+    /**
+     * Find distinct user IDs (doctors) by categories
+     * All provided category parameters must match (AND condition)
+     */
+    @Query("SELECT DISTINCT ds.userId FROM DoctorServices ds WHERE " +
+           "(ds.isDeleted IS NULL OR ds.isDeleted = 0) AND " +
+           "(:topCategoryId IS NULL OR ds.topCategoryId = :topCategoryId) AND " +
+           "(:categoryId IS NULL OR ds.categoryId = :categoryId) AND " +
+           "(:lowCategoryId IS NULL OR ds.lowCategoryId = :lowCategoryId)")
+    List<String> findDistinctUserIdsByCategories(
+        @Param("topCategoryId") String topCategoryId,
+        @Param("categoryId") String categoryId,
+        @Param("lowCategoryId") String lowCategoryId
+    );
 }

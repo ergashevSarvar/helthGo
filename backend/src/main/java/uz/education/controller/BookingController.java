@@ -101,23 +101,45 @@ public class BookingController {
     }
 
     @PostMapping("/getAvailableTimeSlots")
-    public ResponseEntity<ApiResponse<List<String>>> getAvailableTimeSlots(@RequestBody BookingRequest request) {
+    public ResponseEntity<ApiResponse<?>> getAvailableTimeSlots(@RequestBody BookingRequest request) {
         try {
-            if (request.getDoctorId() == null || request.getDoctorId().trim().isEmpty()) {
-                return ResponseEntity.ok(ApiResponse.error(73, "Shifokor ID kiritilishi shart"));
+            // Scenario 1: userId alone
+            if (request.getDoctorId() != null && !request.getDoctorId().trim().isEmpty()) {
+                if (request.getDate() == null) {
+                    return ResponseEntity.ok(ApiResponse.error(74, "Sana kiritilishi shart"));
+                }
+                
+                List<String> availableSlots = bookingService.getAvailableTimeSlots(
+                    request.getDoctorId(), 
+                    request.getDate()
+                );
+                
+                return ResponseEntity.ok(ApiResponse.success(
+                    availableSlots, 
+                    "Shifokor bosh vaqtlari muvaffaqiyatli olindi"
+                ));
             }
+            
+            // Scenario 2: date + categories (topCat, cat, lowCat)
             if (request.getDate() == null) {
                 return ResponseEntity.ok(ApiResponse.error(74, "Sana kiritilishi shart"));
             }
             
-            List<String> availableSlots = bookingService.getAvailableTimeSlots(
-                request.getDoctorId(), 
-                request.getDate()
-            );
+            if (request.getTopCategoryId() == null && request.getCategoryId() == null && request.getLowCategoryId() == null) {
+                return ResponseEntity.ok(ApiResponse.error(76, "Kamida bitta kategoriya (topCat, cat yoki lowCat) kiritilishi shart"));
+            }
+            
+            java.util.Map<String, java.util.List<uz.education.dto.DoctorAvailableTimesResponse>> result = 
+                bookingService.getAvailableTimeSlotsByCategories(
+                    request.getDate(),
+                    request.getTopCategoryId(),
+                    request.getCategoryId(),
+                    request.getLowCategoryId()
+                );
             
             return ResponseEntity.ok(ApiResponse.success(
-                availableSlots, 
-                "Shifokor bosh vaqtlari muvaffaqiyatli olindi"
+                result, 
+                "Shifokorlar bosh vaqtlari muvaffaqiyatli olindi"
             ));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(75, "Bosh vaqtlarni olishda xatolik yuz berdi: " + e.getMessage()));

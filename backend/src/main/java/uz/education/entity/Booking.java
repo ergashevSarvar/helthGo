@@ -70,8 +70,19 @@ public class Booking extends AbstractAuditingEntity {
     @Column(name = "finished_time", columnDefinition = "TIMESTAMP(0) WITHOUT TIME ZONE")
     private LocalDateTime finishedTime;
 
+    @Column(name = "real_finished_time", columnDefinition = "TIMESTAMP(0) WITHOUT TIME ZONE")
+    private LocalDateTime realFinishedTime;
+
     @Column(name = "notes", length = 1000)
-    private String notes = ""; // Additional notes from doctor or admin
+    private String notes = "";
+
+    public LocalDateTime getRealFinishedTime() {
+        return realFinishedTime;
+    }
+
+    public void setRealFinishedTime(LocalDateTime realFinishedTime) {
+        this.realFinishedTime = realFinishedTime;
+    }
 
     public String getId() {
         return id;
