@@ -525,7 +525,9 @@ export default function Doctors() {
                 }
                 
                 // Load doctor services for both edit and view modes
-                const doctorId = doctorDetails?.id || doctor?.id;
+                const doctorId = (response.data.resultCode === 0 && response.data.data) 
+                    ? response.data.data.id 
+                    : (doctor?.id || selectedDoctor?.id);
                 if ((mode === 'edit' || mode === 'view') && doctorId) {
                     try {
                         await loadDoctorServices(doctorId);
@@ -1586,7 +1588,6 @@ export default function Doctors() {
                                         ) : (
                                             doctorTypes.map((type) => {
                                                 const typeIdStr = String(type.id).trim();
-                                                const formSpecialityStr = formData.speciality ? String(formData.speciality).trim() : '';
                                                 return (
                                                     <MenuItem key={type.id} value={typeIdStr}>
                                                         {i18n.language === 'ru' ? (type.nameRu || type.nameUz) : (type.nameUz || type.nameRu)}

@@ -1247,7 +1247,7 @@ export default function Bookings() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label={t('booking_start_time')} *
+                                    label={`${t('booking_start_time')} *`}
                                     type="datetime-local"
                                     name="startTime"
                                     value={formData.startTime}
@@ -1274,7 +1274,7 @@ export default function Bookings() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label={t('booking_finished_time')} *
+                                    label={`${t('booking_finished_time')} *`}
                                     type="datetime-local"
                                     name="finishedTime"
                                     value={formData.finishedTime}
