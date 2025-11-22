@@ -1492,6 +1492,34 @@ export default function Doctors() {
                                 error={!!validationErrors.login}
                                 helperText={validationErrors.login || (dialogMode === 'edit' ? 'Login o\'zgartirib bo\'lmaydi' : '')}
                                 placeholder={dialogMode === 'view' && !formData.login ? 'Ma\'lumot kiritilmagan' : ''}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: '#f5f5f5',
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: '#eeeeee',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                        '&.Mui-disabled': {
+                                            backgroundColor: '#fafafa',
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: '#667eea',
+                                        },
+                                    },
+                                }}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -1506,9 +1534,42 @@ export default function Doctors() {
                                     })()}
                                     disabled={true}
                                     placeholder={!formData.speciality && !selectedDoctor?.speciality ? 'Ma\'lumot kiritilmagan' : ''}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '12px',
+                                            '&.Mui-disabled': {
+                                                backgroundColor: '#fafafa',
+                                            },
+                                        },
+                                    }}
                                 />
                             ) : (
-                                <FormControl fullWidth error={!!validationErrors.speciality}>
+                                <FormControl fullWidth error={!!validationErrors.speciality} sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: '#f5f5f5',
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: '#eeeeee',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: '#667eea',
+                                        },
+                                    },
+                                }}>
                                     <InputLabel>Mutaxassislik *</InputLabel>
                                     <Select
                                         name="speciality"
@@ -1543,7 +1604,31 @@ export default function Doctors() {
                             )}
                         </Grid>
                         <Grid item xs={12} sm={6}>
-                            <FormControl fullWidth>
+                            <FormControl fullWidth sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: '#f5f5f5',
+                                    borderRadius: '12px',
+                                    transition: 'all 0.3s ease',
+                                    '&:hover': {
+                                        backgroundColor: '#eeeeee',
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: '#667eea',
+                                        },
+                                    },
+                                    '&.Mui-focused': {
+                                        backgroundColor: '#ffffff',
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: '#667eea',
+                                            borderWidth: '2px',
+                                        },
+                                    },
+                                },
+                                '& .MuiInputLabel-root': {
+                                    '&.Mui-focused': {
+                                        color: '#667eea',
+                                    },
+                                },
+                            }}>
                                 <InputLabel>Smena</InputLabel>
                                 <Select
                                     name="smena"
@@ -1569,6 +1654,34 @@ export default function Doctors() {
                                 error={!!validationErrors.lastname}
                                 helperText={validationErrors.lastname}
                                 placeholder={dialogMode === 'view' && !formData.lastname ? 'Ma\'lumot kiritilmagan' : ''}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: '#f5f5f5',
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: '#eeeeee',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                        '&.Mui-disabled': {
+                                            backgroundColor: '#fafafa',
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: '#667eea',
+                                        },
+                                    },
+                                }}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -1583,6 +1696,34 @@ export default function Doctors() {
                                 error={!!validationErrors.firstname}
                                 helperText={validationErrors.firstname}
                                 placeholder={dialogMode === 'view' && !formData.firstname ? 'Ma\'lumot kiritilmagan' : ''}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: '#f5f5f5',
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: '#eeeeee',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                        '&.Mui-disabled': {
+                                            backgroundColor: '#fafafa',
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: '#667eea',
+                                        },
+                                    },
+                                }}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -1593,6 +1734,34 @@ export default function Doctors() {
                                 value={formData.middlename}
                                 onChange={handleInputChange}
                                 disabled={dialogMode === 'view'}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: '#f5f5f5',
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: '#eeeeee',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                        '&.Mui-disabled': {
+                                            backgroundColor: '#fafafa',
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: '#667eea',
+                                        },
+                                    },
+                                }}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -1607,6 +1776,34 @@ export default function Doctors() {
                                 required
                                 error={!!validationErrors.email}
                                 helperText={validationErrors.email}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: '#f5f5f5',
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: '#eeeeee',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                        '&.Mui-disabled': {
+                                            backgroundColor: '#fafafa',
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: '#667eea',
+                                        },
+                                    },
+                                }}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -1620,10 +1817,62 @@ export default function Doctors() {
                                 required
                                 error={!!validationErrors.phone}
                                 helperText={validationErrors.phone}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: '#f5f5f5',
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: '#eeeeee',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                        '&.Mui-disabled': {
+                                            backgroundColor: '#fafafa',
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: '#667eea',
+                                        },
+                                    },
+                                }}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
-                            <FormControl fullWidth error={!!validationErrors.gender}>
+                            <FormControl fullWidth error={!!validationErrors.gender} sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: '#f5f5f5',
+                                    borderRadius: '12px',
+                                    transition: 'all 0.3s ease',
+                                    '&:hover': {
+                                        backgroundColor: '#eeeeee',
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: '#667eea',
+                                        },
+                                    },
+                                    '&.Mui-focused': {
+                                        backgroundColor: '#ffffff',
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: '#667eea',
+                                            borderWidth: '2px',
+                                        },
+                                    },
+                                },
+                                '& .MuiInputLabel-root': {
+                                    '&.Mui-focused': {
+                                        color: '#667eea',
+                                    },
+                                },
+                            }}>
                                 <InputLabel>Jinsi *</InputLabel>
                                 <Select
                                     name="gender"
@@ -1663,6 +1912,34 @@ export default function Doctors() {
                                 required
                                 error={!!validationErrors.passport_no}
                                 helperText={validationErrors.passport_no}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: '#f5f5f5',
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: '#eeeeee',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                        '&.Mui-disabled': {
+                                            backgroundColor: '#fafafa',
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: '#667eea',
+                                        },
+                                    },
+                                }}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -1676,10 +1953,38 @@ export default function Doctors() {
                                 required
                                 error={!!validationErrors.pinfl}
                                 helperText={validationErrors.pinfl}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: '#f5f5f5',
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: '#eeeeee',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                        '&.Mui-disabled': {
+                                            backgroundColor: '#fafafa',
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: '#667eea',
+                                        },
+                                    },
+                                }}
                             />
                         </Grid>
                         {(dialogMode === 'create' || dialogMode === 'edit') && (
-                            <Grid item xs={12}>
+                            <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
                                     label={dialogMode === 'create' ? 'Parol *' : 'Parol'}
@@ -1690,6 +1995,34 @@ export default function Doctors() {
                                     required={dialogMode === 'create'}
                                     error={!!validationErrors.passwordOpen}
                                     helperText={validationErrors.passwordOpen || (dialogMode === 'edit' ? 'Parolni o\'zgartirish uchun kiriting' : '')}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: '#eeeeee',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: '#667eea',
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: '#667eea',
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                            '&.Mui-disabled': {
+                                                backgroundColor: '#fafafa',
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: '#667eea',
+                                            },
+                                        },
+                                    }}
                                 />
                             </Grid>
                         )}
@@ -1703,6 +2036,34 @@ export default function Doctors() {
                                 disabled={dialogMode === 'view'}
                                 multiline
                                 rows={2}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: '#f5f5f5',
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: '#eeeeee',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                        '&.Mui-disabled': {
+                                            backgroundColor: '#fafafa',
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: '#667eea',
+                                        },
+                                    },
+                                }}
                             />
                         </Grid>
                         <Grid item xs={12}>
@@ -1717,6 +2078,34 @@ export default function Doctors() {
                                 disabled={dialogMode === 'view'}
                                 multiline
                                 rows={3}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: '#f5f5f5',
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: '#eeeeee',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                        '&.Mui-disabled': {
+                                            backgroundColor: '#fafafa',
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: '#667eea',
+                                        },
+                                    },
+                                }}
                             />
                         </Grid>
                         </Grid>
