@@ -43,7 +43,7 @@ public class DataInitializer implements CommandLineRunner {
             test.setPassword(passwordEncoder.encode("test"));
             test.setFirstname("Test");
             test.setLastname("User");
-            test.setUserType("student");
+            test.setUserType("patient");
             test.setState(1);
             test.setEmailConfirmed(1);
             test.setLang("uz");

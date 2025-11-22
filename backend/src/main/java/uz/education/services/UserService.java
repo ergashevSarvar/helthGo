@@ -528,7 +528,7 @@ public class UserService implements UserDetailsService {
                     .telegramId(telegramId != null ? telegramId : "")
                     .firstname(firstName != null ? firstName : "")
                     .lastname(lastName != null ? lastName : "")
-                    .userType("student") // Default user type for Telegram users
+                    .userType("patient") // Default user type for Telegram users
                     .state(0)
                     .emailConfirmed(0)
                     .lang("uz") // Default language
