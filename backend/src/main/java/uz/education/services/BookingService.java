@@ -320,13 +320,21 @@ public class BookingService {
      * @param topCategoryId Top category ID (optional)
      * @param categoryId Category ID (optional)
      * @param lowCategoryId Low category ID (optional)
-     * @return Map with date as key, list of doctors with available times
+     * @return Map with "dates" list and date keys containing list of doctors with available times
      */
-    public Map<String, List<DoctorAvailableTimesResponse>> getAvailableTimeSlotsByCategories(
+    public Map<String, Object> getAvailableTimeSlotsByCategories(
             LocalDate date, Long topCategoryId, Long categoryId, Long lowCategoryId) {
         
-        Map<String, List<DoctorAvailableTimesResponse>> result = new HashMap<>();
+        Map<String, Object> result = new HashMap<>();
         List<DoctorAvailableTimesResponse> doctorsList = new ArrayList<>();
+        
+        // Generate dates list: from request date to 5 days ahead
+        List<String> dates = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            LocalDate currentDate = date.plusDays(i);
+            dates.add(currentDate.toString());
+        }
+        result.put("dates", dates);
         
         // Find doctors by categories
         String topCatStr = topCategoryId != null ? String.valueOf(topCategoryId) : null;

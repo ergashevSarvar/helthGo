@@ -109,6 +109,12 @@ public class BookingController {
                     return ResponseEntity.ok(ApiResponse.error(74, "Sana kiritilishi shart"));
                 }
                 
+                // Validate date: should not be in the past
+                java.time.LocalDate today = java.time.LocalDate.now();
+                if (request.getDate().isBefore(today)) {
+                    return ResponseEntity.ok(ApiResponse.error(80, "Bugungi sanadan olindingi sana boyicha navbat olish mumkin emas"));
+                }
+                
                 List<String> availableSlots = bookingService.getAvailableTimeSlots(
                     request.getDoctorId(), 
                     request.getDate()
@@ -125,11 +131,17 @@ public class BookingController {
                 return ResponseEntity.ok(ApiResponse.error(74, "Sana kiritilishi shart"));
             }
             
+            // Validate date: should not be in the past
+            java.time.LocalDate today = java.time.LocalDate.now();
+            if (request.getDate().isBefore(today)) {
+                return ResponseEntity.ok(ApiResponse.error(80, "Bugungi sanadan olindingi sana boyicha navbat olish mumkin emas"));
+            }
+            
             if (request.getTopCategoryId() == null && request.getCategoryId() == null && request.getLowCategoryId() == null) {
                 return ResponseEntity.ok(ApiResponse.error(76, "Kamida bitta kategoriya (topCat, cat yoki lowCat) kiritilishi shart"));
             }
             
-            java.util.Map<String, java.util.List<uz.education.dto.DoctorAvailableTimesResponse>> result = 
+            java.util.Map<String, Object> result = 
                 bookingService.getAvailableTimeSlotsByCategories(
                     request.getDate(),
                     request.getTopCategoryId(),
