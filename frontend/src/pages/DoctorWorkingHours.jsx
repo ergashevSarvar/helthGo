@@ -59,6 +59,8 @@ export default function DoctorWorkingHours() {
     const { t } = useTranslation();
     const [formData, setFormData] = useState({
         userId: '',
+        dinnerStartTime: '13:00',
+        dinnerEndTime: '14:00',
         monday: 0,
         mondayStartTime: '09:00',
         mondayEndTime: '18:00',
@@ -389,6 +391,8 @@ export default function DoctorWorkingHours() {
         if (mode === 'create') {
             setFormData({
                 userId: '',
+                dinnerStartTime: '13:00',
+                dinnerEndTime: '14:00',
                 monday: 0,
                 mondayStartTime: '09:00',
                 mondayEndTime: '18:00',
@@ -423,6 +427,8 @@ export default function DoctorWorkingHours() {
                     const whDetails = response.data.data;
                     setFormData({
                         userId: whDetails.userId || '',
+                        dinnerStartTime: whDetails.dinnerStartTime?.substring(0, 5) || '13:00',
+                        dinnerEndTime: whDetails.dinnerEndTime?.substring(0, 5) || '14:00',
                         monday: whDetails.monday || 0,
                         mondayStartTime: whDetails.mondayStartTime?.substring(0, 5) || '09:00',
                         mondayEndTime: whDetails.mondayEndTime?.substring(0, 5) || '18:00',
@@ -450,6 +456,8 @@ export default function DoctorWorkingHours() {
                     // Fallback to using the data from the table
                     setFormData({
                         userId: workingHour.userId || '',
+                        dinnerStartTime: workingHour.dinnerStartTime?.substring(0, 5) || '13:00',
+                        dinnerEndTime: workingHour.dinnerEndTime?.substring(0, 5) || '14:00',
                         monday: workingHour.monday || 0,
                         mondayStartTime: workingHour.mondayStartTime?.substring(0, 5) || '09:00',
                         mondayEndTime: workingHour.mondayEndTime?.substring(0, 5) || '18:00',
@@ -480,6 +488,8 @@ export default function DoctorWorkingHours() {
                 // Fallback to using the data from the table
                 setFormData({
                     userId: workingHour.userId || '',
+                    dinnerStartTime: workingHour.dinnerStartTime?.substring(0, 5) || '13:00',
+                    dinnerEndTime: workingHour.dinnerEndTime?.substring(0, 5) || '14:00',
                     monday: workingHour.monday || 0,
                     mondayStartTime: workingHour.mondayStartTime?.substring(0, 5) || '09:00',
                     mondayEndTime: workingHour.mondayEndTime?.substring(0, 5) || '18:00',
@@ -516,6 +526,8 @@ export default function DoctorWorkingHours() {
         setSelectedWorkingHour(null);
         setFormData({
             userId: '',
+            dinnerStartTime: '13:00',
+            dinnerEndTime: '14:00',
             monday: 0,
             mondayStartTime: '09:00',
             mondayEndTime: '18:00',
@@ -567,6 +579,8 @@ export default function DoctorWorkingHours() {
             const requestData = {
                 ...formData,
                 // Convert time format to HH:mm:ss
+                dinnerStartTime: formData.dinnerStartTime ? formData.dinnerStartTime + ':00' : null,
+                dinnerEndTime: formData.dinnerEndTime ? formData.dinnerEndTime + ':00' : null,
                 mondayStartTime: formData.mondayStartTime + ':00',
                 mondayEndTime: formData.mondayEndTime + ':00',
                 tuesdayStartTime: formData.tuesdayStartTime + ':00',
@@ -983,6 +997,68 @@ export default function DoctorWorkingHours() {
                                         </Typography>
                                     )}
                                 </FormControl>
+                            </Grid>
+
+                            {/* Lunch Time Fields */}
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    fullWidth
+                                    label="Tushlik boshlanish vaqti"
+                                    type="time"
+                                    name="dinnerStartTime"
+                                    value={formData.dinnerStartTime}
+                                    onChange={handleInputChange}
+                                    disabled={dialogMode === 'view'}
+                                    InputLabelProps={{ shrink: true }}
+                                    inputProps={{
+                                        step: 300, // 5 min intervals
+                                        style: { colorScheme: 'dark' }
+                                    }}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            borderRadius: '8px',
+                                        },
+                                        '& input[type="time"]': {
+                                            colorScheme: 'light',
+                                            '&::-webkit-calendar-picker-indicator': {
+                                                filter: 'invert(0.5)',
+                                            },
+                                            '&::-webkit-datetime-edit-ampm-field': {
+                                                display: 'none',
+                                            },
+                                        },
+                                    }}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    fullWidth
+                                    label="Tushlik tugash vaqti"
+                                    type="time"
+                                    name="dinnerEndTime"
+                                    value={formData.dinnerEndTime}
+                                    onChange={handleInputChange}
+                                    disabled={dialogMode === 'view'}
+                                    InputLabelProps={{ shrink: true }}
+                                    inputProps={{
+                                        step: 300, // 5 min intervals
+                                        style: { colorScheme: 'dark' }
+                                    }}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            borderRadius: '8px',
+                                        },
+                                        '& input[type="time"]': {
+                                            colorScheme: 'light',
+                                            '&::-webkit-calendar-picker-indicator': {
+                                                filter: 'invert(0.5)',
+                                            },
+                                            '&::-webkit-datetime-edit-ampm-field': {
+                                                display: 'none',
+                                            },
+                                        },
+                                    }}
+                                />
                             </Grid>
 
                             {validationErrors.general && (

@@ -105,10 +105,32 @@ public class DoctorsWH extends AbstractAuditingEntity {
     @Column(name = "sunday_end_time", columnDefinition = "TIME")
     private LocalTime sundayEndTime;
 
+    @Column(name = "dinner_start_time", columnDefinition = "TIME")
+    private LocalTime dinnerStartTime;
+
+    @Column(name = "dinner_end_time", columnDefinition = "TIME")
+    private LocalTime dinnerEndTime;
+
     // === Soft Delete Field ===
     @Column(name = "is_deleted", nullable = false)
     @Builder.Default
     private Integer isDeleted = 0;
+
+    public LocalTime getDinnerStartTime() {
+        return dinnerStartTime;
+    }
+
+    public void setDinnerStartTime(LocalTime dinnerStartTime) {
+        this.dinnerStartTime = dinnerStartTime;
+    }
+
+    public LocalTime getDinnerEndTime() {
+        return dinnerEndTime;
+    }
+
+    public void setDinnerEndTime(LocalTime dinnerEndTime) {
+        this.dinnerEndTime = dinnerEndTime;
+    }
 
     public String getId() {
         return id;

@@ -56,6 +56,10 @@ public record DoctorsWHRequest(
         LocalTime thursdayEndTime,
         LocalTime fridayEndTime,
         LocalTime saturdayEndTime,
-        LocalTime sundayEndTime
+        LocalTime sundayEndTime,
+        
+        // Lunch/Dinner times
+        LocalTime dinnerStartTime,
+        LocalTime dinnerEndTime
 ) {
 }

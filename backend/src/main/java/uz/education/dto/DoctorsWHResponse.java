@@ -37,7 +37,11 @@ public record DoctorsWHResponse(
         LocalTime thursdayEndTime,
         LocalTime fridayEndTime,
         LocalTime saturdayEndTime,
-        LocalTime sundayEndTime
+        LocalTime sundayEndTime,
+        
+        // Lunch/Dinner times
+        LocalTime dinnerStartTime,
+        LocalTime dinnerEndTime
 ) {
     
     public static DoctorsWHResponse fromEntity(DoctorsWH doctorsWH) {
@@ -83,7 +87,10 @@ public record DoctorsWHResponse(
                 doctorsWH.getThursdayEndTime(),
                 doctorsWH.getFridayEndTime(),
                 doctorsWH.getSaturdayEndTime(),
-                doctorsWH.getSundayEndTime()
+                doctorsWH.getSundayEndTime(),
+                
+                doctorsWH.getDinnerStartTime(),
+                doctorsWH.getDinnerEndTime()
         );
     }
 }

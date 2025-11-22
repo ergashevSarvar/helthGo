@@ -75,6 +75,8 @@ public class DoctorsWHService {
                 .fridayEndTime(request.fridayEndTime())
                 .saturdayEndTime(request.saturdayEndTime())
                 .sundayEndTime(request.sundayEndTime())
+                .dinnerStartTime(request.dinnerStartTime())
+                .dinnerEndTime(request.dinnerEndTime())
                 .build();
 
         DoctorsWH saved = doctorsWHRepository.save(doctorsWH);
@@ -149,6 +151,10 @@ public class DoctorsWHService {
         if (request.fridayEndTime() != null) existing.setFridayEndTime(request.fridayEndTime());
         if (request.saturdayEndTime() != null) existing.setSaturdayEndTime(request.saturdayEndTime());
         if (request.sundayEndTime() != null) existing.setSundayEndTime(request.sundayEndTime());
+
+        // Update lunch/dinner times
+        if (request.dinnerStartTime() != null) existing.setDinnerStartTime(request.dinnerStartTime());
+        if (request.dinnerEndTime() != null) existing.setDinnerEndTime(request.dinnerEndTime());
 
         DoctorsWH updated = doctorsWHRepository.save(existing);
         return DoctorsWHResponse.fromEntity(updated);
