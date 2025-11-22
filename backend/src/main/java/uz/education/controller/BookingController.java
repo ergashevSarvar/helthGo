@@ -115,13 +115,14 @@ public class BookingController {
                     return ResponseEntity.ok(ApiResponse.error(80, "Bugungi sanadan olindingi sana boyicha navbat olish mumkin emas"));
                 }
                 
-                List<String> availableSlots = bookingService.getAvailableTimeSlots(
+                java.util.Map<String, Object> result = bookingService.getAvailableTimeSlotsByDoctorId(
                     request.getDoctorId(), 
-                    request.getDate()
+                    request.getDate(),
+                    request.getTime()
                 );
                 
                 return ResponseEntity.ok(ApiResponse.success(
-                    availableSlots, 
+                    result, 
                     "Shifokor bosh vaqtlari muvaffaqiyatli olindi"
                 ));
             }
@@ -144,6 +145,7 @@ public class BookingController {
             java.util.Map<String, Object> result = 
                 bookingService.getAvailableTimeSlotsByCategories(
                     request.getDate(),
+                    request.getTime(),
                     request.getTopCategoryId(),
                     request.getCategoryId(),
                     request.getLowCategoryId()

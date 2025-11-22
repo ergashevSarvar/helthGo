@@ -17,6 +17,7 @@ public class BookingRequest {
     private LocalDate startDate; // For date range filtering
     private LocalDate endDate;   // For date range filtering
     private LocalDate date;      // For single date filtering (e.g., available time slots)
+    private String time;         // For time filtering (24 hourly format, e.g., "9:30", "15:25")
 
     public String getId() {
         return id;
@@ -128,6 +129,14 @@ public class BookingRequest {
 
     public void setDate(LocalDate date) {
         this.date = date;
+    }
+
+    public String getTime() {
+        return time;
+    }
+
+    public void setTime(String time) {
+        this.time = time;
     }
 }
 
