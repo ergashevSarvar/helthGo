@@ -313,44 +313,13 @@ public class PaymeController {
             ));
         }
 
-        // Check if there are pending transactions for this booking
-        // According to Paycom test: if booking has pending transaction (state "awaiting payment"),
-        // new transaction should return error -31050..-31099
-        // Note: Paycom API allows multiple pending transactions, but test requires error for "awaiting payment" state
-        List<Transaction> pendingTransactions = paymeService.getPendingTransactionsForBooking(serviceId);
-        System.out.println("DEBUG: Pending transactions count for serviceId " + serviceId + ": " + pendingTransactions.size());
-        if (!pendingTransactions.isEmpty()) {
-            System.out.println("DEBUG: Pending transactions found:");
-            for (Transaction tx : pendingTransactions) {
-                System.out.println("DEBUG:   - transactionId: " + tx.getTransactionId() + ", state: " + tx.getState() + ", createTime: " + tx.getCreateTime());
-            }
-            // There's an active pending transaction - return error
-            // According to Paycom API: use -31050..-31099 for account errors
-            // Using -31099 (ERROR_TRANSACTION_PENDING) for pending transaction case
-            return ResponseEntity.ok(PaymeResponse.error(
-                requestId,
-                PaymeService.ERROR_TRANSACTION_PENDING,
-                "Account has pending transaction",
-                "account"
-            ));
-        }
-        System.out.println("DEBUG: No pending transactions found, proceeding with CreateTransaction");
-
         Transaction transaction = paymeService.createTransaction(transactionId, serviceId, amount, time);
 
         if (transaction == null) {
-            // Check if transaction already exists with same transactionId
+            // Check if transaction already exists and determine appropriate error
             Transaction existing = paymeService.checkTransaction(transactionId);
             if (existing != null) {
-                if (existing.getState() == 1) {
-                    // Transaction is pending payment (possibly with different params)
-                    return ResponseEntity.ok(PaymeResponse.error(
-                        requestId,
-                        PaymeService.ERROR_TRANSACTION_PENDING,
-                        "Transaction is pending payment",
-                        "transaction"
-                    ));
-                } else if (existing.getState() == 2) {
+                if (existing.getState() == 2) {
                     // Transaction already performed
                     return ResponseEntity.ok(PaymeResponse.error(
                         requestId,
@@ -366,11 +335,18 @@ public class PaymeController {
                         "Transaction was cancelled",
                         "transaction"
                     ));
+                } else if (existing.getState() == 1) {
+                    // Time mismatch for idempotent call
+                    return ResponseEntity.ok(PaymeResponse.error(
+                        requestId,
+                        PaymeService.ERROR_INVALID_TRANSACTION,
+                        "Time mismatch",
+                        "id"
+                    ));
                 }
             }
-            
+
             // Other errors (booking not found, amount mismatch, etc.)
-            // Note: Pending transaction check is done BEFORE createTransaction
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,

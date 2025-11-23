@@ -117,40 +117,30 @@ public class PaymeService {
      */
     @Transactional
     public Transaction createTransaction(String transactionId, String serviceId, Long amount, Long time) {
-        // Check if transaction already exists
+        // Check if transaction already exists (idempotency check)
         Optional<Transaction> existingOpt = transactionRepository.findByTransactionId(transactionId);
         if (existingOpt.isPresent()) {
             Transaction existing = existingOpt.get();
-            
-            // If transaction exists with same serviceId and amount, return it (if state is 1)
-            if (existing.getServiceId().equals(serviceId) && existing.getAmount().equals(amount)) {
-                // If state is 1 (created), it's valid to return
-                if (existing.getState() == 1) {
-                    return existing;
-                }
-                // If state is 2 (completed), return null to trigger "already performed" error
-                if (existing.getState() == 2) {
-                    return null; // Will return -31001 error
-                }
-                // If state is -1 (cancelled), return null to trigger "was cancelled" error
-                if (existing.getState() == -1) {
-                    return null; // Will return -31001 error
-                }
+
+            // Validate time match for idempotency (allow ~3min tolerance)
+            long timeDiff = Math.abs(existing.getCreateTime() - time);
+            if (timeDiff > 180000) { // 3min in ms
+                return null; // Time mismatch - will trigger error in controller
             }
-            
-            // Transaction exists with same transactionId but different params
-            // Check state to determine error
+
+            // If transaction exists and time matches, return it regardless of other params
+            // This implements idempotency as required by Payme API
             if (existing.getState() == 1) {
-                // Transaction is pending payment with different params
-                return null; // Will return -31099 error
+                // Still pending - return existing transaction
+                return existing;
             } else if (existing.getState() == 2) {
-                // Transaction already performed
-                return null; // Will return -31001 error
+                // Already completed - return null to trigger "already performed" error
+                return null;
             } else if (existing.getState() == -1) {
-                // Transaction was cancelled
-                return null; // Will return -31001 error
+                // Already cancelled - return null to trigger "was cancelled" error
+                return null;
             }
-            
+
             // Unknown state
             return null;
         }
@@ -366,7 +356,7 @@ public class PaymeService {
 
         PaymeTransactionResult result = new PaymeTransactionResult();
         result.setTransaction(transaction.getTransactionId());
-        
+
         // Set id field based on response type
         // According to Paycom API documentation:
         // - CreateTransaction response: create_time, transaction, state (NO id field)
@@ -377,19 +367,36 @@ public class PaymeService {
             result.setId(transaction.getTransactionId());
         }
         // For CreateTransaction and CheckTransaction, id should NOT be included
-        
+
         result.setState(transaction.getState());
         result.setCreateTime(transaction.getCreateTime());
-        result.setPerformTime(transaction.getPerformTime());
-        result.setCancelTime(transaction.getCancelTime());
-        result.setReason(transaction.getCancelReason());
+
+        // For CheckTransaction and GetStatement, explicitly set perform_time, cancel_time, and reason
+        // Payme requires these fields to be present with default values (0 for times, null for reason)
+        if ("check".equals(responseType) || "statement".equals(responseType)) {
+            result.setPerformTime(transaction.getPerformTime() != null ? transaction.getPerformTime() : 0L);
+            result.setCancelTime(transaction.getCancelTime() != null ? transaction.getCancelTime() : 0L);
+            result.setReason(transaction.getCancelReason()); // Can be null
+        } else {
+            // For CreateTransaction, only set if not null (to avoid including null values)
+            if (transaction.getPerformTime() != null) {
+                result.setPerformTime(transaction.getPerformTime());
+            }
+            if (transaction.getCancelTime() != null) {
+                result.setCancelTime(transaction.getCancelTime());
+            }
+            if (transaction.getCancelReason() != null) {
+                result.setReason(transaction.getCancelReason());
+            }
+        }
+
         result.setReceivers(transaction.getReceivers());
-        
+
         // For GetStatement only
         if ("statement".equals(responseType)) {
             result.setTime(transaction.getCreateTime());
             result.setAmount(transaction.getAmount());
-            
+
             // Add account info with serviceId (Booking.id)
             Map<String, String> account = new HashMap<>();
             account.put("serviceId", transaction.getServiceId());
