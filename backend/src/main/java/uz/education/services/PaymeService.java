@@ -35,6 +35,33 @@ public class PaymeService {
     public static final int ERROR_TRANSACTION_PENDING = -31099;
 
     /**
+     * Check if booking exists
+     */
+    public boolean bookingExists(String serviceId) {
+        if (serviceId == null || serviceId.trim().isEmpty()) {
+            return false;
+        }
+        Optional<Booking> bookingOpt = bookingRepository.findActiveById(serviceId);
+        return bookingOpt.isPresent();
+    }
+    
+    /**
+     * Check if amount matches booking price
+     */
+    public boolean checkAmountMatches(String serviceId, Long amount) {
+        if (serviceId == null || serviceId.trim().isEmpty() || amount == null || amount <= 0) {
+            return false;
+        }
+        Optional<Booking> bookingOpt = bookingRepository.findActiveById(serviceId);
+        if (bookingOpt.isEmpty()) {
+            return false;
+        }
+        Booking booking = bookingOpt.get();
+        Long bookingPriceInTiyin = booking.getPrice() != null ? booking.getPrice() * 100L : 0L;
+        return amount.equals(bookingPriceInTiyin);
+    }
+
+    /**
      * Check if transaction can be performed
      * Validates serviceId (Booking.id - UUID) and amount (Booking.price)
      * Paycom API states: 1 = created, 2 = completed, -1 = cancelled

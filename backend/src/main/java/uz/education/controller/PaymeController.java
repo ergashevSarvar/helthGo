@@ -168,9 +168,33 @@ public class PaymeController {
             ));
         }
 
+        // First check if booking exists to determine the correct error code
+        boolean bookingExists = paymeService.bookingExists(serviceId);
+        
+        if (!bookingExists) {
+            return ResponseEntity.ok(PaymeResponse.error(
+                requestId,
+                PaymeService.ERROR_INVALID_ACCOUNT,
+                "Invalid account",
+                "account"
+            ));
+        }
+        
+        // Check if amount matches booking price
+        boolean amountMatches = paymeService.checkAmountMatches(serviceId, amount);
+        if (!amountMatches) {
+            return ResponseEntity.ok(PaymeResponse.error(
+                requestId,
+                PaymeService.ERROR_INVALID_AMOUNT,
+                "Incorrect amount",
+                "amount"
+            ));
+        }
+        
         PaymeCheckPerformResult result = paymeService.checkPerformTransaction(serviceId, amount);
         
         if (result == null) {
+            // Booking exists and amount matches, but other validation failed (e.g., already paid)
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,

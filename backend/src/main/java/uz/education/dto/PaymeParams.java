@@ -35,10 +35,25 @@ public class PaymeParams {
     @JsonProperty("to")
     private Long to; // End timestamp
     
-    // Helper method to get serviceId from account
+    // Helper method to get serviceId/bookingId from account
+    // Paycom sends bookingId in account object, but we use it as serviceId
     public String getServiceId() {
         if (account != null) {
+            // Paycom sends bookingId, so check that first
+            String bookingId = account.get("bookingId");
+            if (bookingId != null && !bookingId.trim().isEmpty()) {
+                return bookingId;
+            }
+            // Fallback to serviceId if bookingId is not present
             return account.get("serviceId");
+        }
+        return null;
+    }
+    
+    // Helper method to get summa from account (optional, for validation)
+    public String getSumma() {
+        if (account != null) {
+            return account.get("summa");
         }
         return null;
     }
