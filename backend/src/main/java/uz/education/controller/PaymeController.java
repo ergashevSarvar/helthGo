@@ -313,6 +313,26 @@ public class PaymeController {
             ));
         }
 
+        // Check if there are pending transactions for this booking BEFORE creating new transaction
+        // According to Paycom test: if booking has pending transaction, return account error
+        // But only check if this is NOT the first transaction (i.e., if there are existing pending transactions)
+        List<Transaction> pendingTransactions = paymeService.getPendingTransactionsForBooking(serviceId);
+        if (!pendingTransactions.isEmpty()) {
+            // Check if the pending transaction is the same as the one we're trying to create
+            // If it's the same transactionId, we should return it instead of error
+            boolean isSameTransaction = pendingTransactions.stream()
+                .anyMatch(tx -> tx.getTransactionId().equals(transactionId));
+            if (!isSameTransaction) {
+                // There's a different pending transaction - return error
+                return ResponseEntity.ok(PaymeResponse.error(
+                    requestId,
+                    PaymeService.ERROR_INVALID_ACCOUNT,
+                    "Account has pending transaction",
+                    "account"
+                ));
+            }
+        }
+
         Transaction transaction = paymeService.createTransaction(transactionId, serviceId, amount, time);
 
         if (transaction == null) {
@@ -346,19 +366,8 @@ public class PaymeController {
                 }
             }
             
-            // Check if there are pending transactions for this booking
-            // According to Paycom test: if booking has pending transaction, return account error
-            List<Transaction> pendingTransactions = paymeService.getPendingTransactionsForBooking(serviceId);
-            if (!pendingTransactions.isEmpty()) {
-                return ResponseEntity.ok(PaymeResponse.error(
-                    requestId,
-                    PaymeService.ERROR_INVALID_ACCOUNT,
-                    "Account has pending transaction",
-                    "account"
-                ));
-            }
-            
             // Other errors (booking not found, amount mismatch, etc.)
+            // Note: Pending transaction check is done BEFORE createTransaction
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,

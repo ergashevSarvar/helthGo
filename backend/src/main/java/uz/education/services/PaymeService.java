@@ -180,14 +180,10 @@ public class PaymeService {
             return null; // Already paid
         }
 
-        // Check for existing pending transactions for this booking
-        // According to Paycom test: if booking has pending transaction, new transaction should return error
-        // Note: Paycom API allows multiple pending transactions, but test requires error for "awaiting payment" state
-        List<Transaction> pendingTransactions = getPendingTransactionsForBooking(serviceId);
-        if (!pendingTransactions.isEmpty()) {
-            // There's an active pending transaction - return error
-            return null; // Will return -31050..-31099 error
-        }
+        // Note: We don't check for pending transactions here because:
+        // 1. The check is done in the controller BEFORE calling createTransaction
+        // 2. This allows the first CreateTransaction to succeed
+        // 3. Paycom API allows multiple pending transactions for the same booking
 
         // Create new transaction
         Transaction transaction = new Transaction();
