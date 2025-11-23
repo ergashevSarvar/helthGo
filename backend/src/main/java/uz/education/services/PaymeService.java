@@ -250,26 +250,25 @@ public class PaymeService {
 
         Transaction transaction = transactionOpt.get();
 
-        // If already cancelled, return it (could be -1 or -2)
-        if (transaction.getState() == -1 || transaction.getState() == -2) {
-            return transaction;
+        // Determine the correct cancelled state
+        // If transaction was completed (has perform_time set), it should be -2 when cancelled
+        // If transaction was pending (perform_time is 0 or null), it should be -1 when cancelled
+        boolean wasCompleted = transaction.getPerformTime() != null && transaction.getPerformTime() > 0;
+
+        if (wasCompleted) {
+            transaction.setState(-2); // Cancelled after completion
+        } else {
+            transaction.setState(-1); // Cancelled from pending
+            // Ensure perform_time is 0 for cancelled pending transactions
+            transaction.setPerformTime(0L);
         }
 
-        // Set cancel time and reason
+        // Set cancel time and reason (always update these)
         transaction.setCancelTime(cancelTime);
         transaction.setCancelReason(reason);
 
-        // Determine the correct cancelled state based on previous state
-        if (transaction.getState() == 1) {
-            // Transaction was pending (state 1) -> cancelled (state -1)
-            transaction.setState(-1);
-        } else if (transaction.getState() == 2) {
-            // Transaction was completed (state 2) -> cancelled after completion (state -2)
-            transaction.setState(-2);
-        }
-
         // Update booking payment status if was paid (only for completed transactions that are now cancelled)
-        if ((transaction.getState() == -1 || transaction.getState() == -2) && transaction.getPerformTime() != null) {
+        if (transaction.getState() == -2) {
             Optional<Booking> bookingOpt = bookingRepository.findActiveById(transaction.getServiceId());
             if (bookingOpt.isPresent()) {
                 Booking booking = bookingOpt.get();
@@ -428,7 +427,20 @@ public class PaymeService {
         result.put("transaction", transaction.getTransactionId());
         result.put("state", transaction.getState());
         result.put("create_time", transaction.getCreateTime());
-        result.put("perform_time", transaction.getPerformTime() != null ? transaction.getPerformTime() : 0L);
+
+        // Handle perform_time based on transaction state
+        Long performTime = transaction.getPerformTime();
+        if (transaction.getState() == -1) {
+            // Cancelled from pending - perform_time should be 0
+            result.put("perform_time", 0L);
+        } else if (transaction.getState() == -2) {
+            // Cancelled after completion - perform_time should be the original perform time
+            result.put("perform_time", performTime != null ? performTime : 0L);
+        } else {
+            // Other states - use perform_time as is
+            result.put("perform_time", performTime != null ? performTime : 0L);
+        }
+
         result.put("cancel_time", transaction.getCancelTime() != null ? transaction.getCancelTime() : 0L);
         result.put("reason", transaction.getCancelReason()); // Explicitly include even when null
 
