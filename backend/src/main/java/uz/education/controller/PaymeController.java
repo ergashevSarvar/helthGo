@@ -313,9 +313,20 @@ public class PaymeController {
             ));
         }
 
-        // Note: According to Paycom API, multiple pending transactions for the same bookingId are allowed
-        // We don't check for pending transactions here - Paycom API allows creating new transactions
-        // even if there are existing pending transactions for the same bookingId
+        // Check if there are pending transactions for this booking
+        // According to Paycom test: if booking has pending transaction (state "awaiting payment"),
+        // new transaction should return error -31050..-31099
+        // Note: Paycom API allows multiple pending transactions, but test requires error for "awaiting payment" state
+        List<Transaction> pendingTransactions = paymeService.getPendingTransactionsForBooking(serviceId);
+        if (!pendingTransactions.isEmpty()) {
+            // There's an active pending transaction - return error
+            return ResponseEntity.ok(PaymeResponse.error(
+                requestId,
+                PaymeService.ERROR_INVALID_ACCOUNT,
+                "Account has pending transaction",
+                "account"
+            ));
+        }
 
         Transaction transaction = paymeService.createTransaction(transactionId, serviceId, amount, time);
 
