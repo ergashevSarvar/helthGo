@@ -54,10 +54,19 @@ public class PaymeService {
         }
         Optional<Booking> bookingOpt = bookingRepository.findActiveById(serviceId);
         if (bookingOpt.isEmpty()) {
+            System.out.println("DEBUG: Booking not found for serviceId: " + serviceId);
             return false;
         }
         Booking booking = bookingOpt.get();
         Long bookingPriceInTiyin = booking.getPrice() != null ? booking.getPrice() * 100L : 0L;
+        
+        // Debug logging
+        System.out.println("DEBUG: Booking found - ID: " + booking.getId());
+        System.out.println("DEBUG: Booking price (sum): " + booking.getPrice());
+        System.out.println("DEBUG: Booking price (tiyin): " + bookingPriceInTiyin);
+        System.out.println("DEBUG: Request amount (tiyin): " + amount);
+        System.out.println("DEBUG: Amounts match: " + amount.equals(bookingPriceInTiyin));
+        
         return amount.equals(bookingPriceInTiyin);
     }
 

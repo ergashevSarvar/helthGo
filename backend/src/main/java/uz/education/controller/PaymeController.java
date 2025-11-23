@@ -139,6 +139,15 @@ public class PaymeController {
 
         String serviceId = params.getServiceId();
         Long amount = params.getAmount();
+        
+        // Debug logging
+        System.out.println("=== CheckPerformTransaction Debug ===");
+        System.out.println("Request ID: " + requestId);
+        System.out.println("ServiceId (bookingId): " + serviceId);
+        System.out.println("Amount received: " + amount);
+        if (params.getAccount() != null) {
+            System.out.println("Account summa: " + params.getAccount().get("summa"));
+        }
 
         if (serviceId == null || serviceId.trim().isEmpty()) {
             return ResponseEntity.ok(PaymeResponse.error(
