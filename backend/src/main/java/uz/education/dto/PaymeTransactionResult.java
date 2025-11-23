@@ -1,5 +1,6 @@
 package uz.education.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -10,10 +11,11 @@ import java.util.Map;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL) // Don't include null fields in JSON
 public class PaymeTransactionResult {
     
     @JsonProperty("id")
-    private String id; // Transaction ID (for GetStatement)
+    private String id; // Transaction ID (for GetStatement and CreateTransaction)
     
     @JsonProperty("transaction")
     private String transaction; // Transaction ID

@@ -219,12 +219,41 @@ public class PaymeController {
      * CreateTransaction - Создание финансовой транзакции
      */
     private ResponseEntity<PaymeResponse> handleCreateTransaction(String requestId, PaymeParams params) {
-        if (params == null || params.getId() == null || params.getAccount() == null || params.getAmount() == null || params.getTime() == null) {
+        if (params == null) {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 -32602,
                 "Invalid params",
                 null
+            ));
+        }
+        
+        // Check required params
+        if (params.getAccount() == null) {
+            return ResponseEntity.ok(PaymeResponse.error(
+                requestId,
+                PaymeService.ERROR_INVALID_ACCOUNT,
+                "Invalid account",
+                "account"
+            ));
+        }
+        
+        if (params.getId() == null || params.getTime() == null) {
+            // Missing id or time - this is an account error according to Paycom test
+            return ResponseEntity.ok(PaymeResponse.error(
+                requestId,
+                PaymeService.ERROR_INVALID_ACCOUNT,
+                "Invalid account",
+                "account"
+            ));
+        }
+        
+        if (params.getAmount() == null) {
+            return ResponseEntity.ok(PaymeResponse.error(
+                requestId,
+                PaymeService.ERROR_INVALID_AMOUNT,
+                "Invalid amount",
+                "amount"
             ));
         }
 
@@ -287,7 +316,7 @@ public class PaymeController {
         Transaction transaction = paymeService.createTransaction(transactionId, serviceId, amount, time);
 
         if (transaction == null) {
-            // Check if transaction already exists
+            // Check if transaction already exists with same transactionId
             Transaction existing = paymeService.checkTransaction(transactionId);
             if (existing != null) {
                 if (existing.getState() == 1) {
@@ -317,14 +346,24 @@ public class PaymeController {
                 }
             }
             
-            // If transaction exists with same transactionId but different params, return error
-            // According to Paycom API: if transaction with same ID exists but different params, return -31099
-            // But we already checked this above, so if we reach here, it's a different issue
+            // Check if there are pending transactions for this booking
+            // According to Paycom test: if booking has pending transaction, return account error
+            List<Transaction> pendingTransactions = paymeService.getPendingTransactionsForBooking(serviceId);
+            if (!pendingTransactions.isEmpty()) {
+                return ResponseEntity.ok(PaymeResponse.error(
+                    requestId,
+                    PaymeService.ERROR_INVALID_ACCOUNT,
+                    "Account has pending transaction",
+                    "account"
+                ));
+            }
+            
+            // Other errors (booking not found, amount mismatch, etc.)
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
-                PaymeService.ERROR_INVALID_TRANSACTION,
+                PaymeService.ERROR_INVALID_ACCOUNT,
                 "Cannot create transaction",
-                "transaction"
+                "account"
             ));
         }
 

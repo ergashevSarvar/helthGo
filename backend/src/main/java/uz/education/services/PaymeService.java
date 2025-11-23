@@ -180,8 +180,13 @@ public class PaymeService {
             return null; // Already paid
         }
 
-        // Note: According to Paycom API, multiple pending transactions for the same booking are allowed
-        // We only check if the same transactionId already exists (which is handled above)
+        // Check for existing pending transactions for this booking
+        // According to Paycom test: if booking has pending transaction, new transaction should return error
+        List<Transaction> pendingTransactions = getPendingTransactionsForBooking(serviceId);
+        if (!pendingTransactions.isEmpty()) {
+            // There's an active pending transaction - return error
+            return null; // Will return -31050..-31099 error
+        }
 
         // Create new transaction
         Transaction transaction = new Transaction();
@@ -318,6 +323,30 @@ public class PaymeService {
             }
         }
         return null;
+    }
+    
+    /**
+     * Get pending transactions for a booking
+     */
+    public List<Transaction> getPendingTransactionsForBooking(String serviceId) {
+        List<Transaction> allTransactions = transactionRepository.findByServiceId(serviceId);
+        return allTransactions.stream()
+            .filter(tx -> tx.getState() == 1) // Only pending transactions
+            .filter(tx -> {
+                // Check if transaction has timed out (12 hours = 43200000 milliseconds)
+                long timeout = 43200000L; // 12 hours in milliseconds
+                long currentTime = System.currentTimeMillis();
+                if (tx.getCreateTime() != null && (currentTime - tx.getCreateTime()) > timeout) {
+                    // Transaction timed out - cancel it
+                    tx.setState(-1); // Cancelled
+                    tx.setCancelTime(currentTime);
+                    tx.setCancelReason(4); // Timeout cancellation
+                    transactionRepository.save(tx);
+                    return false; // Don't include timed out transactions
+                }
+                return true; // Include active pending transactions
+            })
+            .collect(java.util.stream.Collectors.toList());
     }
 
     /**
