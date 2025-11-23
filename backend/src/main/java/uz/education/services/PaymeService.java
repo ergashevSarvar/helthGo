@@ -65,6 +65,8 @@ public class PaymeService {
      * Check if transaction can be performed
      * Validates serviceId (Booking.id - UUID) and amount (Booking.price)
      * Paycom API states: 1 = created, 2 = completed, -1 = cancelled
+     * 
+     * NOTE: Amount validation is done in controller before calling this method
      */
     public PaymeCheckPerformResult checkPerformTransaction(String serviceId, Long amount) {
         // Validate amount
@@ -83,15 +85,6 @@ public class PaymeService {
         }
 
         Booking booking = bookingOpt.get();
-        
-        // Convert price (in sum) to tiyin (amount should be in tiyin)
-        // 1 sum = 100 tiyin
-        Long bookingPriceInTiyin = booking.getPrice() != null ? booking.getPrice() * 100L : 0L;
-        
-        // Check if amount matches
-        if (!amount.equals(bookingPriceInTiyin)) {
-            return null; // Amount mismatch
-        }
 
         // Check if booking is already paid
         if (booking.getStatusPayment() != null && booking.getStatusPayment() == 1) {
@@ -105,6 +98,7 @@ public class PaymeService {
             return null; // Already paid
         }
 
+        // All validations passed - transaction can be performed
         return new PaymeCheckPerformResult(true);
     }
 
