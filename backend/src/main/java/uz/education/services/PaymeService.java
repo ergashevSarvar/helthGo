@@ -236,31 +236,40 @@ public class PaymeService {
 
     /**
      * Cancel transaction
-     * Paycom API states: 1 = created, 2 = completed, -1 = cancelled
+     * Paycom API states:
+     * 1 = created (pending), -1 = cancelled (from pending)
+     * 2 = completed, -2 = cancelled after completion
      */
     @Transactional
     public Transaction cancelTransaction(String transactionId, Long cancelTime, Integer reason) {
         Optional<Transaction> transactionOpt = transactionRepository.findByTransactionId(transactionId);
-        
+
         if (transactionOpt.isEmpty()) {
             return null; // Transaction not found
         }
 
         Transaction transaction = transactionOpt.get();
 
-        // If already cancelled, return it
-        if (transaction.getState() == -1) {
+        // If already cancelled, return it (could be -1 or -2)
+        if (transaction.getState() == -1 || transaction.getState() == -2) {
             return transaction;
         }
 
-        // If transaction is completed (state = 2), we can still cancel it (state becomes -1)
-        // If transaction is created (state = 1), we cancel it (state becomes -1)
-        transaction.setState(-1); // -1 = cancelled (Paycom API standard)
+        // Set cancel time and reason
         transaction.setCancelTime(cancelTime);
         transaction.setCancelReason(reason);
 
-        // Update booking payment status if was paid
-        if (transaction.getState() == -1 && transaction.getPerformTime() != null) {
+        // Determine the correct cancelled state based on previous state
+        if (transaction.getState() == 1) {
+            // Transaction was pending (state 1) -> cancelled (state -1)
+            transaction.setState(-1);
+        } else if (transaction.getState() == 2) {
+            // Transaction was completed (state 2) -> cancelled after completion (state -2)
+            transaction.setState(-2);
+        }
+
+        // Update booking payment status if was paid (only for completed transactions that are now cancelled)
+        if ((transaction.getState() == -1 || transaction.getState() == -2) && transaction.getPerformTime() != null) {
             Optional<Booking> bookingOpt = bookingRepository.findActiveById(transaction.getServiceId());
             if (bookingOpt.isPresent()) {
                 Booking booking = bookingOpt.get();
