@@ -52,6 +52,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/telegram/webhook").permitAll() // Allow Telegram webhook
+                        .requestMatchers("/api/payme/**").permitAll() // Allow Payme Merchant API (uses Basic Auth)
                         .requestMatchers("/photos/**").permitAll() // Allow access to photos
                         .anyRequest().authenticated()
                 )
