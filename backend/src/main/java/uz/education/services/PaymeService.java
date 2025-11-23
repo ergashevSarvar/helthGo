@@ -5,9 +5,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.education.dto.PaymeCheckPerformResult;
 import uz.education.dto.PaymeTransactionResult;
-import uz.education.entity.LowCategory;
+import uz.education.entity.Booking;
 import uz.education.entity.Transaction;
-import uz.education.repository.LowCategoryRepository;
+import uz.education.repository.BookingRepository;
 import uz.education.repository.TransactionRepository;
 
 import java.util.HashMap;
@@ -22,7 +22,7 @@ public class PaymeService {
     private TransactionRepository transactionRepository;
 
     @Autowired
-    private LowCategoryRepository lowCategoryRepository;
+    private BookingRepository bookingRepository;
 
     // Error codes according to Payme API
     public static final int ERROR_INVALID_AMOUNT = -31001;
@@ -36,39 +36,44 @@ public class PaymeService {
 
     /**
      * Check if transaction can be performed
-     * Validates serviceId (LowCategory.id) and amount (LowCategory.price1)
+     * Validates serviceId (Booking.id - UUID) and amount (Booking.price)
      * Paycom API states: 1 = created, 2 = completed, -1 = cancelled
      */
-    public PaymeCheckPerformResult checkPerformTransaction(Long serviceId, Long amount) {
+    public PaymeCheckPerformResult checkPerformTransaction(String serviceId, Long amount) {
         // Validate amount
         if (amount == null || amount <= 0) {
             return null; // Will return error in controller
         }
 
-        // Validate serviceId - check if LowCategory exists
-        if (serviceId == null) {
+        // Validate serviceId - check if Booking exists
+        if (serviceId == null || serviceId.trim().isEmpty()) {
             return null; // Will return error in controller
         }
 
-        Optional<LowCategory> lowCategoryOpt = lowCategoryRepository.findActiveById(serviceId);
-        if (lowCategoryOpt.isEmpty()) {
-            return null; // Service not found
+        Optional<Booking> bookingOpt = bookingRepository.findActiveById(serviceId);
+        if (bookingOpt.isEmpty()) {
+            return null; // Booking not found
         }
 
-        LowCategory lowCategory = lowCategoryOpt.get();
+        Booking booking = bookingOpt.get();
         
-        // Convert price1 (in sum) to tiyin (amount should be in tiyin)
+        // Convert price (in sum) to tiyin (amount should be in tiyin)
         // 1 sum = 100 tiyin
-        Long categoryPriceInTiyin = lowCategory.getPrice1() != null ? lowCategory.getPrice1() * 100L : 0L;
+        Long bookingPriceInTiyin = booking.getPrice() != null ? booking.getPrice() * 100L : 0L;
         
         // Check if amount matches
-        if (!amount.equals(categoryPriceInTiyin)) {
+        if (!amount.equals(bookingPriceInTiyin)) {
             return null; // Amount mismatch
         }
 
-        // Check if there's already a completed transaction for this service
+        // Check if booking is already paid
+        if (booking.getStatusPayment() != null && booking.getStatusPayment() == 1) {
+            return null; // Already paid
+        }
+
+        // Check if there's already a completed transaction for this booking
         Optional<Transaction> paidTransaction = transactionRepository.findByServiceIdAndState(
-            serviceId.toString(), 2); // 2 = completed
+            serviceId, 2); // 2 = completed
         if (paidTransaction.isPresent()) {
             return null; // Already paid
         }
@@ -81,15 +86,14 @@ public class PaymeService {
      * Paycom API states: 1 = created, 2 = completed, -1 = cancelled
      */
     @Transactional
-    public Transaction createTransaction(String transactionId, Long serviceId, Long amount, Long time) {
+    public Transaction createTransaction(String transactionId, String serviceId, Long amount, Long time) {
         // Check if transaction already exists
         Optional<Transaction> existingOpt = transactionRepository.findByTransactionId(transactionId);
         if (existingOpt.isPresent()) {
             Transaction existing = existingOpt.get();
-            String serviceIdStr = serviceId.toString();
             
             // If transaction exists with same serviceId and amount, return it (if state is 1)
-            if (existing.getServiceId().equals(serviceIdStr) && existing.getAmount().equals(amount)) {
+            if (existing.getServiceId().equals(serviceId) && existing.getAmount().equals(amount)) {
                 // If state is 1 (created), it's valid to return
                 if (existing.getState() == 1) {
                     return existing;
@@ -121,28 +125,33 @@ public class PaymeService {
             return null;
         }
 
-        // Validate service
-        Optional<LowCategory> lowCategoryOpt = lowCategoryRepository.findActiveById(serviceId);
-        if (lowCategoryOpt.isEmpty()) {
-            return null; // Service not found
+        // Validate booking
+        Optional<Booking> bookingOpt = bookingRepository.findActiveById(serviceId);
+        if (bookingOpt.isEmpty()) {
+            return null; // Booking not found
         }
 
-        LowCategory lowCategory = lowCategoryOpt.get();
-        Long categoryPriceInTiyin = lowCategory.getPrice1() != null ? lowCategory.getPrice1() * 100L : 0L;
+        Booking booking = bookingOpt.get();
+        Long bookingPriceInTiyin = booking.getPrice() != null ? booking.getPrice() * 100L : 0L;
         
-        if (!amount.equals(categoryPriceInTiyin)) {
+        if (!amount.equals(bookingPriceInTiyin)) {
             return null; // Amount mismatch
         }
 
-        // Check if there's already a completed transaction for this service
+        // Check if booking is already paid
+        if (booking.getStatusPayment() != null && booking.getStatusPayment() == 1) {
+            return null; // Already paid
+        }
+
+        // Check if there's already a completed transaction for this booking
         Optional<Transaction> paidTransaction = transactionRepository.findByServiceIdAndState(
-            serviceId.toString(), 2); // 2 = completed
+            serviceId, 2); // 2 = completed
         if (paidTransaction.isPresent()) {
             return null; // Already paid
         }
 
-        // Check for pending transactions for this service
-        List<Transaction> pendingTransactions = transactionRepository.findByServiceId(serviceId.toString());
+        // Check for pending transactions for this booking
+        List<Transaction> pendingTransactions = transactionRepository.findByServiceId(serviceId);
         for (Transaction tx : pendingTransactions) {
             if (tx.getState() == 1) { // Created/pending
                 // Check if transaction IDs are similar (1-2 character difference)
@@ -164,11 +173,12 @@ public class PaymeService {
         // Create new transaction
         Transaction transaction = new Transaction();
         transaction.setTransactionId(transactionId);
-        transaction.setServiceId(serviceId.toString());
+        transaction.setServiceId(serviceId); // Booking.id (UUID)
         transaction.setAmount(amount);
         transaction.setState(1); // 1 = created (Paycom API standard)
         transaction.setCreateTime(time);
-        transaction.setDescription("Payment for LowCategory service: " + serviceId);
+        transaction.setBookingId(serviceId); // Store booking ID for reference
+        transaction.setDescription("Payment for Booking: " + serviceId);
 
         return transactionRepository.save(transaction);
     }
@@ -206,6 +216,14 @@ public class PaymeService {
         transaction.setState(2); // 2 = completed (Paycom API standard)
         transaction.setPerformTime(performTime);
 
+        // Update booking payment status
+        Optional<Booking> bookingOpt = bookingRepository.findActiveById(transaction.getServiceId());
+        if (bookingOpt.isPresent()) {
+            Booking booking = bookingOpt.get();
+            booking.setStatusPayment(1); // Paid
+            bookingRepository.save(booking);
+        }
+
         return transactionRepository.save(transaction);
     }
 
@@ -234,6 +252,16 @@ public class PaymeService {
         transaction.setCancelTime(cancelTime);
         transaction.setCancelReason(reason);
 
+        // Update booking payment status if was paid
+        if (transaction.getState() == -1 && transaction.getPerformTime() != null) {
+            Optional<Booking> bookingOpt = bookingRepository.findActiveById(transaction.getServiceId());
+            if (bookingOpt.isPresent()) {
+                Booking booking = bookingOpt.get();
+                booking.setStatusPayment(0); // Reset to unpaid
+                bookingRepository.save(booking);
+            }
+        }
+
         return transactionRepository.save(transaction);
     }
 
@@ -246,10 +274,20 @@ public class PaymeService {
     }
 
     /**
+     * Get statement (list of transactions)
+     */
+    public List<Transaction> getStatement(Long from, Long to) {
+        if (from == null || to == null) {
+            return List.of();
+        }
+        return transactionRepository.findTransactionsByDateRange(from, to);
+    }
+
+    /**
      * Find pending transaction with similar ID for the same service
      */
-    public Transaction findPendingTransaction(String transactionId, Long serviceId) {
-        List<Transaction> pendingTransactions = transactionRepository.findByServiceId(serviceId.toString());
+    public Transaction findPendingTransaction(String transactionId, String serviceId) {
+        List<Transaction> pendingTransactions = transactionRepository.findByServiceId(serviceId);
         for (Transaction tx : pendingTransactions) {
             if (tx.getState() == 1) { // Created/pending
                 String existingTransactionId = tx.getTransactionId();
@@ -267,16 +305,6 @@ public class PaymeService {
             }
         }
         return null;
-    }
-
-    /**
-     * Get statement (list of transactions)
-     */
-    public List<Transaction> getStatement(Long from, Long to) {
-        if (from == null || to == null) {
-            return List.of();
-        }
-        return transactionRepository.findTransactionsByDateRange(from, to);
     }
 
     /**
@@ -311,7 +339,7 @@ public class PaymeService {
             result.setTime(transaction.getCreateTime());
             result.setAmount(transaction.getAmount());
             
-            // Add account info with serviceId
+            // Add account info with serviceId (Booking.id)
             Map<String, String> account = new HashMap<>();
             account.put("serviceId", transaction.getServiceId());
             result.setAccount(account);

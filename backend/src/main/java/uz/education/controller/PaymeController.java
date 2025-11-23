@@ -137,10 +137,10 @@ public class PaymeController {
             ));
         }
 
-        String serviceIdStr = params.getServiceId();
+        String serviceId = params.getServiceId();
         Long amount = params.getAmount();
 
-        if (serviceIdStr == null || serviceIdStr.trim().isEmpty()) {
+        if (serviceId == null || serviceId.trim().isEmpty()) {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
@@ -158,11 +158,8 @@ public class PaymeController {
             ));
         }
 
-        // Parse serviceId as Long
-        Long serviceId;
-        try {
-            serviceId = Long.parseLong(serviceIdStr);
-        } catch (NumberFormatException e) {
+        // Validate UUID format for Booking ID
+        if (!isValidUUID(serviceId)) {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
@@ -199,11 +196,11 @@ public class PaymeController {
         }
 
         String transactionId = params.getId();
-        String serviceIdStr = params.getServiceId();
+        String serviceId = params.getServiceId();
         Long amount = params.getAmount();
         Long time = params.getTime();
 
-        if (serviceIdStr == null || serviceIdStr.trim().isEmpty()) {
+        if (serviceId == null || serviceId.trim().isEmpty()) {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
@@ -221,11 +218,8 @@ public class PaymeController {
             ));
         }
 
-        // Parse serviceId as Long
-        Long serviceId;
-        try {
-            serviceId = Long.parseLong(serviceIdStr);
-        } catch (NumberFormatException e) {
+        // Validate UUID format for Booking ID
+        if (!isValidUUID(serviceId)) {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
@@ -267,7 +261,7 @@ public class PaymeController {
                 }
             }
             
-            // Check if there's a pending transaction with similar ID for this service
+            // Check if there's a pending transaction with similar ID for this booking
             Transaction existingPending = paymeService.findPendingTransaction(transactionId, serviceId);
             if (existingPending != null && existingPending.getState() == 1) {
                 return ResponseEntity.ok(PaymeResponse.error(
@@ -455,5 +449,18 @@ public class PaymeController {
             // Ignore
         }
         return null;
+    }
+
+    /**
+     * Validate UUID format
+     */
+    private boolean isValidUUID(String str) {
+        if (str == null || str.trim().isEmpty()) {
+            return false;
+        }
+        // UUID format: 8-4-4-4-12 hexadecimal characters
+        // Example: 550e8400-e29b-41d4-a716-446655440000
+        String uuidPattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$";
+        return str.matches(uuidPattern);
     }
 }
