@@ -317,17 +317,9 @@ public class PaymeController {
                 }
             }
             
-            // Check if there's a pending transaction with similar ID for this booking
-            Transaction existingPending = paymeService.findPendingTransaction(transactionId, serviceId);
-            if (existingPending != null && existingPending.getState() == 1) {
-                return ResponseEntity.ok(PaymeResponse.error(
-                    requestId,
-                    PaymeService.ERROR_TRANSACTION_PENDING,
-                    "Transaction is pending payment",
-                    "transaction"
-                ));
-            }
-            
+            // If transaction exists with same transactionId but different params, return error
+            // According to Paycom API: if transaction with same ID exists but different params, return -31099
+            // But we already checked this above, so if we reach here, it's a different issue
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_TRANSACTION,
@@ -336,7 +328,7 @@ public class PaymeController {
             ));
         }
 
-        PaymeTransactionResult result = paymeService.toPaymeTransactionResult(transaction);
+        PaymeTransactionResult result = paymeService.toPaymeTransactionResult(transaction, "create");
         return ResponseEntity.ok(PaymeResponse.success(requestId, result));
     }
 
@@ -367,7 +359,7 @@ public class PaymeController {
             ));
         }
 
-        PaymeTransactionResult result = paymeService.toPaymeTransactionResult(transaction);
+        PaymeTransactionResult result = paymeService.toPaymeTransactionResult(transaction, "check");
         return ResponseEntity.ok(PaymeResponse.success(requestId, result));
     }
 
@@ -399,7 +391,7 @@ public class PaymeController {
             ));
         }
 
-        PaymeTransactionResult result = paymeService.toPaymeTransactionResult(transaction);
+        PaymeTransactionResult result = paymeService.toPaymeTransactionResult(transaction, "check");
         return ResponseEntity.ok(PaymeResponse.success(requestId, result));
     }
 
@@ -428,7 +420,7 @@ public class PaymeController {
             ));
         }
 
-        PaymeTransactionResult result = paymeService.toPaymeTransactionResult(transaction);
+        PaymeTransactionResult result = paymeService.toPaymeTransactionResult(transaction, "check");
         return ResponseEntity.ok(PaymeResponse.success(requestId, result));
     }
 
@@ -451,7 +443,7 @@ public class PaymeController {
         List<Transaction> transactions = paymeService.getStatement(from, to);
         
         List<PaymeTransactionResult> transactionResults = transactions.stream()
-            .map(tx -> paymeService.toPaymeTransactionResult(tx, true)) // true for GetStatement
+            .map(tx -> paymeService.toPaymeTransactionResult(tx, "statement")) // "statement" for GetStatement
             .collect(Collectors.toList());
 
         PaymeStatementResult result = new PaymeStatementResult();

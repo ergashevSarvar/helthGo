@@ -180,25 +180,8 @@ public class PaymeService {
             return null; // Already paid
         }
 
-        // Check for pending transactions for this booking
-        List<Transaction> pendingTransactions = transactionRepository.findByServiceId(serviceId);
-        for (Transaction tx : pendingTransactions) {
-            if (tx.getState() == 1) { // Created/pending
-                // Check if transaction IDs are similar (1-2 character difference)
-                String existingTransactionId = tx.getTransactionId();
-                if (existingTransactionId.length() == transactionId.length()) {
-                    int differences = 0;
-                    for (int i = 0; i < transactionId.length(); i++) {
-                        if (existingTransactionId.charAt(i) != transactionId.charAt(i)) {
-                            differences++;
-                        }
-                    }
-                    if (differences == 1 || differences == 2) {
-                        return null; // Similar pending transaction exists
-                    }
-                }
-            }
-        }
+        // Note: According to Paycom API, multiple pending transactions for the same booking are allowed
+        // We only check if the same transactionId already exists (which is handled above)
 
         // Create new transaction
         Transaction transaction = new Transaction();
@@ -340,9 +323,9 @@ public class PaymeService {
     /**
      * Convert Transaction entity to PaymeTransactionResult DTO
      * @param transaction Transaction entity
-     * @param forGetStatement If true, id will be transactionId (for GetStatement), otherwise internal ID (for CreateTransaction)
+     * @param responseType Type of response: "create" (CreateTransaction), "check" (CheckTransaction), "statement" (GetStatement)
      */
-    public PaymeTransactionResult toPaymeTransactionResult(Transaction transaction, boolean forGetStatement) {
+    public PaymeTransactionResult toPaymeTransactionResult(Transaction transaction, String responseType) {
         if (transaction == null) {
             return null;
         }
@@ -350,12 +333,15 @@ public class PaymeService {
         PaymeTransactionResult result = new PaymeTransactionResult();
         result.setTransaction(transaction.getTransactionId());
         
-        // For GetStatement, id should be transactionId; for CreateTransaction, id should be internal database ID
-        if (forGetStatement) {
-            result.setId(transaction.getTransactionId());
-        } else {
+        // Set id field based on response type
+        if ("create".equals(responseType)) {
+            // For CreateTransaction, id should be internal database ID
             result.setId(transaction.getId());
+        } else if ("statement".equals(responseType)) {
+            // For GetStatement, id should be transactionId
+            result.setId(transaction.getTransactionId());
         }
+        // For CheckTransaction, id should NOT be included
         
         result.setState(transaction.getState());
         result.setCreateTime(transaction.getCreateTime());
@@ -364,8 +350,8 @@ public class PaymeService {
         result.setReason(transaction.getCancelReason());
         result.setReceivers(transaction.getReceivers());
         
-        // For GetStatement
-        if (forGetStatement) {
+        // For GetStatement only
+        if ("statement".equals(responseType)) {
             result.setTime(transaction.getCreateTime());
             result.setAmount(transaction.getAmount());
             
@@ -382,6 +368,6 @@ public class PaymeService {
      * Convert Transaction entity to PaymeTransactionResult DTO (default: for CreateTransaction)
      */
     public PaymeTransactionResult toPaymeTransactionResult(Transaction transaction) {
-        return toPaymeTransactionResult(transaction, false);
+        return toPaymeTransactionResult(transaction, "create");
     }
 }
