@@ -434,12 +434,13 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_TRANSACTION_NOT_FOUND,
-                "Transaction not found",
+                "Transaction not found or cannot be cancelled",
                 "transaction"
             ));
         }
 
-        PaymeTransactionResult result = paymeService.toPaymeTransactionResult(transaction, "check");
+        // Use Map-based result for CancelTransaction response
+        Map<String, Object> result = paymeService.toCancelTransactionResult(transaction);
         return ResponseEntity.ok(PaymeResponse.success(requestId, result));
     }
 

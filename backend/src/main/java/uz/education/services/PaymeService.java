@@ -250,20 +250,27 @@ public class PaymeService {
 
         Transaction transaction = transactionOpt.get();
 
-        // Determine the correct cancelled state
-        // If transaction was completed (has perform_time set), it should be -2 when cancelled
-        // If transaction was pending (perform_time is 0 or null), it should be -1 when cancelled
-        boolean wasCompleted = transaction.getPerformTime() != null && transaction.getPerformTime() > 0;
-
-        if (wasCompleted) {
-            transaction.setState(-2); // Cancelled after completion
-        } else {
-            transaction.setState(-1); // Cancelled from pending
-            // Ensure perform_time is 0 for cancelled pending transactions
-            transaction.setPerformTime(0L);
+        // Idempotency: If already cancelled, return without changes
+        if (transaction.getState() == -1 || transaction.getState() == -2) {
+            return transaction;
         }
 
-        // Set cancel time and reason (always update these)
+        // Determine the correct cancelled state based on current state
+        int currentState = transaction.getState();
+        if (currentState == 1) {
+            // Transaction is pending (state 1) -> cancelled (state -1)
+            transaction.setState(-1);
+            // For cancelled pending transactions, perform_time should be 0
+            transaction.setPerformTime(0L);
+        } else if (currentState == 2) {
+            // Transaction is completed (state 2) -> cancelled after completion (state -2)
+            transaction.setState(-2);
+        } else {
+            // Cannot cancel transaction in other states
+            return null;
+        }
+
+        // Set cancel time and reason (only when cancelling for the first time)
         transaction.setCancelTime(cancelTime);
         transaction.setCancelReason(reason);
 
@@ -443,6 +450,26 @@ public class PaymeService {
 
         result.put("cancel_time", transaction.getCancelTime() != null ? transaction.getCancelTime() : 0L);
         result.put("reason", transaction.getCancelReason()); // Explicitly include even when null
+
+        return result;
+    }
+
+    /**
+     * Convert Transaction entity to Map for CancelTransaction response
+     * Includes the fields returned by CancelTransaction
+     */
+    public Map<String, Object> toCancelTransactionResult(Transaction transaction) {
+        Map<String, Object> result = new HashMap<>();
+        if (transaction == null) {
+            return null;
+        }
+
+        result.put("transaction", transaction.getTransactionId());
+        result.put("state", transaction.getState());
+        result.put("create_time", transaction.getCreateTime());
+        result.put("perform_time", transaction.getPerformTime() != null ? transaction.getPerformTime() : 0L);
+        result.put("cancel_time", transaction.getCancelTime() != null ? transaction.getCancelTime() : 0L);
+        result.put("reason", transaction.getCancelReason());
 
         return result;
     }
