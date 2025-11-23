@@ -318,7 +318,12 @@ public class PaymeController {
         // new transaction should return error -31050..-31099
         // Note: Paycom API allows multiple pending transactions, but test requires error for "awaiting payment" state
         List<Transaction> pendingTransactions = paymeService.getPendingTransactionsForBooking(serviceId);
+        System.out.println("DEBUG: Pending transactions count for serviceId " + serviceId + ": " + pendingTransactions.size());
         if (!pendingTransactions.isEmpty()) {
+            System.out.println("DEBUG: Pending transactions found:");
+            for (Transaction tx : pendingTransactions) {
+                System.out.println("DEBUG:   - transactionId: " + tx.getTransactionId() + ", state: " + tx.getState() + ", createTime: " + tx.getCreateTime());
+            }
             // There's an active pending transaction - return error
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
@@ -327,6 +332,7 @@ public class PaymeController {
                 "account"
             ));
         }
+        System.out.println("DEBUG: No pending transactions found, proceeding with CreateTransaction");
 
         Transaction transaction = paymeService.createTransaction(transactionId, serviceId, amount, time);
 
