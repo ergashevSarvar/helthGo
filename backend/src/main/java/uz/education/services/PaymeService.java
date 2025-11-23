@@ -182,6 +182,7 @@ public class PaymeService {
 
         // Check for existing pending transactions for this booking
         // According to Paycom test: if booking has pending transaction, new transaction should return error
+        // Note: Paycom API allows multiple pending transactions, but test requires error for "awaiting payment" state
         List<Transaction> pendingTransactions = getPendingTransactionsForBooking(serviceId);
         if (!pendingTransactions.isEmpty()) {
             // There's an active pending transaction - return error
@@ -198,7 +199,9 @@ public class PaymeService {
         transaction.setBookingId(serviceId); // Store booking ID for reference
         transaction.setDescription("Payment for Booking: " + serviceId);
 
-        return transactionRepository.save(transaction);
+        Transaction saved = transactionRepository.save(transaction);
+        System.out.println("DEBUG: Created transaction with ID: " + saved.getId() + ", transactionId: " + saved.getTransactionId());
+        return saved;
     }
 
     /**
@@ -287,7 +290,13 @@ public class PaymeService {
      * Check transaction status
      */
     public Transaction checkTransaction(String transactionId) {
+        System.out.println("DEBUG: Checking transaction with transactionId: " + transactionId);
         Optional<Transaction> transactionOpt = transactionRepository.findByTransactionId(transactionId);
+        if (transactionOpt.isPresent()) {
+            System.out.println("DEBUG: Transaction found: " + transactionOpt.get().getId());
+        } else {
+            System.out.println("DEBUG: Transaction not found for transactionId: " + transactionId);
+        }
         return transactionOpt.orElse(null);
     }
 
