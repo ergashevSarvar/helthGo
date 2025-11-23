@@ -35,3 +35,11 @@ telegram:
     username: mermaid_clinics_bot
     webhook-url: https://www.mctac.uz/api/telegram/webhook
     web-app-url: www.mctac.uz
+
+# Payme Merchant API Config
+payme:
+  merchant:
+    key: "${PAYME_KEY:GKTgNnsiZA?NxHq88b@AKtNWXnD#PmXsy6Fo}"
+    test-key: "${PAYME_TEST_KEY:uZxY35i%T9q5Ror&nA4r6XEkC2XwG3ksxSxo}"
+    username: "Paycom"
+    endpoint: "${PAYME_ENDPOINT:https://mctac.uz/api/payme/merchant}"

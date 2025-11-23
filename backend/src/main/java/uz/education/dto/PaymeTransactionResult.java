@@ -5,16 +5,21 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Map;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class PaymeTransactionResult {
     
+    @JsonProperty("id")
+    private String id; // Transaction ID (for GetStatement)
+    
     @JsonProperty("transaction")
     private String transaction; // Transaction ID
     
     @JsonProperty("state")
-    private Integer state; // Transaction state
+    private Integer state; // Transaction state: 1=created, 2=completed, -1=cancelled
     
     @JsonProperty("create_time")
     private Long createTime;
@@ -30,5 +35,15 @@ public class PaymeTransactionResult {
     
     @JsonProperty("receivers")
     private Object receivers;
+    
+    // For GetStatement
+    @JsonProperty("time")
+    private Long time;
+    
+    @JsonProperty("amount")
+    private Long amount; // Amount in tiyin
+    
+    @JsonProperty("account")
+    private Map<String, String> account; // Contains serviceId
 }
 

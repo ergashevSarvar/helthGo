@@ -1,13 +1,18 @@
 package uz.education.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import uz.education.dto.*;
 import uz.education.entity.Transaction;
 import uz.education.services.PaymeService;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -18,15 +23,64 @@ public class PaymeController {
     @Autowired
     private PaymeService paymeService;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Value("${payme.merchant.username:Paycom}")
+    private String paymeUsername;
+
+    @Value("${payme.merchant.key:GKTgNnsiZA?NxHq88b@AKtNWXnD#PmXsy6Fo}")
+    private String paymeKey;
+
+    @Value("${payme.merchant.test-key:uZxY35i%T9q5Ror&nA4r6XEkC2XwG3ksxSxo}")
+    private String paymeTestKey;
+
     /**
      * Main endpoint for Payme Merchant API
      * All methods are handled through this single endpoint
+     * Supports both JSON object and raw JSON string requests
      */
     @PostMapping("/merchant")
-    public ResponseEntity<PaymeResponse> merchantApi(@RequestBody PaymeRequest request) {
+    public ResponseEntity<PaymeResponse> merchantApi(
+            @RequestBody(required = false) Object requestBody,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        
+        // Validate Basic Auth
+        if (authHeader == null || !isValidBasicAuth(authHeader)) {
+            String requestId = extractRequestId(requestBody);
+            return ResponseEntity.ok(PaymeResponse.error(
+                requestId != null ? requestId : "unknown",
+                -32504,
+                "Invalid authorization credentials",
+                null
+            ));
+        }
+
+        // Parse request
+        PaymeRequest request;
+        try {
+            if (requestBody instanceof String) {
+                // Raw JSON string
+                request = objectMapper.readValue((String) requestBody, PaymeRequest.class);
+            } else if (requestBody instanceof Map) {
+                // Map object
+                request = objectMapper.convertValue(requestBody, PaymeRequest.class);
+            } else {
+                // Direct PaymeRequest object
+                request = (PaymeRequest) requestBody;
+            }
+        } catch (Exception e) {
+            return ResponseEntity.ok(PaymeResponse.error(
+                "unknown",
+                -32700,
+                "Parse error",
+                null
+            ));
+        }
+
         if (request == null || request.getMethod() == null || request.getId() == null) {
             return ResponseEntity.ok(PaymeResponse.error(
-                request != null ? request.getId() : "unknown",
+                request != null && request.getId() != null ? request.getId() : "unknown",
                 -32700,
                 "Parse error",
                 null
@@ -60,6 +114,7 @@ public class PaymeController {
                     ));
             }
         } catch (Exception e) {
+            e.printStackTrace();
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 -32400,
@@ -82,10 +137,10 @@ public class PaymeController {
             ));
         }
 
-        String serviceId = params.getServiceId();
+        String serviceIdStr = params.getServiceId();
         Long amount = params.getAmount();
 
-        if (serviceId == null || serviceId.trim().isEmpty()) {
+        if (serviceIdStr == null || serviceIdStr.trim().isEmpty()) {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
@@ -100,6 +155,19 @@ public class PaymeController {
                 PaymeService.ERROR_INVALID_AMOUNT,
                 "Invalid amount",
                 "amount"
+            ));
+        }
+
+        // Parse serviceId as Long
+        Long serviceId;
+        try {
+            serviceId = Long.parseLong(serviceIdStr);
+        } catch (NumberFormatException e) {
+            return ResponseEntity.ok(PaymeResponse.error(
+                requestId,
+                PaymeService.ERROR_INVALID_ACCOUNT,
+                "Invalid account format",
+                "account"
             ));
         }
 
@@ -131,11 +199,11 @@ public class PaymeController {
         }
 
         String transactionId = params.getId();
-        String serviceId = params.getServiceId();
+        String serviceIdStr = params.getServiceId();
         Long amount = params.getAmount();
         Long time = params.getTime();
 
-        if (serviceId == null || serviceId.trim().isEmpty()) {
+        if (serviceIdStr == null || serviceIdStr.trim().isEmpty()) {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
@@ -153,9 +221,63 @@ public class PaymeController {
             ));
         }
 
+        // Parse serviceId as Long
+        Long serviceId;
+        try {
+            serviceId = Long.parseLong(serviceIdStr);
+        } catch (NumberFormatException e) {
+            return ResponseEntity.ok(PaymeResponse.error(
+                requestId,
+                PaymeService.ERROR_INVALID_ACCOUNT,
+                "Invalid account format",
+                "account"
+            ));
+        }
+
         Transaction transaction = paymeService.createTransaction(transactionId, serviceId, amount, time);
 
         if (transaction == null) {
+            // Check if transaction already exists
+            Transaction existing = paymeService.checkTransaction(transactionId);
+            if (existing != null) {
+                if (existing.getState() == 1) {
+                    // Transaction is pending payment (possibly with different params)
+                    return ResponseEntity.ok(PaymeResponse.error(
+                        requestId,
+                        PaymeService.ERROR_TRANSACTION_PENDING,
+                        "Transaction is pending payment",
+                        "transaction"
+                    ));
+                } else if (existing.getState() == 2) {
+                    // Transaction already performed
+                    return ResponseEntity.ok(PaymeResponse.error(
+                        requestId,
+                        PaymeService.ERROR_INVALID_AMOUNT,
+                        "Transaction already performed",
+                        "transaction"
+                    ));
+                } else if (existing.getState() == -1) {
+                    // Transaction was cancelled
+                    return ResponseEntity.ok(PaymeResponse.error(
+                        requestId,
+                        PaymeService.ERROR_INVALID_AMOUNT,
+                        "Transaction was cancelled",
+                        "transaction"
+                    ));
+                }
+            }
+            
+            // Check if there's a pending transaction with similar ID for this service
+            Transaction existingPending = paymeService.findPendingTransaction(transactionId, serviceId);
+            if (existingPending != null && existingPending.getState() == 1) {
+                return ResponseEntity.ok(PaymeResponse.error(
+                    requestId,
+                    PaymeService.ERROR_TRANSACTION_PENDING,
+                    "Transaction is pending payment",
+                    "transaction"
+                ));
+            }
+            
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_TRANSACTION,
@@ -279,7 +401,7 @@ public class PaymeController {
         List<Transaction> transactions = paymeService.getStatement(from, to);
         
         List<PaymeTransactionResult> transactionResults = transactions.stream()
-            .map(paymeService::toPaymeTransactionResult)
+            .map(tx -> paymeService.toPaymeTransactionResult(tx, true)) // true for GetStatement
             .collect(Collectors.toList());
 
         PaymeStatementResult result = new PaymeStatementResult();
@@ -287,5 +409,51 @@ public class PaymeController {
 
         return ResponseEntity.ok(PaymeResponse.success(requestId, result));
     }
-}
 
+    /**
+     * Validate Basic Auth credentials
+     */
+    private boolean isValidBasicAuth(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Basic ")) {
+            return false;
+        }
+        try {
+            String base64Credentials = authHeader.substring(6);
+            String credentials = new String(Base64.getDecoder().decode(base64Credentials), StandardCharsets.UTF_8);
+            String[] authParts = credentials.split(":", 2);
+    
+            if (authParts.length != 2) {
+                return false;
+            }
+
+            String username = authParts[0];
+            String password = authParts[1];
+
+            // Check against production key or test key
+            return username.equals(paymeUsername) && 
+                   (password.equals(paymeKey) || password.equals(paymeTestKey));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Extract request ID from request body for error responses
+     */
+    private String extractRequestId(Object requestBody) {
+        try {
+            if (requestBody instanceof Map) {
+                Map<?, ?> map = (Map<?, ?>) requestBody;
+                Object id = map.get("id");
+                return id != null ? id.toString() : null;
+            } else if (requestBody instanceof String) {
+                Map<?, ?> map = objectMapper.readValue((String) requestBody, Map.class);
+                Object id = map.get("id");
+                return id != null ? id.toString() : null;
+            }
+        } catch (Exception e) {
+            // Ignore
+        }
+        return null;
+    }
+}
