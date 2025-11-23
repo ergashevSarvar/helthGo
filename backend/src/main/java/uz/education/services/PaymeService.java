@@ -368,14 +368,15 @@ public class PaymeService {
         result.setTransaction(transaction.getTransactionId());
         
         // Set id field based on response type
-        if ("create".equals(responseType)) {
-            // For CreateTransaction, id should be internal database ID
-            result.setId(transaction.getId());
-        } else if ("statement".equals(responseType)) {
-            // For GetStatement, id should be transactionId
+        // According to Paycom API documentation:
+        // - CreateTransaction response: create_time, transaction, state (NO id field)
+        // - CheckTransaction response: create_time, perform_time, cancel_time, transaction, state, reason (NO id field)
+        // - GetStatement response: id (transactionId), time, amount, account, create_time, perform_time, cancel_time, transaction, state, reason
+        if ("statement".equals(responseType)) {
+            // For GetStatement only, id should be transactionId
             result.setId(transaction.getTransactionId());
         }
-        // For CheckTransaction, id should NOT be included
+        // For CreateTransaction and CheckTransaction, id should NOT be included
         
         result.setState(transaction.getState());
         result.setCreateTime(transaction.getCreateTime());

@@ -313,25 +313,9 @@ public class PaymeController {
             ));
         }
 
-        // Check if there are pending transactions for this booking BEFORE creating new transaction
-        // According to Paycom test: if booking has pending transaction, return account error
-        // But only check if this is NOT the first transaction (i.e., if there are existing pending transactions)
-        List<Transaction> pendingTransactions = paymeService.getPendingTransactionsForBooking(serviceId);
-        if (!pendingTransactions.isEmpty()) {
-            // Check if the pending transaction is the same as the one we're trying to create
-            // If it's the same transactionId, we should return it instead of error
-            boolean isSameTransaction = pendingTransactions.stream()
-                .anyMatch(tx -> tx.getTransactionId().equals(transactionId));
-            if (!isSameTransaction) {
-                // There's a different pending transaction - return error
-                return ResponseEntity.ok(PaymeResponse.error(
-                    requestId,
-                    PaymeService.ERROR_INVALID_ACCOUNT,
-                    "Account has pending transaction",
-                    "account"
-                ));
-            }
-        }
+        // Note: According to Paycom API, multiple pending transactions for the same bookingId are allowed
+        // We don't check for pending transactions here - Paycom API allows creating new transactions
+        // even if there are existing pending transactions for the same bookingId
 
         Transaction transaction = paymeService.createTransaction(transactionId, serviceId, amount, time);
 
