@@ -313,6 +313,27 @@ public class PaymeController {
             ));
         }
 
+        // Check if this is a new transaction ID (not a repeat)
+        boolean isExistingTransaction = paymeService.checkTransaction(transactionId) != null;
+
+        if (!isExistingTransaction) {
+            // For NEW transactions, check if there are pending transactions for this booking
+            // According to Paycom test: if booking has pending transaction (state "awaiting payment"),
+            // new transaction should return error -31050..-31099
+            List<Transaction> pendingTransactions = paymeService.getPendingTransactionsForBooking(serviceId);
+            if (!pendingTransactions.isEmpty()) {
+                // There's an active pending transaction - return error
+                // According to Paycom API: use -31050..-31099 for account errors
+                // Using -31099 (ERROR_TRANSACTION_PENDING) for pending transaction case
+                return ResponseEntity.ok(PaymeResponse.error(
+                    requestId,
+                    PaymeService.ERROR_TRANSACTION_PENDING,
+                    "Account has pending transaction",
+                    "account"
+                ));
+            }
+        }
+
         Transaction transaction = paymeService.createTransaction(transactionId, serviceId, amount, time);
 
         if (transaction == null) {
@@ -447,7 +468,8 @@ public class PaymeController {
             ));
         }
 
-        PaymeTransactionResult result = paymeService.toPaymeTransactionResult(transaction, "check");
+        // Use Map-based result to ensure all required fields are included (including null reason)
+        Map<String, Object> result = paymeService.toCheckTransactionResult(transaction);
         return ResponseEntity.ok(PaymeResponse.success(requestId, result));
     }
 

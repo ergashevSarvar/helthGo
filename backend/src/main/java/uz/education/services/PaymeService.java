@@ -407,6 +407,26 @@ public class PaymeService {
     }
 
     /**
+     * Convert Transaction entity to Map for CheckTransaction (ensures all fields are included)
+     * This bypasses the @JsonInclude(NON_NULL) annotation for required fields
+     */
+    public Map<String, Object> toCheckTransactionResult(Transaction transaction) {
+        Map<String, Object> result = new HashMap<>();
+        if (transaction == null) {
+            return null;
+        }
+
+        result.put("transaction", transaction.getTransactionId());
+        result.put("state", transaction.getState());
+        result.put("create_time", transaction.getCreateTime());
+        result.put("perform_time", transaction.getPerformTime() != null ? transaction.getPerformTime() : 0L);
+        result.put("cancel_time", transaction.getCancelTime() != null ? transaction.getCancelTime() : 0L);
+        result.put("reason", transaction.getCancelReason()); // Explicitly include even when null
+
+        return result;
+    }
+
+    /**
      * Convert Transaction entity to PaymeTransactionResult DTO (default: for CreateTransaction)
      */
     public PaymeTransactionResult toPaymeTransactionResult(Transaction transaction) {
