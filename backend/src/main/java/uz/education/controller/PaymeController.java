@@ -325,9 +325,11 @@ public class PaymeController {
                 System.out.println("DEBUG:   - transactionId: " + tx.getTransactionId() + ", state: " + tx.getState() + ", createTime: " + tx.getCreateTime());
             }
             // There's an active pending transaction - return error
+            // According to Paycom API: use -31050..-31099 for account errors
+            // Using -31099 (ERROR_TRANSACTION_PENDING) for pending transaction case
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
-                PaymeService.ERROR_INVALID_ACCOUNT,
+                PaymeService.ERROR_TRANSACTION_PENDING,
                 "Account has pending transaction",
                 "account"
             ));
