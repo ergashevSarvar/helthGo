@@ -475,6 +475,34 @@ public class PaymeService {
     }
 
     /**
+     * Convert Transaction entity to Map for GetStatement response
+     * GetStatement requires all fields to be explicitly included, even when null
+     */
+    public Map<String, Object> toStatementTransactionResult(Transaction transaction) {
+        Map<String, Object> result = new HashMap<>();
+        if (transaction == null) {
+            return null;
+        }
+
+        result.put("id", transaction.getTransactionId());
+        result.put("transaction", transaction.getTransactionId());
+        result.put("state", transaction.getState());
+        result.put("create_time", transaction.getCreateTime());
+        result.put("perform_time", transaction.getPerformTime() != null ? transaction.getPerformTime() : 0L);
+        result.put("cancel_time", transaction.getCancelTime() != null ? transaction.getCancelTime() : 0L);
+        result.put("time", transaction.getCreateTime());
+        result.put("amount", transaction.getAmount());
+        result.put("reason", transaction.getCancelReason()); // Explicitly include even when null
+
+        // Add account info
+        Map<String, Object> account = new HashMap<>();
+        account.put("serviceId", transaction.getServiceId());
+        result.put("account", account);
+
+        return result;
+    }
+
+    /**
      * Convert Transaction entity to PaymeTransactionResult DTO (default: for CreateTransaction)
      */
     public PaymeTransactionResult toPaymeTransactionResult(Transaction transaction) {

@@ -11,6 +11,7 @@ import uz.education.services.PaymeService;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -491,13 +492,15 @@ public class PaymeController {
         Long to = params.getTo();
 
         List<Transaction> transactions = paymeService.getStatement(from, to);
-        
-        List<PaymeTransactionResult> transactionResults = transactions.stream()
-            .map(tx -> paymeService.toPaymeTransactionResult(tx, "statement")) // "statement" for GetStatement
+
+        // Use Map-based results to ensure all fields including null reason are included
+        List<Map<String, Object>> transactionResults = transactions.stream()
+            .map(tx -> paymeService.toStatementTransactionResult(tx))
             .collect(Collectors.toList());
 
-        PaymeStatementResult result = new PaymeStatementResult();
-        result.setTransactions(transactionResults);
+        // Create response as Map to bypass DTO serialization issues
+        Map<String, Object> result = new HashMap<>();
+        result.put("transactions", transactionResults);
 
         return ResponseEntity.ok(PaymeResponse.success(requestId, result));
     }
