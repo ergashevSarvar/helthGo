@@ -16,8 +16,8 @@ const getWebSocketUrl = () => {
     // Production: Use WebSocket subdomain
     if (typeof window !== 'undefined') {
         const hostname = window.location.hostname;
-        const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
-        
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+
         if (hostname === 'mermaid.uz' || hostname === 'www.mermaid.uz') {
             return `${protocol}//api.mermaid.uz/ws/bookings`;
         }
