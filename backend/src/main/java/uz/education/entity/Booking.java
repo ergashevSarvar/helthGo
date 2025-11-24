@@ -50,10 +50,10 @@ public class Booking extends AbstractAuditingEntity {
     private Long categoryId;
 
     @Column(name = "status", nullable = false)
-    private Integer status = 0; // 0 - pending, 1 - confirmed, 2 - completed, 3 - cancelled
+    private Integer status = 0; // 0 - created, 1 - completed, 2 - cancelled
 
     @Column(name = "status_payment", nullable = false)
-    private Integer statusPayment = 0; // 0 - pending, 1 - paid
+    private Integer statusPayment = 0; // 0 - not paid, 1 - paid
 
     @Column(name = "description", length = 1000)
     private String description = "";

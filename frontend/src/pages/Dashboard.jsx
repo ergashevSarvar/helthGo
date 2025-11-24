@@ -1,5 +1,5 @@
 // src/pages/Dashboard.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     Box,
     Paper,
@@ -31,6 +31,7 @@ import StatsCard from '../components/StatsCard';
 import logoImage from '../assets/logo.png';
 import api from '../api/axios';
 import { lowCategoryAPI } from '../api/categories';
+import { useWebSocket } from '../hooks/useWebSocket';
 
 export default function Dashboard() {
     const { t, i18n } = useTranslation();
@@ -64,6 +65,35 @@ export default function Dashboard() {
         }
     }, [userData]);
 
+    // WebSocket message handler
+    const handleWebSocketMessage = useCallback((data) => {
+        console.log('WebSocket booking update received:', data);
+        
+        if (data.type === 'booking_created' || data.type === 'booking_updated' || data.type === 'booking_deleted') {
+            // Refresh bookings when any booking change occurs
+            const userType = userData?.userType || userData?.user_type;
+            
+            // Only refresh if the booking is relevant to current user
+            if (userType?.toLowerCase() === 'doctor') {
+                // For doctors, only refresh if it's their booking
+                if (data.booking && data.booking.doctorId === userData?.id) {
+                    fetchRecentBookings();
+                }
+            } else if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
+                // For admin/superadmin, refresh on any booking change
+                fetchRecentBookings();
+            }
+        }
+    }, [userData]);
+
+    // WebSocket error handler
+    const handleWebSocketError = useCallback((error) => {
+        console.error('WebSocket error:', error);
+    }, []);
+
+    // Initialize WebSocket connection
+    const { isConnected } = useWebSocket(handleWebSocketMessage, handleWebSocketError);
+
     const handleMenuItemClick = (itemId) => {
         setActiveItem(itemId);
         console.log('Menu item clicked:', itemId);
@@ -73,7 +103,7 @@ export default function Dashboard() {
         setSidebarOpen(!sidebarOpen);
     };
 
-    const fetchRecentBookings = async () => {
+    const fetchRecentBookings = useCallback(async () => {
         try {
             setLoadingBookings(true);
             const userType = userData?.userType || userData?.user_type;
@@ -95,6 +125,12 @@ export default function Dashboard() {
             if (response.data.resultCode === 0) {
                 let bookings = response.data.data || [];
                 
+                // Debug: Log booking data
+                console.log('Fetched bookings:', bookings);
+                if (bookings.length > 0) {
+                    console.log('First booking patientId:', bookings[0].patientId, 'Type:', typeof bookings[0].patientId);
+                }
+                
                 // Sort by insTime (most recent first), fallback to startTime
                 bookings = bookings.sort((a, b) => {
                     const dateA = a.insTime ? new Date(a.insTime) : (a.startTime ? new Date(a.startTime) : new Date(0));
@@ -110,7 +146,7 @@ export default function Dashboard() {
         } finally {
             setLoadingBookings(false);
         }
-    };
+    }, [userData]);
 
     const fetchDoctorsAndPatients = async () => {
         try {
@@ -124,7 +160,14 @@ export default function Dashboard() {
             const patientsResponse = await api.post('/api/user/all', {});
             if (patientsResponse.data.resultCode === 0) {
                 // Get all users, not just filtered ones - patient_id might match any user
-                setPatients(patientsResponse.data.data || []);
+                const allUsers = patientsResponse.data.data || [];
+                setPatients(allUsers);
+                // Debug: Log users data
+                console.log('Fetched users/patients:', allUsers.length);
+                if (allUsers.length > 0) {
+                    console.log('First user id:', allUsers[0].id, 'Type:', typeof allUsers[0].id);
+                    console.log('First user name:', allUsers[0].firstname, allUsers[0].lastname);
+                }
             }
         } catch (error) {
             console.error('Error fetching doctors/patients:', error);
@@ -151,17 +194,37 @@ export default function Dashboard() {
     };
 
     const getPatientName = (patientId) => {
-        if (!patientId) return 'Noma\'lum';
-        // Try to find by id (both string and number comparison)
-        const patient = patients.find(p => 
-            p.id === patientId || 
-            p.id === String(patientId) || 
-            String(p.id) === String(patientId)
-        );
+        if (!patientId) {
+            console.log('getPatientName: patientId is empty');
+            return 'Noma\'lum';
+        }
+        
+        // Debug logging
+        console.log('getPatientName: Looking for patientId:', patientId, 'Type:', typeof patientId);
+        console.log('getPatientName: Available patients count:', patients.length);
+        if (patients.length > 0) {
+            console.log('getPatientName: First patient id:', patients[0].id, 'Type:', typeof patients[0].id);
+        }
+        
+        // Try to find by id (both string and number comparison, case-insensitive)
+        const patient = patients.find(p => {
+            if (!p || !p.id) return false;
+            // Direct match
+            if (p.id === patientId) return true;
+            // String comparison (case-insensitive)
+            if (String(p.id).toLowerCase() === String(patientId).toLowerCase()) return true;
+            // Trim and compare
+            if (String(p.id).trim() === String(patientId).trim()) return true;
+            return false;
+        });
+        
         if (patient) {
             const name = [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ');
+            console.log('getPatientName: Found patient:', name);
             return name || 'Noma\'lum';
         }
+        
+        console.log('getPatientName: Patient not found for id:', patientId);
         return 'Noma\'lum';
     };
 
@@ -183,22 +246,32 @@ export default function Dashboard() {
 
     const getStatusText = (status) => {
         switch (status) {
-            case 0: return t('booking_status_pending') || 'Kutilmoqda';
-            case 1: return t('booking_status_confirmed') || 'Tasdiqlangan';
-            case 2: return t('booking_status_completed') || 'Tugallangan';
-            case 3: return t('booking_status_cancelled') || 'Bekor qilingan';
+            case 0: return t('booking_status_created') || 'Yaratilgan';
+            case 1: return t('booking_status_completed') || 'Yakunlangan';
+            case 2: return t('booking_status_cancelled') || 'Bekor qilingan';
             default: return 'Noma\'lum';
         }
     };
 
     const getStatusColor = (status) => {
         switch (status) {
-            case 0: return 'warning';
-            case 1: return 'info';
-            case 2: return 'success';
-            case 3: return 'error';
+            case 0: return 'info'; // created - blue
+            case 1: return 'success'; // completed - green
+            case 2: return 'error'; // cancelled - red
             default: return 'default';
         }
+    };
+
+    const getPaymentStatusText = (statusPayment) => {
+        switch (statusPayment) {
+            case 0: return t('booking_payment_not_paid') || 'To\'lanmagan';
+            case 1: return t('booking_payment_paid') || 'To\'langan';
+            default: return 'Noma\'lum';
+        }
+    };
+
+    const getPaymentStatusColor = (statusPayment) => {
+        return statusPayment === 1 ? 'success' : 'warning';
     };
 
     const formatDate = (dateString) => {
@@ -387,14 +460,14 @@ export default function Dashboard() {
                 <Paper
                     elevation={0}
                     sx={{
-                        p: 4,
-                        mb: 4,
+                        p: 2.5,
+                        mb: 3,
                         borderRadius: '16px',
                         background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                         color: 'white',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 3,
+                        gap: 2,
                         boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
                     }}
                 >
@@ -403,23 +476,23 @@ export default function Dashboard() {
                         src={logoImage}
                         alt="Hadicha Medical Logo"
                         sx={{
-                            width: { xs: '80px', sm: '100px', md: '120px' },
+                            width: { xs: '60px', sm: '70px', md: '80px' },
                             height: 'auto',
                             filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.2))',
                         }}
                     />
                     <Box sx={{ flex: 1 }}>
-                        <Typography variant="h4" fontWeight="bold" gutterBottom>
+                        <Typography variant="h5" fontWeight="bold" gutterBottom>
                             {t('welcome')}, {[userData?.lastname, userData?.firstname, userData?.middlename].filter(Boolean).join(' ') || 'User'}!
                         </Typography>
-                        <Typography variant="body1" sx={{ opacity: 0.9 }}>
+                        <Typography variant="body2" sx={{ opacity: 0.9 }}>
                             {t('dashboard_welcome_message')}
                         </Typography>
                     </Box>
                 </Paper>
 
                 {/* Stats Cards - 4 boxes in one row */}
-                <Box sx={{ display: 'flex', gap: 2, mb: 6, width: '100%', flexWrap: 'wrap' }}>
+                <Box sx={{ display: 'flex', gap: 2, mb: 3, width: '100%', flexWrap: 'wrap' }}>
                     {stats.map((stat, index) => (
                         <Box key={index} sx={{ flex: 1, minWidth: 0 }}>
                             <StatsCard {...stat} />
@@ -439,7 +512,7 @@ export default function Dashboard() {
                     >
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
                             <Typography variant="h6" fontWeight="bold">
-                                {t('recent_activity')}
+                                {t('recent_bookings') || 'So\'nggi navbatlar'}
                             </Typography>
                             <Typography
                                 variant="body2"
@@ -464,12 +537,13 @@ export default function Dashboard() {
                                             <TableCell sx={{ fontWeight: 600 }}>{t('booking_price') || 'Summa'}</TableCell>
                                             <TableCell sx={{ fontWeight: 600 }}>{t('date') || 'Sana'}</TableCell>
                                             <TableCell sx={{ fontWeight: 600 }}>{t('status') || 'Holat'}</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>{t('booking_status_payment') || 'To\'lov holati'}</TableCell>
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
                                         {recentBookings.length === 0 ? (
                                             <TableRow>
-                                                <TableCell colSpan={6} align="center" sx={{ py: 3 }}>
+                                                <TableCell colSpan={7} align="center" sx={{ py: 3 }}>
                                                     <Typography variant="body2" color="text.secondary">
                                                         {t('booking_no_data') || 'Ma\'lumot topilmadi'}
                                                     </Typography>
@@ -513,6 +587,17 @@ export default function Dashboard() {
                                                         <Chip
                                                             label={getStatusText(booking.status)}
                                                             color={getStatusColor(booking.status)}
+                                                            size="small"
+                                                            sx={{
+                                                                fontWeight: 600,
+                                                                borderRadius: '6px',
+                                                            }}
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Chip
+                                                            label={getPaymentStatusText(booking.statusPayment)}
+                                                            color={getPaymentStatusColor(booking.statusPayment)}
                                                             size="small"
                                                             sx={{
                                                                 fontWeight: 600,

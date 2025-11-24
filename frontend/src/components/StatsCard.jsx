@@ -21,11 +21,11 @@ export default function StatsCard({ title, value, subtitle, trend, icon, iconBg 
         <Paper
             elevation={0}
             sx={{
-                p: 3,
+                p: 2.5,
                 borderRadius: '16px',
                 height: '100%',
                 width: '100%',
-                minHeight: '150px',
+                minHeight: '120px',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -89,7 +89,7 @@ export default function StatsCard({ title, value, subtitle, trend, icon, iconBg 
                 <Typography variant="body2" sx={{ mb: 1, fontSize: '0.813rem', opacity: 0.9, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                     {title}
                 </Typography>
-                <Typography variant="h3" fontWeight="bold" sx={{ mb: 0.5, fontSize: '2rem' }}>
+                <Typography variant="h3" fontWeight="bold" sx={{ mb: 0.5, fontSize: '1.75rem' }}>
                     {value}
                 </Typography>
             </Box>

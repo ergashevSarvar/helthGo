@@ -50,6 +50,7 @@ const resources = {
 
             // Recent Activity
             "recent_activity": "Сўнгги Фаолият",
+            "recent_bookings": "Сўнгги навбатлар",
             "view_all": "Ҳаммасини кўриш",
             "dashboard_welcome_message": "Hadicha Medical тиббий марказига хуш келибсиз",
             "activity": "Фаолият",
@@ -194,12 +195,14 @@ const resources = {
             "booking_date_to": "Тугаш санаси",
             "booking_filter_status": "Ҳолат бўйича филтр",
             "booking_filter_payment": "Тўлов бўйича филтр",
-            "booking_status_pending": "Кутилмоқда",
-            "booking_status_confirmed": "Тасдиқланган",
+            "booking_status_created": "Яратилган",
             "booking_status_completed": "Якунланган",
             "booking_status_cancelled": "Бекор қилинган",
-            "booking_payment_pending": "Тўланмаган",
+            "booking_status_pending": "Кутилмоқда",
+            "booking_status_confirmed": "Тасдиқланган",
+            "booking_payment_not_paid": "Тўланмаган",
             "booking_payment_paid": "Тўланган",
+            "booking_payment_pending": "Тўланмаган",
             "booking_all_status": "Барча ҳолатлар",
             "booking_all_payment": "Барча тўловлар",
 
@@ -250,6 +253,7 @@ const resources = {
 
             // Recent Activity
             "recent_activity": "Последняя активность",
+            "recent_bookings": "Последние очереди",
             "view_all": "Показать все",
             "dashboard_welcome_message": "Добро пожаловать в медицинский центр Hadicha Medical",
             "activity": "Активность",
@@ -392,12 +396,14 @@ const resources = {
             "booking_date_to": "Дата окончания",
             "booking_filter_status": "Фильтр по статусу",
             "booking_filter_payment": "Фильтр по оплате",
-            "booking_status_pending": "Ожидает",
-            "booking_status_confirmed": "Подтверждено",
+            "booking_status_created": "Создано",
             "booking_status_completed": "Завершено",
             "booking_status_cancelled": "Отменено",
-            "booking_payment_pending": "Не оплачено",
+            "booking_status_pending": "Ожидает",
+            "booking_status_confirmed": "Подтверждено",
+            "booking_payment_not_paid": "Не оплачено",
             "booking_payment_paid": "Оплачено",
+            "booking_payment_pending": "Не оплачено",
             "booking_all_status": "Все статусы",
             "booking_all_payment": "Все оплаты",
 

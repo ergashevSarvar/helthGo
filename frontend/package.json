@@ -28,7 +28,9 @@
     "react-spinners": "^0.17.0",
     "react-toastify": "^11.0.5",
     "web-vitals": "^2.1.4",
-    "yup": "^1.7.1"
+    "yup": "^1.7.1",
+    "@stomp/stompjs": "^7.0.0",
+    "sockjs-client": "^1.6.1"
   },
   "scripts": {
     "start": "cross-env REACT_APP_DEV_API_URL=https://api.mctac.uz BROWSER=none HOST=localhost DANGEROUSLY_DISABLE_HOST_CHECK=true react-scripts start",
