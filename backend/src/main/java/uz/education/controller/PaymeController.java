@@ -52,7 +52,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId != null ? requestId : "unknown",
                 -32504,
-                "Invalid authorization credentials",
+                "Авторизация маълумотлари нотўғри",
                 null
             ));
         }
@@ -74,7 +74,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 "unknown",
                 -32700,
-                "Parse error",
+                "Тавсиф хатоси",
                 null
             ));
         }
@@ -83,7 +83,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 request != null && request.getId() != null ? request.getId() : "unknown",
                 -32700,
-                "Parse error",
+                "Тавсиф хатоси",
                 null
             ));
         }
@@ -110,7 +110,7 @@ public class PaymeController {
                     return ResponseEntity.ok(PaymeResponse.error(
                         requestId,
                         -32601,
-                        "Method not found",
+                        "Усул топилмади",
                         null
                     ));
             }
@@ -119,7 +119,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 -32400,
-                "System error",
+                "Тизим хатоси",
                 null
             ));
         }
@@ -133,7 +133,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
-                "Invalid account or amount",
+                "Нотўғри ҳисоб ёки сумма",
                 "account"
             ));
         }
@@ -154,7 +154,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
-                "Invalid account",
+                "Нотўғри ҳисоб",
                 "account"
             ));
         }
@@ -163,7 +163,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_AMOUNT,
-                "Invalid amount",
+                "Нотўғри сумма",
                 "amount"
             ));
         }
@@ -173,7 +173,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
-                "Invalid account format",
+                "Нотўғри ҳисоб формати",
                 "account"
             ));
         }
@@ -185,7 +185,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
-                "Invalid account",
+                "Нотўғри ҳисоб",
                 "account"
             ));
         }
@@ -196,7 +196,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_AMOUNT,
-                "Incorrect amount",
+                "Нотўғри сумма",
                 "amount"
             ));
         }
@@ -208,7 +208,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
-                "Service not found or already paid",
+                "Хизмат топилмади ёки аллақачон тўланган",
                 "account"
             ));
         }
@@ -224,7 +224,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 -32602,
-                "Invalid params",
+                "Нотўғри параметрлар",
                 null
             ));
         }
@@ -234,7 +234,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
-                "Invalid account",
+                "Нотўғри ҳисоб",
                 "account"
             ));
         }
@@ -244,7 +244,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
-                "Invalid account",
+                "Нотўғри ҳисоб",
                 "account"
             ));
         }
@@ -253,7 +253,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_AMOUNT,
-                "Invalid amount",
+                "Нотўғри сумма",
                 "amount"
             ));
         }
@@ -267,7 +267,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
-                "Invalid account",
+                "Нотўғри ҳисоб",
                 "account"
             ));
         }
@@ -276,7 +276,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_AMOUNT,
-                "Invalid amount",
+                "Нотўғри сумма",
                 "amount"
             ));
         }
@@ -286,7 +286,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
-                "Invalid account format",
+                "Нотўғри ҳисоб формати",
                 "account"
             ));
         }
@@ -298,7 +298,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
-                "Invalid account",
+                "Нотўғри ҳисоб",
                 "account"
             ));
         }
@@ -309,7 +309,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_AMOUNT,
-                "Incorrect amount",
+                "Нотўғри сумма",
                 "amount"
             ));
         }
@@ -329,7 +329,7 @@ public class PaymeController {
                 return ResponseEntity.ok(PaymeResponse.error(
                     requestId,
                     PaymeService.ERROR_TRANSACTION_PENDING,
-                    "Account has pending transaction",
+                    "Ҳисобда кутилаётган транзакция мавжуд",
                     "account"
                 ));
             }
@@ -346,7 +346,7 @@ public class PaymeController {
                     return ResponseEntity.ok(PaymeResponse.error(
                         requestId,
                         PaymeService.ERROR_INVALID_AMOUNT,
-                        "Transaction already performed",
+                        "Транзакция аллақачон амалга оширилган",
                         "transaction"
                     ));
                 } else if (existing.getState() == -1) {
@@ -354,7 +354,7 @@ public class PaymeController {
                     return ResponseEntity.ok(PaymeResponse.error(
                         requestId,
                         PaymeService.ERROR_INVALID_AMOUNT,
-                        "Transaction was cancelled",
+                        "Транзакция бекор қилинган",
                         "transaction"
                     ));
                 } else if (existing.getState() == 1) {
@@ -362,7 +362,7 @@ public class PaymeController {
                     return ResponseEntity.ok(PaymeResponse.error(
                         requestId,
                         PaymeService.ERROR_INVALID_TRANSACTION,
-                        "Time mismatch",
+                        "Вақт мос келмайди",
                         "id"
                     ));
                 }
@@ -372,7 +372,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_INVALID_ACCOUNT,
-                "Cannot create transaction",
+                "Транзакцияни яратиб бўлмайди",
                 "account"
             ));
         }
@@ -389,7 +389,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 -32602,
-                "Invalid params",
+                "Нотўғри параметрлар",
                 null
             ));
         }
@@ -403,7 +403,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_TRANSACTION_NOT_FOUND,
-                "Transaction not found or cannot be performed",
+                "Транзакция топилмади ёки амалга ошириб бўлмайди",
                 "transaction"
             ));
         }
@@ -420,7 +420,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 -32602,
-                "Invalid params",
+                "Нотўғри параметрлар",
                 null
             ));
         }
@@ -435,7 +435,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_TRANSACTION_NOT_FOUND,
-                "Transaction not found or cannot be cancelled",
+                "Транзакция топилмади ёки бекор қилиб бўлмайди",
                 "transaction"
             ));
         }
@@ -453,7 +453,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 -32602,
-                "Invalid params",
+                "Нотўғри параметрлар",
                 null
             ));
         }
@@ -465,7 +465,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 PaymeService.ERROR_TRANSACTION_NOT_FOUND,
-                "Transaction not found",
+                "Транзакция топилмади",
                 "transaction"
             ));
         }
@@ -483,7 +483,7 @@ public class PaymeController {
             return ResponseEntity.ok(PaymeResponse.error(
                 requestId,
                 -32602,
-                "Invalid params",
+                "Нотўғри параметрлар",
                 null
             ));
         }

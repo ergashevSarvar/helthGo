@@ -183,7 +183,7 @@ public class PaymeService {
         transaction.setState(1); // 1 = created (Paycom API standard)
         transaction.setCreateTime(time);
         transaction.setBookingId(serviceId); // Store booking ID for reference
-        transaction.setDescription("Payment for Booking: " + serviceId);
+        transaction.setDescription("Брон учун тўлов: " + serviceId);
 
         Transaction saved = transactionRepository.save(transaction);
         System.out.println("DEBUG: Created transaction with ID: " + saved.getId() + ", transactionId: " + saved.getTransactionId());
