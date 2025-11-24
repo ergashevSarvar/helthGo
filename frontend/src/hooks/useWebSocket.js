@@ -16,14 +16,16 @@ const getWebSocketUrl = () => {
     // Production: Use WebSocket subdomain
     if (typeof window !== 'undefined') {
         const hostname = window.location.hostname;
+        const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+        
         if (hostname === 'mermaid.uz' || hostname === 'www.mermaid.uz') {
-            return 'https://api.mermaid.uz/ws/bookings';
+            return `${protocol}//api.mermaid.uz/ws/bookings`;
         }
         if (hostname === 'mctac.uz' || hostname === 'www.mctac.uz') {
-            return 'https://api.mctac.uz/ws/bookings';
+            return `${protocol}//api.mctac.uz/ws/bookings`;
         }
         // Fallback to same origin
-        return `${window.location.protocol}//${window.location.host}/ws/bookings`;
+        return `${protocol}//${window.location.host}/ws/bookings`;
     }
 
     return 'https://api.mctac.uz/ws/bookings';
