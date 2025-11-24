@@ -146,7 +146,6 @@ const getMenuSections = (userType, t) => {
             title: t('menu_main'),
             items: [
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-                { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
                 { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
             ]
         },
@@ -221,7 +220,12 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 navigate('/patients');
                 break;
             case 'queues':
-                navigate('/queues');
+                // For doctors, navigate to bookings page
+                if (userRole?.toLowerCase() === 'doctor') {
+                    navigate('/bookings');
+                } else {
+                    navigate('/queues');
+                }
                 break;
             case 'top_categories':
                 navigate('/top-categories');

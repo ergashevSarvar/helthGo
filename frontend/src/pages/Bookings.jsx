@@ -106,16 +106,58 @@ export default function Bookings() {
         applyFilters();
     }, [bookings, filters, searchText]);
 
+    // Refetch bookings when date filters change (for doctors)
+    useEffect(() => {
+        const userType = userData?.userType || userData?.user_type;
+        if (userType?.toLowerCase() === 'doctor') {
+            fetchBookings();
+        }
+    }, [filters.dateFrom, filters.dateTo]);
+
     const fetchBookings = async () => {
         try {
             setLoading(true);
-            const response = await api.post('/api/booking/getAll', {
-                startDate: filters.dateFrom,
-                endDate: filters.dateTo,
-            });
+            const userType = userData?.userType || userData?.user_type;
+            let response;
+            
+            // If user is a doctor, fetch only their bookings
+            if (userType?.toLowerCase() === 'doctor' && userData?.id) {
+                response = await api.post('/api/booking/getAllByDoctorId', {
+                    doctorId: userData.id,
+                });
+            } else {
+                // For admin/superadmin, fetch all bookings with date filter
+                response = await api.post('/api/booking/getAll', {
+                    startDate: filters.dateFrom,
+                    endDate: filters.dateTo,
+                });
+            }
             
             if (response.data.resultCode === 0) {
-                setBookings(response.data.data || []);
+                let bookingsData = response.data.data || [];
+                
+                // For doctors, also filter by date range if provided
+                if (userType?.toLowerCase() === 'doctor' && filters.dateFrom && filters.dateTo) {
+                    bookingsData = bookingsData.filter(booking => {
+                        if (!booking.startTime && !booking.finishedTime) return false;
+                        
+                        const startDate = booking.startTime ? new Date(booking.startTime).toISOString().split('T')[0] : null;
+                        const finishedDate = booking.finishedTime ? new Date(booking.finishedTime).toISOString().split('T')[0] : null;
+                        
+                        if (startDate && finishedDate) {
+                            return (startDate >= filters.dateFrom && startDate <= filters.dateTo) ||
+                                   (finishedDate >= filters.dateFrom && finishedDate <= filters.dateTo) ||
+                                   (startDate <= filters.dateFrom && finishedDate >= filters.dateTo);
+                        } else if (startDate) {
+                            return startDate >= filters.dateFrom && startDate <= filters.dateTo;
+                        } else if (finishedDate) {
+                            return finishedDate >= filters.dateFrom && finishedDate <= filters.dateTo;
+                        }
+                        return false;
+                    });
+                }
+                
+                setBookings(bookingsData);
             } else {
                 toast.error(response.data.resultNote || t('booking_load_error'));
             }
@@ -1019,30 +1061,32 @@ export default function Bookings() {
                         </Paper>
                     </Box>
 
-                    {/* Floating Action Button */}
-                    <Fab
-                        color="primary"
-                        aria-label="add"
-                        sx={{
-                            position: 'fixed',
-                            bottom: 24,
-                            right: 24,
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                            boxShadow: '0 8px 24px rgba(102, 126, 234, 0.4)',
-                            width: 64,
-                            height: 64,
-                            zIndex: 1000,
-                            '&:hover': {
-                                background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
-                                boxShadow: '0 12px 32px rgba(102, 126, 234, 0.6)',
-                                transform: 'scale(1.1)',
-                            },
-                            transition: 'all 0.3s ease'
-                        }}
-                        onClick={() => handleOpenDialog('create')}
-                    >
-                        <AddIcon sx={{ fontSize: 28 }} />
-                    </Fab>
+                    {/* Floating Action Button - Only show for admin/superadmin */}
+                    {(userData?.userType?.toLowerCase() === 'admin' || userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
+                        <Fab
+                            color="primary"
+                            aria-label="add"
+                            sx={{
+                                position: 'fixed',
+                                bottom: 24,
+                                right: 24,
+                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                boxShadow: '0 8px 24px rgba(102, 126, 234, 0.4)',
+                                width: 64,
+                                height: 64,
+                                zIndex: 1000,
+                                '&:hover': {
+                                    background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
+                                    boxShadow: '0 12px 32px rgba(102, 126, 234, 0.6)',
+                                    transform: 'scale(1.1)',
+                                },
+                                transition: 'all 0.3s ease'
+                            }}
+                            onClick={() => handleOpenDialog('create')}
+                        >
+                            <AddIcon sx={{ fontSize: 28 }} />
+                        </Fab>
+                    )}
                 </Box>
             </Box>
 

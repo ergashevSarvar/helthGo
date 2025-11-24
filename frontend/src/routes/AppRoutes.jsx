@@ -74,7 +74,7 @@ export default function AppRoutes() {
                 </RoleProtectedRoute>
             } />
             <Route path="/bookings" element={
-                <RoleProtectedRoute roles={["superadmin", "admin"]}>
+                <RoleProtectedRoute roles={["superadmin", "admin", "doctor"]}>
                     <Bookings />
                 </RoleProtectedRoute>
             } />
