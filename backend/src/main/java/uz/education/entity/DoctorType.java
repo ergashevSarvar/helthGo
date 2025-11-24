@@ -20,6 +20,9 @@ public class DoctorType extends AbstractAuditingEntity{
     @Column(name = "name_ru", length = 600)
     private String nameRu = "";
 
+    @Column(name = "short_name", length = 10)
+    private String shortName = "";
+
     public Long getId() {
         return id;
     }
@@ -44,4 +47,11 @@ public class DoctorType extends AbstractAuditingEntity{
         this.nameRu = nameRu;
     }
 
+    public String getShortName() {
+        return shortName;
+    }
+
+    public void setShortName(String shortName) {
+        this.shortName = shortName;
+    }
 }

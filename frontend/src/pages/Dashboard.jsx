@@ -11,6 +11,7 @@ import {
     TableHead,
     TableRow,
     Chip,
+    CircularProgress,
 } from '@mui/material';
 import {
     School as SchoolIcon,
@@ -28,24 +29,37 @@ import Sidebar from '../components/Sidebar';
 import DashboardHeader from '../components/DashboardHeader';
 import StatsCard from '../components/StatsCard';
 import logoImage from '../assets/logo.png';
+import api from '../api/axios';
 
 export default function Dashboard() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('dashboard');
     const [userData, setUserData] = useState(null);
+    const [recentBookings, setRecentBookings] = useState([]);
+    const [doctors, setDoctors] = useState([]);
+    const [patients, setPatients] = useState([]);
+    const [loadingBookings, setLoadingBookings] = useState(true);
 
     useEffect(() => {
         // Get user data from localStorage
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
             try {
-                setUserData(JSON.parse(storedUserData));
+                const parsed = JSON.parse(storedUserData);
+                setUserData(parsed);
             } catch (error) {
                 console.error('Error parsing user data:', error);
             }
         }
     }, []);
+
+    useEffect(() => {
+        if (userData) {
+            fetchRecentBookings();
+            fetchDoctorsAndPatients();
+        }
+    }, [userData]);
 
     const handleMenuItemClick = (itemId) => {
         setActiveItem(itemId);
@@ -56,11 +70,111 @@ export default function Dashboard() {
         setSidebarOpen(!sidebarOpen);
     };
 
-    // Sample data for the dashboard
-    const recentActivities = [
-        { id: 1, title: 'Yangi bemor ro\'yxatdan o\'tdi', name: 'Alisher Valiyev', date: '02/11/2024', status: 'active' },
-        { id: 2, title: 'Tibbiy xizmat ko\'rsatildi', name: 'Madina Karimova', date: '01/11/2024', status: 'completed' },
-    ];
+    const fetchRecentBookings = async () => {
+        try {
+            setLoadingBookings(true);
+            const userType = userData?.userType || userData?.user_type;
+            let response;
+
+            // If user is a doctor, fetch only their bookings
+            if (userType?.toLowerCase() === 'doctor' && userData?.id) {
+                response = await api.post('/api/booking/getAllByDoctorId', {
+                    doctorId: userData.id,
+                });
+            } else if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
+                // For admin/superadmin, fetch all bookings
+                response = await api.post('/api/booking/getAll', {});
+            } else {
+                setLoadingBookings(false);
+                return;
+            }
+
+            if (response.data.resultCode === 0) {
+                let bookings = response.data.data || [];
+                
+                // Sort by insTime (most recent first), fallback to startTime
+                bookings = bookings.sort((a, b) => {
+                    const dateA = a.insTime ? new Date(a.insTime) : (a.startTime ? new Date(a.startTime) : new Date(0));
+                    const dateB = b.insTime ? new Date(b.insTime) : (b.startTime ? new Date(b.startTime) : new Date(0));
+                    return dateB - dateA; // Descending order (newest first)
+                });
+
+                // Take only the last 5 bookings
+                setRecentBookings(bookings.slice(0, 5));
+            }
+        } catch (error) {
+            console.error('Error fetching recent bookings:', error);
+        } finally {
+            setLoadingBookings(false);
+        }
+    };
+
+    const fetchDoctorsAndPatients = async () => {
+        try {
+            // Fetch doctors
+            const doctorsResponse = await api.post('/api/doctor/all', {});
+            if (doctorsResponse.data.resultCode === 0) {
+                setDoctors(doctorsResponse.data.data || []);
+            }
+
+            // Fetch patients
+            const patientsResponse = await api.post('/api/user/all', {});
+            if (patientsResponse.data.resultCode === 0) {
+                const patientList = (patientsResponse.data.data || []).filter(
+                    user => user.userType === 'user' || user.userType === 'patient'
+                );
+                setPatients(patientList);
+            }
+        } catch (error) {
+            console.error('Error fetching doctors/patients:', error);
+        }
+    };
+
+    const getDoctorName = (doctorId) => {
+        const doctor = doctors.find(d => d.id === doctorId);
+        if (doctor) {
+            return [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || 'Noma\'lum';
+        }
+        return 'Noma\'lum';
+    };
+
+    const getPatientName = (patientId) => {
+        const patient = patients.find(p => p.id === patientId);
+        if (patient) {
+            return [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ') || 'Noma\'lum';
+        }
+        return 'Noma\'lum';
+    };
+
+    const getStatusText = (status) => {
+        switch (status) {
+            case 0: return t('booking_status_pending') || 'Kutilmoqda';
+            case 1: return t('booking_status_confirmed') || 'Tasdiqlangan';
+            case 2: return t('booking_status_completed') || 'Tugallangan';
+            case 3: return t('booking_status_cancelled') || 'Bekor qilingan';
+            default: return 'Noma\'lum';
+        }
+    };
+
+    const getStatusColor = (status) => {
+        switch (status) {
+            case 0: return 'warning';
+            case 1: return 'info';
+            case 2: return 'success';
+            case 3: return 'error';
+            default: return 'default';
+        }
+    };
+
+    const formatDate = (dateString) => {
+        if (!dateString) return '-';
+        const date = new Date(dateString);
+        return date.toLocaleDateString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        });
+    };
 
     // Get stats based on user type
     const getStatsForUserType = (userType) => {
@@ -301,53 +415,76 @@ export default function Dashboard() {
                         </Box>
 
                         <TableContainer>
-                            <Table>
-                                <TableHead>
-                                    <TableRow>
-                                        <TableCell sx={{ fontWeight: 600 }}>{t('activity')}</TableCell>
-                                        <TableCell sx={{ fontWeight: 600 }}>{t('name_course')}</TableCell>
-                                        <TableCell sx={{ fontWeight: 600 }}>{t('date')}</TableCell>
-                                        <TableCell sx={{ fontWeight: 600 }}>{t('status')}</TableCell>
-                                    </TableRow>
-                                </TableHead>
-                                <TableBody>
-                                    {recentActivities.map((activity) => (
-                                        <TableRow
-                                            key={activity.id}
-                                            sx={{
-                                                '&:hover': { backgroundColor: '#f5f5f5' },
-                                                cursor: 'pointer',
-                                            }}
-                                        >
-                                            <TableCell>{activity.title}</TableCell>
-                                            <TableCell>{activity.name}</TableCell>
-                                            <TableCell>{activity.date}</TableCell>
-                                            <TableCell>
-                                                <Chip
-                                                    label={
-                                                        activity.status === 'active'
-                                                            ? t('active')
-                                                            : t('completed')
-                                                    }
-                                                    size="small"
-                                                    sx={{
-                                                        backgroundColor:
-                                                            activity.status === 'active'
-                                                                ? '#e3f2fd'
-                                                                : '#e8f5e9',
-                                                        color:
-                                                            activity.status === 'active'
-                                                                ? '#1976d2'
-                                                                : '#2e7d32',
-                                                        fontWeight: 600,
-                                                        borderRadius: '6px',
-                                                    }}
-                                                />
-                                            </TableCell>
+                            {loadingBookings ? (
+                                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+                                    <CircularProgress size={40} />
+                                </Box>
+                            ) : (
+                                <Table>
+                                    <TableHead>
+                                        <TableRow>
+                                            <TableCell sx={{ fontWeight: 600 }}>{t('booking_doctor') || 'Shifokor'}</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>{t('booking_patient') || 'Bemor'}</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>{t('booking_price') || 'Summa'}</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>{t('date') || 'Sana'}</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>{t('status') || 'Holat'}</TableCell>
                                         </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
+                                    </TableHead>
+                                    <TableBody>
+                                        {recentBookings.length === 0 ? (
+                                            <TableRow>
+                                                <TableCell colSpan={5} align="center" sx={{ py: 3 }}>
+                                                    <Typography variant="body2" color="text.secondary">
+                                                        {t('booking_no_data') || 'Ma\'lumot topilmadi'}
+                                                    </Typography>
+                                                </TableCell>
+                                            </TableRow>
+                                        ) : (
+                                            recentBookings.map((booking) => (
+                                                <TableRow
+                                                    key={booking.id}
+                                                    sx={{
+                                                        '&:hover': { backgroundColor: '#f5f5f5' },
+                                                        cursor: 'pointer',
+                                                    }}
+                                                >
+                                                    <TableCell>
+                                                        <Typography variant="body2" fontWeight={500}>
+                                                            {getDoctorName(booking.doctorId)}
+                                                        </Typography>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Typography variant="body2" fontWeight={500}>
+                                                            {getPatientName(booking.patientId)}
+                                                        </Typography>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Typography variant="body2" fontWeight={600} color="primary.main">
+                                                            {booking.price ? booking.price.toLocaleString() : '0'} {i18n.language === 'ru' ? 'сум' : 'so\'m'}
+                                                        </Typography>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Typography variant="body2">
+                                                            {formatDate(booking.startTime || booking.insTime)}
+                                                        </Typography>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Chip
+                                                            label={getStatusText(booking.status)}
+                                                            color={getStatusColor(booking.status)}
+                                                            size="small"
+                                                            sx={{
+                                                                fontWeight: 600,
+                                                                borderRadius: '6px',
+                                                            }}
+                                                        />
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            )}
                         </TableContainer>
                     </Paper>
                 </Box>
