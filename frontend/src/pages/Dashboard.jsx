@@ -138,7 +138,7 @@ export default function Dashboard() {
             }
 
             // Fetch all users (to get patients)
-            const patientsResponse = await api.post('/api/user/all', {});
+            const patientsResponse = await api.post('/api/user/getAllUsers', {});
             if (patientsResponse.data.resultCode === 0) {
                 // Get all users, not just filtered ones - patient_id might match any user
                 const allUsers = patientsResponse.data.data || [];
