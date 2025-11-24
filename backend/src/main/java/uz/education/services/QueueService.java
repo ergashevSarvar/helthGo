@@ -112,11 +112,11 @@ public class QueueService {
     }
 
     /**
-     * Get all active queues for today
+     * Get all queues for today
      */
     public java.util.List<Queue> getTodaysQueues() {
         Date today = Date.valueOf(LocalDate.now());
-        return queueRepository.findActiveQueuesByDate(today);
+        return queueRepository.findQueuesByDate(today);
     }
 
     /**
