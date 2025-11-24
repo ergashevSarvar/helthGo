@@ -6,8 +6,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import uz.education.dto.*;
+import uz.education.entity.Queue;
 import uz.education.entity.Transaction;
 import uz.education.services.PaymeService;
+import uz.education.services.QueueService;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -23,6 +25,9 @@ public class PaymeController {
 
     @Autowired
     private PaymeService paymeService;
+
+    @Autowired
+    private QueueService queueService;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -406,6 +411,17 @@ public class PaymeController {
                 "Транзакция топилмади ёки амалга ошириб бўлмайди",
                 "transaction"
             ));
+        }
+
+        // Generate queue number for the booking after successful payment
+        try {
+            String bookingId = transaction.getServiceId();
+            Queue queue = queueService.generateQueueNumber(bookingId);
+            System.out.println("Queue number generated: " + queue.getQueueNumber() + " for booking: " + bookingId);
+        } catch (Exception e) {
+            System.err.println("Failed to generate queue number for booking: " + transaction.getServiceId() + ", Error: " + e.getMessage());
+            // Don't fail the transaction if queue generation fails
+            // Log the error but continue with the transaction response
         }
 
         PaymeTransactionResult result = paymeService.toPaymeTransactionResult(transaction, "check");
