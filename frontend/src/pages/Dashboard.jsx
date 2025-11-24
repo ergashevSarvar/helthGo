@@ -30,6 +30,7 @@ import DashboardHeader from '../components/DashboardHeader';
 import StatsCard from '../components/StatsCard';
 import logoImage from '../assets/logo.png';
 import api from '../api/axios';
+import { lowCategoryAPI } from '../api/categories';
 
 export default function Dashboard() {
     const { t, i18n } = useTranslation();
@@ -39,6 +40,7 @@ export default function Dashboard() {
     const [recentBookings, setRecentBookings] = useState([]);
     const [doctors, setDoctors] = useState([]);
     const [patients, setPatients] = useState([]);
+    const [lowCategories, setLowCategories] = useState([]);
     const [loadingBookings, setLoadingBookings] = useState(true);
 
     useEffect(() => {
@@ -58,6 +60,7 @@ export default function Dashboard() {
         if (userData) {
             fetchRecentBookings();
             fetchDoctorsAndPatients();
+            fetchLowCategories();
         }
     }, [userData]);
 
@@ -117,16 +120,25 @@ export default function Dashboard() {
                 setDoctors(doctorsResponse.data.data || []);
             }
 
-            // Fetch patients
+            // Fetch all users (to get patients)
             const patientsResponse = await api.post('/api/user/all', {});
             if (patientsResponse.data.resultCode === 0) {
-                const patientList = (patientsResponse.data.data || []).filter(
-                    user => user.userType === 'user' || user.userType === 'patient'
-                );
-                setPatients(patientList);
+                // Get all users, not just filtered ones - patient_id might match any user
+                setPatients(patientsResponse.data.data || []);
             }
         } catch (error) {
             console.error('Error fetching doctors/patients:', error);
+        }
+    };
+
+    const fetchLowCategories = async () => {
+        try {
+            const response = await lowCategoryAPI.getAll();
+            if (response.data?.resultCode === 0) {
+                setLowCategories(response.data.data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching low categories:', error);
         }
     };
 
@@ -139,9 +151,32 @@ export default function Dashboard() {
     };
 
     const getPatientName = (patientId) => {
-        const patient = patients.find(p => p.id === patientId);
+        if (!patientId) return 'Noma\'lum';
+        // Try to find by id (both string and number comparison)
+        const patient = patients.find(p => 
+            p.id === patientId || 
+            p.id === String(patientId) || 
+            String(p.id) === String(patientId)
+        );
         if (patient) {
-            return [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ') || 'Noma\'lum';
+            const name = [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ');
+            return name || 'Noma\'lum';
+        }
+        return 'Noma\'lum';
+    };
+
+    const getLowCategoryName = (lowCategoryId) => {
+        if (!lowCategoryId) return 'Noma\'lum';
+        const lowCategory = lowCategories.find(lc => 
+            lc.id === lowCategoryId || 
+            lc.id === Number(lowCategoryId) ||
+            String(lc.id) === String(lowCategoryId)
+        );
+        if (lowCategory) {
+            // Return name based on current language
+            return i18n.language === 'ru' 
+                ? (lowCategory.nameRu || lowCategory.nameUz || 'Noma\'lum')
+                : (lowCategory.nameUz || lowCategory.nameRu || 'Noma\'lum');
         }
         return 'Noma\'lum';
     };
@@ -425,6 +460,7 @@ export default function Dashboard() {
                                         <TableRow>
                                             <TableCell sx={{ fontWeight: 600 }}>{t('booking_doctor') || 'Shifokor'}</TableCell>
                                             <TableCell sx={{ fontWeight: 600 }}>{t('booking_patient') || 'Bemor'}</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>{t('low_categories') || 'Xizmat turi'}</TableCell>
                                             <TableCell sx={{ fontWeight: 600 }}>{t('booking_price') || 'Summa'}</TableCell>
                                             <TableCell sx={{ fontWeight: 600 }}>{t('date') || 'Sana'}</TableCell>
                                             <TableCell sx={{ fontWeight: 600 }}>{t('status') || 'Holat'}</TableCell>
@@ -433,7 +469,7 @@ export default function Dashboard() {
                                     <TableBody>
                                         {recentBookings.length === 0 ? (
                                             <TableRow>
-                                                <TableCell colSpan={5} align="center" sx={{ py: 3 }}>
+                                                <TableCell colSpan={6} align="center" sx={{ py: 3 }}>
                                                     <Typography variant="body2" color="text.secondary">
                                                         {t('booking_no_data') || 'Ma\'lumot topilmadi'}
                                                     </Typography>
@@ -456,6 +492,11 @@ export default function Dashboard() {
                                                     <TableCell>
                                                         <Typography variant="body2" fontWeight={500}>
                                                             {getPatientName(booking.patientId)}
+                                                        </Typography>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Typography variant="body2" fontWeight={500}>
+                                                            {getLowCategoryName(booking.lowCategoryId)}
                                                         </Typography>
                                                     </TableCell>
                                                     <TableCell>
