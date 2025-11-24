@@ -64,26 +64,6 @@ export default function Dashboard() {
         }
     }, [userData]);
 
-    // Auto-refresh bookings every 3 minutes
-    useEffect(() => {
-        if (!userData) return;
-
-        const interval = setInterval(() => {
-            fetchRecentBookings();
-        }, 180000); // 3 minutes = 180000 milliseconds
-
-        return () => clearInterval(interval);
-    }, [userData, fetchRecentBookings]);
-
-    const handleMenuItemClick = (itemId) => {
-        setActiveItem(itemId);
-        console.log('Menu item clicked:', itemId);
-    };
-
-    const handleSidebarToggle = () => {
-        setSidebarOpen(!sidebarOpen);
-    };
-
     const fetchRecentBookings = useCallback(async () => {
         try {
             setLoadingBookings(true);
@@ -105,13 +85,13 @@ export default function Dashboard() {
 
             if (response.data.resultCode === 0) {
                 let bookings = response.data.data || [];
-                
+
                 // Debug: Log booking data
                 console.log('Fetched bookings:', bookings);
                 if (bookings.length > 0) {
                     console.log('First booking patientId:', bookings[0].patientId, 'Type:', typeof bookings[0].patientId);
                 }
-                
+
                 // Sort by insTime (most recent first), fallback to startTime
                 bookings = bookings.sort((a, b) => {
                     const dateA = a.insTime ? new Date(a.insTime) : (a.startTime ? new Date(a.startTime) : new Date(0));
@@ -128,6 +108,26 @@ export default function Dashboard() {
             setLoadingBookings(false);
         }
     }, [userData]);
+
+    // Auto-refresh bookings every 3 minutes
+    useEffect(() => {
+        if (!userData) return;
+
+        const interval = setInterval(() => {
+            fetchRecentBookings();
+        }, 180000); // 3 minutes = 180000 milliseconds
+
+        return () => clearInterval(interval);
+    }, [userData, fetchRecentBookings]);
+
+    const handleMenuItemClick = (itemId) => {
+        setActiveItem(itemId);
+        console.log('Menu item clicked:', itemId);
+    };
+
+    const handleSidebarToggle = () => {
+        setSidebarOpen(!sidebarOpen);
+    };
 
     const fetchDoctorsAndPatients = async () => {
         try {
