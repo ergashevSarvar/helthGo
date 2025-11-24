@@ -21,12 +21,31 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
+import api from '../api/axios';
 
 export default function DashboardHeader({ user, title }) {
     const navigate = useNavigate();
     const { t } = useTranslation();
     const [anchorEl, setAnchorEl] = React.useState(null);
     const open = Boolean(anchorEl);
+
+    // Photo display logic
+    const getPhotoSrc = (photo) => {
+        if (!photo || photo.trim() === '') return null;
+
+        // Photo comes as base64 string from backend
+        if (photo.startsWith('data:image/')) {
+            // Already base64 format from backend
+            return photo;
+        } else if (photo.startsWith('http://') || photo.startsWith('https://')) {
+            // Legacy URL format
+            return photo;
+        } else {
+            // Fallback: construct URL (for backward compatibility)
+            const baseURL = api.defaults.baseURL || '';
+            return `${baseURL}/photos/${photo}`;
+        }
+    };
 
     const handleClick = (event) => {
         setAnchorEl(event.currentTarget);
@@ -131,14 +150,23 @@ export default function DashboardHeader({ user, title }) {
                         </Typography>
                     </Box>
                     <Avatar
+                        src={getPhotoSrc(user?.photo)}
+                        onError={(e) => {
+                            // If photo fails to load, hide the src to show fallback
+                            console.error('Avatar image failed to load:', getPhotoSrc(user?.photo));
+                            e.target.style.display = 'none';
+                        }}
+                        onLoad={() => {
+                            console.log('Avatar image loaded successfully');
+                        }}
                         sx={{
                             width: 40,
                             height: 40,
-                            bgcolor: 'primary.main',
+                            bgcolor: getPhotoSrc(user?.photo) ? 'transparent' : 'primary.main',
                             cursor: 'pointer',
                         }}
                     >
-                        {user?.firstname?.[0]?.toUpperCase() || 'U'}
+                        {!getPhotoSrc(user?.photo) && (user?.firstname?.[0]?.toUpperCase() || 'U')}
                     </Avatar>
                 </Box>
 

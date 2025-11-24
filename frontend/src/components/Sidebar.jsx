@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import logoImage from '../assets/logo.png';
+import api from '../api/axios';
 import { useNavigate } from 'react-router-dom';
 import {
     Dashboard as DashboardIcon,
@@ -196,6 +197,24 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
     const menuSections = getMenuSections(userRole, t);
     const [exitDialogOpen, setExitDialogOpen] = useState(false);
 
+    // Photo display logic
+    const getPhotoSrc = (photo) => {
+        if (!photo || photo.trim() === '') return null;
+
+        // Photo comes as base64 string from backend
+        if (photo.startsWith('data:image/')) {
+            // Already base64 format from backend
+            return photo;
+        } else if (photo.startsWith('http://') || photo.startsWith('https://')) {
+            // Legacy URL format
+            return photo;
+        } else {
+            // Fallback: construct URL (for backward compatibility)
+            const baseURL = api.defaults.baseURL || '';
+            return `${baseURL}/photos/${photo}`;
+        }
+    };
+
     const handleMenuClick = (itemId) => {
         onMenuItemClick(itemId);
         
@@ -347,15 +366,24 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             {open && (
                 <Box sx={{ p: 2, textAlign: 'center' }}>
                     <Avatar
+                        src={getPhotoSrc(user?.photo)}
+                        onError={(e) => {
+                            // If photo fails to load, hide the src to show fallback
+                            console.error('Avatar image failed to load:', getPhotoSrc(user?.photo));
+                            e.target.style.display = 'none';
+                        }}
+                        onLoad={() => {
+                            console.log('Avatar image loaded successfully');
+                        }}
                         sx={{
                             width: 64,
                             height: 64,
                             margin: '0 auto',
-                            bgcolor: 'primary.main',
+                            bgcolor: getPhotoSrc(user?.photo) ? 'transparent' : 'primary.main',
                             fontSize: '1.5rem',
                         }}
                     >
-                        {user?.firstname?.[0]?.toUpperCase() || 'U'}
+                        {!getPhotoSrc(user?.photo) && (user?.firstname?.[0]?.toUpperCase() || 'U')}
                     </Avatar>
                     <Typography variant="subtitle1" fontWeight="bold" sx={{ mt: 1, fontSize: '0.95rem' }}>
                         {[user?.lastname, user?.firstname, user?.middlename].filter(Boolean).join(' ') || 'User'}
