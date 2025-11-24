@@ -31,7 +31,6 @@ import StatsCard from '../components/StatsCard';
 import logoImage from '../assets/logo.png';
 import api from '../api/axios';
 import { lowCategoryAPI } from '../api/categories';
-import { useWebSocket } from '../hooks/useWebSocket';
 
 export default function Dashboard() {
     const { t, i18n } = useTranslation();
@@ -65,34 +64,16 @@ export default function Dashboard() {
         }
     }, [userData]);
 
-    // WebSocket message handler
-    const handleWebSocketMessage = useCallback((data) => {
-        console.log('WebSocket booking update received:', data);
-        
-        if (data.type === 'booking_created' || data.type === 'booking_updated' || data.type === 'booking_deleted') {
-            // Refresh bookings when any booking change occurs
-            const userType = userData?.userType || userData?.user_type;
-            
-            // Only refresh if the booking is relevant to current user
-            if (userType?.toLowerCase() === 'doctor') {
-                // For doctors, only refresh if it's their booking
-                if (data.booking && data.booking.doctorId === userData?.id) {
-                    fetchRecentBookings();
-                }
-            } else if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
-                // For admin/superadmin, refresh on any booking change
-                fetchRecentBookings();
-            }
-        }
-    }, [userData]);
+    // Auto-refresh bookings every 3 minutes
+    useEffect(() => {
+        if (!userData) return;
 
-    // WebSocket error handler
-    const handleWebSocketError = useCallback((error) => {
-        console.error('WebSocket error:', error);
-    }, []);
+        const interval = setInterval(() => {
+            fetchRecentBookings();
+        }, 180000); // 3 minutes = 180000 milliseconds
 
-    // Initialize WebSocket connection
-    const { isConnected } = useWebSocket(handleWebSocketMessage, handleWebSocketError);
+        return () => clearInterval(interval);
+    }, [userData, fetchRecentBookings]);
 
     const handleMenuItemClick = (itemId) => {
         setActiveItem(itemId);

@@ -61,8 +61,6 @@ public class BookingService {
     @Autowired
     private TopCategoryService topCategoryService;
     
-    @Autowired
-    private WebSocketService webSocketService;
 
     public List<Booking> getAllBookings() {
         return bookingRepository.findAllActive();
@@ -118,10 +116,6 @@ public class BookingService {
 
     public Booking saveBooking(Booking booking) {
         Booking saved = bookingRepository.save(booking);
-        // Notify via WebSocket
-        if (saved.getId() != null) {
-            webSocketService.notifyBookingCreated(saved);
-        }
         return saved;
     }
 
@@ -142,8 +136,6 @@ public class BookingService {
             booking.setFinishedTime(bookingDetails.getFinishedTime());
             booking.setNotes(bookingDetails.getNotes());
             Booking updated = bookingRepository.save(booking);
-            // Notify via WebSocket
-            webSocketService.notifyBookingUpdated(updated);
             return updated;
         }
         return null;
@@ -155,8 +147,6 @@ public class BookingService {
             Booking booking = optionalBooking.get();
             booking.setDeleted(1); // Soft delete
             bookingRepository.save(booking);
-            // Notify via WebSocket
-            webSocketService.notifyBookingDeleted(booking);
             return true;
         }
         return false;
