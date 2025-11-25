@@ -1,19 +1,24 @@
+/* telegram.css */
+
 :root {
-    --tg-safe-top: 0px;
+    --tg-safe-top: env(safe-area-inset-top, 0px);
 }
 
-/* butun sahifar safe-top bilan boshlansin */
+body {
+    padding-top: var(--tg-safe-top);  /* Safe area top padding */
+    margin: 0;
+    background: #fff; /* Telegramning o'zi tanlagan tema rangini qo'shish */
+    color: #000;
+}
+
 .telegram-wrapper {
-    padding-top: calc(env(safe-area-inset-top, 0px) + var(--tg-safe-top));
+    padding-top: var(--tg-safe-top);  /* Safe area uchun padding */
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    overflow: hidden;
 }
 
-/* header pastroqda joylashsin */
-.telegram-header {
-    padding-top: 10px;
-    margin-bottom: 12px;
-}
-
-/* til-select jungli bo‘lmasligi uchun */
-.lang-dropdown {
-    margin-top: 6px;
-}
+/* Agar Telegram WebApp native header'ni ko'rsatmaslik kerak bo'lsa, expand() ishlatmaslik kerak.
+   Telegramning o'zining headerini ko'rsatish uchun maxsus bir joy kerak emas */

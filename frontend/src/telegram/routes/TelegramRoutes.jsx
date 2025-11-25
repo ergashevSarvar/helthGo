@@ -78,7 +78,7 @@ export default function TelegramRoutes() {
 
         try {
             tg.ready();
-            // tg.expand();
+            // tg.expand(); ❌ O'CHIRILADI — chizilgan Telegram header yo'qoladi
             tg.enableClosingConfirmation();
 
             // Telegram theme
@@ -113,61 +113,54 @@ export default function TelegramRoutes() {
     }, []);
 
 
-return (
-    <div className="telegram-wrapper">
-        <Suspense fallback={<TelegramRouteFallback />}>
-            <Routes>
-                <Route path="/login" element={<TelegramLogin />} />
-
-                <Route
-                    path="/profile"
-                    element={
-                        <TelegramProtectedRoute>
-                            <TelegramProfile />
-                        </TelegramProtectedRoute>
-                    }
-                />
-
-                <Route
-                    path="/dashboard"
-                    element={
-                        <TelegramProtectedRoute requireProfileComplete>
-                            <TelegramDashboard />
-                        </TelegramProtectedRoute>
-                    }
-                />
-
-                <Route
-                    path="/booking"
-                    element={
-                        <TelegramProtectedRoute requireProfileComplete>
-                            <TelegramBooking />
-                        </TelegramProtectedRoute>
-                    }
-                />
-
-                <Route
-                    path="/booking/accept"
-                    element={
-                        <TelegramProtectedRoute requireProfileComplete>
-                            <TelegramBookingAccept />
-                        </TelegramProtectedRoute>
-                    }
-                />
-
-                <Route
-                    path="/booking/success"
-                    element={
-                        <TelegramProtectedRoute requireProfileComplete>
-                            <TelegramBookingSuccess />
-                        </TelegramProtectedRoute>
-                    }
-                />
-
-                <Route path="/" element={<Navigate to="/telegram/login" replace />} />
-            </Routes>
-        </Suspense>
-    </div>
-);
-
+    return (
+        <div className="telegram-wrapper">
+            <Suspense fallback={<TelegramRouteFallback />}>
+                <Routes>
+                    <Route path="/login" element={<TelegramLogin />} />
+                    <Route
+                        path="/profile"
+                        element={
+                            <TelegramProtectedRoute>
+                                <TelegramProfile />
+                            </TelegramProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/dashboard"
+                        element={
+                            <TelegramProtectedRoute requireProfileComplete>
+                                <TelegramDashboard />
+                            </TelegramProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/booking"
+                        element={
+                            <TelegramProtectedRoute requireProfileComplete>
+                                <TelegramBooking />
+                            </TelegramProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/booking/accept"
+                        element={
+                            <TelegramProtectedRoute requireProfileComplete>
+                                <TelegramBookingAccept />
+                            </TelegramProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/booking/success"
+                        element={
+                            <TelegramProtectedRoute requireProfileComplete>
+                                <TelegramBookingSuccess />
+                            </TelegramProtectedRoute>
+                        }
+                    />
+                    <Route path="/" element={<Navigate to="/telegram/login" replace />} />
+                </Routes>
+            </Suspense>
+        </div>
+    );
 }
