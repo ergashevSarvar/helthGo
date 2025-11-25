@@ -915,9 +915,6 @@ export default function TelegramBooking() {
             <Typography fontWeight={800} fontSize="1.15rem">
               {copy.pickDay}
             </Typography>
-            <Typography fontSize="0.9rem" color="#475569">
-              {selectedMonth}
-            </Typography>
           </Box>
           <Chip
             label={selectedMonth}
@@ -975,7 +972,7 @@ export default function TelegramBooking() {
         </Typography>
 
         {availableTimeOptions.length === 0 ? (
-          <Typography color="#64748b" fontSize="0.9rem">
+          <Typography color="#1d4ed8" fontSize="0.9rem">
             {copy.noSlots}
           </Typography>
         ) : (
