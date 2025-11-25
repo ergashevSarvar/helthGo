@@ -78,7 +78,7 @@ export default function TelegramRoutes() {
 
         try {
             tg.ready();
-            tg.expand();
+            // tg.expand();
             tg.enableClosingConfirmation();
 
             // Telegram theme
