@@ -110,6 +110,10 @@ public class BookingService {
         return bookingRepository.findByDoctorId(doctorId);
     }
 
+    public List<Booking> getBookingsByPatientId(String patientId) {
+        return bookingRepository.findByPatientId(patientId);
+    }
+
     public Optional<Booking> getBookingById(String id) {
         return bookingRepository.findActiveById(id);
     }
