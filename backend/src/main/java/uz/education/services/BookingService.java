@@ -375,15 +375,16 @@ public class BookingService {
      */
     public Map<String, Object> getAvailableTimeSlotsByCategories(
             LocalDate date, String time, Long topCategoryId, Long categoryId, Long lowCategoryId) {
-        
+
         Map<String, Object> result = new HashMap<>();
         List<DoctorAvailableTimesResponse> doctorsList = new ArrayList<>();
         Set<String> allTimesSet = new HashSet<>(); // For distinct times
-        
-        // Generate dates list: from request date to 5 days ahead
+
+        // Generate dates list: from current date to 5 days ahead
         List<String> dates = new ArrayList<>();
+        LocalDate today = LocalDate.now();
         for (int i = 0; i < 5; i++) {
-            LocalDate currentDate = date.plusDays(i);
+            LocalDate currentDate = today.plusDays(i);
             dates.add(currentDate.toString());
         }
         result.put("dates", dates);
@@ -525,11 +526,12 @@ public class BookingService {
      */
     public Map<String, Object> getAvailableTimeSlotsByDoctorId(String doctorId, LocalDate date, String time) {
         Map<String, Object> result = new HashMap<>();
-        
-        // Generate dates list: from request date to 5 days ahead
+
+        // Generate dates list: from current date to 5 days ahead
         List<String> dates = new ArrayList<>();
+        LocalDate today = LocalDate.now();
         for (int i = 0; i < 5; i++) {
-            LocalDate currentDate = date.plusDays(i);
+            LocalDate currentDate = today.plusDays(i);
             dates.add(currentDate.toString());
         }
         result.put("dates", dates);
