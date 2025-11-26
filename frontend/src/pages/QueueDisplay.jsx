@@ -22,6 +22,10 @@ import {
 import {
     Fullscreen as FullscreenIcon,
     FullscreenExit as FullscreenExitIcon,
+    People as PeopleIcon,
+    AccessTime as TimeIcon,
+    MedicalServices as MedicalIcon,
+    CheckCircle as CheckIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../components/LanguageSwitcher';
@@ -189,13 +193,28 @@ export default function QueueDisplay() {
         });
     };
 
+    const getCardIcon = (title) => {
+        switch (title) {
+            case "Barcha navbatlar": return <PeopleIcon sx={{ fontSize: 28, color: 'white' }} />;
+            case "Navbatda": return <TimeIcon sx={{ fontSize: 28, color: 'white' }} />;
+            case "Doktor qabulida": return <MedicalIcon sx={{ fontSize: 28, color: 'white' }} />;
+            case "Yakunlangan": return <CheckIcon sx={{ fontSize: 28, color: 'white' }} />;
+            default: return null;
+        }
+    };
+
     const StatCard = ({ title, value, color = 'primary' }) => (
         <Card sx={{
             height: '100%',
             background: `linear-gradient(135deg, ${color === 'primary' ? '#667eea' : color === 'warning' ? '#f093fb' : color === 'info' ? '#4facfe' : '#43e97b'} 0%, ${color === 'primary' ? '#764ba2' : color === 'warning' ? '#f5576c' : color === 'info' ? '#00f2fe' : '#38f9d7'} 100%)`,
             color: 'white',
-            borderRadius: 3,
-            boxShadow: 3,
+            borderRadius: 2,
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            transition: 'transform 0.2s ease-in-out',
+            '&:hover': {
+                transform: 'translateY(-2px)',
+                boxShadow: '0 6px 20px rgba(0,0,0,0.2)',
+            },
         }}>
             <CardContent sx={{
                 display: 'flex',
@@ -203,12 +222,13 @@ export default function QueueDisplay() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 height: '100%',
-                p: 3,
+                p: 2,
             }}>
-                <Typography variant="h2" component="div" sx={{ fontWeight: 'bold', mb: 1 }}>
-                    {loading ? <CircularProgress size={40} color="inherit" /> : value}
+                {getCardIcon(title)}
+                <Typography variant="h3" component="div" sx={{ fontWeight: 'bold', mt: 1, mb: 0.5 }}>
+                    {loading ? <CircularProgress size={24} color="inherit" /> : `${value} ta`}
                 </Typography>
-                <Typography variant="h6" sx={{ textAlign: 'center', opacity: 0.9 }}>
+                <Typography variant="body1" sx={{ textAlign: 'center', opacity: 0.9, fontSize: '0.9rem' }}>
                     {title}
                 </Typography>
             </CardContent>
@@ -218,15 +238,16 @@ export default function QueueDisplay() {
     return (
         <Box sx={{
             minHeight: '100vh',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            background: '#ffffff',
             display: 'flex',
             flexDirection: 'column',
         }}>
             {/* AppBar */}
             <AppBar position="static" sx={{
-                background: 'rgba(255, 255, 255, 0.95)',
-                backdropFilter: 'blur(10px)',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                background: 'rgba(255, 255, 255, 0.98)',
+                backdropFilter: 'blur(15px)',
+                boxShadow: '0 2px 10px rgba(0,0,0,0.08)',
+                borderBottom: '1px solid rgba(102, 126, 234, 0.1)',
             }}>
                 <Toolbar sx={{ justifyContent: 'space-between' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -236,17 +257,31 @@ export default function QueueDisplay() {
                             alt="Hadicha Medical Logo"
                             sx={{ height: 40, width: 'auto' }}
                         />
-                        <Typography
-                            variant="h5"
-                            sx={{
-                                fontWeight: 'bold',
-                                background: 'linear-gradient(45deg, #667eea 30%, #764ba2 90%)',
-                                WebkitBackgroundClip: 'text',
-                                WebkitTextFillColor: 'transparent',
-                            }}
-                        >
-                            Hadicha Medical Navbatlar
-                        </Typography>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Typography
+                                variant="h5"
+                                sx={{
+                                    fontWeight: 'bold',
+                                    background: 'linear-gradient(45deg, #667eea 30%, #764ba2 90%)',
+                                    WebkitBackgroundClip: 'text',
+                                    WebkitTextFillColor: 'transparent',
+                                }}
+                            >
+                                Hadicha Medical
+                            </Typography>
+                            <Typography variant="h5" sx={{ color: '#666', fontWeight: 'bold' }}>
+                                |
+                            </Typography>
+                            <Typography
+                                variant="h5"
+                                sx={{
+                                    fontWeight: 'bold',
+                                    color: '#333',
+                                }}
+                            >
+                                Navbatlar boshqaruvi
+                            </Typography>
+                        </Box>
                     </Box>
 
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -267,30 +302,30 @@ export default function QueueDisplay() {
             </AppBar>
 
             {/* Statistics Cards */}
-            <Box sx={{ p: 3 }}>
-                <Grid container spacing={3} sx={{ mb: 4 }}>
-                    <Grid item xs={12} sm={6} md={3}>
+            <Box sx={{ p: 3, pt: 2 }}>
+                <Grid container spacing={2} sx={{ mb: 3 }}>
+                    <Grid item xs={6} sm={3} md={3}>
                         <StatCard
                             title="Barcha navbatlar"
                             value={stats.total}
                             color="primary"
                         />
                     </Grid>
-                    <Grid item xs={12} sm={6} md={3}>
+                    <Grid item xs={6} sm={3} md={3}>
                         <StatCard
                             title="Navbatda"
                             value={stats.inQueue}
                             color="warning"
                         />
                     </Grid>
-                    <Grid item xs={12} sm={6} md={3}>
+                    <Grid item xs={6} sm={3} md={3}>
                         <StatCard
                             title="Doktor qabulida"
                             value={stats.inConsultation}
                             color="info"
                         />
                     </Grid>
-                    <Grid item xs={12} sm={6} md={3}>
+                    <Grid item xs={6} sm={3} md={3}>
                         <StatCard
                             title="Yakunlangan"
                             value={stats.completed}
@@ -303,15 +338,15 @@ export default function QueueDisplay() {
                 <TableContainer
                     component={Paper}
                     sx={{
-                        borderRadius: 3,
-                        boxShadow: 3,
-                        background: 'rgba(255, 255, 255, 0.95)',
-                        backdropFilter: 'blur(10px)',
+                        borderRadius: 2,
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                        background: '#ffffff',
+                        border: '1px solid #e0e0e0',
                     }}
                 >
                     <Table>
                         <TableHead>
-                            <TableRow sx={{ backgroundColor: 'rgba(102, 126, 234, 0.1)' }}>
+                            <TableRow sx={{ backgroundColor: '#f8f9fa', borderBottom: '2px solid #e9ecef' }}>
                                 <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
                                     Bemor FISH
                                 </TableCell>
@@ -327,8 +362,6 @@ export default function QueueDisplay() {
                                 <TableCell sx={{
                                     fontWeight: 'bold',
                                     fontSize: '1.1rem',
-                                    backgroundColor: 'rgba(102, 126, 234, 0.2)',
-                                    border: '2px solid #667eea',
                                 }}>
                                     Holati
                                 </TableCell>
@@ -361,11 +394,12 @@ export default function QueueDisplay() {
                                         key={booking.id}
                                         sx={{
                                             '&:nth-of-type(odd)': {
-                                                backgroundColor: 'rgba(102, 126, 234, 0.05)',
+                                                backgroundColor: '#f8f9fa',
                                             },
                                             '&:hover': {
-                                                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                                                backgroundColor: '#e9ecef',
                                             },
+                                            transition: 'background-color 0.2s ease',
                                         }}
                                     >
                                         <TableCell sx={{ fontSize: '1rem', py: 2 }}>
