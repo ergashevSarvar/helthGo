@@ -1,10 +1,10 @@
 :root {
-    --tg-safe-top: 0px;
+    --tg-safe-top: 40px;
 }
 
 /* butun sahifar safe-top bilan boshlansin */
 .telegram-wrapper {
-    padding-top: calc(env(safe-area-inset-top, 0px) + var(--tg-safe-top));
+    padding-top: var(--tg-safe-top);
 }
 
 /* header pastroqda joylashsin */

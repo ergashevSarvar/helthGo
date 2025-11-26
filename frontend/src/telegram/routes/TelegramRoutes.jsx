@@ -78,7 +78,7 @@ export default function TelegramRoutes() {
 
         try {
             tg.ready();
-            // tg.expand();
+            // Do not expand to keep the native Telegram header visible
             tg.enableClosingConfirmation();
 
             // Telegram theme
@@ -86,13 +86,10 @@ export default function TelegramRoutes() {
             document.body.style.color = tg.themeParams.text_color || "#000000";
 
             // 🔥 SAFE AREA hisoblash (asosiy yechim)
-            const safeTopRaw =
-                (Number.isFinite(tg.safeAreaInsets?.top) && tg.safeAreaInsets.top) ||
-                (Number.isFinite(tg.viewportStableHeight) &&
-                    Number.isFinite(tg.viewportHeight) &&
-                    tg.viewportStableHeight - tg.viewportHeight) ||
-                0;
-            const safeTop = Math.max(0, Math.min(80, safeTopRaw));
+            const safeTop =
+                tg.safeAreaInsets?.top ??
+                (tg.viewportStableHeight - tg.viewportHeight) ??
+                40;
 
             document.documentElement.style.setProperty(
                 "--tg-safe-top",

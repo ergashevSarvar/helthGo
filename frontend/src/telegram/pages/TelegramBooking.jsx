@@ -133,13 +133,35 @@ const slotToMinutes = (slot) => {
   return h * 60 + m;
 };
 
+const getLocalISODate = (date = new Date()) => {
+  const tzOffset = date.getTimezoneOffset();
+  const local = new Date(date.getTime() - tzOffset * 60000);
+  return local.toISOString().split("T")[0];
+};
+
+const sanitizeDates = (list = []) => {
+  const todayIso = getLocalISODate();
+  const filtered = (Array.isArray(list) ? list : [])
+    .map((d) => d && String(d))
+    .filter((d) => {
+      if (!d) return false;
+      const dt = new Date(d);
+      return !Number.isNaN(dt.getTime()) && d >= todayIso;
+    });
+  if (filtered.length) return filtered;
+  if (Array.isArray(list) && list.length > 0) {
+    return [todayIso];
+  }
+  return [];
+};
+
 const generateDays = (lang, datesList = null, cnt = 5) => {
   const config = bookingCopy[lang] || bookingCopy.uz;
   const today = new Date();
   const fallbackDates = Array.from({ length: cnt }).map((_, i) => {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
-    return d.toISOString().split("T")[0];
+    return getLocalISODate(d);
   });
 
   const source = Array.isArray(datesList) && datesList.length ? datesList : fallbackDates;
@@ -214,27 +236,37 @@ export default function TelegramBooking() {
   };
 
   const filteredCategories = useMemo(() => {
-    const source = lockedDoctor && doctorCategories.length ? doctorCategories : categories;
-    const scoped = source.filter(
-      (c) => topId && String(c.topCategoryId) === String(topId)
-    );
+    const source = lockedDoctor ? doctorCategories : categories;
+    const hasTopLink = source.some((c) => c.topCategoryId !== undefined && c.topCategoryId !== null);
+    const scoped =
+      hasTopLink && topId
+        ? source.filter((c) => String(c.topCategoryId) === String(topId))
+        : [];
     if (scoped.length) return scoped;
     return source;
   }, [categories, doctorCategories, lockedDoctor, topId]);
 
   const filteredLowCategories = useMemo(() => {
-    const source = lockedDoctor && doctorLowCategories.length ? doctorLowCategories : lowCategories;
-    const scoped = source.filter(
-      (l) => catId && String(l.categoryId) === String(catId)
-    );
+    const source = lockedDoctor ? doctorLowCategories : lowCategories;
+    const hasCatLink = source.some((l) => l.categoryId !== undefined && l.categoryId !== null);
+    const scoped =
+      hasCatLink && catId
+        ? source.filter((l) => String(l.categoryId) === String(catId))
+        : [];
     if (scoped.length) return scoped;
     return source;
   }, [lowCategories, doctorLowCategories, lockedDoctor, catId]);
 
-  const availableTopCategories = useMemo(
-    () => (lockedDoctor && doctorTopCategories.length ? doctorTopCategories : topCategories),
-    [lockedDoctor, doctorTopCategories, topCategories]
-  );
+  const availableTopCategories = useMemo(() => {
+    if (lockedDoctor) return doctorTopCategories;
+    return topCategories;
+  }, [lockedDoctor, doctorTopCategories, topCategories]);
+
+  useEffect(() => {
+    if (lockedDoctor && !topId && availableTopCategories.length) {
+      setTopId(availableTopCategories[0].id ?? null);
+    }
+  }, [lockedDoctor, topId, availableTopCategories]);
 
   const trimmedSearch = search.trim();
   const isSearchActive = trimmedSearch.length >= 2;
@@ -312,21 +344,18 @@ export default function TelegramBooking() {
   }, []);
 
   useEffect(() => {
-    if (!topId && availableTopCategories.length) {
-      setTopId(availableTopCategories[0].id ?? null);
-    }
-  }, [availableTopCategories, topId]);
-
-  useEffect(() => {
     const scopedCategories = filteredCategories;
     if (!scopedCategories.length) {
       if (catId) setCatId(null);
       return;
     }
-    if (!catId || !scopedCategories.some((c) => c.id === catId)) {
+    if (catId && !scopedCategories.some((c) => c.id === catId)) {
+      setCatId(null);
+    }
+    if (!catId && lockedDoctor && scopedCategories.length) {
       setCatId(scopedCategories[0].id ?? null);
     }
-  }, [filteredCategories, catId]);
+  }, [filteredCategories, catId, lockedDoctor]);
 
   useEffect(() => {
     const scopedLow = filteredLowCategories;
@@ -334,10 +363,13 @@ export default function TelegramBooking() {
       if (lowId) setLowId(null);
       return;
     }
-    if (!lowId || !scopedLow.some((l) => l.id === lowId)) {
+    if (lowId && !scopedLow.some((l) => l.id === lowId)) {
+      setLowId(null);
+    }
+    if (!lowId && lockedDoctor && scopedLow.length) {
       setLowId(scopedLow[0].id ?? null);
     }
-  }, [filteredLowCategories, lowId]);
+  }, [filteredLowCategories, lowId, lockedDoctor]);
 
   // -------------------- LOAD ALL DOCTORS --------------------
   useEffect(() => {
@@ -461,7 +493,8 @@ export default function TelegramBooking() {
       const res = await api.post("/api/booking/getAvailableTimeSlots", payload);
       if (res.data?.resultCode === 0) {
         const data = res.data.data || {};
-        const dateList = Array.isArray(data.dates) ? data.dates : [];
+        const rawDates = Array.isArray(data.dates) ? data.dates : [];
+        const dateList = sanitizeDates(rawDates);
         const timeList = Array.isArray(data.times) ? data.times : [];
         setAvailableDates(dateList);
         setAvailableTimesFromApi(timeList);
@@ -476,7 +509,12 @@ export default function TelegramBooking() {
           setSelectedDate(activeDate);
         }
 
-        const list = Array.isArray(data[activeDate]) ? data[activeDate] : [];
+        const list =
+          Array.isArray(data[activeDate]) && data[activeDate].length
+            ? data[activeDate]
+            : Object.values(data).find(
+                (v) => Array.isArray(v) && v.length && v[0]?.doctorId
+              ) || [];
         const normalized = list
           .map((entry) =>
             mergeDoctorInfo(
@@ -552,40 +590,46 @@ export default function TelegramBooking() {
           const tops = Array.isArray(data.topCategories) ? data.topCategories : [];
           const cats = Array.isArray(data.categories) ? data.categories : [];
           const lows = Array.isArray(data.lowCategories) ? data.lowCategories : [];
-          const datesFromApi = Array.isArray(data.dates) ? data.dates : [];
+          const datesFromApi = sanitizeDates(
+            Array.isArray(data.dates) ? data.dates : []
+          );
 
           setDoctorTopCategories(tops);
           setDoctorCategories(cats);
           setDoctorLowCategories(lows);
           if (datesFromApi.length) {
-            setAvailableDates(datesFromApi);
             const preferred = datesFromApi.includes(selectedDate) ? selectedDate : datesFromApi[0];
+            setAvailableDates(datesFromApi);
             if (preferred && preferred !== selectedDate) {
               setSelectedDate(preferred);
             }
           }
 
-          const resolvedTop = tops.length
-            ? tops.find((t) => t.id === topId)?.id ?? tops[0].id
-            : topId;
+          const resolvedTop =
+            tops.find((t) => t.id === topId)?.id ??
+            (tops.length ? tops[0].id : topId);
           if (resolvedTop && resolvedTop !== topId) setTopId(resolvedTop);
 
-          const scopedCats = cats.filter(
-            (c) => resolvedTop && String(c.topCategoryId) === String(resolvedTop)
+          const hasTopLink = cats.some(
+            (c) => c.topCategoryId !== undefined && c.topCategoryId !== null
           );
+          const scopedCats = hasTopLink && resolvedTop
+            ? cats.filter((c) => String(c.topCategoryId) === String(resolvedTop))
+            : cats;
           const resolvedCat =
-            scopedCats.length > 0
-              ? scopedCats.find((c) => c.id === catId)?.id ?? scopedCats[0].id
-              : catId;
+            scopedCats.find((c) => c.id === catId)?.id ??
+            (scopedCats.length ? scopedCats[0].id : catId);
           if (resolvedCat && resolvedCat !== catId) setCatId(resolvedCat);
 
-          const scopedLows = lows.filter(
-            (l) => resolvedCat && String(l.categoryId) === String(resolvedCat)
+          const hasCatLink = lows.some(
+            (l) => l.categoryId !== undefined && l.categoryId !== null
           );
+          const scopedLows = hasCatLink && resolvedCat
+            ? lows.filter((l) => String(l.categoryId) === String(resolvedCat))
+            : lows;
           const resolvedLow =
-            scopedLows.length > 0
-              ? scopedLows.find((l) => l.id === lowId)?.id ?? scopedLows[0].id
-              : lowId;
+            scopedLows.find((l) => l.id === lowId)?.id ??
+            (scopedLows.length ? scopedLows[0].id : lowId);
           if (resolvedLow && resolvedLow !== lowId) setLowId(resolvedLow);
 
           const updated = mergeDoctorInfo(
@@ -725,9 +769,10 @@ export default function TelegramBooking() {
   }, [selectedDoctor, selectedTime]);
 
   useEffect(() => {
+    if (lockedDoctor) return;
     setSelectedDoctor(null);
     setSelectedTime("");
-  }, [selectedDate, topId, catId, lowId]);
+  }, [selectedDate, topId, catId, lowId, lockedDoctor]);
 
   const selectedDay = useMemo(
     () => days.find((d) => d.value === selectedDate),
@@ -832,7 +877,11 @@ export default function TelegramBooking() {
             <Box flex={1}>
               <Autocomplete
                 options={availableTopCategories}
-                value={availableTopCategories.find((x) => x.id === topId) || null}
+                value={
+                  lockedDoctor
+                    ? availableTopCategories.find((x) => x.id === topId) || null
+                    : availableTopCategories.find((x) => x.id === topId) || null
+                }
                 getOptionLabel={getCategoryLabel}
                 onChange={(e, val) => {
                   setTopId(val?.id ?? null);
@@ -861,7 +910,11 @@ export default function TelegramBooking() {
             <Box flex={1}>
               <Autocomplete
                 options={filteredCategories}
-                value={filteredCategories.find((x) => x.id === catId) || null}
+                value={
+                  lockedDoctor
+                    ? filteredCategories.find((x) => x.id === catId) || null
+                    : filteredCategories.find((x) => x.id === catId) || null
+                }
                 getOptionLabel={getCategoryLabel}
                 onChange={(e, val) => {
                   setCatId(val?.id ?? null);
@@ -889,7 +942,11 @@ export default function TelegramBooking() {
             <Box flex={1}>
               <Autocomplete
                 options={filteredLowCategories}
-                value={filteredLowCategories.find((x) => x.id === lowId) || null}
+                value={
+                  lockedDoctor
+                    ? filteredLowCategories.find((x) => x.id === lowId) || null
+                    : filteredLowCategories.find((x) => x.id === lowId) || null
+                }
                 getOptionLabel={getCategoryLabel}
                 onChange={(e, val) => setLowId(val?.id ?? null)}
                 renderInput={(params) => (
@@ -918,6 +975,11 @@ export default function TelegramBooking() {
                 value={search}
                 onChange={handleSearchChange}
                 sx={{ fontWeight: 600, color: "#1f2937" }}
+                endAdornment={
+                  searchLoading ? (
+                    <CircularProgress size={16} sx={{ color: "#2563eb" }} />
+                  ) : null
+                }
               />
               {lockedDoctor && (
                 <IconButton
