@@ -206,6 +206,24 @@ const resources = {
             "booking_all_status": "Барча ҳолатлар",
             "booking_all_payment": "Барча тўловлар",
 
+            // Queue Display
+            "queue_management": "Навбатлар бошқаруви",
+            "queue_all": "Барча навбатлар",
+            "queue_in_queue": "Навбатда",
+            "queue_in_consultation": "Доктор қабулида",
+            "queue_completed": "Якунланган",
+            "queue_cancelled": "Бекор қилинган",
+            "queue_unknown": "Номаълум",
+            "queue_table_number": "№",
+            "queue_table_patient": "Бемор ФИШ",
+            "queue_table_doctor": "Доктор ФИШ",
+            "queue_table_top_category": "Юқори категория",
+            "queue_table_low_category": "Қуйи категория",
+            "queue_table_status": "Ҳолати",
+            "queue_table_booking_time": "Брон қилинган вақт",
+            "queue_loading": "Маълумотлар юкланмоқда...",
+            "queue_no_data": "Ҳозирча навбатлар йўқ",
+
         }
     },
     ru: {
@@ -406,6 +424,24 @@ const resources = {
             "booking_payment_pending": "Не оплачено",
             "booking_all_status": "Все статусы",
             "booking_all_payment": "Все оплаты",
+
+            // Queue Display
+            "queue_management": "Управление очередями",
+            "queue_all": "Все очереди",
+            "queue_in_queue": "В очереди",
+            "queue_in_consultation": "На приеме у врача",
+            "queue_completed": "Завершено",
+            "queue_cancelled": "Отменено",
+            "queue_unknown": "Неизвестно",
+            "queue_table_number": "№",
+            "queue_table_patient": "ФИО пациента",
+            "queue_table_doctor": "ФИО врача",
+            "queue_table_top_category": "Верхняя категория",
+            "queue_table_low_category": "Подкатегория",
+            "queue_table_status": "Статус",
+            "queue_table_booking_time": "Время бронирования",
+            "queue_loading": "Загрузка данных...",
+            "queue_no_data": "Очередей пока нет",
 
         }
     }

@@ -153,29 +153,29 @@ export default function QueueDisplay() {
 
         // status 0 = created/in queue
         if (status === 0) {
-            return { color: 'warning', text: 'Navbatda' };
+            return { color: 'warning', text: t('queue_in_queue') };
         }
 
         // status 1 = completed, but check timing to distinguish consultation vs completed
         if (status === 1) {
             if (startTime && !finishedTime) {
                 // Has start time but no finish time = in consultation
-                return { color: 'info', text: 'Doktor qabulida' };
+                return { color: 'info', text: t('queue_in_consultation') };
             } else if (finishedTime) {
                 // Has finish time = completed
-                return { color: 'success', text: 'Yakunlangan' };
+                return { color: 'success', text: t('queue_completed') };
             } else {
                 // Completed but no timing info
-                return { color: 'success', text: 'Yakunlangan' };
+                return { color: 'success', text: t('queue_completed') };
             }
         }
 
         // status 2 = cancelled
         if (status === 2) {
-            return { color: 'error', text: 'Bekor qilingan' };
+            return { color: 'error', text: t('queue_cancelled') };
         }
 
-        return { color: 'default', text: 'Noma\'lum' };
+        return { color: 'default', text: t('queue_unknown') };
     };
 
     const getStatusColor = (booking) => getStatusInfo(booking).color;
@@ -193,19 +193,20 @@ export default function QueueDisplay() {
         });
     };
 
-    const getCardIcon = (title) => {
-        switch (title) {
-            case "Barcha navbatlar": return <PeopleIcon sx={{ fontSize: 36, color: '#667eea' }} />;
-            case "Navbatda": return <TimeIcon sx={{ fontSize: 36, color: '#f57c00' }} />;
-            case "Doktor qabulida": return <MedicalIcon sx={{ fontSize: 36, color: '#1976d2' }} />;
-            case "Yakunlangan": return <CheckIcon sx={{ fontSize: 36, color: '#388e3c' }} />;
+    const getCardIcon = (titleKey) => {
+        switch (titleKey) {
+            case "queue_all": return <PeopleIcon sx={{ fontSize: 56, color: '#667eea' }} />;
+            case "queue_in_queue": return <TimeIcon sx={{ fontSize: 56, color: '#f57c00' }} />;
+            case "queue_in_consultation": return <MedicalIcon sx={{ fontSize: 56, color: '#1976d2' }} />;
+            case "queue_completed": return <CheckIcon sx={{ fontSize: 56, color: '#388e3c' }} />;
             default: return null;
         }
     };
 
-    const StatCard = ({ title, value, color = 'primary' }) => (
+    const StatCard = ({ titleKey, value, color = 'primary' }) => {
+        const title = t(titleKey);
+        return (
         <Card sx={{
-            height: '100%',
             background: '#ffffff',
             color: '#333',
             borderRadius: 2,
@@ -219,23 +220,32 @@ export default function QueueDisplay() {
         }}>
             <CardContent sx={{
                 display: 'flex',
-                flexDirection: 'column',
+                flexDirection: 'row',
                 alignItems: 'center',
-                justifyContent: 'center',
-                height: '100%',
+                justifyContent: 'flex-start',
                 p: 2,
-                gap: 1,
+                gap: 2,
+                minHeight: 'auto',
             }}>
-                {getCardIcon(title)}
-                <Typography variant="h3" component="div" sx={{ fontWeight: 'bold', mb: 0.5, color: '#333' }}>
-                    {loading ? <CircularProgress size={24} /> : `${value} ta`}
-                </Typography>
-                <Typography variant="body1" sx={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#666', textTransform: 'uppercase', textAlign: 'center' }}>
-                    {title.toUpperCase()}
-                </Typography>
+                {getCardIcon(titleKey)}
+                <Box sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    alignItems: 'flex-start',
+                    flex: 1,
+                }}>
+                    <Typography variant="h4" component="div" sx={{ fontWeight: 'bold', mb: 0.5, color: '#333', lineHeight: 1.2 }}>
+                        {loading ? <CircularProgress size={24} /> : `${value} ta`}
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#666', textTransform: 'uppercase' }}>
+                        {title.toUpperCase()}
+                    </Typography>
+                </Box>
             </CardContent>
         </Card>
-    );
+        );
+    };
 
     return (
         <Box sx={{
@@ -293,7 +303,7 @@ export default function QueueDisplay() {
                                     color: '#333',
                                 }}
                             >
-                                Navbatlar boshqaruvi
+                                {t('queue_management')}
                             </Typography>
                         </Box>
                     </Box>
@@ -329,28 +339,28 @@ export default function QueueDisplay() {
                     <Grid container spacing={2} sx={{ mb: 3 }}>
                         <Grid item xs={6} sm={3} md={3}>
                             <StatCard
-                                title="Barcha navbatlar"
+                                titleKey="queue_all"
                                 value={stats.total}
                                 color="primary"
                             />
                         </Grid>
                         <Grid item xs={6} sm={3} md={3}>
                             <StatCard
-                                title="Navbatda"
+                                titleKey="queue_in_queue"
                                 value={stats.inQueue}
                                 color="warning"
                             />
                         </Grid>
                         <Grid item xs={6} sm={3} md={3}>
                             <StatCard
-                                title="Doktor qabulida"
+                                titleKey="queue_in_consultation"
                                 value={stats.inConsultation}
                                 color="info"
                             />
                         </Grid>
                         <Grid item xs={6} sm={3} md={3}>
                             <StatCard
-                                title="Yakunlangan"
+                                titleKey="queue_completed"
                                 value={stats.completed}
                                 color="success"
                             />
@@ -371,28 +381,28 @@ export default function QueueDisplay() {
                         <TableHead>
                             <TableRow sx={{ backgroundColor: '#f8f9fa', borderBottom: '2px solid #e9ecef' }}>
                                 <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem', width: '80px' }}>
-                                    №
+                                    {t('queue_table_number')}
                                 </TableCell>
                                 <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
-                                    Bemor FISH
+                                    {t('queue_table_patient')}
                                 </TableCell>
                                 <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
-                                    Doktor FISH
+                                    {t('queue_table_doctor')}
                                 </TableCell>
                                 <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
-                                    Top Category
+                                    {t('queue_table_top_category')}
                                 </TableCell>
                                 <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
-                                    Low Category
+                                    {t('queue_table_low_category')}
                                 </TableCell>
                                 <TableCell sx={{
                                     fontWeight: 'bold',
                                     fontSize: '1.1rem',
                                 }}>
-                                    Holati
+                                    {t('queue_table_status')}
                                 </TableCell>
                                 <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
-                                    Bron qilingan vaqt
+                                    {t('queue_table_booking_time')}
                                 </TableCell>
                             </TableRow>
                         </TableHead>
@@ -402,7 +412,7 @@ export default function QueueDisplay() {
                                     <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
                                         <CircularProgress size={50} />
                                         <Typography variant="h6" sx={{ mt: 2 }}>
-                                            Ma'lumotlar yuklanmoqda...
+                                            {t('queue_loading')}
                                         </Typography>
                                     </TableCell>
                                 </TableRow>
@@ -410,7 +420,7 @@ export default function QueueDisplay() {
                                 <TableRow>
                                     <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
                                         <Typography variant="h6" color="text.secondary">
-                                            Hozircha navbatlar yo'q
+                                            {t('queue_no_data')}
                                         </Typography>
                                     </TableCell>
                                 </TableRow>
