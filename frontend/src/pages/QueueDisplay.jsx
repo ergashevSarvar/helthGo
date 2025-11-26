@@ -501,7 +501,7 @@ export default function QueueDisplay() {
                     <Table>
                         <TableHead>
                             <TableRow sx={{ backgroundColor: '#f8f9fa', borderBottom: '2px solid #e9ecef' }}>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem', width: '80px' }}>
+                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem', width: '80px', textAlign: 'center' }}>
                                     {t('queue_table_number')}
                                 </TableCell>
                                 <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
