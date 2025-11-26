@@ -65,7 +65,7 @@ const getMenuSections = (userType, t) => {
             title: t('menu_main'),
             items: [
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-                { text: 'Navbatlar', icon: <QueueIcon />, id: 'navbatlar' },
+                { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
             ]
         },
         {
@@ -87,7 +87,7 @@ const getMenuSections = (userType, t) => {
                 { text: t('holidays'), icon: <HolidayIcon />, id: 'holidays' },
                 { text: t('bookings'), icon: <BookingIcon />, id: 'bookings' },
                 { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
-                { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
+                { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
             ]
         },
         {
@@ -123,6 +123,7 @@ const getMenuSections = (userType, t) => {
                 { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
                 { text: t('holidays'), icon: <HolidayIcon />, id: 'holidays' },
                 { text: t('bookings'), icon: <BookingIcon />, id: 'bookings' },
+                { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
             ]
         },
         {
@@ -148,7 +149,7 @@ const getMenuSections = (userType, t) => {
             title: t('menu_main'),
             items: [
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-                { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
+                { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
             ]
         },
         {
@@ -165,7 +166,7 @@ const getMenuSections = (userType, t) => {
             title: t('menu_main'),
             items: [
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-                { text: t('queues'), icon: <QueueIcon />, id: 'queues' },
+                { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
             ]
         },
         {
