@@ -195,10 +195,10 @@ export default function QueueDisplay() {
 
     const getCardIcon = (title) => {
         switch (title) {
-            case "Barcha navbatlar": return <PeopleIcon sx={{ fontSize: 28, color: 'white' }} />;
-            case "Navbatda": return <TimeIcon sx={{ fontSize: 28, color: 'white' }} />;
-            case "Doktor qabulida": return <MedicalIcon sx={{ fontSize: 28, color: 'white' }} />;
-            case "Yakunlangan": return <CheckIcon sx={{ fontSize: 28, color: 'white' }} />;
+            case "Barcha navbatlar": return <PeopleIcon sx={{ fontSize: 36, color: '#667eea' }} />;
+            case "Navbatda": return <TimeIcon sx={{ fontSize: 36, color: '#f57c00' }} />;
+            case "Doktor qabulida": return <MedicalIcon sx={{ fontSize: 36, color: '#1976d2' }} />;
+            case "Yakunlangan": return <CheckIcon sx={{ fontSize: 36, color: '#388e3c' }} />;
             default: return null;
         }
     };
@@ -206,10 +206,11 @@ export default function QueueDisplay() {
     const StatCard = ({ title, value, color = 'primary' }) => (
         <Card sx={{
             height: '100%',
-            background: `linear-gradient(135deg, ${color === 'primary' ? '#667eea' : color === 'warning' ? '#f093fb' : color === 'info' ? '#4facfe' : '#43e97b'} 0%, ${color === 'primary' ? '#764ba2' : color === 'warning' ? '#f5576c' : color === 'info' ? '#00f2fe' : '#38f9d7'} 100%)`,
-            color: 'white',
+            background: '#ffffff',
+            color: '#333',
             borderRadius: 2,
             boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            border: '1px solid #e0e0e0',
             transition: 'transform 0.2s ease-in-out',
             '&:hover': {
                 transform: 'translateY(-2px)',
@@ -218,19 +219,21 @@ export default function QueueDisplay() {
         }}>
             <CardContent sx={{
                 display: 'flex',
-                flexDirection: 'column',
                 alignItems: 'center',
-                justifyContent: 'center',
+                justifyContent: 'flex-start',
                 height: '100%',
                 p: 2,
+                gap: 2,
             }}>
                 {getCardIcon(title)}
-                <Typography variant="h3" component="div" sx={{ fontWeight: 'bold', mt: 1, mb: 0.5 }}>
-                    {loading ? <CircularProgress size={24} color="inherit" /> : `${value} ta`}
-                </Typography>
-                <Typography variant="body1" sx={{ textAlign: 'center', opacity: 0.9, fontSize: '0.9rem' }}>
-                    {title}
-                </Typography>
+                <Box>
+                    <Typography variant="h3" component="div" sx={{ fontWeight: 'bold', mb: 0.5, color: '#333' }}>
+                        {loading ? <CircularProgress size={24} /> : `${value} ta`}
+                    </Typography>
+                    <Typography variant="body1" sx={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#666', textTransform: 'uppercase' }}>
+                        {title.toUpperCase()}
+                    </Typography>
+                </Box>
             </CardContent>
         </Card>
     );
@@ -248,8 +251,10 @@ export default function QueueDisplay() {
                 backdropFilter: 'blur(15px)',
                 boxShadow: '0 2px 10px rgba(0,0,0,0.08)',
                 borderBottom: '1px solid rgba(102, 126, 234, 0.1)',
+                m: 0,
+                p: 0,
             }}>
-                <Toolbar sx={{ justifyContent: 'space-between' }}>
+                <Toolbar sx={{ justifyContent: 'space-between', px: 3, py: 1 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                         <Box
                             component="img"
@@ -301,40 +306,49 @@ export default function QueueDisplay() {
                 </Toolbar>
             </AppBar>
 
-            {/* Statistics Cards */}
-            <Box sx={{ p: 3, pt: 2 }}>
-                <Grid container spacing={2} sx={{ mb: 3 }}>
-                    <Grid item xs={6} sm={3} md={3}>
-                        <StatCard
-                            title="Barcha navbatlar"
-                            value={stats.total}
-                            color="primary"
-                        />
+            {/* Main Content Container */}
+            <Box sx={{
+                mx: 2,
+                my: 3,
+                background: '#ffffff',
+                borderRadius: 3,
+                boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
+                overflow: 'hidden',
+            }}>
+                {/* Statistics Cards */}
+                <Box sx={{ p: 3, pt: 2 }}>
+                    <Grid container spacing={2} sx={{ mb: 3 }}>
+                        <Grid item xs={6} sm={3} md={3}>
+                            <StatCard
+                                title="Barcha navbatlar"
+                                value={stats.total}
+                                color="primary"
+                            />
+                        </Grid>
+                        <Grid item xs={6} sm={3} md={3}>
+                            <StatCard
+                                title="Navbatda"
+                                value={stats.inQueue}
+                                color="warning"
+                            />
+                        </Grid>
+                        <Grid item xs={6} sm={3} md={3}>
+                            <StatCard
+                                title="Doktor qabulida"
+                                value={stats.inConsultation}
+                                color="info"
+                            />
+                        </Grid>
+                        <Grid item xs={6} sm={3} md={3}>
+                            <StatCard
+                                title="Yakunlangan"
+                                value={stats.completed}
+                                color="success"
+                            />
+                        </Grid>
                     </Grid>
-                    <Grid item xs={6} sm={3} md={3}>
-                        <StatCard
-                            title="Navbatda"
-                            value={stats.inQueue}
-                            color="warning"
-                        />
-                    </Grid>
-                    <Grid item xs={6} sm={3} md={3}>
-                        <StatCard
-                            title="Doktor qabulida"
-                            value={stats.inConsultation}
-                            color="info"
-                        />
-                    </Grid>
-                    <Grid item xs={6} sm={3} md={3}>
-                        <StatCard
-                            title="Yakunlangan"
-                            value={stats.completed}
-                            color="success"
-                        />
-                    </Grid>
-                </Grid>
 
-                {/* Bookings Table */}
+                    {/* Bookings Table */}
                 <TableContainer
                     component={Paper}
                     sx={{
@@ -347,6 +361,9 @@ export default function QueueDisplay() {
                     <Table>
                         <TableHead>
                             <TableRow sx={{ backgroundColor: '#f8f9fa', borderBottom: '2px solid #e9ecef' }}>
+                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem', width: '80px' }}>
+                                    №
+                                </TableCell>
                                 <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
                                     Bemor FISH
                                 </TableCell>
@@ -373,7 +390,7 @@ export default function QueueDisplay() {
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                                    <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
                                         <CircularProgress size={50} />
                                         <Typography variant="h6" sx={{ mt: 2 }}>
                                             Ma'lumotlar yuklanmoqda...
@@ -382,14 +399,14 @@ export default function QueueDisplay() {
                                 </TableRow>
                             ) : bookings.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                                    <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
                                         <Typography variant="h6" color="text.secondary">
                                             Hozircha navbatlar yo'q
                                         </Typography>
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                                bookings.map((booking) => (
+                                bookings.map((booking, rowIndex) => (
                                     <TableRow
                                         key={booking.id}
                                         sx={{
@@ -402,6 +419,9 @@ export default function QueueDisplay() {
                                             transition: 'background-color 0.2s ease',
                                         }}
                                     >
+                                        <TableCell sx={{ fontSize: '1.1rem', py: 2, fontWeight: 'bold', textAlign: 'center' }}>
+                                            {rowIndex + 1}
+                                        </TableCell>
                                         <TableCell sx={{ fontSize: '1rem', py: 2 }}>
                                             {`${booking.patient?.firstname || ''} ${booking.patient?.lastname || ''}`.trim() || 'Noma\'lum'}
                                         </TableCell>
@@ -436,6 +456,7 @@ export default function QueueDisplay() {
                     </Table>
                 </TableContainer>
             </Box>
+        </Box>
         </Box>
     );
 }
