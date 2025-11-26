@@ -97,14 +97,37 @@ export default function QueueDisplay() {
         try {
             setLoading(true);
 
-            // Ensure categories and users are loaded
+            // Ensure categories and users are loaded - fetch fresh data
+            let currentCategories = categories;
+            let currentDoctors = doctors;
+            let currentPatients = patients;
+
             if (categories.topCategories.length === 0 || doctors.length === 0 || patients.length === 0) {
-                await Promise.all([
-                    fetchCategories(),
-                    fetchDoctorsAndPatients()
+                // Fetch categories
+                const [topCats, cats, lowCats] = await Promise.all([
+                    topCategoryAPI.getAll(),
+                    categoryAPI.getAll(),
+                    lowCategoryAPI.getAll()
                 ]);
-                // Wait a bit for state to update
-                await new Promise(resolve => setTimeout(resolve, 100));
+                currentCategories = {
+                    topCategories: topCats.data.data || [],
+                    categories: cats.data.data || [],
+                    lowCategories: lowCats.data.data || [],
+                };
+                setCategories(currentCategories);
+
+                // Fetch doctors and patients
+                const doctorsResponse = await api.post('/api/doctor/all', {});
+                if (doctorsResponse.data.resultCode === 0) {
+                    currentDoctors = doctorsResponse.data.data || [];
+                    setDoctors(currentDoctors);
+                }
+
+                const patientsResponse = await api.post('/api/user/getAllUsers', {});
+                if (patientsResponse.data.resultCode === 0) {
+                    currentPatients = patientsResponse.data.data || [];
+                    setPatients(currentPatients);
+                }
             }
 
             // Build API call based on user role
@@ -123,27 +146,45 @@ export default function QueueDisplay() {
 
             // Enrich booking data with category names
             bookingData = bookingData.map(booking => {
-                const topCategory = categories.topCategories.find(tc => tc.id === booking.topCategoryId);
-                const category = categories.categories.find(c => c.id === booking.categoryId);
-                const lowCategory = categories.lowCategories.find(lc => lc.id === booking.lowCategoryId);
+                // Find categories by ID with flexible type comparison
+                const topCategory = currentCategories.topCategories.find(tc => {
+                    if (!tc || !tc.id || !booking.topCategoryId) return false;
+                    return tc.id === booking.topCategoryId || 
+                           Number(tc.id) === Number(booking.topCategoryId) ||
+                           String(tc.id) === String(booking.topCategoryId);
+                });
+                
+                const category = currentCategories.categories.find(c => {
+                    if (!c || !c.id || !booking.categoryId) return false;
+                    return c.id === booking.categoryId || 
+                           Number(c.id) === Number(booking.categoryId) ||
+                           String(c.id) === String(booking.categoryId);
+                });
+                
+                const lowCategory = currentCategories.lowCategories.find(lc => {
+                    if (!lc || !lc.id || !booking.lowCategoryId) return false;
+                    return lc.id === booking.lowCategoryId || 
+                           Number(lc.id) === Number(booking.lowCategoryId) ||
+                           String(lc.id) === String(booking.lowCategoryId);
+                });
 
                 // Get names based on current language
                 const isRu = i18n.language === 'ru';
                 const topCategoryName = topCategory 
-                    ? (isRu ? (topCategory.nameRu || topCategory.nameUz) : (topCategory.nameUz || topCategory.nameRu))
+                    ? (isRu ? (topCategory.nameRu || topCategory.nameUz || '') : (topCategory.nameUz || topCategory.nameRu || ''))
                     : t('queue_unknown');
                 const categoryName = category 
-                    ? (isRu ? (category.nameRu || category.nameUz) : (category.nameUz || category.nameRu))
+                    ? (isRu ? (category.nameRu || category.nameUz || '') : (category.nameUz || category.nameRu || ''))
                     : t('queue_unknown');
                 const lowCategoryName = lowCategory 
-                    ? (isRu ? (lowCategory.nameRu || lowCategory.nameUz) : (lowCategory.nameUz || lowCategory.nameRu))
+                    ? (isRu ? (lowCategory.nameRu || lowCategory.nameUz || '') : (lowCategory.nameUz || lowCategory.nameRu || ''))
                     : t('queue_unknown');
 
                 return {
                     ...booking,
-                    topCategoryName,
-                    categoryName,
-                    lowCategoryName,
+                    topCategoryName: topCategoryName || t('queue_unknown'),
+                    categoryName: categoryName || t('queue_unknown'),
+                    lowCategoryName: lowCategoryName || t('queue_unknown'),
                 };
             });
 
