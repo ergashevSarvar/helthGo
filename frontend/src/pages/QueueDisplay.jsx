@@ -1,5 +1,5 @@
 // src/pages/QueueDisplay.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     Box,
     AppBar,
@@ -93,7 +93,7 @@ export default function QueueDisplay() {
         }
     };
 
-    const fetchBookings = async () => {
+    const fetchBookings = useCallback(async () => {
         try {
             setLoading(true);
 
@@ -103,6 +103,8 @@ export default function QueueDisplay() {
                     fetchCategories(),
                     fetchDoctorsAndPatients()
                 ]);
+                // Wait a bit for state to update
+                await new Promise(resolve => setTimeout(resolve, 100));
             }
 
             // Build API call based on user role
@@ -169,7 +171,7 @@ export default function QueueDisplay() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [categories, doctors, patients, userData, i18n.language, t]);
 
     useEffect(() => {
         const loadData = async () => {
