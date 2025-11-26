@@ -219,21 +219,20 @@ export default function QueueDisplay() {
         }}>
             <CardContent sx={{
                 display: 'flex',
+                flexDirection: 'column',
                 alignItems: 'center',
-                justifyContent: 'flex-start',
+                justifyContent: 'center',
                 height: '100%',
                 p: 2,
-                gap: 2,
+                gap: 1,
             }}>
                 {getCardIcon(title)}
-                <Box>
-                    <Typography variant="h3" component="div" sx={{ fontWeight: 'bold', mb: 0.5, color: '#333' }}>
-                        {loading ? <CircularProgress size={24} /> : `${value} ta`}
-                    </Typography>
-                    <Typography variant="body1" sx={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#666', textTransform: 'uppercase' }}>
-                        {title.toUpperCase()}
-                    </Typography>
-                </Box>
+                <Typography variant="h3" component="div" sx={{ fontWeight: 'bold', mb: 0.5, color: '#333' }}>
+                    {loading ? <CircularProgress size={24} /> : `${value} ta`}
+                </Typography>
+                <Typography variant="body1" sx={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#666', textTransform: 'uppercase', textAlign: 'center' }}>
+                    {title.toUpperCase()}
+                </Typography>
             </CardContent>
         </Card>
     );
@@ -244,6 +243,9 @@ export default function QueueDisplay() {
             background: '#ffffff',
             display: 'flex',
             flexDirection: 'column',
+            margin: 0,
+            padding: 0,
+            width: '100%',
         }}>
             {/* AppBar */}
             <AppBar position="static" sx={{
@@ -251,10 +253,17 @@ export default function QueueDisplay() {
                 backdropFilter: 'blur(15px)',
                 boxShadow: '0 2px 10px rgba(0,0,0,0.08)',
                 borderBottom: '1px solid rgba(102, 126, 234, 0.1)',
-                m: 0,
-                p: 0,
+                margin: 0,
+                padding: 0,
+                minHeight: 'auto',
             }}>
-                <Toolbar sx={{ justifyContent: 'space-between', px: 3, py: 1 }}>
+                <Toolbar sx={{ 
+                    justifyContent: 'space-between', 
+                    px: 2, 
+                    py: 1.5,
+                    minHeight: 'auto !important',
+                    margin: 0,
+                }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                         <Box
                             component="img"
