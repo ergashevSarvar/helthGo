@@ -34,7 +34,7 @@ import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
 
 export default function QueueDisplay() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [stats, setStats] = useState({
@@ -50,6 +50,8 @@ export default function QueueDisplay() {
         categories: [],
         lowCategories: [],
     });
+    const [doctors, setDoctors] = useState([]);
+    const [patients, setPatients] = useState([]);
 
     // Get current user for filtering
     const userData = JSON.parse(localStorage.getItem('userData') || '{}');
@@ -72,17 +74,36 @@ export default function QueueDisplay() {
         }
     };
 
-    useEffect(() => {
-        fetchCategories();
-        fetchBookings();
-        // Auto refresh every 30 seconds
-        const interval = setInterval(fetchBookings, 30000);
-        return () => clearInterval(interval);
-    }, []);
+    const fetchDoctorsAndPatients = async () => {
+        try {
+            // Fetch doctors
+            const doctorsResponse = await api.post('/api/doctor/all', {});
+            if (doctorsResponse.data.resultCode === 0) {
+                setDoctors(doctorsResponse.data.data || []);
+            }
+
+            // Fetch all users (to get patients)
+            const patientsResponse = await api.post('/api/user/getAllUsers', {});
+            if (patientsResponse.data.resultCode === 0) {
+                const allUsers = patientsResponse.data.data || [];
+                setPatients(allUsers);
+            }
+        } catch (error) {
+            console.error('Error fetching doctors/patients:', error);
+        }
+    };
 
     const fetchBookings = async () => {
         try {
             setLoading(true);
+
+            // Ensure categories and users are loaded
+            if (categories.topCategories.length === 0 || doctors.length === 0 || patients.length === 0) {
+                await Promise.all([
+                    fetchCategories(),
+                    fetchDoctorsAndPatients()
+                ]);
+            }
 
             // Build API call based on user role
             let response;
@@ -104,11 +125,23 @@ export default function QueueDisplay() {
                 const category = categories.categories.find(c => c.id === booking.categoryId);
                 const lowCategory = categories.lowCategories.find(lc => lc.id === booking.lowCategoryId);
 
+                // Get names based on current language
+                const isRu = i18n.language === 'ru';
+                const topCategoryName = topCategory 
+                    ? (isRu ? (topCategory.nameRu || topCategory.nameUz) : (topCategory.nameUz || topCategory.nameRu))
+                    : t('queue_unknown');
+                const categoryName = category 
+                    ? (isRu ? (category.nameRu || category.nameUz) : (category.nameUz || category.nameRu))
+                    : t('queue_unknown');
+                const lowCategoryName = lowCategory 
+                    ? (isRu ? (lowCategory.nameRu || lowCategory.nameUz) : (lowCategory.nameUz || lowCategory.nameRu))
+                    : t('queue_unknown');
+
                 return {
                     ...booking,
-                    topCategoryName: topCategory?.nameUz || topCategory?.name || 'Noma\'lum',
-                    categoryName: category?.nameUz || category?.name || 'Noma\'lum',
-                    lowCategoryName: lowCategory?.nameUz || lowCategory?.name || 'Noma\'lum',
+                    topCategoryName,
+                    categoryName,
+                    lowCategoryName,
                 };
             });
 
@@ -137,6 +170,23 @@ export default function QueueDisplay() {
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        const loadData = async () => {
+            await Promise.all([
+                fetchCategories(),
+                fetchDoctorsAndPatients()
+            ]);
+            // Fetch bookings after categories and users are loaded
+            fetchBookings();
+        };
+        
+        loadData();
+        
+        // Auto refresh bookings every 30 seconds
+        const interval = setInterval(fetchBookings, 30000);
+        return () => clearInterval(interval);
+    }, []);
 
     const toggleFullscreen = () => {
         if (!document.fullscreenElement) {
@@ -180,6 +230,34 @@ export default function QueueDisplay() {
 
     const getStatusColor = (booking) => getStatusInfo(booking).color;
     const getStatusText = (booking) => getStatusInfo(booking).text;
+
+    const getDoctorName = (doctorId) => {
+        if (!doctorId) return t('queue_unknown');
+        const doctor = doctors.find(d => {
+            if (!d || !d.id) return false;
+            return d.id === doctorId || 
+                   String(d.id).toLowerCase() === String(doctorId).toLowerCase() ||
+                   String(d.id).trim() === String(doctorId).trim();
+        });
+        if (doctor) {
+            return [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || t('queue_unknown');
+        }
+        return t('queue_unknown');
+    };
+
+    const getPatientName = (patientId) => {
+        if (!patientId) return t('queue_unknown');
+        const patient = patients.find(p => {
+            if (!p || !p.id) return false;
+            return p.id === patientId || 
+                   String(p.id).toLowerCase() === String(patientId).toLowerCase() ||
+                   String(p.id).trim() === String(patientId).trim();
+        });
+        if (patient) {
+            return [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ') || t('queue_unknown');
+        }
+        return t('queue_unknown');
+    };
 
     const formatDateTime = (dateTimeString) => {
         if (!dateTimeString) return '-';
@@ -442,10 +520,10 @@ export default function QueueDisplay() {
                                             {rowIndex + 1}
                                         </TableCell>
                                         <TableCell sx={{ fontSize: '1rem', py: 2 }}>
-                                            {`${booking.patient?.firstname || ''} ${booking.patient?.lastname || ''}`.trim() || 'Noma\'lum'}
+                                            {getPatientName(booking.patientId)}
                                         </TableCell>
                                         <TableCell sx={{ fontSize: '1rem', py: 2 }}>
-                                            {`${booking.doctor?.firstname || ''} ${booking.doctor?.lastname || ''}`.trim() || 'Noma\'lum'}
+                                            {getDoctorName(booking.doctorId)}
                                         </TableCell>
                                         <TableCell sx={{ fontSize: '1rem', py: 2 }}>
                                             {booking.topCategoryName}
@@ -466,7 +544,7 @@ export default function QueueDisplay() {
                                             />
                                         </TableCell>
                                         <TableCell sx={{ fontSize: '1rem', py: 2 }}>
-                                            {formatDateTime(booking.startTime)}
+                                            {formatDateTime(booking.bookingTime || booking.startTime)}
                                         </TableCell>
                                     </TableRow>
                                 ))

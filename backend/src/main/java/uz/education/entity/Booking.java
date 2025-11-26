@@ -67,6 +67,9 @@ public class Booking extends AbstractAuditingEntity {
     @Column(name = "start_time", columnDefinition = "TIMESTAMP(0) WITHOUT TIME ZONE")
     private LocalDateTime startTime;
 
+    @Column(name = "booking_time", columnDefinition = "TIMESTAMP(0) WITHOUT TIME ZONE")
+    private LocalDateTime bookingTime;
+
     @Column(name = "finished_time", columnDefinition = "TIMESTAMP(0) WITHOUT TIME ZONE")
     private LocalDateTime finishedTime;
 
@@ -75,6 +78,14 @@ public class Booking extends AbstractAuditingEntity {
 
     @Column(name = "notes", length = 1000)
     private String notes = "";
+
+    public LocalDateTime getBookingTime() {
+        return bookingTime;
+    }
+
+    public void setBookingTime(LocalDateTime bookingTime) {
+        this.bookingTime = bookingTime;
+    }
 
     public LocalDateTime getRealFinishedTime() {
         return realFinishedTime;
