@@ -13,6 +13,7 @@ import DoctorWorkingHours from '../pages/DoctorWorkingHours';
 import Holidays from '../pages/Holidays';
 import Specializations from '../pages/Specializations';
 import Bookings from '../pages/Bookings';
+import QueueDisplay from '../pages/QueueDisplay';
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
 
 // Legacy Telegram entry that keeps old /telegram-login links working
@@ -77,6 +78,11 @@ export default function AppRoutes() {
                 <RoleProtectedRoute roles={["superadmin", "admin", "doctor"]}>
                     <Bookings />
                 </RoleProtectedRoute>
+            } />
+            <Route path="/navbatlar-display" element={
+                <ProtectedRoute>
+                    <QueueDisplay />
+                </ProtectedRoute>
             } />
             <Route path="/telegram-login" element={<TelegramLoginRedirect />} />
             {/* Telegram Bot Routes */}

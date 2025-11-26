@@ -1,0 +1,407 @@
+// src/pages/QueueDisplay.jsx
+import React, { useState, useEffect } from 'react';
+import {
+    Box,
+    AppBar,
+    Toolbar,
+    Typography,
+    IconButton,
+    Grid,
+    Card,
+    CardContent,
+    Table,
+    TableBody,
+    TableCell,
+    TableContainer,
+    TableHead,
+    TableRow,
+    Paper,
+    Chip,
+    CircularProgress,
+} from '@mui/material';
+import {
+    Fullscreen as FullscreenIcon,
+    FullscreenExit as FullscreenExitIcon,
+} from '@mui/icons-material';
+import { useTranslation } from 'react-i18next';
+import LanguageSwitcher from '../components/LanguageSwitcher';
+import logoImage from '../assets/logo.png';
+import api from '../api/axios';
+import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
+
+export default function QueueDisplay() {
+    const { t } = useTranslation();
+    const [bookings, setBookings] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [stats, setStats] = useState({
+        total: 0,
+        inQueue: 0,
+        inConsultation: 0,
+        completed: 0,
+        cancelled: 0,
+    });
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const [categories, setCategories] = useState({
+        topCategories: [],
+        categories: [],
+        lowCategories: [],
+    });
+
+    // Get current user for filtering
+    const userData = JSON.parse(localStorage.getItem('userData') || '{}');
+
+    const fetchCategories = async () => {
+        try {
+            const [topCats, cats, lowCats] = await Promise.all([
+                topCategoryAPI.getAll(),
+                categoryAPI.getAll(),
+                lowCategoryAPI.getAll()
+            ]);
+
+            setCategories({
+                topCategories: topCats.data.data || [],
+                categories: cats.data.data || [],
+                lowCategories: lowCats.data.data || [],
+            });
+        } catch (error) {
+            console.error('Error fetching categories:', error);
+        }
+    };
+
+    useEffect(() => {
+        fetchCategories();
+        fetchBookings();
+        // Auto refresh every 30 seconds
+        const interval = setInterval(fetchBookings, 30000);
+        return () => clearInterval(interval);
+    }, []);
+
+    const fetchBookings = async () => {
+        try {
+            setLoading(true);
+
+            // Build API call based on user role
+            let response;
+
+            // Add filtering for doctors - they should only see their own bookings
+            if (userData?.user_type?.toLowerCase() === 'doctor' && userData?.id) {
+                response = await api.post('/api/booking/getAllByDoctorId', {
+                    doctorId: userData.id
+                });
+            } else {
+                // Admin/SuperAdmin see all bookings
+                response = await api.post('/api/booking/getAll');
+            }
+            let bookingData = response.data.data || [];
+
+            // Enrich booking data with category names
+            bookingData = bookingData.map(booking => {
+                const topCategory = categories.topCategories.find(tc => tc.id === booking.topCategoryId);
+                const category = categories.categories.find(c => c.id === booking.categoryId);
+                const lowCategory = categories.lowCategories.find(lc => lc.id === booking.lowCategoryId);
+
+                return {
+                    ...booking,
+                    topCategoryName: topCategory?.nameUz || topCategory?.name || 'Noma\'lum',
+                    categoryName: category?.nameUz || category?.name || 'Noma\'lum',
+                    lowCategoryName: lowCategory?.nameUz || lowCategory?.name || 'Noma\'lum',
+                };
+            });
+
+            setBookings(bookingData);
+
+            // Calculate statistics
+            const total = bookingData.length;
+            const inQueue = bookingData.filter(b => b.status === 0).length; // status 0 = created/in queue
+            const inConsultation = bookingData.filter(b => b.status === 1 && b.startTime && !b.finishedTime).length; // status 1 + has start time but no finish time
+            const completed = bookingData.filter(b => b.status === 1 && b.finishedTime).length; // status 1 + has finished time
+
+            // Count cancelled bookings
+            const cancelled = bookingData.filter(b => b.status === 2).length;
+
+            setStats({
+                total,
+                inQueue,
+                inConsultation,
+                completed,
+                cancelled,
+            });
+
+        } catch (error) {
+            console.error('Error fetching bookings:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const toggleFullscreen = () => {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen();
+            setIsFullscreen(true);
+        } else {
+            document.exitFullscreen();
+            setIsFullscreen(false);
+        }
+    };
+
+    const getStatusInfo = (booking) => {
+        const { status, startTime, finishedTime } = booking;
+
+        // status 0 = created/in queue
+        if (status === 0) {
+            return { color: 'warning', text: 'Navbatda' };
+        }
+
+        // status 1 = completed, but check timing to distinguish consultation vs completed
+        if (status === 1) {
+            if (startTime && !finishedTime) {
+                // Has start time but no finish time = in consultation
+                return { color: 'info', text: 'Doktor qabulida' };
+            } else if (finishedTime) {
+                // Has finish time = completed
+                return { color: 'success', text: 'Yakunlangan' };
+            } else {
+                // Completed but no timing info
+                return { color: 'success', text: 'Yakunlangan' };
+            }
+        }
+
+        // status 2 = cancelled
+        if (status === 2) {
+            return { color: 'error', text: 'Bekor qilingan' };
+        }
+
+        return { color: 'default', text: 'Noma\'lum' };
+    };
+
+    const getStatusColor = (booking) => getStatusInfo(booking).color;
+    const getStatusText = (booking) => getStatusInfo(booking).text;
+
+    const formatDateTime = (dateTimeString) => {
+        if (!dateTimeString) return '-';
+        const date = new Date(dateTimeString);
+        return date.toLocaleString('uz-UZ', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    };
+
+    const StatCard = ({ title, value, color = 'primary' }) => (
+        <Card sx={{
+            height: '100%',
+            background: `linear-gradient(135deg, ${color === 'primary' ? '#667eea' : color === 'warning' ? '#f093fb' : color === 'info' ? '#4facfe' : '#43e97b'} 0%, ${color === 'primary' ? '#764ba2' : color === 'warning' ? '#f5576c' : color === 'info' ? '#00f2fe' : '#38f9d7'} 100%)`,
+            color: 'white',
+            borderRadius: 3,
+            boxShadow: 3,
+        }}>
+            <CardContent sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                height: '100%',
+                p: 3,
+            }}>
+                <Typography variant="h2" component="div" sx={{ fontWeight: 'bold', mb: 1 }}>
+                    {loading ? <CircularProgress size={40} color="inherit" /> : value}
+                </Typography>
+                <Typography variant="h6" sx={{ textAlign: 'center', opacity: 0.9 }}>
+                    {title}
+                </Typography>
+            </CardContent>
+        </Card>
+    );
+
+    return (
+        <Box sx={{
+            minHeight: '100vh',
+            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            display: 'flex',
+            flexDirection: 'column',
+        }}>
+            {/* AppBar */}
+            <AppBar position="static" sx={{
+                background: 'rgba(255, 255, 255, 0.95)',
+                backdropFilter: 'blur(10px)',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+            }}>
+                <Toolbar sx={{ justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box
+                            component="img"
+                            src={logoImage}
+                            alt="Hadicha Medical Logo"
+                            sx={{ height: 40, width: 'auto' }}
+                        />
+                        <Typography
+                            variant="h5"
+                            sx={{
+                                fontWeight: 'bold',
+                                background: 'linear-gradient(45deg, #667eea 30%, #764ba2 90%)',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                            }}
+                        >
+                            Hadicha Medical Navbatlar
+                        </Typography>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <LanguageSwitcher />
+                        <IconButton
+                            onClick={toggleFullscreen}
+                            sx={{
+                                color: '#667eea',
+                                '&:hover': {
+                                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                                }
+                            }}
+                        >
+                            {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+                        </IconButton>
+                    </Box>
+                </Toolbar>
+            </AppBar>
+
+            {/* Statistics Cards */}
+            <Box sx={{ p: 3 }}>
+                <Grid container spacing={3} sx={{ mb: 4 }}>
+                    <Grid item xs={12} sm={6} md={3}>
+                        <StatCard
+                            title="Barcha navbatlar"
+                            value={stats.total}
+                            color="primary"
+                        />
+                    </Grid>
+                    <Grid item xs={12} sm={6} md={3}>
+                        <StatCard
+                            title="Navbatda"
+                            value={stats.inQueue}
+                            color="warning"
+                        />
+                    </Grid>
+                    <Grid item xs={12} sm={6} md={3}>
+                        <StatCard
+                            title="Doktor qabulida"
+                            value={stats.inConsultation}
+                            color="info"
+                        />
+                    </Grid>
+                    <Grid item xs={12} sm={6} md={3}>
+                        <StatCard
+                            title="Yakunlangan"
+                            value={stats.completed}
+                            color="success"
+                        />
+                    </Grid>
+                </Grid>
+
+                {/* Bookings Table */}
+                <TableContainer
+                    component={Paper}
+                    sx={{
+                        borderRadius: 3,
+                        boxShadow: 3,
+                        background: 'rgba(255, 255, 255, 0.95)',
+                        backdropFilter: 'blur(10px)',
+                    }}
+                >
+                    <Table>
+                        <TableHead>
+                            <TableRow sx={{ backgroundColor: 'rgba(102, 126, 234, 0.1)' }}>
+                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
+                                    Bemor FISH
+                                </TableCell>
+                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
+                                    Doktor FISH
+                                </TableCell>
+                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
+                                    Top Category
+                                </TableCell>
+                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
+                                    Low Category
+                                </TableCell>
+                                <TableCell sx={{
+                                    fontWeight: 'bold',
+                                    fontSize: '1.1rem',
+                                    backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                                    border: '2px solid #667eea',
+                                }}>
+                                    Holati
+                                </TableCell>
+                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
+                                    Bron qilingan vaqt
+                                </TableCell>
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
+                            {loading ? (
+                                <TableRow>
+                                    <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                                        <CircularProgress size={50} />
+                                        <Typography variant="h6" sx={{ mt: 2 }}>
+                                            Ma'lumotlar yuklanmoqda...
+                                        </Typography>
+                                    </TableCell>
+                                </TableRow>
+                            ) : bookings.length === 0 ? (
+                                <TableRow>
+                                    <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                                        <Typography variant="h6" color="text.secondary">
+                                            Hozircha navbatlar yo'q
+                                        </Typography>
+                                    </TableCell>
+                                </TableRow>
+                            ) : (
+                                bookings.map((booking) => (
+                                    <TableRow
+                                        key={booking.id}
+                                        sx={{
+                                            '&:nth-of-type(odd)': {
+                                                backgroundColor: 'rgba(102, 126, 234, 0.05)',
+                                            },
+                                            '&:hover': {
+                                                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                                            },
+                                        }}
+                                    >
+                                        <TableCell sx={{ fontSize: '1rem', py: 2 }}>
+                                            {`${booking.patient?.firstname || ''} ${booking.patient?.lastname || ''}`.trim() || 'Noma\'lum'}
+                                        </TableCell>
+                                        <TableCell sx={{ fontSize: '1rem', py: 2 }}>
+                                            {`${booking.doctor?.firstname || ''} ${booking.doctor?.lastname || ''}`.trim() || 'Noma\'lum'}
+                                        </TableCell>
+                                        <TableCell sx={{ fontSize: '1rem', py: 2 }}>
+                                            {booking.topCategoryName}
+                                        </TableCell>
+                                        <TableCell sx={{ fontSize: '1rem', py: 2 }}>
+                                            {booking.lowCategoryName}
+                                        </TableCell>
+                                        <TableCell sx={{ py: 2 }}>
+                                            <Chip
+                                                label={getStatusText(booking)}
+                                                color={getStatusColor(booking)}
+                                                sx={{
+                                                    fontSize: '1rem',
+                                                    fontWeight: 'bold',
+                                                    px: 2,
+                                                    py: 1,
+                                                }}
+                                            />
+                                        </TableCell>
+                                        <TableCell sx={{ fontSize: '1rem', py: 2 }}>
+                                            {formatDateTime(booking.startTime)}
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TableContainer>
+            </Box>
+        </Box>
+    );
+}
