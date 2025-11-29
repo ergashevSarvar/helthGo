@@ -18,6 +18,7 @@ public class BookingRequest {
     private LocalDate endDate;   // For date range filtering
     private LocalDate date;      // For single date filtering (e.g., available time slots)
     private String time;         // For time filtering (24 hourly format, e.g., "9:30", "15:25")
+    private String lang;         // Language parameter for category names (uz/ru)
 
     public String getId() {
         return id;
@@ -137,6 +138,14 @@ public class BookingRequest {
 
     public void setTime(String time) {
         this.time = time;
+    }
+
+    public String getLang() {
+        return lang;
+    }
+
+    public void setLang(String lang) {
+        this.lang = lang;
     }
 }
 

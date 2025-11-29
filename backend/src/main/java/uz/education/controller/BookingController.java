@@ -173,6 +173,66 @@ public class BookingController {
         }
     }
 
+    @PostMapping("/getAvailableTimeSlotsV2")
+    public ResponseEntity<ApiResponse<?>> getAvailableTimeSlotsV2(@RequestBody BookingRequest request) {
+        try {
+            // Scenario 1: doctorId provided - use existing logic
+            if (request.getDoctorId() != null && !request.getDoctorId().trim().isEmpty()) {
+                if (request.getDate() == null) {
+                    return ResponseEntity.ok(ApiResponse.error(74, "Sana kiritilishi shart"));
+                }
+
+                // Validate date: should not be in the past
+                java.time.LocalDate today = java.time.LocalDate.now();
+                if (request.getDate().isBefore(today)) {
+                    return ResponseEntity.ok(ApiResponse.error(80, "Bugungi sanadan olindingi sana boyicha navbat olish mumkin emas"));
+                }
+
+                java.util.Map<String, Object> result = bookingService.getAvailableTimeSlotsByDoctorId(
+                    request.getDoctorId(),
+                    request.getDate(),
+                    request.getTime()
+                );
+
+                return ResponseEntity.ok(ApiResponse.success(
+                    result,
+                    "Shifokor bosh vaqtlari muvaffaqiyatli olindi"
+                ));
+            }
+
+            // Scenario 2: categories provided or no filters - return enhanced response with categories
+            if (request.getDate() == null) {
+                return ResponseEntity.ok(ApiResponse.error(74, "Sana kiritilishi shart"));
+            }
+
+            // Validate date: should not be in the past
+            java.time.LocalDate today = java.time.LocalDate.now();
+            if (request.getDate().isBefore(today)) {
+                return ResponseEntity.ok(ApiResponse.error(80, "Bugungi sanadan olindingi sana boyicha navbat olish mumkin emas"));
+            }
+
+            if (request.getTopCategoryId() == null && request.getCategoryId() == null && request.getLowCategoryId() == null) {
+                return ResponseEntity.ok(ApiResponse.error(76, "Kamida bitta kategoriya (topCat, cat yoki lowCat) kiritilishi shart"));
+            }
+
+            java.util.Map<String, Object> result = bookingService.getAvailableTimeSlotsByCategoriesV2(
+                request.getDate(),
+                request.getTime(),
+                request.getTopCategoryId(),
+                request.getCategoryId(),
+                request.getLowCategoryId(),
+                request.getLang()
+            );
+
+            return ResponseEntity.ok(ApiResponse.success(
+                result,
+                "Shifokorlar bosh vaqtlari muvaffaqiyatli olindi"
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(75, "Bosh vaqtlarni olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/delete")
     public ResponseEntity<ApiResponse<String>> deleteBooking(@RequestBody BookingRequest request) {
         try {

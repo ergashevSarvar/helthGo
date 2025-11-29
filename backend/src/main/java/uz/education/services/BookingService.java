@@ -691,8 +691,254 @@ public class BookingService {
             }
             result.put("topCategories", topCategoriesList);
         }
-        
+
         return result;
+    }
+
+    /**
+     * Get available time slots by categories with enhanced response including categories data
+     * @param date Date to check availability
+     * @param time Optional time filter (24 hourly format)
+     * @param topCategoryId Top category ID filter
+     * @param categoryId Category ID filter
+     * @param lowCategoryId Low category ID filter
+     * @param lang Language parameter for category names (uz/ru)
+     * @return Map with dates, times, doctor info, and categories data
+     */
+    public Map<String, Object> getAvailableTimeSlotsByCategoriesV2(
+            LocalDate date, String time, Long topCategoryId, Long categoryId, Long lowCategoryId, String lang) {
+
+        Map<String, Object> result = new HashMap<>();
+        List<DoctorAvailableTimesResponse> doctorsList = new ArrayList<>();
+        Set<String> allTimesSet = new HashSet<>(); // For distinct times
+
+        // Generate dates list: from current date to 5 days ahead
+        List<String> dates = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+        for (int i = 0; i < 5; i++) {
+            LocalDate currentDate = today.plusDays(i);
+            dates.add(currentDate.toString());
+        }
+        result.put("dates", dates);
+
+        // Find doctors by categories
+        String topCatStr = topCategoryId != null ? String.valueOf(topCategoryId) : null;
+        String catStr = categoryId != null ? String.valueOf(categoryId) : null;
+        String lowCatStr = lowCategoryId != null ? String.valueOf(lowCategoryId) : null;
+
+        List<String> doctorIds = doctorServicesRepository.findDistinctUserIdsByCategories(
+            topCatStr, catStr, lowCatStr);
+
+        // Get available times for each doctor
+        for (String doctorId : doctorIds) {
+            List<String> availableTimes = getAvailableTimeSlots(doctorId, date, time);
+
+            // Add all times to distinct set
+            allTimesSet.addAll(availableTimes);
+
+            // Get doctor name
+            Optional<User> userOpt = userRepository.findById(doctorId);
+            String doctorName = userOpt.map(u ->
+                (u.getFirstname() + " " + u.getLastname()).trim()).orElse("Unknown Doctor");
+
+            // Get doctor speciality
+            String doctorSpeciality = "";
+            if (userOpt.isPresent()) {
+                String specialityId = userOpt.get().getSpeciality();
+                if (specialityId != null && !specialityId.trim().isEmpty()) {
+                    try {
+                        Long specId = Long.parseLong(specialityId.trim());
+                        Optional<DoctorType> doctorTypeOpt = doctorTypeService.getDoctorTypeById(specId);
+                        if (doctorTypeOpt.isPresent()) {
+                            doctorSpeciality = doctorTypeOpt.get().getNameUz();
+                        }
+                    } catch (NumberFormatException e) {
+                        // Invalid speciality ID
+                    }
+                }
+            }
+
+            // Get doctor working hours for this date
+            String doctorWorkingHours = "";
+            Optional<DoctorsWH> doctorsWHOpt = doctorsWHRepository.findByUserId(doctorId);
+            if (doctorsWHOpt.isPresent()) {
+                DoctorsWH doctorsWH = doctorsWHOpt.get();
+                DayOfWeek dayOfWeek = date.getDayOfWeek();
+                LocalTime startTime = null;
+                LocalTime endTime = null;
+
+                switch (dayOfWeek) {
+                    case MONDAY:
+                        startTime = doctorsWH.getMondayStartTime();
+                        endTime = doctorsWH.getMondayEndTime();
+                        break;
+                    case TUESDAY:
+                        startTime = doctorsWH.getTuesdayStartTime();
+                        endTime = doctorsWH.getTuesdayEndTime();
+                        break;
+                    case WEDNESDAY:
+                        startTime = doctorsWH.getWednesdayStartTime();
+                        endTime = doctorsWH.getWednesdayEndTime();
+                        break;
+                    case THURSDAY:
+                        startTime = doctorsWH.getThursdayStartTime();
+                        endTime = doctorsWH.getThursdayEndTime();
+                        break;
+                    case FRIDAY:
+                        startTime = doctorsWH.getFridayStartTime();
+                        endTime = doctorsWH.getFridayEndTime();
+                        break;
+                    case SATURDAY:
+                        startTime = doctorsWH.getSaturdayStartTime();
+                        endTime = doctorsWH.getSaturdayEndTime();
+                        break;
+                    case SUNDAY:
+                        startTime = doctorsWH.getSundayStartTime();
+                        endTime = doctorsWH.getSundayEndTime();
+                        break;
+                }
+
+                if (startTime != null && endTime != null) {
+                    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm");
+                    doctorWorkingHours = startTime.format(formatter) + "-" + endTime.format(formatter);
+                }
+            }
+
+            // Get treatTime and price1 from LowCategory (use first matching lowCategoryId if available)
+            Integer treatTime = null;
+            Integer price1 = null;
+            if (lowCategoryId != null) {
+                Optional<LowCategory> lowCategoryOpt = lowCategoryService.getLowCategoryById(lowCategoryId);
+                if (lowCategoryOpt.isPresent()) {
+                    LowCategory lowCategory = lowCategoryOpt.get();
+                    treatTime = lowCategory.getTreatTime();
+                    price1 = lowCategory.getPrice1();
+                }
+            }
+
+            if (!availableTimes.isEmpty()) {
+                doctorsList.add(new DoctorAvailableTimesResponse(
+                    doctorId, doctorName, availableTimes,
+                    doctorSpeciality, doctorWorkingHours, treatTime, price1));
+            }
+        }
+
+        // Convert distinct times set to sorted list
+        List<String> allTimes = new ArrayList<>(allTimesSet);
+        allTimes.sort((a, b) -> {
+            try {
+                String[] partsA = a.split(":");
+                String[] partsB = b.split(":");
+                int hourA = Integer.parseInt(partsA[0]);
+                int minA = partsA.length > 1 ? Integer.parseInt(partsA[1]) : 0;
+                int hourB = Integer.parseInt(partsB[0]);
+                int minB = partsB.length > 1 ? Integer.parseInt(partsB[1]) : 0;
+                int timeA = hourA * 60 + minA;
+                int timeB = hourB * 60 + minB;
+                return Integer.compare(timeA, timeB);
+            } catch (Exception e) {
+                return a.compareTo(b);
+            }
+        });
+        result.put("times", allTimes);
+
+        // Format date as string key
+        String dateKey = date.toString();
+        result.put(dateKey, doctorsList);
+
+        // Add categories data
+        addCategoriesData(result, lang);
+
+        return result;
+    }
+
+    /**
+     * Add categories, topCategories, and lowCategories data to the result
+     * @param result The result map to add categories data to
+     * @param lang Language parameter (uz/ru)
+     */
+    private void addCategoriesData(Map<String, Object> result, String lang) {
+        // Set default language if not provided
+        if (lang == null || lang.trim().isEmpty()) {
+            lang = "uz";
+        }
+
+        // Get all LowCategory records to extract distinct categories
+        List<LowCategory> allLowCategories = lowCategoryService.getAllLowCategories();
+
+        // Collect distinct categories and topCategories
+        Set<Long> categoryIds = new HashSet<>();
+        Set<Long> topCategoryIds = new HashSet<>();
+        List<Map<String, Object>> lowCategoriesList = new ArrayList<>();
+
+        for (LowCategory lowCategory : allLowCategories) {
+            // Add to lowCategories list
+            Map<String, Object> lowCatMap = new HashMap<>();
+            lowCatMap.put("id", lowCategory.getId());
+            if ("ru".equals(lang)) {
+                lowCatMap.put("nameRu", lowCategory.getNameRu());
+            } else {
+                lowCatMap.put("nameUz", lowCategory.getNameUz());
+            }
+            lowCategoriesList.add(lowCatMap);
+
+            // Collect category and topCategory IDs
+            if (lowCategory.getCategoryId() != null) {
+                try {
+                    Long catId = Long.parseLong(lowCategory.getCategoryId());
+                    categoryIds.add(catId);
+                } catch (NumberFormatException e) {
+                    // Skip invalid category ID
+                }
+            }
+
+            if (lowCategory.getTopCategoryId() != null) {
+                try {
+                    Long topCatId = Long.parseLong(lowCategory.getTopCategoryId());
+                    topCategoryIds.add(topCatId);
+                } catch (NumberFormatException e) {
+                    // Skip invalid topCategory ID
+                }
+            }
+        }
+
+        // Get distinct categories
+        List<Map<String, Object>> categoriesList = new ArrayList<>();
+        for (Long catId : categoryIds) {
+            Optional<Category> categoryOpt = categoryService.getCategoryById(catId);
+            if (categoryOpt.isPresent()) {
+                Category category = categoryOpt.get();
+                Map<String, Object> catMap = new HashMap<>();
+                catMap.put("id", category.getId());
+                if ("ru".equals(lang)) {
+                    catMap.put("nameRu", category.getNameRu());
+                } else {
+                    catMap.put("nameUz", category.getNameUz());
+                }
+                categoriesList.add(catMap);
+            }
+        }
+
+        // Get distinct topCategories
+        List<Map<String, Object>> topCategoriesList = new ArrayList<>();
+        for (Long topCatId : topCategoryIds) {
+            Optional<TopCategory> topCategoryOpt = topCategoryService.getTopCategoryById(topCatId);
+            if (topCategoryOpt.isPresent()) {
+                TopCategory topCategory = topCategoryOpt.get();
+                Map<String, Object> topCatMap = new HashMap<>();
+                topCatMap.put("id", topCategory.getId());
+                if ("ru".equals(lang)) {
+                    topCatMap.put("nameRu", topCategory.getNameRu());
+                } else {
+                    topCatMap.put("nameUz", topCategory.getNameUz());
+                }
+                topCategoriesList.add(topCatMap);
+            }
+        }
+
+        result.put("categories", categoriesList);
+        result.put("topCategories", topCategoriesList);
+        result.put("lowCategories", lowCategoriesList);
     }
 }
 
