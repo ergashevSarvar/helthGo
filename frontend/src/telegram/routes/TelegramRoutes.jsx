@@ -70,44 +70,30 @@ const TelegramRouteFallback = () => {
 export default function TelegramRoutes() {
     useEffect(() => {
         const tg = window.Telegram?.WebApp;
-
         if (!tg) {
-            console.warn("⚠ Telegram WebApp object not found (LOCAL mode)");
+            console.warn("⚠️ Telegram WebApp topilmadi, ehtimol brauzerda ochilgansiz.");
             return;
         }
 
-        try {
-            tg.ready();
-            // Do not expand to keep the native Telegram header visible
-            tg.enableClosingConfirmation();
+        tg.ready();
 
-            // Telegram theme
-            document.body.style.background = tg.themeParams.bg_color || "#ffffff";
-            document.body.style.color = tg.themeParams.text_color || "#000000";
+        let safeTop = tg.safeAreaInsets?.top || 0;
 
-            // 🔥 SAFE AREA hisoblash (asosiy yechim)
-            const safeTop =
-                tg.safeAreaInsets?.top ??
-                (tg.viewportStableHeight - tg.viewportHeight) ??
-                40;
-
-            document.documentElement.style.setProperty(
-                "--tg-safe-top",
-                `${safeTop}px`
-            );
-
-            // Back button
-            tg.BackButton.show();
-            tg.onEvent("backButtonClicked", () => {
-                if (window.confirm("Dasturdan chiqishni tasdiqlaysizmi?")) {
-                    tg.close();
-                }
-            });
-
-        } catch (error) {
-            console.error("Telegram init error:", error);
+        if (!safeTop && tg.viewportHeight && tg.viewportStableHeight) {
+            const diff = tg.viewportStableHeight - tg.viewportHeight;
+            if (diff > 0 && diff < 150) safeTop = diff;
         }
+
+        if (!safeTop) safeTop = 40;
+
+        document.documentElement.style.setProperty('--tg-safe-top', `${safeTop}px`);
+
+        // 🔥 Bu yerga safe guard shart!
+        tg.BackButton?.show?.();
+
     }, []);
+
+
 
 
 return (
