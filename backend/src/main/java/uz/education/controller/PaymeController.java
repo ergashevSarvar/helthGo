@@ -522,6 +522,38 @@ public class PaymeController {
     }
 
     /**
+     * Generate Paycom payment URL for booking
+     * Checks for conflicting paid bookings and either returns payment URL or conflict message
+     */
+    @PostMapping("/generatePaymentUrl")
+    public ResponseEntity<ApiResponse<?>> generatePaymentUrl(@RequestBody Map<String, String> request) {
+        try {
+            String bookingId = request.get("bookingId");
+
+            if (bookingId == null || bookingId.trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(1, "Booking ID kiritilishi shart"));
+            }
+
+            // Validate UUID format for Booking ID
+            if (!isValidUUID(bookingId)) {
+                return ResponseEntity.ok(ApiResponse.error(2, "Noto'g'ri Booking ID formati"));
+            }
+
+            Map<String, Object> result = paymeService.generatePaymentUrl(bookingId);
+
+            if ((Integer) result.get("resultCode") == 0) {
+                return ResponseEntity.ok(ApiResponse.success(result, "To'lov uchun URL muvaffaqiyatli yaratildi"));
+            } else {
+                return ResponseEntity.ok(ApiResponse.error((Integer) result.get("resultCode"), (String) result.get("resultNote")));
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.ok(ApiResponse.error(3, "To'lov URL yaratishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
+    /**
      * Validate Basic Auth credentials
      */
     private boolean isValidBasicAuth(String authHeader) {

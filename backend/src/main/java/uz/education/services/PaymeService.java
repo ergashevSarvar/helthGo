@@ -7,6 +7,7 @@ import uz.education.dto.PaymeCheckPerformResult;
 import uz.education.dto.PaymeTransactionResult;
 import uz.education.entity.Booking;
 import uz.education.entity.Transaction;
+import uz.education.entity.User;
 import uz.education.repository.BookingRepository;
 import uz.education.repository.TransactionRepository;
 
@@ -23,6 +24,9 @@ public class PaymeService {
 
     @Autowired
     private BookingRepository bookingRepository;
+
+    @Autowired
+    private uz.education.repository.UserRepository userRepository;
 
     // Error codes according to Payme API
     public static final int ERROR_INVALID_AMOUNT = -31001;
@@ -507,5 +511,80 @@ public class PaymeService {
      */
     public PaymeTransactionResult toPaymeTransactionResult(Transaction transaction) {
         return toPaymeTransactionResult(transaction, "create");
+    }
+
+    /**
+     * Generate Paycom payment URL for booking
+     * @param bookingId The booking ID
+     * @return Map containing either payment URL or conflict message
+     */
+    public Map<String, Object> generatePaymentUrl(String bookingId) {
+        Map<String, Object> result = new HashMap<>();
+
+        // Check if booking exists
+        Optional<Booking> bookingOpt = bookingRepository.findActiveById(bookingId);
+        if (!bookingOpt.isPresent()) {
+            result.put("resultCode", -1);
+            result.put("resultNote", "Booking topilmadi");
+            return result;
+        }
+
+        Booking booking = bookingOpt.get();
+
+        // Check for conflicting paid bookings
+        List<Booking> conflictingBookings = bookingRepository.findConflictingPaidBookings(
+            booking.getDoctorId(),
+            booking.getStartTime(),
+            bookingId
+        );
+
+        if (!conflictingBookings.isEmpty()) {
+            // There are conflicting paid bookings - delete current booking and return message
+            booking.setDeleted(1);
+            bookingRepository.save(booking);
+
+            // Get doctor name for the message
+            String doctorName = "Doktor"; // Default fallback
+            try {
+                Optional<User> doctorOpt = userRepository.findById(booking.getDoctorId());
+                if (doctorOpt.isPresent()) {
+                    User doctor = doctorOpt.get();
+                    doctorName = (doctor.getFirstname() + " " + doctor.getLastname()).trim();
+                    if (doctorName.trim().isEmpty()) {
+                        doctorName = "Doktor";
+                    }
+                }
+            } catch (Exception e) {
+                // Ignore and use default
+            }
+
+            String timeStr = booking.getStartTime() != null ?
+                booking.getStartTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) : "vaqt";
+
+            result.put("resultCode", -2);
+            result.put("resultNote", "Ushbu " + doctorName + " uchun " + timeStr + " vaqtda boshqa buyurtma band qilingan");
+            return result;
+        }
+
+        // No conflicts - generate payment URL
+        String merchantId = "692090881d048d5592c2af6e";
+        Integer price = booking.getPrice();
+
+        // Create the parameter string: m=merchantId;ac.bookingId=bookingId;a=price
+        String params = "m=" + merchantId + ";ac.bookingId=" + bookingId + ";a=" + price;
+
+        // Base64 encode the parameters
+        String encodedParams = java.util.Base64.getEncoder().encodeToString(params.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        // Generate the full URL
+        String paymentUrl = "https://checkout.paycom.uz/" + encodedParams;
+
+        result.put("resultCode", 0);
+        result.put("resultNote", "To'lov uchun URL muvaffaqiyatli yaratildi");
+        result.put("paymentUrl", paymentUrl);
+        result.put("bookingId", bookingId);
+        result.put("amount", price);
+
+        return result;
     }
 }
