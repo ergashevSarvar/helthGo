@@ -114,6 +114,123 @@ public class BookingService {
         return bookingRepository.findByPatientId(patientId);
     }
 
+    public List<Map<String, Object>> getEnhancedBookingsByPatientId(String patientId) {
+        List<Booking> bookings = bookingRepository.findByPatientIdOrderByStartTime(patientId);
+        List<Map<String, Object>> enhancedBookings = new ArrayList<>();
+
+        for (Booking booking : bookings) {
+            Map<String, Object> bookingData = new HashMap<>();
+
+            // Basic booking information
+            bookingData.put("id", booking.getId());
+            bookingData.put("patientId", booking.getPatientId());
+            bookingData.put("doctorId", booking.getDoctorId());
+            bookingData.put("lowCategoryId", booking.getLowCategoryId());
+            bookingData.put("topCategoryId", booking.getTopCategoryId());
+            bookingData.put("categoryId", booking.getCategoryId());
+            bookingData.put("status", booking.getStatus());
+            bookingData.put("statusPayment", booking.getStatusPayment());
+            bookingData.put("description", booking.getDescription());
+            bookingData.put("paymentType", booking.getPaymentType());
+            bookingData.put("price", booking.getPrice());
+            bookingData.put("startTime", booking.getStartTime());
+            bookingData.put("bookingTime", booking.getBookingTime());
+            bookingData.put("finishedTime", booking.getFinishedTime());
+            bookingData.put("realFinishedTime", booking.getRealFinishedTime());
+            bookingData.put("notes", booking.getNotes());
+
+            // Category information
+            Map<String, Object> categories = new HashMap<>();
+
+            // Low Category information
+            if (booking.getLowCategoryId() != null) {
+                Optional<LowCategory> lowCategoryOpt = lowCategoryService.getLowCategoryById(booking.getLowCategoryId());
+                if (lowCategoryOpt.isPresent()) {
+                    LowCategory lowCategory = lowCategoryOpt.get();
+                    Map<String, Object> lowCategoryData = new HashMap<>();
+                    lowCategoryData.put("id", lowCategory.getId());
+                    lowCategoryData.put("nameUz", lowCategory.getNameUz());
+                    lowCategoryData.put("nameRu", lowCategory.getNameRu());
+                    lowCategoryData.put("price1", lowCategory.getPrice1());
+                    lowCategoryData.put("price2", lowCategory.getPrice2());
+                    lowCategoryData.put("treatTime", lowCategory.getTreatTime());
+                    lowCategoryData.put("breakTime", lowCategory.getBreakTime());
+                    categories.put("lowCategory", lowCategoryData);
+                }
+            }
+
+            // Category information
+            if (booking.getCategoryId() != null) {
+                Optional<Category> categoryOpt = categoryService.getCategoryById(booking.getCategoryId());
+                if (categoryOpt.isPresent()) {
+                    Category category = categoryOpt.get();
+                    Map<String, Object> categoryData = new HashMap<>();
+                    categoryData.put("id", category.getId());
+                    categoryData.put("nameUz", category.getNameUz());
+                    categoryData.put("nameRu", category.getNameRu());
+                    categories.put("category", categoryData);
+                }
+            }
+
+            // Top Category information
+            if (booking.getTopCategoryId() != null) {
+                Optional<TopCategory> topCategoryOpt = topCategoryService.getTopCategoryById(booking.getTopCategoryId());
+                if (topCategoryOpt.isPresent()) {
+                    TopCategory topCategory = topCategoryOpt.get();
+                    Map<String, Object> topCategoryData = new HashMap<>();
+                    topCategoryData.put("id", topCategory.getId());
+                    topCategoryData.put("nameUz", topCategory.getNameUz());
+                    topCategoryData.put("nameRu", topCategory.getNameRu());
+                    categories.put("topCategory", topCategoryData);
+                }
+            }
+
+            bookingData.put("categories", categories);
+
+            // Doctor information
+            if (booking.getDoctorId() != null) {
+                Optional<User> doctorOpt = userRepository.findById(booking.getDoctorId());
+                if (doctorOpt.isPresent()) {
+                    User doctor = doctorOpt.get();
+                    Map<String, Object> doctorData = new HashMap<>();
+                    doctorData.put("id", doctor.getId());
+                    doctorData.put("firstname", doctor.getFirstname());
+                    doctorData.put("lastname", doctor.getLastname());
+                    doctorData.put("middlename", doctor.getMiddlename());
+                    doctorData.put("speciality", doctor.getSpeciality());
+                    doctorData.put("phone", doctor.getPhone());
+                    doctorData.put("phone1", doctor.getPhone1());
+                    doctorData.put("phone2", doctor.getPhone2());
+                    doctorData.put("email", doctor.getEmail());
+                    doctorData.put("experience", doctor.getExperience());
+                    doctorData.put("description", doctor.getDescription());
+                    doctorData.put("photo", doctor.getPhoto());
+
+                    // Get doctor specialty name from DoctorType
+                    if (doctor.getSpeciality() != null && !doctor.getSpeciality().trim().isEmpty()) {
+                        try {
+                            Long specId = Long.parseLong(doctor.getSpeciality().trim());
+                            Optional<DoctorType> doctorTypeOpt = doctorTypeService.getDoctorTypeById(specId);
+                            if (doctorTypeOpt.isPresent()) {
+                                DoctorType doctorType = doctorTypeOpt.get();
+                                doctorData.put("specialityNameUz", doctorType.getNameUz());
+                                doctorData.put("specialityNameRu", doctorType.getNameRu());
+                            }
+                        } catch (NumberFormatException e) {
+                            // Invalid speciality ID
+                        }
+                    }
+
+                    bookingData.put("doctor", doctorData);
+                }
+            }
+
+            enhancedBookings.add(bookingData);
+        }
+
+        return enhancedBookings;
+    }
+
     public Optional<Booking> getBookingById(String id) {
         return bookingRepository.findActiveById(id);
     }

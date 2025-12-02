@@ -19,6 +19,9 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
     
     @Query("SELECT b FROM Booking b WHERE b.patientId = ?1 AND b.isDeleted = 0 ORDER BY b.insTime DESC")
     List<Booking> findByPatientId(String patientId);
+
+    @Query("SELECT b FROM Booking b WHERE b.patientId = ?1 AND b.isDeleted = 0 ORDER BY b.startTime ASC")
+    List<Booking> findByPatientIdOrderByStartTime(String patientId);
     
     @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.isDeleted = 0 ORDER BY b.insTime ASC")
     List<Booking> findByDoctorId(String doctorId);
