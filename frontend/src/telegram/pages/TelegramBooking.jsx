@@ -1,10 +1,5 @@
 ﻿// src/telegram/pages/TelegramBooking.jsx
-import React, {
-  useEffect,
-  useMemo,
-  useState,
-  useCallback,
-} from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   Box,
   Stack,
@@ -37,6 +32,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import api from "../../api/axios";
+import { topCategoryAPI, categoryAPI, lowCategoryAPI } from "../../api/categories";
 
 import useSwipeNavigation from "../hooks/useSwipeNavigation";
 import useTelegramBackButton from "../hooks/useTelegramBackButton";
@@ -81,7 +77,7 @@ const FilterIcon = styled(Box)({
 });
 
 // ---------------------------------------------
-// CONSTANTS & HELPERS
+// TEXT COPY
 // ---------------------------------------------
 const bookingCopy = {
   uz: {
@@ -101,18 +97,8 @@ const bookingCopy = {
     resultsTitle: "Natijalar",
     button: "Брон қилиш",
     months: [
-      "Январ",
-      "Феврал",
-      "Март",
-      "Апрел",
-      "Май",
-      "Июн",
-      "Июл",
-      "Август",
-      "Сентябр",
-      "Октябр",
-      "Ноябр",
-      "Декабр",
+      "Январ", "Феврал", "Март", "Апрел", "Май", "Июн",
+      "Июл", "Август", "Сентябр", "Октябр", "Ноябр", "Декабр"
     ],
     days: ["Як", "Ду", "Се", "Чо", "Пай", "Жу", "Ша"],
   },
@@ -133,23 +119,16 @@ const bookingCopy = {
     resultsTitle: "Результаты",
     button: "Записаться",
     months: [
-      "Январь",
-      "Февраль",
-      "Март",
-      "Апрель",
-      "Май",
-      "Июнь",
-      "Июль",
-      "Август",
-      "Сентябрь",
-      "Октябрь",
-      "Ноябрь",
-      "Декабрь",
+      "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+      "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
     ],
     days: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
   },
 };
 
+// ---------------------------------------------
+// HELPERS
+// ---------------------------------------------
 const slotToMinutes = (slot) => {
   if (!slot || typeof slot !== "string") return null;
   const [h, m] = slot.split(":").map((v) => Number.parseInt(v, 10));
@@ -162,8 +141,6 @@ const getLocalISODate = (date = new Date()) => {
   const local = new Date(date.getTime() - tzOffset * 60000);
   return local.toISOString().split("T")[0];
 };
-
-const getToday = () => getLocalISODate(new Date());
 
 const sanitizeDates = (list = []) => {
   const todayIso = getLocalISODate();
@@ -190,8 +167,7 @@ const generateDays = (lang, datesList = null, cnt = 5) => {
     return getLocalISODate(d);
   });
 
-  const source =
-    Array.isArray(datesList) && datesList.length ? datesList : fallbackDates;
+  const source = Array.isArray(datesList) && datesList.length ? datesList : fallbackDates;
 
   return source
     .map((dateString) => {
@@ -208,15 +184,12 @@ const generateDays = (lang, datesList = null, cnt = 5) => {
 };
 
 const calcFinishedTime = (date, time, treat = 20) => {
+  if (!date || !time) return "";
   const [h, m] = time.split(":").map(Number);
   const start = new Date(
-    `${date}T${String(h).padStart(2, "0")}:${String(m).padStart(
-      2,
-      "0"
-    )}:00`
+    `${date}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00`
   );
-  start.setMinutes(start.getMinutes() + treat);
-
+  start.setMinutes(start.getMinutes() + (Number.isFinite(treat) ? treat : 20));
   return `${date} ${String(start.getHours()).padStart(2, "0")}:${String(
     start.getMinutes()
   ).padStart(2, "0")}`;
@@ -237,9 +210,19 @@ export default function TelegramBooking() {
   useTelegramViewport();
 
   // -------------------- STATE --------------------
-  const [selectedDate, setSelectedDate] = useState(getToday());
   const [availableDates, setAvailableDates] = useState([]);
   const [availableTimesFromApi, setAvailableTimesFromApi] = useState([]);
+
+  const days = useMemo(
+    () => generateDays(activeLang, availableDates, 5),
+    [activeLang, availableDates]
+  );
+
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const initialDays = generateDays(activeLang, [], 5);
+    return initialDays[0]?.value || "";
+  });
+  const [selectedTime, setSelectedTime] = useState("");
 
   const [topCategories, setTopCategories] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -250,26 +233,73 @@ export default function TelegramBooking() {
   const [lowId, setLowId] = useState(null);
 
   const [doctors, setDoctors] = useState([]);
-  const [defaultDoctors, setDefaultDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
-  const [lockedDoctor, setLockedDoctor] = useState(null);
+  const [lockedDoctor, setLockedDoctor] = useState(null); // doctor mode bo‘lsa shu to‘ldiriladi
 
   const [search, setSearch] = useState("");
   const [searchLoading, setSearchLoading] = useState(false);
   const [slotsLoading, setSlotsLoading] = useState(false);
 
-  const [selectedTime, setSelectedTime] = useState("");
-
   // -------------------- DERIVED HELPERS --------------------
-  const trimmedSearch = search.trim();
-  const isSearchActive = trimmedSearch.length >= 2;
-
   const getCategoryLabel = (item) => {
     if (!item) return "";
     const ru = item.nameRu || item.name_ru || item.name || item.title || "";
     const uz = item.nameUz || item.name_uz || item.name || item.title || "";
     return activeLang === "ru" ? ru : uz;
   };
+
+  const filteredCategories = useMemo(() => {
+    // Hozircha kategoriyalarni topId bo‘yicha cheklamaymiz, agar kerak bo‘lsa bu yerga filter qo‘shish mumkin
+    return categories || [];
+  }, [categories]);
+
+  const filteredLowCategories = useMemo(() => {
+    const source = lowCategories || [];
+    return source.filter(
+      (l) =>
+        (!topId || String(l.topCategoryId) === String(topId)) &&
+        (!catId || String(l.categoryId) === String(catId))
+    );
+  }, [lowCategories, topId, catId]);
+
+  const availableTopCategories = useMemo(() => topCategories || [], [topCategories]);
+
+  const trimmedSearch = search.trim();
+  const isSearchActive = trimmedSearch.length >= 2;
+
+  const availableTimeOptions = useMemo(() => {
+    const slotSet = new Set();
+    (availableTimesFromApi || []).forEach((slot) => slot && slotSet.add(slot));
+    doctors.forEach((doc) => {
+      (doc?.availableTimes || []).forEach((slot) => slotSet.add(slot));
+    });
+    return Array.from(slotSet).sort((a, b) => {
+      const aMinutes = slotToMinutes(a);
+      const bMinutes = slotToMinutes(b);
+      if (aMinutes === null || bMinutes === null) return (a || "").localeCompare(b || "");
+      return aMinutes - bMinutes;
+    });
+  }, [doctors, availableTimesFromApi]);
+
+  const filteredDoctors = useMemo(() => {
+    if (!selectedTime) return doctors;
+    return doctors.filter((doc) =>
+      (doc?.availableTimes || []).includes(selectedTime)
+    );
+  }, [doctors, selectedTime]);
+
+  const pickClosestTime = useCallback((slots) => {
+    if (!Array.isArray(slots) || slots.length === 0) return "";
+    const sorted = slots.slice().sort((a, b) => {
+      const aMinutes = slotToMinutes(a);
+      const bMinutes = slotToMinutes(b);
+      if (aMinutes === null || bMinutes === null) {
+        return (a || "").localeCompare(b || "");
+      }
+      return aMinutes - bMinutes;
+    });
+    return sorted[0];
+  }, []);
 
   const getDoctorName = (doctor) =>
     [doctor?.firstname, doctor?.lastname].filter(Boolean).join(" ").trim() ||
@@ -278,7 +308,15 @@ export default function TelegramBooking() {
     "";
 
   const getDoctorSpeciality = (doctor) =>
-    doctor?.specialityName || doctor?.specialization || "";
+    doctor?.specialityName || doctor?.specialization || doctor?.doctorSpeciality || "";
+
+  const selectedDay = useMemo(
+    () => days.find((d) => d.value === selectedDate),
+    [days, selectedDate]
+  );
+  const selectedMonth = selectedDay?.month || "";
+
+  const doctorsLoading = isSearchActive && !lockedDoctor ? searchLoading : slotsLoading;
 
   const getDoctorCode = (doctor) =>
     doctor?.id ? doctor.id.slice(0, 6).toUpperCase() : "-";
@@ -289,396 +327,314 @@ export default function TelegramBooking() {
     return `${times[0]} - ${times[times.length - 1]}`;
   };
 
-  const days = useMemo(
-    () => generateDays(activeLang, availableDates, 5),
-    [activeLang, availableDates]
-  );
+  const displayedDoctors = filteredDoctors;
+  const showEmptyState = !doctorsLoading && displayedDoctors.length === 0;
 
-  const selectedDay = useMemo(
-    () => days.find((d) => d.value === selectedDate),
-    [days, selectedDate]
-  );
-  const selectedMonth = selectedDay?.month || "";
+  // -------------------- EFFECTS --------------------
 
-  const filteredCategories = useMemo(
-    () =>
-      categories.filter(
-        (c) => !topId || String(c.topCategoryId) === String(topId)
-      ),
-    [categories, topId]
-  );
-
-  const filteredLowCategories = useMemo(
-    () =>
-      lowCategories.filter(
-        (l) =>
-          (!topId || String(l.topCategoryId) === String(topId)) &&
-          (!catId || String(l.categoryId) === String(catId))
-      ),
-    [lowCategories, topId, catId]
-  );
-
-  const availableTimeOptions = useMemo(() => {
-    const set = new Set();
-    (availableTimesFromApi || []).forEach((t) => t && set.add(t));
-    doctors.forEach((doc) =>
-      (doc.availableTimes || []).forEach((t) => t && set.add(t))
+  // 1) Days list o‘zgarsa selectedDate moslashsin
+  useEffect(() => {
+    if (!days.length) return;
+    setSelectedDate((prev) =>
+      days.some((day) => day.value === prev) ? prev : days[0].value
     );
-    return Array.from(set).sort((a, b) => {
-      const aMinutes = slotToMinutes(a);
-      const bMinutes = slotToMinutes(b);
-      if (aMinutes === null || bMinutes === null)
-        return (a || "").localeCompare(b || "");
-      return aMinutes - bMinutes;
-    });
-  }, [availableTimesFromApi, doctors]);
+  }, [days]);
 
-  const filteredDoctors = useMemo(() => {
-    if (!selectedTime) return doctors;
-    return doctors.filter((doc) =>
-      (doc.availableTimes || []).includes(selectedTime)
-    );
-  }, [doctors, selectedTime]);
-
-  const doctorsLoading = isSearchActive ? searchLoading : slotsLoading;
-
-  // -------------------- API PAYLOAD BUILDER --------------------
-  const buildBasePayload = useCallback(
-    (overrides = {}) => {
-      const payload = {
-        lang: activeLang,
-        date: overrides.date || selectedDate || getToday(),
-      };
-
-      if (overrides.doctorId) {
-        payload.doctor_id = overrides.doctorId;
-      }
-
-      if (topId) payload.topCategoryId = topId;
-      if (catId) payload.categoryId = catId;
-      if (lowId) payload.lowCategoryId = lowId;
-
-      return payload;
-    },
-    [activeLang, selectedDate, topId, catId, lowId]
-  );
-
-  // -------------------- MAIN FETCH (CATEGORY / GENERAL) --------------------
-  const fetchSlotsGeneral = useCallback(async () => {
-    if (lockedDoctor || isSearchActive) return;
-
-    setSlotsLoading(true);
-    try {
-      const payload = buildBasePayload();
-      const res = await api.post(
-        "/api/booking/getAvailableTimeSlotsV2",
-        payload
-      );
-
-      if (res.data?.resultCode !== 0) {
-        setAvailableDates([]);
-        setAvailableTimesFromApi([]);
-        setDoctors([]);
-        setDefaultDoctors([]);
-        return;
-      }
-
-      const data = res.data.data || {};
-
-      const datesSanitized = sanitizeDates(data.dates || []);
-      if (datesSanitized.length) {
-        setAvailableDates(datesSanitized);
-        if (!datesSanitized.includes(selectedDate)) {
-          setSelectedDate(datesSanitized[0]);
-        }
-      } else {
-        setAvailableDates([]);
-      }
-
-      const times =
-        Array.isArray(data.times) && data.times.length > 0
-          ? data.times
-          : [];
-      setAvailableTimesFromApi(times);
-
-      if (Array.isArray(data.topCategories)) setTopCategories(data.topCategories);
-      if (Array.isArray(data.categories)) setCategories(data.categories);
-      if (Array.isArray(data.lowCategories)) setLowCategories(data.lowCategories);
-
-      const docsRaw = Array.isArray(data.doctors) ? data.doctors : [];
-      const normalized = docsRaw
-        .map((d) => ({
-          ...d,
-          availableTimes: Array.isArray(d.availableTimes)
-            ? d.availableTimes
-            : Array.isArray(d.times)
-            ? d.times
-            : [],
-        }))
-        .filter((d) => d.availableTimes.length > 0);
-
-      setDoctors(normalized);
-      setDefaultDoctors(normalized);
-      if (
-        selectedDoctor &&
-        !normalized.some((d) => d.id === selectedDoctor.id)
-      ) {
-        setSelectedDoctor(null);
-      }
-    } catch (e) {
-      console.error("General slots load error", e);
-      setAvailableDates([]);
-      setAvailableTimesFromApi([]);
-      setDoctors([]);
-      setDefaultDoctors([]);
-    } finally {
-      setSlotsLoading(false);
-    }
-  }, [
-    buildBasePayload,
-    lockedDoctor,
-    isSearchActive,
-    selectedDate,
-    selectedDoctor,
-  ]);
-
-  // -------------------- FETCH FOR LOCKED DOCTOR --------------------
-  const fetchSlotsForDoctor = useCallback(
-    async (doctor) => {
-      if (!doctor?.id) return;
-      setSlotsLoading(true);
+  // 2) Kategoriyalarni yuklash (static master)
+  useEffect(() => {
+    let active = true;
+    (async () => {
       try {
-        const payload = buildBasePayload({ doctorId: doctor.id });
-        const res = await api.post(
-          "/api/booking/getAvailableTimeSlotsV2",
-          payload
-        );
+        const [topRes, categoryRes, lowRes] = await Promise.all([
+          topCategoryAPI.getAll(),
+          categoryAPI.getAll(),
+          lowCategoryAPI.getAll(),
+        ]);
+        if (!active) return;
+
+        if (topRes.data?.resultCode === 0) {
+          setTopCategories(topRes.data.data || []);
+        }
+
+        if (categoryRes.data?.resultCode === 0) {
+          setCategories(categoryRes.data.data || []);
+        }
+
+        if (lowRes.data?.resultCode === 0) {
+          setLowCategories(lowRes.data.data || []);
+        }
+      } catch (error) {
+        console.log("Category error", error);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // 3) filteredCategories bilan catId mosligi
+  useEffect(() => {
+    const scoped = filteredCategories;
+    if (!scoped.length) {
+      if (catId) setCatId(null);
+      return;
+    }
+    if (catId && !scoped.some((c) => c.id === catId)) {
+      setCatId(null);
+    }
+  }, [filteredCategories, catId]);
+
+  // 4) filteredLowCategories bilan lowId mosligi
+  useEffect(() => {
+    const scoped = filteredLowCategories;
+    if (!scoped.length) {
+      if (lowId) setLowId(null);
+      return;
+    }
+    if (lowId && !scoped.some((l) => l.id === lowId)) {
+      setLowId(null);
+    }
+  }, [filteredLowCategories, lowId]);
+
+  // 5) V2 API orqali slotlar va shifokorlar (ikkala MODE uchun ham)
+  useEffect(() => {
+    if (!selectedDate) return;
+
+    // Agar search active va hali doktor tanlanmagan bo‘lsa – faqat qidiruv rejimida turamiz,
+    // backenddan filter bo‘yicha ma’lumot olmaymiz
+    if (isSearchActive && !lockedDoctor) return;
+
+    const payload = {
+      date: selectedDate,
+      lang: activeLang,
+    };
+
+    if (topId) payload.topCategoryId = topId;
+    if (catId) payload.categoryId = catId;
+    if (lowId) payload.lowCategoryId = lowId;
+
+    let active = true;
+    setSlotsLoading(true);
+
+    (async () => {
+      try {
+        const res = await api.post("/api/booking/getAvailableTimeSlotsV2", payload);
+        if (!active) return;
 
         if (res.data?.resultCode !== 0) {
-          setAvailableTimesFromApi([]);
           setDoctors([]);
+          setAvailableDates([]);
+          setAvailableTimesFromApi([]);
           return;
         }
 
         const data = res.data.data || {};
 
-        const datesSanitized = sanitizeDates(data.dates || []);
-        if (datesSanitized.length) {
-          setAvailableDates(datesSanitized);
-          if (!datesSanitized.includes(selectedDate)) {
-            setSelectedDate(datesSanitized[0]);
+        // dates
+        const rawDates = Array.isArray(data.dates) ? data.dates : [];
+        const sanitizedDates = sanitizeDates(rawDates);
+        setAvailableDates(sanitizedDates);
+
+        // times
+        const timeList = Array.isArray(data.times) ? data.times : [];
+        setAvailableTimesFromApi(timeList);
+
+        // optional: backenddan qaytgan kategoriyalarni ham yangilab turish mumkin
+        if (Array.isArray(data.topCategories) && data.topCategories.length) {
+          setTopCategories(data.topCategories);
+        }
+        if (Array.isArray(data.categories) && data.categories.length) {
+          setCategories(data.categories);
+        }
+        if (Array.isArray(data.lowCategories) && data.lowCategories.length) {
+          // bu yerda faqat id + nameUz bor, master lowCategories bilan birga ishlatamiz
+          // hozircha master listni o‘zgartirmaymiz
+        }
+
+        const activeDateKey =
+          (sanitizedDates.includes(selectedDate) && selectedDate) ||
+          sanitizedDates[0] ||
+          selectedDate;
+
+        if (activeDateKey && activeDateKey !== selectedDate) {
+          setSelectedDate(activeDateKey);
+        }
+
+        const dayDoctorsRaw =
+          (activeDateKey && Array.isArray(data[activeDateKey]) && data[activeDateKey]) ||
+          [];
+
+        const normalized = dayDoctorsRaw.map((entry) => ({
+          id: entry.doctorId,
+          doctorId: entry.doctorId,
+          doctorName: entry.doctorName,
+          specialityName: entry.doctorSpeciality,
+          doctorSpeciality: entry.doctorSpeciality,
+          doctorWorkingHours: entry.doctorWorkingHours,
+          availableTimes: Array.isArray(entry.availableTimes)
+            ? entry.availableTimes
+            : [],
+          treatTime: entry.treatTime ?? null,
+          price1: entry.price1 ?? null,
+        }));
+
+        let finalDoctors = normalized;
+
+        // MODE 2: Doctor mode – faqat lockedDoctor ga mos doktorga filter qilamiz
+        if (lockedDoctor && lockedDoctor.id) {
+          finalDoctors = normalized.filter(
+            (doc) => String(doc.id) === String(lockedDoctor.id)
+          );
+        }
+
+        setDoctors(finalDoctors);
+
+        // selectedDoctor ni yangilash (agar shu id bilan yangilangan bo‘lsa)
+        if (selectedDoctor?.id) {
+          const updated = finalDoctors.find(
+            (d) => String(d.id) === String(selectedDoctor.id)
+          );
+          if (updated) {
+            setSelectedDoctor(updated);
+          } else {
+            setSelectedDoctor(null);
           }
-        } else {
-          setAvailableDates([]);
         }
 
-        const times =
-          Array.isArray(data.times) && data.times.length > 0
-            ? data.times
-            : Array.isArray(data.availableTimes)
-            ? data.availableTimes
-            : [];
-        setAvailableTimesFromApi(times);
+        // tanlangan vaqt hali ham mavjudmi?
+        if (selectedTime) {
+          const unionTimes = new Set();
+          finalDoctors.forEach((d) =>
+            (d.availableTimes || []).forEach((t) => unionTimes.add(t))
+          );
+          (timeList || []).forEach((t) => unionTimes.add(t));
 
-        if (Array.isArray(data.topCategories)) setTopCategories(data.topCategories);
-        if (Array.isArray(data.categories)) setCategories(data.categories);
-        if (Array.isArray(data.lowCategories)) setLowCategories(data.lowCategories);
-
-        const doctorWithTimes = {
-          ...doctor,
-          availableTimes: Array.isArray(times) ? times : [],
-        };
-
-        setLockedDoctor(doctorWithTimes);
-        setSelectedDoctor(doctorWithTimes);
-        setDoctors(doctorWithTimes.availableTimes.length ? [doctorWithTimes] : []);
-        if (
-          selectedTime &&
-          !doctorWithTimes.availableTimes.includes(selectedTime)
-        ) {
-          setSelectedTime("");
+          if (!unionTimes.has(selectedTime)) {
+            setSelectedTime("");
+          }
         }
-      } catch (e) {
-        console.error("Doctor slots load error", e);
+      } catch (err) {
+        if (!active) return;
+        console.error("Available time load error", err);
+        setDoctors([]);
+        setAvailableDates([]);
         setAvailableTimesFromApi([]);
       } finally {
-        setSlotsLoading(false);
+        if (active) setSlotsLoading(false);
       }
-    },
-    [buildBasePayload, selectedDate, selectedTime]
-  );
+    })();
 
-  // -------------------- EFFECTS --------------------
+    return () => {
+      active = false;
+    };
+  }, [
+    selectedDate,
+    topId,
+    catId,
+    lowId,
+    activeLang,
+    lockedDoctor,
+    isSearchActive,
+    selectedDoctor?.id,
+    selectedTime,
+  ]);
 
-  // 1) INITIAL DOCTOR FROM ROUTER STATE
+  // 6) Doktor qidirish (MODE 2 boshlanishi)
   useEffect(() => {
-    const docFromState = location.state?.doctor;
-    if (docFromState && !lockedDoctor) {
-      const fullDoctor = {
-        ...docFromState,
-        availableTimes: Array.isArray(docFromState.availableTimes)
-          ? docFromState.availableTimes
-          : [],
-      };
-      setLockedDoctor(fullDoctor);
-      setSelectedDoctor(fullDoctor);
-      setSearch(getDoctorName(fullDoctor));
-      fetchSlotsForDoctor(fullDoctor);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state]);
-
-  // 2) GENERAL FETCH (FILTERLAR / DATA O‘ZGARSA)
-  useEffect(() => {
-    fetchSlotsGeneral();
-  }, [fetchSlotsGeneral]);
-
-  // 3) LOCKED DOCTOR UCHUN FETCH (DATE/FILTER O‘ZGARSA)
-  useEffect(() => {
-    if (!lockedDoctor?.id) return;
-    fetchSlotsForDoctor(lockedDoctor);
-  }, [lockedDoctor?.id, selectedDate, topId, catId, lowId, fetchSlotsForDoctor]);
-
-  // 4) SEARCH EFFECT – DOCTOR QIDIRISH
-  useEffect(() => {
-    if (!isSearchActive) {
+    if (!isSearchActive || lockedDoctor) {
       setSearchLoading(false);
       return;
     }
 
-    let cancelled = false;
+    let active = true;
+    setSearchLoading(true);
+
     const handler = setTimeout(() => {
       (async () => {
-        setSearchLoading(true);
         try {
           const res = await api.post("/api/doctor/search", {
             searchingText: trimmedSearch,
           });
-          if (cancelled) return;
 
-          if (res.data?.resultCode !== 0) {
-            setDoctors([]);
-            return;
-          }
+          if (!active) return;
 
-          const list = Array.isArray(res.data.data) ? res.data.data : [];
-
-          const filteredByLow = lowId
-            ? list.filter(
-                (doc) => String(doc.lowCategoryId) === String(lowId)
-              )
-            : list;
-
-          // Har bir doktor uchun slotlarni V2 orqali olish
-          const docsWithSlots = await Promise.all(
-            filteredByLow.map(async (doc) => {
-              try {
-                const payload = buildBasePayload({ doctorId: doc.id });
-                const slotRes = await api.post(
-                  "/api/booking/getAvailableTimeSlotsV2",
-                  payload
-                );
-                if (slotRes.data?.resultCode === 0) {
-                  const data = slotRes.data.data || {};
-                  const times =
-                    Array.isArray(data.times) && data.times.length > 0
-                      ? data.times
-                      : Array.isArray(data.availableTimes)
-                      ? data.availableTimes
-                      : [];
-                  return {
-                    ...doc,
-                    availableTimes: times,
-                  };
-                }
-              } catch (e) {
-                console.error("Search doctor slot error", e);
-              }
-              return {
-                ...doc,
-                availableTimes: [],
-              };
-            })
-          );
-
-          const finalDocs = docsWithSlots.filter(
-            (d) => Array.isArray(d.availableTimes) && d.availableTimes.length
-          );
-
-          if (!cancelled) {
-            setLockedDoctor(null);
+          if (res.data?.resultCode === 0) {
+            const list = Array.isArray(res.data.data) ? res.data.data : [];
+            const normalized = list.map((doc) => ({
+              id: doc.id,
+              firstname: doc.firstname,
+              lastname: doc.lastname,
+              doctorName:
+                [doc.firstname, doc.lastname].filter(Boolean).join(" ").trim() ||
+                doc.doctorName ||
+                doc.name ||
+                "",
+              lowCategoryId: doc.lowCategoryId,
+              photo: doc.photo,
+              specialityName: doc.specialityName || doc.specialization || "",
+            }));
+            setDoctors(normalized);
             setSelectedDoctor(null);
-            setDoctors(finalDocs);
+            setSelectedTime("");
             setAvailableTimesFromApi([]);
-          }
-        } catch (e) {
-          if (!cancelled) {
-            console.error("Doctor search error", e);
+          } else {
             setDoctors([]);
           }
+        } catch (err) {
+          if (!active) return;
+          console.error("Doctor search error", err);
+          setDoctors([]);
         } finally {
-          if (!cancelled) setSearchLoading(false);
+          if (active) setSearchLoading(false);
         }
       })();
-    }, 400);
+    }, 350);
 
     return () => {
-      cancelled = true;
+      active = false;
       clearTimeout(handler);
     };
-  }, [isSearchActive, trimmedSearch, lowId, buildBasePayload]);
+  }, [isSearchActive, trimmedSearch, lockedDoctor]);
 
-  // 5) AGAR SEARCH YOPILSA – DEFAULT DOCTORS GA QAYTISH
+  // 7) Agar lockedDoctor yo‘q bo‘lsa va filterlar o‘zgarsa – tanlangan doktorni reset
   useEffect(() => {
-    if (isSearchActive) return;
-    if (!lockedDoctor) {
-      setDoctors(defaultDoctors);
-      setSelectedDoctor(null);
-      setSelectedTime("");
-      setAvailableTimesFromApi((prev) => prev); // general fetch allaqachon qiladi
-    }
-  }, [isSearchActive, defaultDoctors, lockedDoctor]);
+    if (lockedDoctor) return;
+    setSelectedDoctor(null);
+    setSelectedTime("");
+  }, [selectedDate, topId, catId, lowId, lockedDoctor]);
 
-  // 6) AVAILABLE TIME OPTIONS O‘ZGARGANDA – AUTOMATIK YAQIN SLOT TANLASH
+  // 8) Eng yaqin vaqtni avtomatik tanlash
   useEffect(() => {
     if (selectedTime || availableTimeOptions.length === 0) return;
-
     if (!doctors.length) return;
-
     const slotsWithDoctors = availableTimeOptions.filter((slot) =>
-      doctors.some((doc) => (doc.availableTimes || []).includes(slot))
+      doctors.some((doc) => (doc?.availableTimes || []).includes(slot))
     );
     const candidateSlots =
       slotsWithDoctors.length > 0 ? slotsWithDoctors : availableTimeOptions;
-
-    const sorted = candidateSlots.slice().sort((a, b) => {
-      const aMinutes = slotToMinutes(a);
-      const bMinutes = slotToMinutes(b);
-      if (aMinutes === null || bMinutes === null)
-        return (a || "").localeCompare(b || "");
-      return aMinutes - bMinutes;
-    });
-
-    if (sorted[0]) {
-      setSelectedTime(sorted[0]);
+    const closest = pickClosestTime(candidateSlots);
+    if (closest) {
+      setSelectedTime(closest);
     }
-  }, [availableTimeOptions, doctors, selectedTime]);
+  }, [availableTimeOptions, doctors, selectedTime, pickClosestTime]);
 
-  // 7) AGAR SLOT ENDILIKDA HECH QANDAY DOCTORDA YO‘Q BO‘LIB QOLSA – TOZALASH
+  // 9) Agar selectedTime doctorlardan yo‘qolsa – reset
   useEffect(() => {
     if (!selectedTime) return;
     const stillAvailable = doctors.some((doc) =>
-      (doc.availableTimes || []).includes(selectedTime)
+      (doc?.availableTimes || []).includes(selectedTime)
     );
     if (!stillAvailable) {
       setSelectedTime("");
     }
   }, [doctors, selectedTime]);
 
-  // 8) SELECTED DOCTOR HAR DOIM FILTERLANAGAN RO‘YXATDAN BO‘LSIN
+  // 10) filteredDoctors o‘zgarganda selectedDoctorni sync qilish
   useEffect(() => {
     if (!selectedDoctor?.id) return;
-    const updated = filteredDoctors.find((doc) => doc.id === selectedDoctor.id);
+    const updated = filteredDoctors.find(
+      (doc) => String(doc.id) === String(selectedDoctor.id)
+    );
     if (!updated) {
       setSelectedDoctor(null);
       return;
@@ -688,22 +644,76 @@ export default function TelegramBooking() {
     }
   }, [filteredDoctors, selectedDoctor]);
 
-  // 9) FILTERLAR O‘ZGARSA – DOCTOR & TIME RESET (AGAR LOCKED BO‘LMASA)
+  // 11) selectedDoctor va selectedTime mos bo‘lmasligi holatini tozalash
   useEffect(() => {
-    if (lockedDoctor) return;
-    setSelectedDoctor(null);
-    setSelectedTime("");
-  }, [selectedDate, topId, catId, lowId, lockedDoctor]);
+    if (
+      selectedDoctor &&
+      selectedTime &&
+      !(selectedDoctor.availableTimes || []).includes(selectedTime)
+    ) {
+      setSelectedTime("");
+    }
+  }, [selectedDoctor, selectedTime]);
+
+  // 12) tashqi sahifadan doctor bilan kelish (navigate state orqali)
+  const handleDoctorSelect = useCallback(
+    (doctor) => {
+      if (!doctor) return;
+
+      const name =
+        [doctor.firstname, doctor.lastname].filter(Boolean).join(" ").trim() ||
+        doctor.doctorName ||
+        doctor.name ||
+        "";
+
+      const locked = {
+        ...doctor,
+        id: doctor.id,
+        doctorName: name,
+      };
+
+      setLockedDoctor(locked);
+      setSelectedDoctor(locked);
+      setSearch(name);
+      setSelectedTime("");
+
+      // Agar doctor.lowCategoryId bor bo‘lsa, mos top/category/low ni avtomatik tanlaymiz
+      if (doctor.lowCategoryId && lowCategories.length) {
+        const low = lowCategories.find(
+          (l) => String(l.id) === String(doctor.lowCategoryId)
+        );
+        if (low) {
+          setTopId(low.topCategoryId ?? null);
+          setCatId(low.categoryId ?? null);
+          setLowId(low.id ?? null);
+        }
+      }
+    },
+    [lowCategories]
+  );
+
+  useEffect(() => {
+    const doctorFromState = location.state?.doctor;
+    if (doctorFromState) {
+      handleDoctorSelect(doctorFromState);
+    }
+  }, [location.state, handleDoctorSelect]);
+
+  // 13) Agar vaqt tanlangan, lekin selectedDoctor uni o‘z ichiga olmasa – fallback doctor
+  useEffect(() => {
+    if (!selectedTime) return;
+    if (selectedDoctor && (selectedDoctor.availableTimes || []).includes(selectedTime)) {
+      return;
+    }
+    const fallbackDoctor = displayedDoctors.find((doc) =>
+      (doc?.availableTimes || []).includes(selectedTime)
+    );
+    if (fallbackDoctor) {
+      setSelectedDoctor(fallbackDoctor);
+    }
+  }, [displayedDoctors, selectedDoctor, selectedTime]);
 
   // -------------------- HANDLERS --------------------
-  const handleDoctorSelect = (doctor) => {
-    setLockedDoctor(doctor);
-    setSelectedDoctor(doctor);
-    setSearch(getDoctorName(doctor));
-    setAvailableTimesFromApi([]);
-    fetchSlotsForDoctor(doctor);
-  };
-
   const handleTimeSelect = (slot) => {
     setSelectedTime(slot);
   };
@@ -718,49 +728,34 @@ export default function TelegramBooking() {
       : "";
 
     if (!normalized) {
+      // Search tozalansa – doctor mode dan chiqamiz, filter mode
       setLockedDoctor(null);
       setSelectedDoctor(null);
-      setDoctors(defaultDoctors);
+      setDoctors([]);
       setSelectedTime("");
       setAvailableTimesFromApi([]);
       return;
     }
 
+    // Agar lockedDoctor bor edi va endi nom o‘zgarsa – doctor mode ni bekor qilamiz
     if (lockedDoctor && normalized !== lockedName) {
       setLockedDoctor(null);
       setSelectedDoctor(null);
       setSelectedTime("");
+      setAvailableTimesFromApi([]);
     }
   };
 
-  const availableTopCategories = topCategories;
-
   // -------------------- UI --------------------
-  const displayedDoctors = filteredDoctors;
-  const showEmptyState = !doctorsLoading && displayedDoctors.length === 0;
-
   return (
     <Page>
       {/* HEADER */}
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        mb={2}
-      >
+      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
         <Stack direction="row" alignItems="center" spacing={1}>
-          <IconButton
-            size="small"
-            onClick={() => navigate(-1)}
-            sx={{ color: "#2563eb" }}
-          >
+          <IconButton size="small" onClick={() => navigate(-1)} sx={{ color: "#2563eb" }}>
             <ArrowBackIosNewRoundedIcon />
           </IconButton>
-          <Typography
-            fontWeight={800}
-            fontSize="1.15rem"
-            sx={{ color: "#2563eb" }}
-          >
+          <Typography fontWeight={800} fontSize="1.15rem" sx={{ color: "#2563eb" }}>
             {copy.header}
           </Typography>
         </Stack>
@@ -778,9 +773,7 @@ export default function TelegramBooking() {
             <Box flex={1}>
               <Autocomplete
                 options={availableTopCategories}
-                value={
-                  availableTopCategories.find((x) => x.id === topId) || null
-                }
+                value={availableTopCategories.find((x) => x.id === topId) || null}
                 getOptionLabel={getCategoryLabel}
                 onChange={(e, val) => {
                   setTopId(val?.id ?? null);
@@ -792,10 +785,7 @@ export default function TelegramBooking() {
                     {...params}
                     variant="standard"
                     placeholder={copy.topCategory}
-                    InputProps={{
-                      ...params.InputProps,
-                      disableUnderline: true,
-                    }}
+                    InputProps={{ ...params.InputProps, disableUnderline: true }}
                   />
                 )}
               />
@@ -813,9 +803,7 @@ export default function TelegramBooking() {
             <Box flex={1}>
               <Autocomplete
                 options={filteredCategories}
-                value={
-                  filteredCategories.find((x) => x.id === catId) || null
-                }
+                value={filteredCategories.find((x) => x.id === catId) || null}
                 getOptionLabel={getCategoryLabel}
                 onChange={(e, val) => {
                   setCatId(val?.id ?? null);
@@ -826,10 +814,7 @@ export default function TelegramBooking() {
                     {...params}
                     variant="standard"
                     placeholder={copy.category}
-                    InputProps={{
-                      ...params.InputProps,
-                      disableUnderline: true,
-                    }}
+                    InputProps={{ ...params.InputProps, disableUnderline: true }}
                   />
                 )}
               />
@@ -847,9 +832,7 @@ export default function TelegramBooking() {
             <Box flex={1}>
               <Autocomplete
                 options={filteredLowCategories}
-                value={
-                  filteredLowCategories.find((x) => x.id === lowId) || null
-                }
+                value={filteredLowCategories.find((x) => x.id === lowId) || null}
                 getOptionLabel={getCategoryLabel}
                 onChange={(e, val) => setLowId(val?.id ?? null)}
                 renderInput={(params) => (
@@ -857,10 +840,7 @@ export default function TelegramBooking() {
                     {...params}
                     variant="standard"
                     placeholder={copy.lowCategory}
-                    InputProps={{
-                      ...params.InputProps,
-                      disableUnderline: true,
-                    }}
+                    InputProps={{ ...params.InputProps, disableUnderline: true }}
                   />
                 )}
               />
@@ -869,15 +849,13 @@ export default function TelegramBooking() {
           </Stack>
         </FilterCard>
 
-        {/* SEARCH */}
+        {/* SEARCH DOCTOR */}
         <FilterCard>
           <Stack direction="row" alignItems="center" spacing={1.5}>
             <FilterIcon>
               <SearchIcon />
             </FilterIcon>
-            <Box
-              sx={{ flex: 1, display: "flex", alignItems: "center", gap: 1 }}
-            >
+            <Box sx={{ flex: 1, display: "flex", alignItems: "center", gap: 1 }}>
               <InputBase
                 fullWidth
                 placeholder={copy.searchPlaceholder}
@@ -897,7 +875,7 @@ export default function TelegramBooking() {
                     setLockedDoctor(null);
                     setSelectedDoctor(null);
                     setSearch("");
-                    setDoctors(defaultDoctors);
+                    setDoctors([]);
                     setSelectedTime("");
                     setAvailableTimesFromApi([]);
                   }}
@@ -937,12 +915,7 @@ export default function TelegramBooking() {
           boxShadow: "0 20px 45px rgba(99,102,241,0.25)",
         }}
       >
-        <Stack
-          direction="row"
-          justifyContent="space-between"
-          alignItems="center"
-          mb={2}
-        >
+        <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
           <Box>
             <Typography fontWeight={800} fontSize="1.15rem">
               {copy.pickDay}
@@ -972,7 +945,7 @@ export default function TelegramBooking() {
                 onClick={() => {
                   setSelectedDate(day.value);
                   setSelectedTime("");
-                  if (!lockedDoctor) setSelectedDoctor(null);
+                  // lockedDoctor ni o‘zgartirmaymiz – bir doktor bilan sanani almashtirishga ruxsat beramiz
                 }}
                 sx={{
                   borderRadius: "18px",
@@ -1057,12 +1030,7 @@ export default function TelegramBooking() {
         )}
 
         {showEmptyState && (
-          <Typography
-            textAlign="center"
-            color="#6b7280"
-            py={3}
-            fontWeight={600}
-          >
+          <Typography textAlign="center" color="#6b7280" py={3} fontWeight={600}>
             {copy.emptyState}
           </Typography>
         )}
@@ -1105,14 +1073,8 @@ export default function TelegramBooking() {
                     <Typography fontWeight={800} fontSize="1rem">
                       {getDoctorName(d)}
                     </Typography>
-                    <Stack
-                      direction="row"
-                      spacing={0.5}
-                      alignItems="center"
-                    >
-                      <StarRoundedIcon
-                        sx={{ fontSize: 16, color: "#fbbf24" }}
-                      />
+                    <Stack direction="row" spacing={0.5} alignItems="center">
+                      <StarRoundedIcon sx={{ fontSize: 16, color: "#fbbf24" }} />
                       <Typography fontWeight={700} fontSize="0.85rem">
                         {rating}
                       </Typography>
@@ -1125,15 +1087,8 @@ export default function TelegramBooking() {
                     </Typography>
                   )}
 
-                  <Stack
-                    direction="row"
-                    alignItems="center"
-                    spacing={1}
-                    mt={0.5}
-                  >
-                    <AccessTimeRoundedIcon
-                      sx={{ fontSize: 18, color: "#1e1b4b" }}
-                    />
+                  <Stack direction="row" alignItems="center" spacing={1} mt={0.5}>
+                    <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#1e1b4b" }} />
                     <Typography fontWeight={700} color="#1e1b4b">
                       {doctorTime}
                     </Typography>
@@ -1178,58 +1133,88 @@ export default function TelegramBooking() {
           onClick={async () => {
             if (!selectedDoctor || !selectedTime) return;
 
+            // localStorage’dan patientni olish
+            let userData = null;
+            try {
+              userData = JSON.parse(localStorage.getItem("userData"));
+            } catch (e) {
+              alert("User ma’lumot noto‘g‘ri!");
+              return;
+            }
+
+            if (!userData?.id) {
+              alert("User aniqlanmadi! Qayta login qiling.");
+              return;
+            }
+
+            const realPatientId = userData.id; // 👈 ASOSIY JOY
+
             const date = selectedDay?.value || selectedDate;
-            const lowCat = filteredLowCategories.find((l) => l.id === lowId);
+            const treatTime =
+              selectedDoctor?.treatTime != null ? selectedDoctor.treatTime : 20;
+            const price = selectedDoctor?.price1 != null ? selectedDoctor.price1 : 0;
 
-            const treatTime = lowCat?.treatTime ?? 20;
-            const price = lowCat?.price1 ?? 0;
+            // "2025-11-26T14:00:00" format qilish
+            const formatTime = (d, t) => {
+              const [h, m] = t.split(":");
+              return `${d}T${h.padStart(2, "0")}:${m.padStart(2, "0")}:00`;
+            };
 
-            const startTime = `${date} ${selectedTime}`;
-            const finishedTime = calcFinishedTime(
-              date,
-              selectedTime,
-              treatTime
-            );
+            const startTime = formatTime(date, selectedTime);
+
+            const finishedTime = (() => {
+              const [h, m] = selectedTime.split(":").map(Number);
+              const dt = new Date(`${date}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00`);
+              dt.setMinutes(dt.getMinutes() + treatTime);
+              return dt.toISOString().slice(0, 19);
+            })();
 
             const payload = {
-              patientId:
-                window.Telegram?.WebApp?.initDataUnsafe?.user?.id || "",
+              patientId: realPatientId,
               doctorId: selectedDoctor.id,
               lowCategoryId: lowId,
               topCategoryId: topId,
               categoryId: catId,
+
               status: 0,
               statusPayment: 0,
-              description: "",
+
+              description: "Follow-up consultation",
+              paymentType: "cash",
               price: price,
-              notes: "",
+
               startTime: startTime,
+              bookingTime: null,
               finishedTime: finishedTime,
+              realFinishedTime: null,
+
+              notes: ""
             };
 
             try {
               const res = await api.post("/api/booking/save", payload);
 
               if (res.data?.resultCode === 0) {
-                navigate("/telegram/booking/success", {
+                navigate("/telegram/booking/accept", {
                   state: {
-                    bookingId: res.data.data?.id,
+                    booking: res.data.data,     
+                    doctor: selectedDoctor,     
                     date,
                     time: selectedTime,
-                    doctorName: getDoctorName(selectedDoctor),
                     price,
                   },
                 });
+
               } else {
-                alert(
-                  "Xatolik: " +
-                    (res.data?.resultNote || "Bron saqlanmadi")
-                );
+                alert("Xatolik: " + (res.data?.resultNote || "Bron saqlanmadi"));
               }
             } catch (e) {
+              console.error(e);
               alert("Server xatosi!");
             }
           }}
+
+
           startIcon={<CreditCardRoundedIcon />}
           sx={{
             maxWidth: 540,

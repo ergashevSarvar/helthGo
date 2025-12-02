@@ -91,18 +91,76 @@ export default function TelegramBookingAccept() {
     const { i18n } = useTranslation();
     const navigate = useNavigate();
     const { state } = useLocation();
+    const { booking, doctor, date, time, price } = state || {};
+
     const [method, setMethod] = useState('payme');
     useSwipeNavigation();
     useTelegramBackButton(() => navigate(-1), [navigate]);
     useTelegramViewport();
-
-    const booking = state || {};
     const lang = getTelegramLang(i18n.language);
     const copy = languageCopy[lang];
 
-    const handleContinue = () => {
-        navigate('/telegram/booking/success', { state: booking });
+    const formatDateTime = (str) => {
+        if (!str) return "-";
+        const d = new Date(str);
+        return d.toLocaleString("uz-UZ", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+        };
+
+
+    const handleContinue = async () => {
+        if (!booking?.id) {
+            alert("Booking ID topilmadi");
+            return;
+        }
+
+        try {
+            // Token localStorage'dan olinadi (siz loginda saqlagansiz)
+            const token = localStorage.getItem("token");
+
+            const res = await fetch("https://api.mctac.uz/api/payme/generatePaymentUrl", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    bookingId: booking.id,
+                }),
+            });
+            
+
+            const data = await res.json();
+
+            if (data?.resultCode !== 0) {
+                alert("To'lov URL yaratilmadi: " + data?.resultNote);
+                return;
+            }
+
+            const url = data?.data?.paymentUrl;
+
+            if (!url) {
+                alert("To'lov URL topilmadi");
+                return;
+            }
+            
+            if (window.Telegram?.WebApp?.openLink) {
+                window.Telegram.WebApp.openLink(url);
+            } else {
+                window.location.href = url; // fallback
+            }
+
+        } catch (err) {
+            console.error(err);
+            alert("Server xatosi!");
+        }
     };
+
 
     const goBack = () => navigate(-1);
 
@@ -163,33 +221,67 @@ export default function TelegramBookingAccept() {
                                 {booking.date?.month || copy.monthFallback} {booking.date?.label || '24'}
                             </Typography>
                             <AccessTimeRoundedIcon sx={{ fontSize: 18, color: '#1d4ed8' }} />
-                            <Typography fontWeight={700}>{booking.time || copy.timeFallback}</Typography>
+                            <Typography fontWeight={700}>{formatDateTime(booking.data?.startTime)}</Typography>
                         </Stack>
                     </Box>
                 </Stack>
             </Card>
 
             <Card sx={{ mb: 2 }}>
-                <Typography fontWeight={800} mb={1}>
-                    {copy.paymentMethod}
+                <Typography fontWeight={800} fontSize="1.05rem" mb={1}>
+                    🚑 Booking ma'lumotlari
                 </Typography>
-                <Stack direction="row" spacing={1}>
-                    {[
-                        { id: 'payme', label: 'Payme' },
-                        { id: 'click', label: 'Click' },
-                        { id: 'card', label: copy.cardOption },
-                    ].map((opt) => (
-                        <PaymentOption
-                            key={opt.id}
-                            active={method === opt.id}
-                            startIcon={<CreditCardRoundedIcon />}
-                            onClick={() => setMethod(opt.id)}
-                        >
-                            {opt.label}
-                        </PaymentOption>
-                    ))}
+
+                <Stack spacing={1.2}>
+
+                    <Box>
+                        <Typography color="#6b7280" fontSize="0.85rem">Booking ID</Typography>
+                        <Typography fontWeight={700}>{booking?.id}</Typography>
+                    </Box>
+
+                    <Box>
+                        <Typography color="#6b7280" fontSize="0.85rem">Doctor ID</Typography>
+                        <Typography fontWeight={700}>{booking?.doctorId}</Typography>
+                    </Box>
+
+                    <Box>
+                        <Typography color="#6b7280" fontSize="0.85rem">Kategoriya</Typography>
+                        <Typography fontWeight={700}>
+                            Top: {booking?.topCategoryId} | Cat: {booking?.categoryId} | Low: {booking?.lowCategoryId}
+                        </Typography>
+                    </Box>
+
+                    <Box>
+                        <Typography color="#6b7280" fontSize="0.85rem">Start time</Typography>
+                        <Typography fontWeight={700}>{formatDateTime(booking?.startTime)}</Typography>
+                    </Box>
+
+                    <Box>
+                        <Typography color="#6b7280" fontSize="0.85rem">Finished time</Typography>
+                        <Typography fontWeight={700}>{formatDateTime(booking?.finishedTime)}</Typography>
+                    </Box>
+
+                    <Box>
+                        <Typography color="#6b7280" fontSize="0.85rem">Status</Typography>
+                        <Typography fontWeight={700}>
+                            {booking?.status === 0 ? "Yaratilgan" : booking?.status}
+                        </Typography>
+                    </Box>
+
+                    <Box>
+                        <Typography color="#6b7280" fontSize="0.85rem">Payment Type</Typography>
+                        <Typography fontWeight={700}>{booking?.paymentType}</Typography>
+                    </Box>
+
+                    <Box>
+                        <Typography color="#6b7280" fontSize="0.85rem">Narx</Typography>
+                        <Typography fontWeight={700}>{booking?.price} so'm</Typography>
+                    </Box>
+
                 </Stack>
             </Card>
+
+
 
             <Card>
                 <Stack direction="row" alignItems="center" spacing={1}>

@@ -1,5 +1,5 @@
 :root {
-    --tg-safe-top: 60px;
+    --tg-safe-top: 80px;
 }
 
 /* butun sahifar safe-top bilan boshlansin */
@@ -9,7 +9,7 @@
 
 /* header pastroqda joylashsin */
 .telegram-header {
-    padding-top: 15px;
+    padding-top: 10px;
     margin-bottom: 12px;
 }
 
