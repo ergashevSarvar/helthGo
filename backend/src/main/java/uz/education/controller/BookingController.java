@@ -211,10 +211,17 @@ public class BookingController {
                 return ResponseEntity.ok(ApiResponse.error(80, "Bugungi sanadan olindingi sana boyicha navbat olish mumkin emas"));
             }
 
+            // Check if no category IDs are provided - return distinct categories
             if (request.getTopCategoryId() == null && request.getCategoryId() == null && request.getLowCategoryId() == null) {
-                return ResponseEntity.ok(ApiResponse.error(76, "Kamida bitta kategoriya (topCat, cat yoki lowCat) kiritilishi shart"));
+                java.util.Map<String, Object> result = bookingService.getDistinctCategoriesForBooking(request.getLang());
+
+                return ResponseEntity.ok(ApiResponse.success(
+                    result,
+                    "Kategoriyalar muvaffaqiyatli olindi"
+                ));
             }
 
+            // Categories provided - use existing logic
             java.util.Map<String, Object> result = bookingService.getAvailableTimeSlotsByCategoriesV2(
                 request.getDate(),
                 request.getTime(),
