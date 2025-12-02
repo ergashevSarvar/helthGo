@@ -940,5 +940,112 @@ public class BookingService {
         result.put("topCategories", topCategoriesList);
         result.put("lowCategories", lowCategoriesList);
     }
+
+    /**
+     * Get distinct categories for booking when no category filters are provided
+     * @param lang Language parameter for category names (uz/ru)
+     * @return Map with dates and 3 separate category objects (topCategories, categories, lowCategories)
+     */
+    public Map<String, Object> getDistinctCategoriesForBooking(String lang) {
+        Map<String, Object> result = new HashMap<>();
+
+        // Set default language if not provided
+        if (lang == null || lang.trim().isEmpty()) {
+            lang = "uz";
+        }
+
+        // Generate dates list: from current date to 5 days ahead
+        List<String> dates = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+        for (int i = 0; i < 5; i++) {
+            LocalDate currentDate = today.plusDays(i);
+            dates.add(currentDate.toString());
+        }
+        result.put("dates", dates);
+
+        // Get all LowCategory records to extract distinct categories
+        List<LowCategory> allLowCategories = lowCategoryService.getAllLowCategories();
+
+        // Collect distinct topCategories
+        Set<Long> topCategoryIds = new HashSet<>();
+        List<Map<String, Object>> topCategoriesList = new ArrayList<>();
+
+        // Collect distinct categories
+        Set<Long> categoryIds = new HashSet<>();
+        List<Map<String, Object>> categoriesList = new ArrayList<>();
+
+        // Collect lowCategories
+        List<Map<String, Object>> lowCategoriesList = new ArrayList<>();
+
+        for (LowCategory lowCategory : allLowCategories) {
+            // Add to lowCategories list
+            Map<String, Object> lowCatMap = new HashMap<>();
+            lowCatMap.put("id", lowCategory.getId());
+            if ("ru".equals(lang)) {
+                lowCatMap.put("nameRu", lowCategory.getNameRu());
+            } else {
+                lowCatMap.put("nameUz", lowCategory.getNameUz());
+            }
+            lowCategoriesList.add(lowCatMap);
+
+            // Collect category and topCategory IDs
+            if (lowCategory.getCategoryId() != null) {
+                try {
+                    Long catId = Long.parseLong(lowCategory.getCategoryId());
+                    categoryIds.add(catId);
+                } catch (NumberFormatException e) {
+                    // Skip invalid category ID
+                }
+            }
+
+            if (lowCategory.getTopCategoryId() != null) {
+                try {
+                    Long topCatId = Long.parseLong(lowCategory.getTopCategoryId());
+                    topCategoryIds.add(topCatId);
+                } catch (NumberFormatException e) {
+                    // Skip invalid topCategory ID
+                }
+            }
+        }
+
+        // Get distinct categories with their names
+        for (Long catId : categoryIds) {
+            Optional<Category> categoryOpt = categoryService.getCategoryById(catId);
+            if (categoryOpt.isPresent()) {
+                Category category = categoryOpt.get();
+                Map<String, Object> catMap = new HashMap<>();
+                catMap.put("id", category.getId());
+                if ("ru".equals(lang)) {
+                    catMap.put("nameRu", category.getNameRu());
+                } else {
+                    catMap.put("nameUz", category.getNameUz());
+                }
+                categoriesList.add(catMap);
+            }
+        }
+
+        // Get distinct topCategories with their names
+        for (Long topCatId : topCategoryIds) {
+            Optional<TopCategory> topCategoryOpt = topCategoryService.getTopCategoryById(topCatId);
+            if (topCategoryOpt.isPresent()) {
+                TopCategory topCategory = topCategoryOpt.get();
+                Map<String, Object> topCatMap = new HashMap<>();
+                topCatMap.put("id", topCategory.getId());
+                if ("ru".equals(lang)) {
+                    topCatMap.put("nameRu", topCategory.getNameRu());
+                } else {
+                    topCatMap.put("nameUz", topCategory.getNameUz());
+                }
+                topCategoriesList.add(topCatMap);
+            }
+        }
+
+        // Add the 3 category objects to result
+        result.put("topCategories", topCategoriesList);
+        result.put("categories", categoriesList);
+        result.put("lowCategories", lowCategoriesList);
+
+        return result;
+    }
 }
 
