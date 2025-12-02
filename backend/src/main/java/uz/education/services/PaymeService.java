@@ -568,7 +568,7 @@ public class PaymeService {
 
         // No conflicts - generate payment URL
         String merchantId = "692090881d048d5592c2af6e";
-        Integer price = booking.getPrice();
+        Integer price = booking.getPrice() * 100;
 
         // Create the parameter string: m=merchantId;ac.bookingId=bookingId;a=price
         String params = "m=" + merchantId + ";ac.bookingId=" + bookingId + ";a=" + price;
