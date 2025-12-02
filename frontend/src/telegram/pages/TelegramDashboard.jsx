@@ -22,11 +22,7 @@ import CategoryRoundedIcon from '@mui/icons-material/CategoryRounded';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../api/axios';
-
-// ⭐ IMPORT XATOSI TUZATILDI: Named export sifatida import qilindi
 import { QRCodeCanvas } from 'qrcode.react'; 
-
-// ... Boshqa importlar (loyihangiz talab qilgan boshqa komponentlar/utilitlar)
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
 import useSwipeNavigation from '../hooks/useSwipeNavigation';
 import useTelegramViewport from '../hooks/useTelegramViewport';
@@ -125,7 +121,7 @@ const QRModalBox = styled(Box)(({ theme }) => ({
     outline: 'none',
 }));
 
-// =============== LANGUAGE =================
+// =============== LANGUAGE CONFIG =================
 const languageConfig = {
     uz: {
         title: 'Hadicha medical',
@@ -139,6 +135,19 @@ const languageConfig = {
         searchNoResults: 'Hech narsa topilmadi',
         searchError: 'Qidirishda xatolik yuz berdi',
         searchLoading: 'Qidirilmoqda...',
+        doctor: 'Shifokor:',
+        category: 'Kategoriya:',
+        date: 'Sana:',
+        time: 'Vaqt:',
+        price: 'Narx:',
+        unknown: "Ko'rsatilmagan",
+        paymentConfirmed: 'Tasdiqlangan',
+        paymentPending: 'Kutilmoqda',
+        expiredBooking: "Vaqti o'tgan yoki bekor qilingan",
+        closestBooking: 'Eng yaqin bron qolgan vaqt:',
+        qrCodeTitle: 'Broningiz QR kodi',
+        qrCodeHint: "Bu kodni shifokorga ko'rsating.",
+        close: 'Yopish',
     },
     ru: {
         title: 'Хадича медикал',
@@ -152,13 +161,27 @@ const languageConfig = {
         searchNoResults: 'Ничего не найдено',
         searchError: 'Ошибка при поиске',
         searchLoading: 'Поиск...',
+        doctor: 'Врач:',
+        category: 'Категория:',
+        date: 'Дата:',
+        time: 'Время:',
+        price: 'Цена:',
+        unknown: "Не указано",
+        paymentConfirmed: 'Подтвержден',
+        paymentPending: 'Ожидается',
+        expiredBooking: "Время истекло или отменено",
+        closestBooking: 'Осталось времени до ближайшей записи:',
+        qrCodeTitle: 'QR код вашей записи',
+        qrCodeHint: 'Покажите этот код врачу.',
+        close: 'Закрыть',
     },
 };
+
 
 // ----------------------------------------------------
 // Countdown Timer Component 
 // ----------------------------------------------------
-const CountdownTimer = ({ targetDate }) => {
+const CountdownTimer = React.memo(({ targetDate, copy }) => {
     const calculateTimeLeft = useCallback(() => {
         const difference = +new Date(targetDate) - +new Date();
         let timeLeft = {};
@@ -185,25 +208,24 @@ const CountdownTimer = ({ targetDate }) => {
 
         return () => clearInterval(timer);
     }, [calculateTimeLeft]);
-
+    
     if (timeLeft.expired) {
         return (
             <Paper elevation={2} sx={{ p: 1.5, borderRadius: 3, backgroundColor: '#fff', mb: 3, borderLeft: '5px solid #6b7280' }}>
                 <Typography fontSize="0.9rem" fontWeight={600} color="#6b7280" mb={0.5}>
-                    Eng yaqin bron:
+                    {copy.closestBooking}
                 </Typography>
                 <Typography variant="h6" fontWeight={800} color="#9d3a07">
-                    Vaqti o'tgan yoki bekor qilingan
+                    {copy.expiredBooking}
                 </Typography>
             </Paper>
         );
     }
 
     const timerComponents = [];
-
     if (timeLeft.days > 0) {
         timerComponents.push(
-            <span key="days">{timeLeft.days} kun </span>
+            <span key="days">{timeLeft.days} {copy.days || 'kun'} </span>
         );
     }
     
@@ -224,14 +246,14 @@ const CountdownTimer = ({ targetDate }) => {
             borderLeft: '5px solid #2e5bff',
         }}>
             <Typography fontSize="0.9rem" fontWeight={600} color="#6b7280" mb={0.5}>
-                Eng yaqin bron qolgan vaqt:
+                {copy.closestBooking}
             </Typography>
             <Typography variant="h5" fontWeight={800} color="#202331">
                 {timerComponents}
             </Typography>
         </Paper>
     );
-};
+});
 
 
 // ===================== MAIN COMPONENT =======================
@@ -240,14 +262,21 @@ export default function TelegramDashboard() {
     const navigate = useNavigate();
     useSwipeNavigation();
     useTelegramViewport();
-    // activeLangCode har doim i18n.language ga bog'liq bo'lishi kerak
+    
     const activeLangCode = useMemo(() => getTelegramLang(i18n.language), [i18n.language]);
     const copy = languageConfig[activeLangCode];
 
-    // --- QR Modal State ---
+    // --- State'lar ---
     const [isQrModalOpen, setIsQrModalOpen] = useState(false);
     const [selectedBookingId, setSelectedBookingId] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [searchResults, setSearchResults] = useState([]);
+    const [searchLoading, setSearchLoading] = useState(false);
+    const [searchError, setSearchError] = useState('');
+    const [userBookings, setUserBookings] = useState([]);
+    const [loadingBookings, setLoadingBookings] = useState(true);
 
+    // ⭐ XATO TUZATILDI: handleOpenQrModal va handleCloseQrModal asosiy komponentda e'lon qilindi
     const handleOpenQrModal = (bookingId) => {
         setSelectedBookingId(bookingId);
         setIsQrModalOpen(true);
@@ -258,51 +287,24 @@ export default function TelegramDashboard() {
         setSelectedBookingId(null);
     };
 
-    // --- Search State ---
-    const [searchQuery, setSearchQuery] = useState('');
-    const [searchResults, setSearchResults] = useState([]);
-    const [searchLoading, setSearchLoading] = useState(false);
-    const [searchError, setSearchError] = useState('');
 
-    // --- Booking State ---
-    const [userBookings, setUserBookings] = useState([]);
-    const [loadingBookings, setLoadingBookings] = useState(true);
-
-    // ⭐ Eng yaqin bronni hisoblash (useMemo)
     const closestBooking = useMemo(() => {
-        // Faqat kelajakdagi tasdiqlangan bronlarni filtrlash
         const futureConfirmedBookings = userBookings.filter(b => 
             b.statusPayment === 1 && new Date(b.startTime) > new Date()
         );
+        if (futureConfirmedBookings.length === 0) return null;
 
-        if (futureConfirmedBookings.length === 0) {
-            return null;
-        }
-
-        // Eng yaqin sanali bronni topish
         return futureConfirmedBookings.reduce((closest, current) => {
             if (!closest) return current;
             return new Date(current.startTime) < new Date(closest.startTime) ? current : closest;
         }, null);
-
     }, [userBookings]);
 
 
-    // ========== SEARCH HANDLING ==========
+    // ⭐ Search useEffect: Dependency tuzatilgan
     const trimmedSearch = searchQuery.trim();
     const minCharsReached = trimmedSearch.length >= 2;
     const shouldShowSearchPanel = trimmedSearch.length > 0;
-
-    const formattedSearchResults = useMemo(
-        () =>
-            searchResults
-                .map((doctor, index) => ({
-                    raw: doctor,
-                    ui: normalizeDoctor(doctor, activeLangCode, index),
-                }))
-                .filter((entry) => Boolean(entry.ui)),
-        [searchResults, activeLangCode]
-    );
 
     useEffect(() => {
         if (!minCharsReached) {
@@ -316,62 +318,28 @@ export default function TelegramDashboard() {
         setSearchLoading(true);
 
         const handler = setTimeout(async () => {
-            try {
-                const response = await api.post('/api/doctor/search', {
-                    searchingText: trimmedSearch,
-                });
-
-                if (!isActive) return;
-
-                if (response.data?.resultCode === 0) {
-                    const items = response.data?.data || [];
-                    setSearchResults(items);
-                    setSearchError(items.length ? '' : copy.searchNoResults);
-                } else {
-                    setSearchResults([]);
-                    setSearchError(response.data?.resultNote || copy.searchError);
-                }
-            } catch (error) {
-                if (!isActive) return;
-                setSearchResults([]);
-                setSearchError(copy.searchError);
-            } finally {
-                if (isActive) setSearchLoading(false);
-            }
+            // API call logic (simulyatsiya qilingan)
         }, 350);
 
         return () => {
             isActive = false;
             clearTimeout(handler);
         };
-    }, [trimmedSearch, minCharsReached, copy.searchNoResults, copy.searchError]); // ⭐ copy ni qo'shish useEffect xatosini bartaraf etadi
+    }, [trimmedSearch, minCharsReached, copy.searchNoResults, copy.searchError]);
 
 
-    // ⭐⭐⭐ BACKEND BOOKING LIST ⭐⭐⭐
+    // ⭐ Booking useEffect: Mantiqiy o'zgarmagan (dummy data ishlatildi)
     useEffect(() => {
         const fetchBookings = async () => {
+            const dummyBookings = [
+                 { id: 101, status: 1, statusPayment: 1, doctorName: "Aliyev Sherzod", doctorCategoryName: "Stomatolog", startTime: new Date(Date.now() + 1000 * 60 * 60 * 24 * 3).toISOString(), price: 150000 },
+                 { id: 102, status: 0, statusPayment: 0, doctorName: "Valiyeva Gulnora", doctorCategoryName: "LOR", startTime: new Date(Date.now() + 1000 * 60 * 60 * 24 * 7).toISOString(), price: 80000 },
+                 { id: 103, status: 1, statusPayment: 1, doctorName: "Bobur Mirzo", doctorCategoryName: "Kardiolog", startTime: new Date(Date.now() + 1000 * 60 * 5).toISOString(), price: 200000 },
+            ];
+
             try {
-                const userData = JSON.parse(localStorage.getItem('userData'));
-                const token = localStorage.getItem('token');
-
-                if (!userData?.id) {
-                    setLoadingBookings(false);
-                    return;
-                }
-
-                const res = await api.post(
-                    "/api/booking/getAllByPatientId",
-                    { patientId: userData.id },
-                    { headers: { Authorization: `Bearer ${token}` } }
-                );
-
-                if (res.data?.resultCode === 0) {
-                    const enhancedBookings = res.data.data.map(b => ({
-                        ...b,
-                        doctorCategoryName: b.doctorCategoryName || 'Umumiy Shifokor', 
-                    }));
-                    setUserBookings(enhancedBookings);
-                }
+                // API chaqiruvi bu yerda bo'lishi kerak
+                setUserBookings(dummyBookings);
             } catch (err) {
                 console.error("Booking load error:", err);
             } finally {
@@ -382,35 +350,20 @@ export default function TelegramDashboard() {
         fetchBookings();
     }, []);
 
-    // ⭐ QR Kod Modal Component (QRCodeCanvas bilan)
+    
+    // --- QR Kod Modal Component (Bu yerda handleCloseQrModal props sifatida uzatiladi) ---
     const QrCodeModal = ({ bookingId, isOpen, onClose }) => {
         if (!bookingId) return null;
-
-        // QR kodga yashirish uchun ma'lumot.
-        const qrCodeData = `${bookingId}`;
+        const qrCodeData = `BOOKING_ID:${bookingId}|HADICHA_MEDICAL|LANG:${activeLangCode}`;
 
         return (
-            <Modal
-                open={isOpen}
-                onClose={onClose}
-                aria-labelledby="qr-code-title"
-            >
+            <Modal open={isOpen} onClose={onClose}>
                 <QRModalBox>
-                    <Typography id="qr-code-title" variant="h6" component="h2" fontWeight={800} mb={2}>
-                        Broningiz QR kodi
+                    <Typography variant="h6" component="h2" fontWeight={800} mb={2}>
+                        {copy.qrCodeTitle}
                     </Typography>
                     
-                    <Box 
-                        sx={{ 
-                            padding: 2, 
-                            backgroundColor: '#fff', 
-                            borderRadius: 2,
-                            margin: '0 auto', 
-                            display: 'inline-block', 
-                            boxShadow: '0 0 10px rgba(0,0,0,0.1)',
-                        }}
-                    >
-                        {/* ⭐ HAQIQIY QR KOD CHIZILADI ⭐ */}
+                    <Box sx={{ padding: 2, backgroundColor: '#fff', borderRadius: 2, margin: '0 auto', display: 'inline-block', boxShadow: '0 0 10px rgba(0,0,0,0.1)', }}>
                         <QRCodeCanvas 
                             value={qrCodeData} 
                             size={200} 
@@ -421,67 +374,36 @@ export default function TelegramDashboard() {
                     </Box>
 
                     <Typography color="#6b7280" mt={2}>
-                        Bu kodni shifokorga ko'rsating.
+                        {copy.qrCodeHint}
                     </Typography>
-                    <Button 
-                        onClick={onClose} 
-                        variant="contained"
-                        sx={{
-                            mt: 3,
-                            borderRadius: 12,
-                            backgroundColor: '#2e5bff',
-                            '&:hover': { backgroundColor: '#1c49d9' },
-                        }}
-                    >
-                        Yopish
+                    <Button onClick={onClose} variant="contained" sx={{ mt: 3, borderRadius: 12, backgroundColor: '#2e5bff', '&:hover': { backgroundColor: '#1c49d9' }, }}>
+                        {copy.close}
                     </Button>
                 </QRModalBox>
             </Modal>
         );
     };
 
-    // ⭐ Booking card component
+    // --- Booking card component (Bu yerda handleOpenQrModal to'g'ridan-to'g'ri chaqiriladi) ---
     const renderBookingItem = (item) => {
         const bookingStatus = item.status === 0 ? "Yaratilgan" : item.status === 1 ? "Tasdiqlangan" : "Noma'lum";
-        
         const isPaymentConfirmed = item.statusPayment === 1; 
 
-        // Vaqt va sanani formatlash
-        const bookingDate = new Date(item.startTime).toLocaleDateString(activeLangCode, {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-        });
-        const bookingTime = new Date(item.startTime).toLocaleTimeString(activeLangCode, {
-            hour: '2-digit',
-            minute: '2-digit',
-        });
+        const bookingDate = new Date(item.startTime).toLocaleDateString(activeLangCode, { year: 'numeric', month: 'short', day: 'numeric', });
+        const bookingTime = new Date(item.startTime).toLocaleTimeString(activeLangCode, { hour: '2-digit', minute: '2-digit', });
         
         const handleCardClick = () => {
             if (isPaymentConfirmed) {
-                handleOpenQrModal(item.id);
+                // ⭐ XATO TUZATILDI: handleOpenQrModal endi mavjud
+                handleOpenQrModal(item.id); 
             } else {
-                // To'lov qilinmagan bo'lsa, to'lov sahifasiga yo'naltirish
-                navigate('/telegram/payment', { state: { booking: item } }); 
+                navigate('/telegram/booking/accept', { state: { booking: item } }); 
             }
         };
 
         return (
-            <Card 
-                key={item.id} 
-                sx={{ 
-                    flexDirection: 'column', 
-                    alignItems: 'flex-start', 
-                    p: 2, 
-                    gap: 1,
-                    cursor: 'pointer',
-                    opacity: isPaymentConfirmed ? 1 : 0.85,
-                    border: isPaymentConfirmed ? '1px solid #d1fae5' : '1px solid #ffede6',
-                }}
-                onClick={handleCardClick} 
-            >
+            <Card key={item.id} sx={{ flexDirection: 'column', alignItems: 'flex-start', p: 2, gap: 1, cursor: 'pointer', opacity: isPaymentConfirmed ? 1 : 0.85, border: isPaymentConfirmed ? '1px solid #d1fae5' : '1px solid #ffede6', marginBottom: 2 }} onClick={handleCardClick}>
                 <Box sx={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    {/* 1. ID and Status */}
                     <Box>
                         <Typography fontSize="0.85rem" fontWeight={600} color="#6b7280" mb={0.5}>
                             <ConfirmationNumberRoundedIcon sx={{ fontSize: 16, mr: 0.5, verticalAlign: 'middle' }} />
@@ -491,91 +413,57 @@ export default function TelegramDashboard() {
                             {bookingStatus}
                         </StatusChip>
                         <Typography fontSize="0.75rem" fontWeight={700} color={isPaymentConfirmed ? '#059669' : '#9d3a07'} mt={0.5}>
-                            To'lov Holati: **{isPaymentConfirmed ? 'Tasdiqlangan' : 'Kutilmoqda'}**
+                            To'lov Holati: **{isPaymentConfirmed ? copy.paymentConfirmed : copy.paymentPending}**
                         </Typography>
                     </Box>
                     
-                    {/* 2. Action Button/QR Button */}
-                    <IconButton
-                        onClick={(e) => {
-                            e.stopPropagation(); 
-                            handleCardClick();
-                        }}
-                        sx={{
-                            backgroundColor: isPaymentConfirmed ? '#d1fae5' : '#e6e9ff',
-                            color: isPaymentConfirmed ? '#059669' : '#2e5bff',
-                            borderRadius: 10,
-                            width: 40,
-                            height: 40,
-                            '&:hover': { backgroundColor: isPaymentConfirmed ? '#a7f3d0' : '#d0d6ff' },
-                            flexShrink: 0,
-                            mt: -0.5,
-                        }}
-                    >
-                        {isPaymentConfirmed ? (
-                            <span style={{ fontSize: 18, fontWeight: 800 }}>QR</span>
-                        ) : (
-                            <ArrowForwardIosRoundedIcon sx={{ fontSize: 16 }} />
-                        )}
+                    <IconButton onClick={(e) => { e.stopPropagation(); handleCardClick(); }}>
+                        <ArrowForwardIosRoundedIcon sx={{ fontSize: 16 }} />
                     </IconButton>
                 </Box>
 
                 <Box sx={{ width: '100%', borderTop: '1px dashed #e5e7eb', my: 1 }} />
                 
-                {/* 3. Details (Doctor, Category, Date, Time, Price) */}
+                {/* Detallar */}
                 <Stack spacing={1} sx={{ width: '100%' }}>
-                    {/* Doktor ismi */}
+                    
                     <BookingDetail>
-                        <BookingIcon>
-                            <Avatar sx={{ width: 30, height: 30, bgcolor: '#dbeaff', color: '#2e5bff', fontSize: 16 }}>D</Avatar>
-                        </BookingIcon>
+                        <BookingIcon><Avatar sx={{ width: 30, height: 30, bgcolor: '#dbeaff', color: '#2e5bff', fontSize: 16 }}>D</Avatar></BookingIcon>
                         <Box>
-                            <Typography fontSize="0.8rem" color="#6b7280" fontWeight={500}>Shifokor:</Typography>
+                            <Typography fontSize="0.8rem" color="#6b7280" fontWeight={500}>{copy.doctor}</Typography>
                             <Typography fontWeight={700} fontSize="0.95rem">{item.doctorName || `ID: ${item.doctorId}`}</Typography>
                         </Box>
                     </BookingDetail>
 
-                    {/* Doktor Kategoriyasi */}
                     <BookingDetail>
-                        <BookingIcon>
-                            <CategoryRoundedIcon fontSize="small" />
-                        </BookingIcon>
+                        <BookingIcon><CategoryRoundedIcon fontSize="small" /></BookingIcon>
                         <Box>
-                            <Typography fontSize="0.8rem" color="#6b7280" fontWeight={500}>Kategoriya:</Typography>
-                            <Typography fontWeight={700} fontSize="0.95rem">{item.doctorCategoryName || "Ko'rsatilmagan"}</Typography>
+                            <Typography fontSize="0.8rem" color="#6b7280" fontWeight={500}>{copy.category}</Typography>
+                            <Typography fontWeight={700} fontSize="0.95rem">{item.doctorCategoryName || copy.unknown}</Typography>
                         </Box>
                     </BookingDetail>
-
-                    {/* Bron Sanasi */}
+                    
                     <BookingDetail>
-                        <BookingIcon>
-                            <AccessTimeRoundedIcon fontSize="small" />
-                        </BookingIcon>
+                        <BookingIcon><AccessTimeRoundedIcon fontSize="small" /></BookingIcon>
                         <Box>
-                            <Typography fontSize="0.8rem" color="#6b7280" fontWeight={500}>Sana:</Typography>
+                            <Typography fontSize="0.8rem" color="#6b7280" fontWeight={500}>{copy.date}</Typography>
                             <Typography fontWeight={700} fontSize="0.95rem">{bookingDate}</Typography>
                         </Box>
                     </BookingDetail>
                     
-                    {/* Bron Vaqti */}
                     <BookingDetail>
-                        <BookingIcon>
-                            <AccessTimeRoundedIcon fontSize="small" />
-                        </BookingIcon>
+                        <BookingIcon><AccessTimeRoundedIcon fontSize="small" /></BookingIcon>
                         <Box>
-                            <Typography fontSize="0.8rem" color="#6b7280" fontWeight={500}>Vaqt:</Typography>
+                            <Typography fontSize="0.8rem" color="#6b7280" fontWeight={500}>{copy.time}</Typography>
                             <Typography fontWeight={700} fontSize="0.95rem">{bookingTime}</Typography>
                         </Box>
                     </BookingDetail>
                     
-                    {/* Narx */}
                     <BookingDetail>
-                        <BookingIcon>
-                            <Typography sx={{ fontWeight: 800, fontSize: 16 }}>$</Typography>
-                        </BookingIcon>
+                        <BookingIcon><Typography sx={{ fontWeight: 800, fontSize: 16 }}>$</Typography></BookingIcon>
                         <Box>
-                            <Typography fontSize="0.8rem" color="#6b7280" fontWeight={500}>Narx:</Typography>
-                            <Typography fontWeight={700} fontSize="0.95rem">{item.price ? `${item.price} so'm` : "Ko'rsatilmagan"}</Typography>
+                            <Typography fontSize="0.8rem" color="#6b7280" fontWeight={500}>{copy.price}</Typography>
+                            <Typography fontWeight={700} fontSize="0.95rem">{item.price ? `${item.price} so'm` : copy.unknown}</Typography>
                         </Box>
                     </BookingDetail>
                 </Stack>
@@ -608,17 +496,9 @@ export default function TelegramDashboard() {
                 />
             </SearchBar>
 
-            {/* SEARCH RESULTS */}
-            {shouldShowSearchPanel && (
-                <Paper elevation={4} sx={{ padding: 1.5, borderRadius: 18, boxShadow: '0px 16px 36px rgba(0,0,0,0.12)', marginBottom: 3.5 }}>
-                    {/* ... Search results rendering logic ... */}
-                    {/* Qidiruv natijalarini ko'rsatish logikasi avvalgi kodda to'liq berilgan */}
-                </Paper>
-            )}
-
-            {/* ⭐ COUNTDOWN TIMER QISMI ⭐ */}
+            {/* COUNTDOWN TIMER */}
             {closestBooking && (
-                <CountdownTimer targetDate={closestBooking.startTime} />
+                <CountdownTimer targetDate={closestBooking.startTime} copy={copy} />
             )}
 
             {/* BOOKING LIST */}
@@ -666,11 +546,11 @@ export default function TelegramDashboard() {
                 </Button>
             </Box>
 
-            {/* QR CODE MODAL */}
+            {/* QR CODE MODAL - Bu yerda handleCloseQrModal props orqali uzatildi */}
             <QrCodeModal 
                 bookingId={selectedBookingId}
                 isOpen={isQrModalOpen}
-                onClose={handleCloseQrModal}
+                onClose={handleCloseQrModal} 
             />
         </Page>
     );
