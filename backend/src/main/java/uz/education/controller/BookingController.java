@@ -9,6 +9,7 @@ import uz.education.entity.Booking;
 import uz.education.services.BookingService;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -20,7 +21,7 @@ public class BookingController {
     private BookingService bookingService;
 
     @PostMapping("/save")
-    public ResponseEntity<ApiResponse<Booking>> saveBooking(@RequestBody Booking booking) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> saveBooking(@RequestBody Booking booking) {
         try {
             if (booking.getPatientId() == null || booking.getPatientId().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(60, "Bemor ID kiritilishi shart"));
@@ -38,7 +39,7 @@ public class BookingController {
                 return ResponseEntity.ok(ApiResponse.error(64, "Kategoriya ID kiritilishi shart"));
             }
 
-            Booking savedBooking;
+            java.util.Map<String, Object> savedBooking;
             if (booking.getId() != null && !booking.getId().trim().isEmpty()) {
                 // Update existing booking
                 savedBooking = bookingService.updateBooking(booking.getId(), booking);
