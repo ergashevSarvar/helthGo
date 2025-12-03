@@ -1,5 +1,5 @@
 ﻿// src/telegram/pages/TelegramBookingAccept.jsx
-import React, { useState } from 'react';
+import React from 'react';
 import {
     Avatar,
     Box,
@@ -9,6 +9,8 @@ import {
     Paper,
     Stack,
     Typography,
+    Divider,
+    Badge,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
@@ -16,7 +18,8 @@ import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
 import PaymentRoundedIcon from '@mui/icons-material/PaymentRounded';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
-import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded';
+import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded';
+import MedicalServicesRoundedIcon from '@mui/icons-material/MedicalServicesRounded';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import TelegramLanguageToggle from '../components/TelegramLanguageToggle';
@@ -27,299 +30,247 @@ import { getTelegramLang } from '../utils/language';
 
 const Page = styled(Box)({
     minHeight: '100vh',
-    background: 'linear-gradient(180deg, #f7f8ff 0%, #f3f6ff 30%, #ffffff 100%)',
-    padding: '18px 14px 80px',
-    fontFamily: "'Inter', 'Poppins', system-ui, -apple-system, sans-serif",
+    background: 'linear-gradient(180deg, #f8faff 0%, #f0f4ff 40%, #ffffff 100%)',
+    padding: '16px 14px 110px',
+    fontFamily: "'Inter', 'Poppins', system-ui, sans-serif",
     color: '#0f172a',
     maxWidth: 540,
     margin: '0 auto',
 });
 
-const Card = styled(Paper)({
-    background: '#fff',
-    borderRadius: 18,
-    padding: 16,
-    boxShadow: '0 16px 36px rgba(18,38,75,0.08)',
-    border: '1px solid rgba(44,70,255,0.04)',
+const DoctorCard = styled(Paper)({
+    background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+    color: 'white',
+    borderRadius: 24,
+    padding: 22,
+    boxShadow: '0 20px 50px rgba(99, 102, 241, 0.35)',
+    position: 'relative',
+    overflow: 'hidden',
+    '&::before': {
+        content: '""',
+        position: 'absolute',
+        top: 0, left: 0, right: 0,
+        height: 6,
+        background: 'linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6)',
+    },
 });
 
-const PaymentOption = styled(Button, {
-    shouldForwardProp: (prop) => prop !== 'active',
-})(({ active }) => ({
-    borderRadius: 14,
-    padding: '12px 14px',
-    border: active ? '2px solid #0d6efd' : '1px solid #e5e7eb',
-    backgroundColor: active ? 'rgba(13,110,253,0.08)' : '#fff',
-    fontWeight: 800,
-    textTransform: 'none',
-    color: '#0f172a',
-    boxShadow: active ? '0 12px 30px rgba(13,110,253,0.18)' : 'none',
-}));
+const AppointmentCard = styled(Paper)({
+    borderRadius: 24,
+    padding: 20,
+    background: '#ffffff',
+    boxShadow: '0 16px 40px rgba(0,0,0,0.08)',
+    border: '1px solid rgba(139,92,246,0.1)',
+});
 
-const languageCopy = {
-    uz: {
-        title: 'Тўлов',
-        languageToggle: 'Тилни ўзгартириш',
-        paymentMethod: 'Тўлов усули',
-        paymentNotice: 'Тўловни тасдиқланг',
-        paymentDescription:
-            'Қуйидаги «Тўлов қилиш» тугмасини босинг, танланган тўлов провайдерига йўналтирамиз.',
-        payButton: 'Тўлов қилиш',
-        doctorName: 'Др. Оливия Тёрнер',
-        doctorSpecialization: 'Олий тоифали жарроҳ',
-        monthFallback: 'Ой',
-        timeFallback: '10:00',
-        cardOption: 'Карта',
-    },
-    ru: {
-        title: 'Оплата',
-        languageToggle: 'Сменить язык',
-        paymentMethod: 'Способ оплаты',
-        paymentNotice: 'Подтвердите оплату',
-        paymentDescription:
-            'Нажмите кнопку «Оплатить», и мы перенаправим вас к выбранному провайдеру.',
-        payButton: 'Оплатить',
-        doctorName: 'Др. Оливия Тёрнер',
-        doctorSpecialization: 'Старший хирург',
-        monthFallback: 'Месяц',
-        timeFallback: '10:00',
-        cardOption: 'Карта',
-    },
-};
+const CategoryChip = styled(Chip)({
+    height: 36,
+    fontWeight: 800,
+    borderRadius: 20,
+    background: 'linear-gradient(135deg, rgba(139,92,246,0.15), rgba(99,102,241,0.1))',
+    color: '#4c1d95',
+    border: '1px solid rgba(139,92,246,0.2)',
+    fontSize: '0.95rem',
+});
 
 export default function TelegramBookingAccept() {
     const { i18n } = useTranslation();
     const navigate = useNavigate();
     const { state } = useLocation();
-    const { booking, doctor, date, time, price } = state || {};
+    const { booking } = state || {};
 
-    const [method, setMethod] = useState('payme');
     useSwipeNavigation();
     useTelegramBackButton(() => navigate(-1), [navigate]);
     useTelegramViewport();
+
     const lang = getTelegramLang(i18n.language);
-    const copy = languageCopy[lang];
 
-    const formatDateTime = (str) => {
-        if (!str) return "-";
-        const d = new Date(str);
-        return d.toLocaleString("uz-UZ", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-        });
-        };
+    // Tilga qarab matnlar
+    const t = {
+        title: lang === 'uz' ? "To'lov" : "Оплата",
+        doctor: lang === 'uz' ? "Shifokor" : "Врач",
+        verified: lang === 'uz' ? "Tasdiqlangan shifokor" : "Проверенный врач",
+        service: lang === 'uz' ? "Xizmat yo'nalishi" : "Направление услуги",
+        date: lang === 'uz' ? "Sana" : "Дата",
+        time: lang === 'uz' ? "Vaqt" : "Время",
+        price: lang === 'uz' ? "Narx" : "Стоимость",
+        securePayment: lang === 'uz' ? "Xavfsiz to'lov" : "Безопасная оплата",
+        payButton: lang === 'uz' ? "To'lov qilish" : "Оплатить",
+        protected: lang === 'uz' ? "Ma'lumotlaringiz himoyalangan" : "Ваши данные защищены",
+    };
 
+    // Dinamik ma'lumotlar
+    const doctor = booking?.doctor || {};
+    const categories = booking?.categories || {};
 
-    const handleContinue = async () => {
-        if (!booking?.id) {
-            alert("Booking ID topilmadi");
-            return;
-        }
+    const doctorName = `${doctor.firstname || ''} ${doctor.middlename || ''} ${doctor.lastname || ''}`.trim() || "Shifokor";
+    const speciality = lang === 'uz' ? doctor.specialityNameUz : doctor.specialityNameRu;
+
+    const topCat = lang === 'uz' ? categories.topCategory?.nameUz : categories.topCategory?.nameRu;
+    const cat = lang === 'uz' ? categories.category?.nameUz : categories.category?.nameRu;
+    const lowCat = lang === 'uz' ? categories.lowCategory?.nameUz : categories.lowCategory?.nameRu;
+
+    const formatDate = (d) => new Date(d).toLocaleDateString("uz-UZ", {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+    const formatTime = (d) => new Date(d).toLocaleTimeString("uz-UZ", { hour: '2-digit', minute: '2-digit' });
+
+    const handlePay = async () => {
+        if (!booking?.id) return alert("Booking ID topilmadi");
 
         try {
-            // Token localStorage'dan olinadi (siz loginda saqlagansiz)
             const token = localStorage.getItem("token");
-
             const res = await fetch("https://api.mctac.uz/api/payme/generatePaymentUrl", {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                    bookingId: booking.id,
-                }),
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ bookingId: booking.id }),
             });
-            
-
             const data = await res.json();
-
-            if (data?.resultCode !== 0) {
-                alert("To'lov URL yaratilmadi: " + data?.resultNote);
-                return;
-            }
+            if (data?.resultCode !== 0) return alert(data?.resultNote || "Xatolik");
 
             const url = data?.data?.paymentUrl;
-
-            if (!url) {
-                alert("To'lov URL topilmadi");
-                return;
-            }
-            
-            if (window.Telegram?.WebApp?.openLink) {
-                window.Telegram.WebApp.openLink(url);
-            } else {
-                window.location.href = url; // fallback
-            }
-
-        } catch (err) {
-            console.error(err);
-            alert("Server xatosi!");
+            if (url) window.Telegram?.WebApp?.openLink?.(url) || (window.location.href = url);
+        } catch {
+            alert("Internet aloqasi yo'q");
         }
     };
-
-
-    const goBack = () => navigate(-1);
-
-    const filterChips = [];
-    const pushChip = (value) => {
-        if (typeof value === 'string' && value.trim()) {
-            filterChips.push(value.trim());
-        }
-    };
-    pushChip(booking.filters?.specialityName);
-    pushChip(booking.filters?.topCategory);
-    pushChip(booking.filters?.category);
-    pushChip(booking.filters?.lowCategory);
-    pushChip(booking.filters?.searchQuery);
 
     return (
         <Page>
-            <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
+            {/* Header */}
+            <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
                 <Stack direction="row" alignItems="center" spacing={1}>
-                    <IconButton size="small" onClick={goBack} sx={{ color: '#1d4ed8' }}>
-                        <ArrowBackIosNewRoundedIcon />
+                    <IconButton onClick={() => navigate(-1)} sx={{ bgcolor: 'rgba(99,102,241,0.15)', borderRadius: 3 }}>
+                        <ArrowBackIosNewRoundedIcon sx={{ color: '#4c1d95' }} />
                     </IconButton>
-                    <Typography fontWeight={800} fontSize="1.2rem" color="#1d4ed8">
-                        {copy.title}
+                    <Typography fontWeight={900} fontSize="1.4rem" color="#4c1d95">
+                        {t.title}
                     </Typography>
                 </Stack>
-                <TelegramLanguageToggle ariaLabel={copy.languageToggle} />
+                <TelegramLanguageToggle />
             </Stack>
 
-            {filterChips.length > 0 && (
-                <Stack direction="row" spacing={1} flexWrap="wrap" mb={2}>
-                    {filterChips.map((label, index) => (
-                        <Chip
-                            key={`${label}-${index}`}
-                            label={label}
-                            sx={{ borderRadius: 12, backgroundColor: '#f2f4ff', fontWeight: 600 }}
-                        />
-                    ))}
-                </Stack>
-            )}
-
-            <Card sx={{ mb: 2 }}>
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                    <Avatar
-                        src={booking.doctor?.avatar}
-                        alt={booking.doctor?.name}
-                        imgProps={{ loading: 'lazy' }}
-                        sx={{ width: 70, height: 70, borderRadius: 16 }}
-                    />
-                    <Box sx={{ flex: 1 }}>
-                        <Typography fontWeight={800}>{booking.doctor?.name || copy.doctorName}</Typography>
-                        <Typography color="#6b7280">
-                            {booking.doctor?.specialization || copy.doctorSpecialization}
+            {/* 1. Shifokor kartasi */}
+            <DoctorCard sx={{ mb: 3 }}>
+                <Stack direction="row" spacing={3} alignItems="center">
+                    <Badge
+                        overlap="circular"
+                        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                        badgeContent={<VerifiedRoundedIcon sx={{ fontSize: 30, color: '#10b981', bgcolor: 'white', borderRadius: '50%', p: 0.5 }} />}
+                    >
+                        <Avatar
+                            src={doctor.photo}
+                            alt={doctorName}
+                            sx={{ width: 96, height: 96, border: '5px solid rgba(255,255,255,0.3)' }}
+                        >
+                            {doctorName[0]}
+                        </Avatar>
+                    </Badge>
+                    <Box>
+                        <Typography fontWeight={900} fontSize="1.45rem">{doctorName}</Typography>
+                        {speciality && <Typography fontSize="1.1rem" sx={{ mt: 0.5, opacity: 0.95 }}>{speciality}</Typography>}
+                        <Typography fontSize="1rem" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1 }}>
+                            {/* <VerifiedRoundedIcon fontSize="small" /> {t.verified} */}
                         </Typography>
-                        <Stack direction="row" spacing={1} alignItems="center" mt={0.5}>
-                            <CalendarMonthRoundedIcon sx={{ fontSize: 18, color: '#1d4ed8' }} />
-                            <Typography fontWeight={700}>
-                                {booking.date?.month || copy.monthFallback} {booking.date?.label || '24'}
+                    </Box>
+                </Stack>
+            </DoctorCard>
+
+            {/* 2. BITTA KATTA KARTA: Yo'nalish + Sana/Vaqt + Narx */}
+            <AppointmentCard sx={{ mb: 4 }}>
+                {/* Yo'nalishlar */}
+                {(topCat || cat || lowCat) && (
+                    <>
+                        <Stack direction="row" alignItems="center" spacing={1.5} mb={2.5}>
+                            <MedicalServicesRoundedIcon sx={{ color: '#8b5cf6', fontSize: 30 }} />
+                            <Typography fontWeight={800} fontSize="1.15rem" color="#4c1d95">
+                                {t.service}
                             </Typography>
-                            <AccessTimeRoundedIcon sx={{ fontSize: 18, color: '#1d4ed8' }} />
-                            <Typography fontWeight={700}>{formatDateTime(booking.data?.startTime)}</Typography>
+                        </Stack>
+                        <Stack direction="row" flexWrap="wrap" gap={0.8} mb={3}>
+                            {topCat && <CategoryChip label={topCat} />}
+                            {cat && <CategoryChip label={cat} />}
+                            {lowCat && <CategoryChip label={lowCat} />}
+                        </Stack>
+                        <Divider sx={{ my: 2 }} />
+                    </>
+                )}
+
+                {/* Sana va vaqt */}
+                <Stack spacing={3}>
+                    <Box display="flex" justifyContent="space-between" alignItems="center">
+                        <Stack direction="row" spacing={2} alignItems="center">
+                            <CalendarMonthRoundedIcon sx={{ color: '#6366f1', fontSize: 32 }} />
+                            <Box>
+                                <Typography color="#6b7280" fontSize="0.95rem">{t.date}</Typography>
+                                <Typography fontWeight={800} fontSize="1.15rem">
+                                    {formatDate(booking?.startTime)}
+                                </Typography>
+                            </Box>
+                        </Stack>
+                    </Box>
+
+                    <Box display="flex" justifyContent="space-between" alignItems="center">
+                        <Stack direction="row" spacing={2} alignItems="center">
+                            <AccessTimeRoundedIcon sx={{ color: '#6366f1', fontSize: 32 }} />
+                            <Box>
+                                <Typography color="#6b7280" fontSize="0.95rem">{t.time}</Typography>
+                                <Typography fontWeight={800} fontSize="1.15rem">
+                                    {formatTime(booking?.startTime)}
+                                </Typography>
+                            </Box>
+                        </Stack>
+                    </Box>
+
+                    <Divider />
+
+                    <Box display="flex" justifyContent="space-between" alignItems="center">
+                        <Stack direction="row" spacing={2} alignItems="center">
+                            <PaymentRoundedIcon sx={{ color: '#10b981', fontSize: 34 }} />
+                            <Box>
+                                <Typography color="#6b7280" fontSize="0.95rem">{t.price}</Typography>
+                                <Typography fontWeight={900} fontSize="1.7rem" color="#4c1d95">
+                                    {Number(booking?.price || 0).toLocaleString()} so'm
+                                </Typography>
+                            </Box>
                         </Stack>
                     </Box>
                 </Stack>
-            </Card>
+            </AppointmentCard>
 
-            <Card sx={{ mb: 2 }}>
-                <Typography fontWeight={800} fontSize="1.05rem" mb={1}>
-                    🚑 Booking ma'lumotlari
-                </Typography>
-
-                <Stack spacing={1.2}>
-
+            {/* Xavfsiz to'lov */}
+            <Paper elevation={3} sx={{ borderRadius: 20, p: 3, mb: 10, bgcolor: '#f8fafc' }}>
+                <Stack direction="row" spacing={2} alignItems="center">
+                    <CheckCircleOutlineRoundedIcon sx={{ color: '#10b981', fontSize: 40 }} />
                     <Box>
-                        <Typography color="#6b7280" fontSize="0.85rem">Booking ID</Typography>
-                        <Typography fontWeight={700}>{booking?.id}</Typography>
+                        <Typography fontWeight={800} fontSize="1.15rem">{t.securePayment}</Typography>
+                        <Typography color="#64748b" fontSize="0.95rem">{t.protected}</Typography>
                     </Box>
-
-                    <Box>
-                        <Typography color="#6b7280" fontSize="0.85rem">Doctor ID</Typography>
-                        <Typography fontWeight={700}>{booking?.doctorId}</Typography>
-                    </Box>
-
-                    <Box>
-                        <Typography color="#6b7280" fontSize="0.85rem">Kategoriya</Typography>
-                        <Typography fontWeight={700}>
-                            Top: {booking?.topCategoryId} | Cat: {booking?.categoryId} | Low: {booking?.lowCategoryId}
-                        </Typography>
-                    </Box>
-
-                    <Box>
-                        <Typography color="#6b7280" fontSize="0.85rem">Start time</Typography>
-                        <Typography fontWeight={700}>{formatDateTime(booking?.startTime)}</Typography>
-                    </Box>
-
-                    <Box>
-                        <Typography color="#6b7280" fontSize="0.85rem">Finished time</Typography>
-                        <Typography fontWeight={700}>{formatDateTime(booking?.finishedTime)}</Typography>
-                    </Box>
-
-                    <Box>
-                        <Typography color="#6b7280" fontSize="0.85rem">Status</Typography>
-                        <Typography fontWeight={700}>
-                            {booking?.status === 0 ? "Yaratilgan" : booking?.status}
-                        </Typography>
-                    </Box>
-
-                    <Box>
-                        <Typography color="#6b7280" fontSize="0.85rem">Payment Type</Typography>
-                        <Typography fontWeight={700}>{booking?.paymentType}</Typography>
-                    </Box>
-
-                    <Box>
-                        <Typography color="#6b7280" fontSize="0.85rem">Narx</Typography>
-                        <Typography fontWeight={700}>{booking?.price} so'm</Typography>
-                    </Box>
-
                 </Stack>
-            </Card>
+            </Paper>
 
-
-
-            <Card>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                    <CheckCircleOutlineRoundedIcon sx={{ color: '#1d4ed8' }} />
-                    <Typography fontWeight={800}>{copy.paymentNotice}</Typography>
-                </Stack>
-                <Typography color="#6b7280" mt={1}>
-                    {copy.paymentDescription}
-                </Typography>
-            </Card>
-
-            <Box
-                sx={{
-                    position: 'fixed',
-                    left: 0,
-                    right: 0,
-                    bottom: 12,
-                    display: 'flex',
-                    justifyContent: 'center',
-                    px: 2,
-                }}
-            >
+            {/* Fixed To'lov tugmasi */}
+            <Box sx={{ position: 'fixed', bottom: 16, left: 0, right: 0, px: 2, zIndex: 10 }}>
                 <Button
                     fullWidth
+                    size="large"
                     variant="contained"
                     startIcon={<PaymentRoundedIcon />}
-                    onClick={handleContinue}
+                    onClick={handlePay}
                     sx={{
                         maxWidth: 540,
+                        margin: '0 auto',
                         borderRadius: 50,
-                        paddingY: 1.5,
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        background: 'linear-gradient(120deg, #2e5bff 0%, #0d6efd 100%)',
-                        boxShadow: '0 18px 36px rgba(13,110,253,0.32)',
+                        py: 2.5,
+                        fontWeight: 900,
+                        fontSize: '1.25rem',
+                        textTransform: 'none',
+                        background: 'linear-gradient(120deg, #8b5cf6 0%, #ec4899 100%)',
+                        boxShadow: '0 25px 60px rgba(139,92,246,0.45)',
+                        '&:hover': { boxShadow: '0 30px 70px rgba(139,92,246,0.55)' },
                     }}
                 >
-                    {copy.payButton}
+                    {t.payButton} — {Number(booking?.price || 0).toLocaleString()} so'm
                 </Button>
             </Box>
         </Page>

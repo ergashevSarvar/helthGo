@@ -1,117 +1,169 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uz">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" type="image/png" sizes="32x32" href="%PUBLIC_URL%/logo.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="%PUBLIC_URL%/logo.png" />
-    <link rel="shortcut icon" href="%PUBLIC_URL%/logo.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#667eea" />
-    <meta
-      name="description"
-      content="Hadicha Medical - Professional tibbiy xizmatlar va sog'liqni saqlash markazi."
-    />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <meta name="description" content="Hadicha Medical – Professional tibbiy xizmatlar va sog‘liqni saqlash markazi." />
+    
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-    <title>Hadicha Medical - Tibbiy Xizmatlar Markazi</title>
+
+    <title>Hadicha Medical</title>
+
+    <!-- Telegram WebApp script – har doim birinchi bo‘lsin -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <!-- Global stil – Telegram uchun muhim -->
     <style>
-      /* Force 24-hour time format globally */
-      input[type="time"] {
-        color-scheme: light !important;
+      /* Ekran zoom bo‘lmasin, to‘liq balandlik */
+      html, body, #root, .telegram-wrapper {
+        height: 100%;
+        height: 100dvh; /* iOS notch uchun muhim */
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
       }
-      
-      /* Hide AM/PM field in WebKit browsers */
+
+      /* Safe area – kamera va notch uchun */
+      .telegram-page {
+        padding-top: env(safe-area-inset-top, 20px);
+        padding-bottom: env(safe-area-inset-bottom, 20px);
+        padding-left: env(safe-area-inset-left, 0);
+        padding-right: env(safe-area-inset-right, 0);
+        box-sizing: border-box;
+        height: 100%;
+        overflow-y: auto;
+        overscroll-behavior: none;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      /* CSS o‘zgaruvchisi – JS orqali Telegramdan olinadi */
+      :root {
+        --tg-safe-top: 44px;
+      }
+
+      /* 24-soat formatini majburlash */
+      input[type="time"] {
+        color-scheme: light;
+      }
       input[type="time"]::-webkit-datetime-edit-ampm-field {
         display: none !important;
       }
-      
-      /* Ensure proper time format display */
-      input[type="time"]::-webkit-datetime-edit {
-        color: inherit !important;
-      }
-      
-      /* Additional styling for time picker */
       input[type="time"]::-webkit-calendar-picker-indicator {
         opacity: 0.7;
+        cursor: pointer;
       }
-      
       input[type="time"]::-webkit-calendar-picker-indicator:hover {
         opacity: 1;
       }
     </style>
-    <script>
-      // Force 24-hour time format
-      document.addEventListener('DOMContentLoaded', function() {
-        // Set locale to force 24-hour format
-        if (navigator.language) {
-          document.documentElement.lang = 'en-GB'; // UK locale uses 24-hour format
-        }
-        
-        // Function to ensure 24-hour format for time inputs
-        function force24HourFormat() {
-          const timeInputs = document.querySelectorAll('input[type="time"]');
-          timeInputs.forEach(input => {
-            // Set attributes to force 24-hour format
-            input.setAttribute('data-format', '24');
-            input.style.colorScheme = 'light';
-            
-            // Remove AM/PM if present
-            const ampmField = input.shadowRoot?.querySelector('::-webkit-datetime-edit-ampm-field');
-            if (ampmField) {
-              ampmField.style.display = 'none';
-            }
-          });
-        }
-        
-        // Apply on page load
-        force24HourFormat();
-        
-        // Apply when new elements are added (for dynamic content)
-        const observer = new MutationObserver(force24HourFormat);
-        observer.observe(document.body, { childList: true, subtree: true });
-      });
-    </script>
   </head>
+
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <noscript>
+      <div style="text-align:center;padding:40px;font-family:system-ui;">
+        <h2>JavaScript o‘chirilgan</h2>
+        <p>Iltimos, JavaScriptni yoqing va sahifani qayta yuklang.</p>
+      </div>
+    </noscript>
+
     <div id="root"></div>
-    <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
 
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
-
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
-
-        <!-- ========================= -->
-    <!--   TELEGRAM MOCK (LOCAL)   -->
-    <!-- ========================= -->
+    <!-- TELEGRAM MOCK – faqat localhostda ishlaydi (development) -->
     <script>
-      if (window.location.hostname === "localhost") {
-        console.log("🔧 Telegram WebApp MOCK active (local mode)");
+      // Faqat localhostda Telegram WebApp yo‘q bo‘lsa – mock yaratamiz
+      if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+        console.log("Telegram WebApp MOCK faollashtirildi (development)");
 
-        window.Telegram = {
-          WebApp: {
-            initData: "",
-            initDataUnsafe: {
-              user: {
-                id: 999999,
-                first_name: "Dev",
-                last_name: "Tester",
-                username: "devtester",
-                language_code: "uz"
-              }
+        window.Telegram = window.Telegram || {};
+        window.Telegram.WebApp = {
+          initData: "",
+          initDataUnsafe: {
+            user: {
+              id: 777777777,
+              first_name: "Test",
+              last_name: "Foydalanuvchi",
+              username: "testuser",
+              language_code: "uz",
+              is_premium: true
             },
-            expand: () => {},
-            ready: () => {}
-          }
+            chat: { id: 1, type: "private" },
+            start_param: ""
+          },
+          themeParams: {
+            bg_color: "#ffffff",
+            text_color: "#000000",
+            hint_color: "#999999",
+            link_color: "#0077ff",
+            button_color: "#0077ff",
+            button_text_color: "#ffffff"
+          },
+          version: "7.8",
+          platform: "ios",
+          isExpanded: true,
+
+          // Asosiy metodlar
+          ready: () => console.log("WebApp ready (mock)"),
+          expand: () => {
+            document.documentElement.style.setProperty('--tg-safe-top', '44px');
+            console.log("WebApp expanded (mock)");
+          },
+          close: () => console.log("WebApp closed (mock)"),
+          showAlert: (msg) => alert("Mock Alert: " + msg),
+
+          // BackButton
+          BackButton: {
+            isVisible: false,
+            show: () => console.log("BackButton shown (mock)"),
+            hide: () => console.log("BackButton hidden (mock)"),
+            onClick: (cb) => { window._backHandler = cb; },
+            offClick: () => { delete window._backHandler; }
+          },
+
+          // Safe area fallback
+          safeAreaInsets: { top: 44, bottom: 34, left: 0, right: 0 },
+          viewportHeight: window.innerHeight,
+          viewportStableHeight: window.innerHeight
         };
+
+        // Mock expand avtomatik
+        setTimeout(() => window.Telegram.WebApp.expand(), 100);
       }
     </script>
 
+    <!-- Productionda real Telegram WebApp avtomatik ishlaydi -->
+    <script>
+      // Real Telegram WebApp tayyor bo‘lganda – safe area va expand
+      document.addEventListener("DOMContentLoaded", () => {
+        const tg = window.Telegram?.WebApp;
+        if (!tg) return;
+
+        tg.ready();
+
+        // Safe area top aniqlash
+        let safeTop = tg.safeAreaInsets?.top || 0;
+        if (!safeTop && tg.viewportStableHeight && tg.viewportHeight) {
+          const diff = tg.viewportStableHeight - tg.viewportHeight;
+          if (diff > 20 && diff < 150) safeTop = diff;
+        }
+        if (!safeTop) safeTop = 44;
+
+        document.documentElement.style.setProperty('--tg-safe-top', safeTop + 'px');
+        console.log("Telegram safe-top:", safeTop + "px");
+
+        // To‘liq ekran ochish
+        tg.expand();
+      });
+    </script>
   </body>
 </html>
