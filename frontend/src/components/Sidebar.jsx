@@ -344,8 +344,11 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
     const handleQrDetected = useCallback(async (value) => {
         if (!value) return;
 
+        const [bookingId, patientId, doctorId, lowCategoryId, categoryId, topCategoryId] =
+            value.trim().split("|");
+
         setLastQrValue(value);
-        setQrError('');
+        setQrError("");
 
         // 🔊 SUCCESS SOUND
         if (successAudioRef.current) {
@@ -353,115 +356,118 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             successAudioRef.current.play().catch(() => {});
         }
 
-        // ❗ AGAR BACKENDGA SO‘ROV KERAK BO'LSA (QR ichidagi ID bo‘yicha)
-        // const res = await api.get(`/api/booking/check/${value}`);
-        // const data = res.data.data;
+        try {
+            // 1️⃣ Backendga status=2 qilish
+            const response = await api.post("/api/booking/save", {
+                id: bookingId,
+                patientId,
+                doctorId,
+                lowCategoryId,
+                categoryId,
+                topCategoryId,
+                status: 2
+            });
 
-        // ❗ Hozircha demo ma'lumotlar — siz backenddagi ma’lumotga moslab o‘zgartirasiz
-        const data = {
-            patientId: "5379",
-            fullName: "АЗИМОВА ГУЛМИРА",
-            birthDate: "28.01.1991",
-            phone: "971027674",
-            visitDate: "07.04.2025",
-            visitTime: "14:13:01",
-            registrator: "МИРАХМЕДОВА ГУЛНОЗА",
-            queue: "46",
-            rows: [
-                { doctor: "Тагаева Гулноза Турополовна", service: "1 скрининг Тагаева Г.", price: "150000" }
-            ],
-            total: "150000"
-        };
+            const data = response.data?.data;
+            if (!data) {
+                alert("Booking topilmadi!");
+                return;
+            }
 
-        // 🖨️ PRINT WINDOW OCHAMIZ
-        const printWindow = window.open("", "_blank", "width=300,height=800");
+            // Check uchun kerak bo‘ladigan qiymatlar
+            const doctorName = data.doctor?.fullName || "Noma'lum shifokor";
+            const serviceName = data.categories?.lowCategory?.nameUz || "Xizmat";
+            const topCat = data.categories?.topCategory?.nameUz || "";
+            const cat = data.categories?.category?.nameUz || "";
+            const price = data.categories?.lowCategory?.price1 || data.price || 0;
 
-        if (printWindow) {
-            const rowsHTML = data.rows
-                .map(
-                    (r, i) => `
-                    <tr>
-                        <td>${i + 1}</td>
-                        <td>${r.doctor}</td>
-                        <td>${r.service}</td>
-                        <td style="text-align:right">${r.price}</td>
-                    </tr>
-                `
-                )
-                .join("");
+            // Sanani formatlash
+            const visitDate = data.visitDate ? data.visitDate : "-";
+            const visitTime = data.visitTime ? data.visitTime : "-";
 
-            printWindow.document.write(`
-                <html>
-                <head>
-                <meta charset="UTF-8" />
-                <title>Check</title>
-                <style>
-                    body {
-                        font-family: monospace;
-                        width: 270px;
-                        padding: 10px;
-                    }
-                    .center { text-align:center; }
-                    .bold { font-weight:bold; }
-                    .line { border-bottom:1px dashed #000; margin:10px 0; }
-                    table { width:100%; font-size:13px; }
-                    td { padding:3px 0; vertical-align:top; }
-                </style>
-                </head>
-                <body>
+            // 2️⃣ PRINT WINDOW
+            const printWindow = window.open("", "_blank", "width=300,height=800");
 
-                    <div class="center">
-                        <img src="/logo.png" width="70"><br/>
-                        <div style="font-size:11px; margin-top:4px">
-                            Манзил: Яшнабад тумани, Андижон 1-тор 33/2<br/>
-                            Саодат тиш клиникаси ва паспорт столы<br/>
-                            Тел: +998(95)870-57-33, (90)973-44-43
+            if (printWindow) {
+                printWindow.document.write(`
+                    <html>
+                    <head>
+                        <meta charset="UTF-8" />
+                        <title>Check</title>
+                        <style>
+                            body {
+                                font-family: monospace;
+                                width: 260px;
+                                padding: 10px;
+                            }
+                            .center { text-align:center; }
+                            .bold { font-weight:bold; }
+                            .line { border-bottom:1px dashed #000; margin:10px 0; }
+                            table { width:100%; font-size:13px; }
+                            td { padding:4px 0; }
+                        </style>
+                    </head>
+                    <body>
+
+                        <div class="center">
+                            <img src="/logo.png" width="60"><br/>
+                            <div style="font-size:11px; margin-top:4px">
+                                Манзил: Яшнабад тумани, Андижон 1-тор 33/2<br/>
+                                Саодат тиш клиникаси ва паспорт столы<br/>
+                                Тел: +998(95)870-57-33
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="line"></div>
+                        <div class="line"></div>
 
-                    <div class="center bold" style="font-size:16px;">СЧЁТ К ОПЛАТЕ</div>
+                        <div class="center bold" style="font-size:16px;">СЧЁТ</div>
 
-                    <div class="bold">Пациент ID: ${data.patientId}</div>
-                    <div><b>Пациент:</b> ${data.fullName}</div>
-                    <div><b>Дата рождения:</b> ${data.birthDate}</div>
-                    <div><b>Телефон:</b> ${data.phone}</div>
-                    <div><b>Дата приема:</b> ${data.visitDate} ${data.visitTime}</div>
-                    <div><b>Регистратор:</b> ${data.registrator}</div>
-                    <div><b>Очередь №:</b> ${data.queue}</div>
+                        <div class="bold">Пациент: ${data.phone}</div>
+                        <div><b>ФИО:</b> ${data.doctor.fullName}</div>
 
-                    <div class="line"></div>
+                        <div><b>Дата приёма:</b> ${visitDate} ${visitTime}</div>
 
-                    <table>
-                        <tr class="bold">
-                            <td>№</td>
-                            <td>Врач</td>
-                            <td>Услуга</td>
-                            <td style="text-align:right">Цена</td>
-                        </tr>
-                        ${rowsHTML}
-                    </table>
+                        <div class="line"></div>
 
-                    <div class="line"></div>
+                        <table>
+                            <tr class="bold">
+                                <td>№</td>
+                                <td>Услуга</td>
+                                <td style="text-align:right">Цена</td>
+                            </tr>
 
-                    <div class="bold" style="text-align:right; font-size:15px;">
-                        Сумма к оплате: ${data.total} сум
-                    </div>
+                            <tr>
+                                <td>1</td>
+                                <td>${serviceName}</td>
+                                <td style="text-align:right">${price.toLocaleString()}</td>
+                            </tr>
+                        </table>
 
-                    <script>
-                        window.onload = function() {
-                            window.print();
-                            window.onafterprint = function() {
-                                window.close();
+                        <div class="line"></div>
+
+                        <div class="bold" style="text-align:right; font-size:15px;">
+                            ИТОГО: ${price.toLocaleString()} сум
+                        </div>
+
+                        <script>
+                            window.onload = function() {
+                                window.print();
+                                window.onafterprint = function() {
+                                    window.close();
+                                };
                             };
-                        };
-                    </script>
-                </body>
-                </html>
-            `);
+                        </script>
 
-            printWindow.document.close();
+                    </body>
+                    </html>
+                `);
+
+                printWindow.document.close();
+            }
+
+        } catch (err) {
+            console.error(err);
+            alert("Status yangilashda xatolik!");
         }
 
         setQrScannerOpen(false);

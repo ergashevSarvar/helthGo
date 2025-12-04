@@ -195,7 +195,7 @@ const NearestBookingCountdown = ({ booking, lang }) => {
 };
 
 // ===================== QR MODAL =====================
-const QrModal = ({ open, onClose, bookingId }) => {
+const QrModal = ({ open, onClose, bookingId,patientId,doctorId,lowCategoryId,categoryId,topCategoryId }) => {
   const lang = getTelegramLang();
   const t = {
     uz: { title: "Bron QR kodi", subtitle: "Resepshnga ko‘rsating", tip: "Telefonni yaqinlashtiring", button: "Yopish" },
@@ -235,7 +235,7 @@ const QrModal = ({ open, onClose, bookingId }) => {
         }}>
           <Box sx={{ position: "absolute", inset: 8, borderRadius: "50%", background: "#fff" }} />
           <Box sx={{ position: "relative", zIndex: 2, p: 3, bgcolor: "#fff", borderRadius: 28, boxShadow: "0 12px 35px rgba(0,0,0,0.15)" }}>
-            <QRCodeCanvas value={String(bookingId)} size={220} level="H" includeMargin={false}
+            <QRCodeCanvas value={`${bookingId}|${patientId}|${doctorId}|${lowCategoryId}|${categoryId}|${topCategoryId}`} size={220} level="H" includeMargin={false}
               imageSettings={{ src: "https://api.mctac.uz/logo.png", height: 48, width: 48, excavate: true, opacity: 1 }}
             />
           </Box>
@@ -394,6 +394,11 @@ export default function TelegramDashboard() {
   const [bookingsLoading, setBookingsLoading] = useState(true);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrId, setQrId] = useState(null);
+  const [qrPatientId, setQrPatientId] = useState(null);
+  const [qrdoctorId, setDoctorId] = useState(null);
+  const [qrlowCategoryId, setLowCategoryId] = useState(null);  
+  const [qrtopCategoryId, setTopCategoryId] = useState(null);  
+  const [qrcategoryId, setCategoryId] = useState(null);  
   const [tabValue, setTabValue] = useState(0);
   const [deletingId, setDeletingId] = useState(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -532,7 +537,7 @@ export default function TelegramDashboard() {
           <Box onClick={(e) => e.stopPropagation()}>
             {paid ? (
               <IconButton
-                onClick={() => { setQrId(b.id); setQrOpen(true); }}
+                onClick={() => { setQrId(b.id); setQrPatientId(b.patientId); setDoctorId(b.patientId); setLowCategoryId(b.lowCategoryId); setCategoryId(b.categoryId);setTopCategoryId(b.topCategoryId); setQrOpen(true); }}
                 sx={{
                   width: 56, height: 56,
                   bgcolor: "rgba(34, 197, 94, 0.12)",
@@ -683,7 +688,7 @@ export default function TelegramDashboard() {
         <PrimaryButton onClick={() => navigate("/telegram/booking")}>{t.bron}</PrimaryButton>
       </Box>
 
-      <QrModal open={qrOpen} onClose={() => setQrOpen(false)} bookingId={qrId} />
+      <QrModal open={qrOpen} onClose={() => setQrOpen(false)} bookingId={qrId} patientId={qrPatientId} doctorId={qrdoctorId} lowCategoryId={qrlowCategoryId} categoryId={qrcategoryId} topCategoryId={qrtopCategoryId} />
       <DeleteConfirmModal
         open={deleteConfirmOpen}
         onClose={() => { setDeleteConfirmOpen(false); setBookingToDelete(null); }}
