@@ -41,6 +41,11 @@ const resources = {
             "categories": "Категориялар", 
             "low_categories": "Қуйи категориялар",
             "specializations": "Мутахассисликлар",
+            "qr_scanner_menu": "QR kod",
+            "qr_scanner_title": "QR kodni o'qing",
+            "qr_scanner_instruction": "Kamerani QR kodga qarating",
+            "qr_scanner_last_value": "Oxirgi o'qilgan qiymat",
+            "qr_scanner_tg_hint": "Telegram ilovasida kamera ochildi, QR kodni skanerlang.",
             
             // Menu Section Titles
             "menu_main": "АСОСИЙ",
@@ -262,6 +267,11 @@ const resources = {
             "categories": "Категории",
             "low_categories": "Подкатегории",
             "specializations": "Специализации",
+            "qr_scanner_menu": "QR-код",
+            "qr_scanner_title": "Сканировать QR-код",
+            "qr_scanner_instruction": "Наведите камеру на QR-код",
+            "qr_scanner_last_value": "Последнее считанное значение",
+            "qr_scanner_tg_hint": "В Telegram открыт сканер, наведите камеру на QR-код.",
             
             // Menu Section Titles
             "menu_main": "ОСНОВНОЕ",

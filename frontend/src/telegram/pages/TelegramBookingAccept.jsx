@@ -39,11 +39,11 @@ const Page = styled(Box)({
 });
 
 const DoctorCard = styled(Paper)({
-    background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+    background: 'linear-gradient(135deg, #1976d2 0%, #3391f0ff 100%)',
     color: 'white',
     borderRadius: 24,
     padding: 22,
-    boxShadow: '0 20px 50px rgba(99, 102, 241, 0.35)',
+    boxShadow: '0 20px 50px rgba(55, 174, 221, 0.35)',
     position: 'relative',
     overflow: 'hidden',
     '&::before': {
@@ -51,7 +51,7 @@ const DoctorCard = styled(Paper)({
         position: 'absolute',
         top: 0, left: 0, right: 0,
         height: 6,
-        background: 'linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6)',
+        background: 'linear-gradient(90deg, #486eecff, #8b5cf6, #3b82f6)',
     },
 });
 
@@ -67,9 +67,7 @@ const CategoryChip = styled(Chip)({
     height: 36,
     fontWeight: 800,
     borderRadius: 20,
-    background: 'linear-gradient(135deg, rgba(139,92,246,0.15), rgba(99,102,241,0.1))',
-    color: '#4c1d95',
-    border: '1px solid rgba(139,92,246,0.2)',
+    color: '#1976d2',
     fontSize: '0.95rem',
 });
 
@@ -260,14 +258,11 @@ export default function TelegramBookingAccept() {
                     sx={{
                         maxWidth: 540,
                         margin: '0 auto',
-                        borderRadius: 50,
+                        borderRadius: 5,
                         py: 2.5,
                         fontWeight: 900,
                         fontSize: '1.25rem',
                         textTransform: 'none',
-                        background: 'linear-gradient(120deg, #8b5cf6 0%, #ec4899 100%)',
-                        boxShadow: '0 25px 60px rgba(139,92,246,0.45)',
-                        '&:hover': { boxShadow: '0 30px 70px rgba(139,92,246,0.55)' },
                     }}
                 >
                     {t.payButton} — {Number(booking?.price || 0).toLocaleString()} so'm

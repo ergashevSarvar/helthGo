@@ -33,9 +33,12 @@ import useTelegramViewport from "../hooks/useTelegramViewport";
 import { getTelegramLang } from "../utils/language";
 
 // ===================== STYLES =====================
+// ===================== STYLES =====================
+
+// Umumiy sahifa
 const Page = styled(Box)({
   minHeight: "100vh",
-  background: "linear-gradient(180deg, #f0f4ff 0%, #ffffff 30%)",
+  background: "#ffffff",
   padding: "20px 16px 100px",
   fontFamily: "'Inter', 'Poppins', system-ui, sans-serif",
   color: "#0f172a",
@@ -43,6 +46,7 @@ const Page = styled(Box)({
   margin: "0 auto",
 });
 
+// Header
 const Header = styled(Box)({
   display: "flex",
   alignItems: "center",
@@ -50,53 +54,56 @@ const Header = styled(Box)({
   marginBottom: 24,
 });
 
+// Qidiruv paneli
 const SearchBar = styled(Paper)({
   display: "flex",
   alignItems: "center",
-  padding: "14px 18px",
-  borderRadius: 50,
-  boxShadow: "0 12px 32px rgba(59, 130, 246, 0.15)",
-  background: "#fff",
-  border: "2px solid rgba(99, 130, 246, 0.1)",
+  padding: "12px 16px",
+  borderRadius: 12,
+  background: "#ffffff",
+  border: "1px solid #dbeafe", // very light blue
   marginBottom: 20,
-  transition: "all 0.3s",
+  transition: "0.25s border-color, 0.25s box-shadow",
   "&:focus-within": {
-    borderColor: "#6366f1",
-    boxShadow: "0 16px 40px rgba(99, 130, 246, 0.25)",
+    borderColor: "#3b82f6", // primary blue
+    boxShadow: "0 0 0 3px rgba(59,130,246,0.25)",
   },
 });
 
+// BookingCard — minimal style
 const BookingCard = styled(Paper, {
   shouldForwardProp: (prop) => prop !== "paid",
 })(({ paid }) => ({
-  borderRadius: 24,
-  padding: 18,
+  borderRadius: 12,
+  padding: 16,
   marginBottom: 16,
-  background: paid ? "linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)" : "#fff",
-  border: paid ? "2px solid #86efac" : "2px solid #fecaca",
-  boxShadow: "0 12px 32px rgba(0,0,0,0.08)",
+  background: "#ffffff",
+  border: paid
+    ? "1px solid #3b82f6" // ko‘k border — paid
+    : "1px solid #e5e7eb", // kulrang border — unpaid
+  boxShadow: "0 2px 6px rgba(0,0,0,0.05)",
   cursor: paid ? "default" : "pointer",
-  transition: "all 0.3s",
+  transition: "0.2s",
   "&:hover": {
-    transform: paid ? "none" : "translateY(-4px)",
-    boxShadow: paid ? "none" : "0 20px 50px rgba(239, 68, 68, 0.2)",
+    background: paid ? "#f0f9ff" : "#f9fafb",
   },
 }));
 
+// Asosiy tugma (ko‘k)
 const PrimaryButton = styled(Button)({
   width: "100%",
-  padding: "18px",
-  borderRadius: 50,
-  fontWeight: 900,
-  fontSize: "1.15rem",
+  padding: "14px",
+  borderRadius: 10,
+  fontWeight: 700,
+  fontSize: "1.05rem",
   textTransform: "none",
-  background: "linear-gradient(120deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%)",
-  color: "#fff",
-  boxShadow: "0 20px 50px rgba(139, 92, 246, 0.4)",
+  background: "#3b82f6", // main blue
+  color: "#ffffff",
   "&:hover": {
-    boxShadow: "0 25px 60px rgba(139, 92, 246, 0.5)",
+    background: "#2563eb",
   },
 });
+
 
 // ===================== COUNTDOWN =====================
 const NearestBookingCountdown = ({ booking, lang }) => {
@@ -137,18 +144,17 @@ const NearestBookingCountdown = ({ booking, lang }) => {
   });
 
   return (
-    <Paper
-      sx={{
-        borderRadius: 28,
-        p: 3,
-        mb: 3,
-        background: "linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)",
-        color: "white",
-        boxShadow: "0 20px 50px rgba(99, 102, 241, 0.35)",
-        overflow: "hidden",
-        position: "relative",
-      }}
-    >
+  <Paper
+    sx={{
+      borderRadius: 2,
+      p: 2.5,
+      mb: 3,
+      background: "#f0f9ff",
+      border: "1px solid #bfdbfe",
+      color: "#1e3a8a",
+    }}
+  >
+
       <Typography fontWeight={900} fontSize="1.3rem" mb={2}>
         {lang === "uz" ? "Eng yaqin qabulingiz" : "Ближайший приём"}
       </Typography>
@@ -240,10 +246,7 @@ const QrModal = ({ open, onClose, bookingId }) => {
 
         <Button onClick={onClose} variant="contained" fullWidth size="large"
           sx={{
-            py: 2.2, borderRadius: 50, fontWeight: 900, fontSize: "1.15rem", textTransform: "none",
-            background: "linear-gradient(120deg, #8b5cf6 0%, #ec4899 100%)",
-            boxShadow: "0 20px 50px rgba(139,92,246,0.45)",
-            "&:hover": { transform: "translateY(-3px)", boxShadow: "0 28px 65px rgba(139,92,246,0.55)" },
+            py: 2.2, borderRadius: 2, fontWeight: 900, fontSize: "1.15rem", textTransform: "none",
           }}
         >
           {t.button}
@@ -334,10 +337,10 @@ const DeleteConfirmModal = ({ open, onClose, onConfirm, booking }) => {
               borderRadius: 50,
               fontWeight: 900,
               fontSize: "1.05rem",
-              bgcolor: "#ef4444",
+              bgcolor: "#1976d2",
               color: "white",
               boxShadow: "0 12px 30px rgba(239,68,68,0.35)",
-              "&:hover": { bgcolor: "#dc2626", transform: "translateY(-2px)" },
+              "&:hover": { bgcolor: "#1976d2", transform: "translateY(-2px)" },
             }}
           >
             {lang === "uz" ? "Oʻchirish" : "Удалить"}
@@ -518,7 +521,7 @@ export default function TelegramDashboard() {
     return (
       <BookingCard key={b.id} paid={paid} onClick={() => !paid && navigate("/telegram/booking/accept", { state: { booking: b } })}>
         <Stack direction="row" spacing={2} alignItems="center" mb={2}>
-          <Avatar sx={{ width: 60, height: 60, bgcolor: paid ? "#10b981" : "#ef4444", fontWeight: 900 }}>
+          <Avatar sx={{ width: 60, height: 60, bgcolor: paid ? "#10b981" : "#1976d2", fontWeight: 900 }}>
             {doctorName[0]}
           </Avatar>
           <Box flex={1}>
@@ -570,7 +573,7 @@ export default function TelegramDashboard() {
                 }}
               >
                 {deletingId === b.id ? (
-                  <CircularProgress size={28} thickness={4.5} sx={{ color: "#ef4444" }} />
+                  <CircularProgress size={28} thickness={4.5} sx={{ color: "#1976d2" }} />
                 ) : (
                   <DeleteRoundedIcon sx={{ fontSize: 30 }} />
                 )}
@@ -591,8 +594,8 @@ export default function TelegramDashboard() {
         {(topCat || cat || lowCat) && (
           <Stack direction="row" flexWrap="wrap" gap={1} mb={3}>
             {topCat && <Chip label={topCat} size="small" color="primary" sx={{ fontWeight: 700 }} />}
-            {cat && <Chip label={cat} size="small" color="secondary" sx={{ fontWeight: 700 }} />}
-            {lowCat && <Chip label={lowCat} size="small" sx={{ bgcolor: "#e0e7ff", color: "#4f46e5", fontWeight: 700 }} />}
+            {cat && <Chip label={cat} size="small" color="primary" sx={{ fontWeight: 700 }} />}
+            {lowCat && <Chip label={lowCat} size="small" color="primary" sx={{ fontWeight: 700 }} />}
           </Stack>
         )}
 
@@ -601,9 +604,7 @@ export default function TelegramDashboard() {
             fullWidth variant="contained" size="large"
             onClick={(e) => { e.stopPropagation(); navigate("/telegram/booking/accept", { state: { booking: b } }); }}
             sx={{
-              borderRadius: 5, py: 1.2, fontWeight: 600, fontSize: "0.8rem",
-              background: "linear-gradient(120deg, #f43f5e 0%, #ec4899 100%)",
-              boxShadow: "0 18px 45px rgba(244,63,94,0.4)",
+              borderRadius: 2, py: 1.2, fontWeight: 600, fontSize: "0.8rem"
             }}
           >
             {t.tolash} • {priceText}

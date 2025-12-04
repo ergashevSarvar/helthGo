@@ -1,5 +1,6 @@
 // src/components/Sidebar.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import jsQR from "jsqr";
 import {
     Box,
     Drawer,
@@ -54,7 +55,135 @@ import {
     Event as HolidayIcon,
     Work as SpecializationIcon,
     BookOnline as BookingIcon,
+    QrCode2 as QrCodeIcon,
 } from '@mui/icons-material';
+
+
+
+
+const SidebarQrScanner = ({ onDetected, onError, instruction }) => {
+    const videoRef = useRef(null);
+    const frameRef = useRef(null);
+    const streamRef = useRef(null);
+    const detectorRef = useRef(null);
+    const [initializing, setInitializing] = useState(true);
+    const [localError, setLocalError] = useState('');
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return () => {};
+        let canceled = false;
+
+        const stopStream = () => {
+            if (frameRef.current) {
+                cancelAnimationFrame(frameRef.current);
+                frameRef.current = null;
+            }
+            if (streamRef.current) {
+                streamRef.current.getTracks().forEach((track) => track.stop());
+                streamRef.current = null;
+            }
+        };
+
+        const scanFrame = async () => {
+            if (!videoRef.current || canceled) return;
+
+            const video = videoRef.current;
+
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const qr = jsQR(imageData.data, canvas.width, canvas.height);
+
+            if (qr && qr.data) {
+                onDetected?.(qr.data);
+                return; // Stop scanning after detection
+            }
+
+            frameRef.current = requestAnimationFrame(scanFrame);
+        };
+
+        const startScanner = async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "environment" }
+                });
+
+                streamRef.current = stream;
+                if (videoRef.current) {
+                    videoRef.current.srcObject = stream;
+                    await videoRef.current.play();
+                    setInitializing(false);
+                    scanFrame();
+                }
+            } catch (err) {
+                const message = err?.message || "Camera permission denied.";
+                setLocalError(message);
+                onError?.(message);
+                setInitializing(false);
+            }
+        };
+
+
+        startScanner();
+
+        return () => {
+            canceled = true;
+            stopStream();
+        };
+    }, [onDetected, onError]);
+
+    if (localError) {
+        return (
+            <Typography color="error" align="center" sx={{ mt: 2 }}>
+                {localError}
+            </Typography>
+        );
+    }
+
+    return (
+        <Box
+            sx={{
+                width: '100%',
+                maxWidth: 360,
+                mx: 'auto',
+                borderRadius: 2,
+                overflow: 'hidden',
+                boxShadow: 3,
+                position: 'relative',
+                backgroundColor: '#000',
+            }}
+        >
+            {initializing && (
+                <Typography
+                    variant="body2"
+                    color="white"
+                    sx={{
+                        position: 'absolute',
+                        top: 8,
+                        left: 8,
+                        right: 8,
+                        textAlign: 'center',
+                        zIndex: 2,
+                    }}
+                >
+                    {instruction}
+                </Typography>
+            )}
+            <video
+                ref={videoRef}
+                muted
+                playsInline
+                autoPlay
+                style={{ width: '100%', display: 'block' }}
+            />
+        </Box>
+    );
+};
 
 const drawerWidth = 260;
 
@@ -86,6 +215,7 @@ const getMenuSections = (userType, t) => {
                 { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
                 { text: t('holidays'), icon: <HolidayIcon />, id: 'holidays' },
                 { text: t('bookings'), icon: <BookingIcon />, id: 'bookings' },
+                { text: t('qr_scanner_menu'), icon: <QrCodeIcon />, id: 'qr_scanner' },
                 { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
                 { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
             ]
@@ -123,6 +253,7 @@ const getMenuSections = (userType, t) => {
                 { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
                 { text: t('holidays'), icon: <HolidayIcon />, id: 'holidays' },
                 { text: t('bookings'), icon: <BookingIcon />, id: 'bookings' },
+                { text: t('qr_scanner_menu'), icon: <QrCodeIcon />, id: 'qr_scanner' },
                 { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
             ]
         },
@@ -193,11 +324,159 @@ const getMenuSections = (userType, t) => {
 };
 
 export default function Sidebar({ user, onMenuItemClick, activeItem, open, onToggle }) {
+    const successAudioRef = useRef(null);
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const qrInstruction = t('qr_scanner_instruction');
+    const tgHintText = t('qr_scanner_tg_hint');
     const userRole = (user?.userType || user?.user_type);
+    const isTelegramScannerSupported = useMemo(() => {
+        if (typeof window === 'undefined') return false;
+        const tg = window.Telegram?.WebApp;
+        return Boolean(tg?.showScanQrPopup && typeof tg.onEvent === 'function');
+    }, []);
     const menuSections = getMenuSections(userRole, t);
     const [exitDialogOpen, setExitDialogOpen] = useState(false);
+    const [qrScannerOpen, setQrScannerOpen] = useState(false);
+    const [lastQrValue, setLastQrValue] = useState('');
+    const [qrError, setQrError] = useState('');
+
+    const handleQrDetected = useCallback(async (value) => {
+        if (!value) return;
+
+        setLastQrValue(value);
+        setQrError('');
+
+        // 🔊 SUCCESS SOUND
+        if (successAudioRef.current) {
+            successAudioRef.current.currentTime = 0;
+            successAudioRef.current.play().catch(() => {});
+        }
+
+        // ❗ AGAR BACKENDGA SO‘ROV KERAK BO'LSA (QR ichidagi ID bo‘yicha)
+        // const res = await api.get(`/api/booking/check/${value}`);
+        // const data = res.data.data;
+
+        // ❗ Hozircha demo ma'lumotlar — siz backenddagi ma’lumotga moslab o‘zgartirasiz
+        const data = {
+            patientId: "5379",
+            fullName: "АЗИМОВА ГУЛМИРА",
+            birthDate: "28.01.1991",
+            phone: "971027674",
+            visitDate: "07.04.2025",
+            visitTime: "14:13:01",
+            registrator: "МИРАХМЕДОВА ГУЛНОЗА",
+            queue: "46",
+            rows: [
+                { doctor: "Тагаева Гулноза Турополовна", service: "1 скрининг Тагаева Г.", price: "150000" }
+            ],
+            total: "150000"
+        };
+
+        // 🖨️ PRINT WINDOW OCHAMIZ
+        const printWindow = window.open("", "_blank", "width=300,height=800");
+
+        if (printWindow) {
+            const rowsHTML = data.rows
+                .map(
+                    (r, i) => `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${r.doctor}</td>
+                        <td>${r.service}</td>
+                        <td style="text-align:right">${r.price}</td>
+                    </tr>
+                `
+                )
+                .join("");
+
+            printWindow.document.write(`
+                <html>
+                <head>
+                <meta charset="UTF-8" />
+                <title>Check</title>
+                <style>
+                    body {
+                        font-family: monospace;
+                        width: 270px;
+                        padding: 10px;
+                    }
+                    .center { text-align:center; }
+                    .bold { font-weight:bold; }
+                    .line { border-bottom:1px dashed #000; margin:10px 0; }
+                    table { width:100%; font-size:13px; }
+                    td { padding:3px 0; vertical-align:top; }
+                </style>
+                </head>
+                <body>
+
+                    <div class="center">
+                        <img src="/logo.png" width="70"><br/>
+                        <div style="font-size:11px; margin-top:4px">
+                            Манзил: Яшнабад тумани, Андижон 1-тор 33/2<br/>
+                            Саодат тиш клиникаси ва паспорт столы<br/>
+                            Тел: +998(95)870-57-33, (90)973-44-43
+                        </div>
+                    </div>
+
+                    <div class="line"></div>
+
+                    <div class="center bold" style="font-size:16px;">СЧЁТ К ОПЛАТЕ</div>
+
+                    <div class="bold">Пациент ID: ${data.patientId}</div>
+                    <div><b>Пациент:</b> ${data.fullName}</div>
+                    <div><b>Дата рождения:</b> ${data.birthDate}</div>
+                    <div><b>Телефон:</b> ${data.phone}</div>
+                    <div><b>Дата приема:</b> ${data.visitDate} ${data.visitTime}</div>
+                    <div><b>Регистратор:</b> ${data.registrator}</div>
+                    <div><b>Очередь №:</b> ${data.queue}</div>
+
+                    <div class="line"></div>
+
+                    <table>
+                        <tr class="bold">
+                            <td>№</td>
+                            <td>Врач</td>
+                            <td>Услуга</td>
+                            <td style="text-align:right">Цена</td>
+                        </tr>
+                        ${rowsHTML}
+                    </table>
+
+                    <div class="line"></div>
+
+                    <div class="bold" style="text-align:right; font-size:15px;">
+                        Сумма к оплате: ${data.total} сум
+                    </div>
+
+                    <script>
+                        window.onload = function() {
+                            window.print();
+                            window.onafterprint = function() {
+                                window.close();
+                            };
+                        };
+                    </script>
+                </body>
+                </html>
+            `);
+
+            printWindow.document.close();
+        }
+
+        setQrScannerOpen(false);
+
+    }, []);
+
+    
+    
+
+    const handleQrScannerError = useCallback((message) => {
+        setQrError(message || '');
+        if (message) {
+            console.error('QR scanner error:', message);
+        }
+    }, []);
 
     // Photo display logic
     const getPhotoSrc = (photo) => {
@@ -270,6 +549,11 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             case 'settings':
                 navigate('/settings');
                 break;
+            case 'qr_scanner':
+                setLastQrValue('');
+                setQrError('');
+                setQrScannerOpen(true);
+                break;
             case 'exit':
                 handleExitClick();
                 break;
@@ -295,7 +579,36 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
         setExitDialogOpen(false);
     };
 
+    const handleQrScannerClose = () => {
+        setQrScannerOpen(false);
+        setQrError('');
+        setLastQrValue('');
+    };
+
+    useEffect(() => {
+        if (!qrScannerOpen || !isTelegramScannerSupported) return;
+        const tg = typeof window !== 'undefined' ? window.Telegram?.WebApp : undefined;
+        if (!tg) return;
+
+        const qrHandler = (payload) => {
+            const text = payload?.data || payload?.qrText || payload;
+            if (text) {
+                handleQrDetected(String(text));
+                tg.closeScanQrPopup?.();
+            }
+        };
+
+        tg.onEvent('qrTextReceived', qrHandler);
+        tg.showScanQrPopup({ text: qrInstruction });
+
+        return () => {
+            tg.offEvent?.('qrTextReceived', qrHandler);
+            tg.closeScanQrPopup?.();
+        };
+    }, [qrScannerOpen, qrInstruction, handleQrDetected, isTelegramScannerSupported]);
+
     return (
+        <>
         <Drawer
             variant="permanent"
             sx={{
@@ -536,6 +849,79 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 </DialogActions>
             </Dialog>
 
+            {/* QR Scanner Dialog */}
+            <Dialog
+                open={qrScannerOpen}
+                onClose={handleQrScannerClose}
+                fullWidth
+                maxWidth="sm"
+                PaperProps={{
+                    sx: { borderRadius: '16px' }
+                }}
+            >
+                <DialogTitle sx={{ fontWeight: 'bold' }}>
+                    {t('qr_scanner_title')}
+                </DialogTitle>
+                <DialogContent dividers>
+                    <DialogContentText sx={{ mb: 2 }}>
+                        {qrInstruction}
+                    </DialogContentText>
+                    {isTelegramScannerSupported ? (
+                        <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            sx={{ textAlign: 'center', mt: 2 }}
+                        >
+                            {tgHintText}
+                        </Typography>
+                    ) : (
+                        qrScannerOpen && (
+                            <SidebarQrScanner
+                                onDetected={handleQrDetected}
+                                onError={handleQrScannerError}
+                                instruction={qrInstruction}
+                            />
+                        )
+                    )}
+                    {lastQrValue && (
+                        <Box
+                            sx={{
+                                mt: 2,
+                                p: 1.5,
+                                borderRadius: 2,
+                                bgcolor: 'grey.100',
+                                wordBreak: 'break-word',
+                            }}
+                        >
+                            <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}
+                            >
+                                {t('qr_scanner_last_value')}
+                            </Typography>
+                            <Typography variant="body1" sx={{ wordBreak: 'break-all' }}>
+                                {lastQrValue}
+                            </Typography>
+                        </Box>
+                    )}
+                    {qrError && (
+                        <Typography color="error" variant="body2" sx={{ mt: 2 }}>
+                            {qrError}
+                        </Typography>
+                    )}
+                </DialogContent>
+                <DialogActions sx={{ px: 3, pb: 2 }}>
+                    <Button
+                        onClick={handleQrScannerClose}
+                        variant="contained"
+                        sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 'bold' }}
+                    >
+                        {t('close')}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
             {/* Footer Text */}
             {open && (
                 <Box
@@ -551,6 +937,9 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 </Box>
             )}
         </Drawer>
+        
+        <audio ref={successAudioRef} src="/sounds/check.mp3" preload="auto" />
+        </>
     );
 }
 
