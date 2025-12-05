@@ -101,6 +101,16 @@ public class UserService implements UserDetailsService {
                     enrichedDoctor.setSpeciality(doctor.getSpeciality()); // Keep original ID
                     enrichedDoctor.setPhoto(doctor.getPhoto());
                     enrichedDoctor.setState(doctor.getState());
+                    enrichedDoctor.setExperience(doctor.getExperience());
+                    enrichedDoctor.setSmena(doctor.getSmena());
+                    enrichedDoctor.setLang(doctor.getLang());
+                    enrichedDoctor.setPhone1(doctor.getPhone1());
+                    enrichedDoctor.setPhone2(doctor.getPhone2());
+                    enrichedDoctor.setDescription(doctor.getDescription());
+                    enrichedDoctor.setEmailConfirmed(doctor.getEmailConfirmed());
+                    enrichedDoctor.setTelegramId(doctor.getTelegramId());
+                    enrichedDoctor.setTgUserId(doctor.getTgUserId());
+                    enrichedDoctor.setTgUsername(doctor.getTgUsername());
                     
                     // Add speciality names to description
                     enrichedDoctor.setDescription(originalDescription + "||SPECIALITY:" + specialityInfo);
