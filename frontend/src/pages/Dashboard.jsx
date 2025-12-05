@@ -96,6 +96,9 @@ export default function Dashboard() {
                     console.log('First booking patientId:', bookings[0].patientId, 'Type:', typeof bookings[0].patientId);
                 }
 
+                // Filter only paid bookings (statusPayment === 1)
+                bookings = bookings.filter(booking => booking.statusPayment === 1);
+
                 // Sort by insTime (most recent first), fallback to startTime
                 bookings = bookings.sort((a, b) => {
                     const dateA = a.insTime ? new Date(a.insTime) : (a.startTime ? new Date(a.startTime) : new Date(0));
