@@ -133,15 +133,12 @@ export default function Bookings() {
 
     // Auto-select categories if only one option available
     useEffect(() => {
-        if (!formData.doctorId || dialogMode === 'view') return;
+        if (!formData.doctorId || dialogMode === 'view' || doctorCategories.topCategoryIds.size === 0) return;
         
         // Auto-select top category if only one
         const availableTopCats = topCategories.filter(cat => {
             const catIdStr = String(cat.id);
-            const catIdLong = cat.id;
-            // Check both String and Long formats
-            return doctorCategories.topCategoryIds.has(catIdStr) || 
-                   doctorCategories.topCategoryIds.has(String(catIdLong));
+            return doctorCategories.topCategoryIds.has(catIdStr);
         });
         if (availableTopCats.length === 1 && !formData.topCategoryId) {
             setFormData(prev => ({ ...prev, topCategoryId: availableTopCats[0].id }));
@@ -149,15 +146,12 @@ export default function Bookings() {
     }, [formData.doctorId, doctorCategories, topCategories, dialogMode]);
 
     useEffect(() => {
-        if (!formData.topCategoryId || dialogMode === 'view') return;
+        if (!formData.topCategoryId || dialogMode === 'view' || doctorCategories.categoryIds.size === 0) return;
         
         // Auto-select category if only one
         const availableCats = categories.filter(cat => {
             const catIdStr = String(cat.id);
-            const catIdLong = cat.id;
-            // Check both String and Long formats
-            if (!doctorCategories.categoryIds.has(catIdStr) && 
-                !doctorCategories.categoryIds.has(String(catIdLong))) return false;
+            if (!doctorCategories.categoryIds.has(catIdStr)) return false;
             if (String(cat.topCategoryId) !== String(formData.topCategoryId)) return false;
             return true;
         });
@@ -167,15 +161,12 @@ export default function Bookings() {
     }, [formData.topCategoryId, doctorCategories, categories, dialogMode]);
 
     useEffect(() => {
-        if (!formData.categoryId || dialogMode === 'view') return;
+        if (!formData.categoryId || dialogMode === 'view' || doctorCategories.lowCategoryIds.size === 0) return;
         
         // Auto-select low category if only one
         const availableLowCats = lowCategories.filter(lowCat => {
             const lowCatIdStr = String(lowCat.id);
-            const lowCatIdLong = lowCat.id;
-            // Check both String and Long formats
-            if (!doctorCategories.lowCategoryIds.has(lowCatIdStr) && 
-                !doctorCategories.lowCategoryIds.has(String(lowCatIdLong))) return false;
+            if (!doctorCategories.lowCategoryIds.has(lowCatIdStr)) return false;
             if (String(lowCat.categoryId) !== String(formData.categoryId)) return false;
             return true;
         });
@@ -312,10 +303,21 @@ export default function Bookings() {
             });
             if (response.data.resultCode === 0) {
                 const data = response.data.data;
+                // Convert all IDs to strings for consistent comparison
+                const topCategoryIdsSet = new Set((data.topCategoryIds || []).map(id => String(id)));
+                const categoryIdsSet = new Set((data.categoryIds || []).map(id => String(id)));
+                const lowCategoryIdsSet = new Set((data.lowCategoryIds || []).map(id => String(id)));
+                
+                console.log('Doctor categories fetched:', {
+                    topCategoryIds: Array.from(topCategoryIdsSet),
+                    categoryIds: Array.from(categoryIdsSet),
+                    lowCategoryIds: Array.from(lowCategoryIdsSet)
+                });
+                
                 setDoctorCategories({
-                    topCategoryIds: new Set(data.topCategoryIds || []),
-                    categoryIds: new Set(data.categoryIds || []),
-                    lowCategoryIds: new Set(data.lowCategoryIds || []),
+                    topCategoryIds: topCategoryIdsSet,
+                    categoryIds: categoryIdsSet,
+                    lowCategoryIds: lowCategoryIdsSet,
                 });
             }
         } catch (error) {
@@ -1708,20 +1710,23 @@ export default function Bookings() {
                                             },
                                         }}
                                     >
-                                        {topCategories
+                                        {formData.doctorId && doctorCategories.topCategoryIds.size === 0 ? (
+                                            <MenuItem disabled>Shifokor xizmatlari yuklanmoqda...</MenuItem>
+                                        ) : topCategories
                                             .filter(cat => {
-                                                if (!formData.doctorId) return false;
+                                                if (!formData.doctorId || doctorCategories.topCategoryIds.size === 0) return false;
                                                 const catIdStr = String(cat.id);
-                                                const catIdLong = cat.id;
-                                                // Check both String and Long formats
-                                                return doctorCategories.topCategoryIds.has(catIdStr) || 
-                                                       doctorCategories.topCategoryIds.has(String(catIdLong));
+                                                // Check if category ID exists in doctor's services
+                                                return doctorCategories.topCategoryIds.has(catIdStr);
                                             })
                                             .map((cat) => (
                                                 <MenuItem key={cat.id} value={cat.id}>
                                                     {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
                                                 </MenuItem>
                                             ))}
+                                        {formData.doctorId && doctorCategories.topCategoryIds.size > 0 && topCategories.filter(cat => doctorCategories.topCategoryIds.has(String(cat.id))).length === 0 && (
+                                            <MenuItem disabled>Bu shifokor uchun kategoriyalar topilmadi</MenuItem>
+                                        )}
                                     </Select>
                                     {validationErrors.topCategoryId && (
                                         <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
@@ -1751,15 +1756,16 @@ export default function Bookings() {
                                             },
                                         }}
                                     >
-                                        {categories
+                                        {formData.doctorId && formData.topCategoryId && doctorCategories.categoryIds.size === 0 ? (
+                                            <MenuItem disabled>Kategoriyalar yuklanmoqda...</MenuItem>
+                                        ) : categories
                                             .filter(cat => {
-                                                if (!formData.doctorId) return false;
+                                                if (!formData.doctorId || !formData.topCategoryId || doctorCategories.categoryIds.size === 0) return false;
                                                 const catIdStr = String(cat.id);
-                                                const catIdLong = cat.id;
-                                                // Check both String and Long formats
-                                                if (!doctorCategories.categoryIds.has(catIdStr) && 
-                                                    !doctorCategories.categoryIds.has(String(catIdLong))) return false;
-                                                if (formData.topCategoryId && String(cat.topCategoryId) !== String(formData.topCategoryId)) return false;
+                                                // Check if category ID exists in doctor's services
+                                                if (!doctorCategories.categoryIds.has(catIdStr)) return false;
+                                                // Check if category belongs to selected top category
+                                                if (String(cat.topCategoryId) !== String(formData.topCategoryId)) return false;
                                                 return true;
                                             })
                                             .map((cat) => (
@@ -1767,6 +1773,12 @@ export default function Bookings() {
                                                     {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
                                                 </MenuItem>
                                             ))}
+                                        {formData.doctorId && formData.topCategoryId && doctorCategories.categoryIds.size > 0 && categories.filter(cat => {
+                                            const catIdStr = String(cat.id);
+                                            return doctorCategories.categoryIds.has(catIdStr) && String(cat.topCategoryId) === String(formData.topCategoryId);
+                                        }).length === 0 && (
+                                            <MenuItem disabled>Bu shifokor uchun kategoriyalar topilmadi</MenuItem>
+                                        )}
                                     </Select>
                                     {validationErrors.categoryId && (
                                         <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
@@ -1796,15 +1808,16 @@ export default function Bookings() {
                                             },
                                         }}
                                     >
-                                        {lowCategories
+                                        {formData.doctorId && formData.categoryId && doctorCategories.lowCategoryIds.size === 0 ? (
+                                            <MenuItem disabled>Quyi kategoriyalar yuklanmoqda...</MenuItem>
+                                        ) : lowCategories
                                             .filter(lowCat => {
-                                                if (!formData.doctorId) return false;
+                                                if (!formData.doctorId || !formData.categoryId || doctorCategories.lowCategoryIds.size === 0) return false;
                                                 const lowCatIdStr = String(lowCat.id);
-                                                const lowCatIdLong = lowCat.id;
-                                                // Check both String and Long formats
-                                                if (!doctorCategories.lowCategoryIds.has(lowCatIdStr) && 
-                                                    !doctorCategories.lowCategoryIds.has(String(lowCatIdLong))) return false;
-                                                if (formData.categoryId && String(lowCat.categoryId) !== String(formData.categoryId)) return false;
+                                                // Check if low category ID exists in doctor's services
+                                                if (!doctorCategories.lowCategoryIds.has(lowCatIdStr)) return false;
+                                                // Check if low category belongs to selected category
+                                                if (String(lowCat.categoryId) !== String(formData.categoryId)) return false;
                                                 return true;
                                             })
                                             .map((lowCat) => (
@@ -1812,6 +1825,12 @@ export default function Bookings() {
                                                     {i18n.language === 'ru' ? (lowCat.nameRu || lowCat.nameUz) : (lowCat.nameUz || lowCat.nameRu)}
                                                 </MenuItem>
                                             ))}
+                                        {formData.doctorId && formData.categoryId && doctorCategories.lowCategoryIds.size > 0 && lowCategories.filter(lowCat => {
+                                            const lowCatIdStr = String(lowCat.id);
+                                            return doctorCategories.lowCategoryIds.has(lowCatIdStr) && String(lowCat.categoryId) === String(formData.categoryId);
+                                        }).length === 0 && (
+                                            <MenuItem disabled>Bu shifokor uchun quyi kategoriyalar topilmadi</MenuItem>
+                                        )}
                                     </Select>
                                     {validationErrors.lowCategoryId && (
                                         <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
