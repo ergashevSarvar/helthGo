@@ -298,17 +298,32 @@ export default function Bookings() {
     const fetchDoctorCategories = async (doctorId) => {
         if (!doctorId) return;
         try {
-            const response = await api.post('/api/doctorservices/groupedCategories', {
+            // Use /api/doctorservices/byUserId to get all services for the doctor
+            const response = await api.post('/api/doctorservices/byUserId', {
                 userId: doctorId
             });
             if (response.data.resultCode === 0) {
-                const data = response.data.data;
-                // Convert all IDs to strings for consistent comparison
-                const topCategoryIdsSet = new Set((data.topCategoryIds || []).map(id => String(id)));
-                const categoryIdsSet = new Set((data.categoryIds || []).map(id => String(id)));
-                const lowCategoryIdsSet = new Set((data.lowCategoryIds || []).map(id => String(id)));
+                const services = response.data.data || [];
                 
-                console.log('Doctor categories fetched:', {
+                // Extract distinct category IDs from services
+                const topCategoryIdsSet = new Set();
+                const categoryIdsSet = new Set();
+                const lowCategoryIdsSet = new Set();
+                
+                services.forEach(service => {
+                    if (service.topCategoryId && service.topCategoryId.trim()) {
+                        topCategoryIdsSet.add(String(service.topCategoryId).trim());
+                    }
+                    if (service.categoryId && service.categoryId.trim()) {
+                        categoryIdsSet.add(String(service.categoryId).trim());
+                    }
+                    if (service.lowCategoryId && service.lowCategoryId.trim()) {
+                        lowCategoryIdsSet.add(String(service.lowCategoryId).trim());
+                    }
+                });
+                
+                console.log('Doctor services fetched:', services.length, 'services');
+                console.log('Doctor categories extracted:', {
                     topCategoryIds: Array.from(topCategoryIdsSet),
                     categoryIds: Array.from(categoryIdsSet),
                     lowCategoryIds: Array.from(lowCategoryIdsSet)
@@ -322,6 +337,12 @@ export default function Bookings() {
             }
         } catch (error) {
             console.error('Error fetching doctor categories:', error);
+            // Reset categories on error
+            setDoctorCategories({
+                topCategoryIds: new Set(),
+                categoryIds: new Set(),
+                lowCategoryIds: new Set(),
+            });
         }
     };
 
