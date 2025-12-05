@@ -248,7 +248,7 @@ export default function Categories() {
                         <Table>
                             <TableHead>
                                 <TableRow>
-                                    <TableCell sx={{ fontWeight: 600 }}>ID</TableCell>
+                                    <TableCell sx={{ fontWeight: 600 }} align="center">№</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Nomi (UZ)</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Nomi (RU)</TableCell>
                                     <TableCell sx={{ fontWeight: 600 }}>Yaratilgan</TableCell>
@@ -256,12 +256,16 @@ export default function Categories() {
                                 </TableRow>
                             </TableHead>
                             <TableBody>
-                                {categories.map((category) => (
+                                {categories.map((category, index) => (
                                     <TableRow
                                         key={category.id}
                                         sx={{ '&:hover': { backgroundColor: '#f5f5f5' } }}
                                     >
-                                        <TableCell>{category.id}</TableCell>
+                                        <TableCell align="center">
+                                            <Typography variant="body2" fontWeight="600" color="text.secondary">
+                                                {index + 1}
+                                            </Typography>
+                                        </TableCell>
                                         <TableCell>
                                             <Typography variant="body2" fontWeight={500}>
                                                 {category.nameUz || '-'}

@@ -601,25 +601,48 @@ export default function Bookings() {
             sortable: false,
             filterable: false,
             renderCell: (params) => {
-                try {
-                    const relativeIndex = params.api.getRowIndexRelativeToVisibleRows(params.row.id);
-                    const page = paginationModel.page;
-                    const pageSize = paginationModel.pageSize;
-                    const rowNumber = page * pageSize + relativeIndex + 1;
+                // Find index in filteredBookings array
+                const index = filteredBookings.findIndex(row => {
+                    // Compare IDs (handle both string and number types)
+                    return row.id === params.row.id || 
+                           String(row.id) === String(params.row.id) ||
+                           (row.id && params.row.id && String(row.id).trim() === String(params.row.id).trim());
+                });
+                
+                if (index === -1) {
+                    // If not found, try using API
+                    try {
+                        const relativeIndex = params.api.getRowIndexRelativeToVisibleRows(params.row.id);
+                        if (relativeIndex !== undefined && relativeIndex !== null && !isNaN(relativeIndex)) {
+                            const page = paginationModel.page;
+                            const pageSize = paginationModel.pageSize;
+                            const rowNumber = page * pageSize + relativeIndex + 1;
+                            return (
+                                <Typography variant="body2" fontWeight="600" color="text.secondary">
+                                    {rowNumber}
+                                </Typography>
+                            );
+                        }
+                    } catch (error) {
+                        // Ignore error
+                    }
                     return (
                         <Typography variant="body2" fontWeight="600" color="text.secondary">
-                            {rowNumber}
-                        </Typography>
-                    );
-                } catch (error) {
-                    // Fallback to simple index if API is not available
-                    const index = filteredBookings.findIndex(row => row.id === params.row.id);
-                    return (
-                        <Typography variant="body2" fontWeight="600" color="text.secondary">
-                            {index !== -1 ? index + 1 : '-'}
+                            -
                         </Typography>
                     );
                 }
+                
+                // Calculate row number with pagination
+                const page = paginationModel.page;
+                const pageSize = paginationModel.pageSize;
+                const rowNumber = page * pageSize + index + 1;
+                
+                return (
+                    <Typography variant="body2" fontWeight="600" color="text.secondary">
+                        {rowNumber}
+                    </Typography>
+                );
             },
         },
         {

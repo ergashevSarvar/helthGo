@@ -15,7 +15,7 @@ import {
     CircularProgress,
     InputAdornment,
 } from '@mui/material';
-import { DataGrid } from '@mui/x-data-grid';
+import { DataGrid, useGridApiRef } from '@mui/x-data-grid';
 import {
     Add as AddIcon,
     Edit as EditIcon,
@@ -50,6 +50,7 @@ export default function Specializations() {
         page: 0,
         pageSize: 10,
     });
+    const apiRef = useGridApiRef();
 
     useEffect(() => {
         // Set favicon
@@ -211,9 +212,57 @@ export default function Specializations() {
     const columns = [
         {
             field: 'id',
-            headerName: 'ID',
-            width: 100,
+            headerName: '№',
+            width: 70,
             flex: 0,
+            align: 'center',
+            headerAlign: 'center',
+            sortable: false,
+            filterable: false,
+            renderCell: (params) => {
+                // Find index in filteredSpecializations array
+                const index = filteredSpecializations.findIndex(row => {
+                    // Compare IDs (handle both string and number types)
+                    return row.id === params.row.id || 
+                           String(row.id) === String(params.row.id) ||
+                           (row.id && params.row.id && String(row.id).trim() === String(params.row.id).trim());
+                });
+                
+                if (index === -1) {
+                    // If not found, try using API
+                    try {
+                        const relativeIndex = params.api.getRowIndexRelativeToVisibleRows(params.row.id);
+                        if (relativeIndex !== undefined && relativeIndex !== null && !isNaN(relativeIndex)) {
+                            const page = paginationModel.page;
+                            const pageSize = paginationModel.pageSize;
+                            const rowNumber = page * pageSize + relativeIndex + 1;
+                            return (
+                                <Typography variant="body2" fontWeight="600" color="text.secondary">
+                                    {rowNumber}
+                                </Typography>
+                            );
+                        }
+                    } catch (error) {
+                        // Ignore error
+                    }
+                    return (
+                        <Typography variant="body2" fontWeight="600" color="text.secondary">
+                            -
+                        </Typography>
+                    );
+                }
+                
+                // Calculate row number with pagination
+                const page = paginationModel.page;
+                const pageSize = paginationModel.pageSize;
+                const rowNumber = page * pageSize + index + 1;
+                
+                return (
+                    <Typography variant="body2" fontWeight="600" color="text.secondary">
+                        {rowNumber}
+                    </Typography>
+                );
+            },
         },
         {
             field: 'nameUz',
@@ -386,6 +435,7 @@ export default function Specializations() {
                             width: '100%'
                         }}>
                             <DataGrid
+                                apiRef={apiRef}
                                 rows={filteredSpecializations}
                                 columns={columns}
                                 paginationModel={paginationModel}
