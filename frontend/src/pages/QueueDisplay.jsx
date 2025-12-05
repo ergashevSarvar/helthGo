@@ -189,16 +189,17 @@ export default function QueueDisplay() {
                 };
             });
 
+            // Filter only bookings with status === 0 (In Queue)
+            bookingData = bookingData.filter(booking => booking.status === 0);
+
             setBookings(bookingData);
 
-            // Calculate statistics
+            // Calculate statistics - all bookings are now status === 0 (In Queue)
             const total = bookingData.length;
-            const inQueue = bookingData.filter(b => b.status === 0).length; // status 0 = created/in queue
-            const inConsultation = bookingData.filter(b => b.status === 1 && b.startTime && !b.finishedTime).length; // status 1 + has start time but no finish time
-            const completed = bookingData.filter(b => b.status === 1 && b.finishedTime).length; // status 1 + has finished time
-
-            // Count cancelled bookings
-            const cancelled = bookingData.filter(b => b.status === 2).length;
+            const inQueue = bookingData.length; // All filtered bookings are in queue
+            const inConsultation = 0; // No bookings in consultation (filtered out)
+            const completed = 0; // No completed bookings (filtered out)
+            const cancelled = 0; // No cancelled bookings (filtered out)
 
             setStats({
                 total,
