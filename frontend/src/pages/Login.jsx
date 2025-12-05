@@ -195,13 +195,15 @@ export default function Login() {
     return (
         <>
             <Box sx={{ 
-                minHeight: '100vh', 
+                minHeight: { xs: '100vh', md: '100vh' },
                 height: { xs: 'auto', md: '100vh' },
                 display: 'flex', 
                 flexDirection: { xs: 'column', md: 'row' },
                 margin: 0,
                 padding: 0,
-                overflow: { xs: 'auto', md: 'hidden' }
+                overflow: { xs: 'auto', md: 'hidden' },
+                overflowX: 'hidden',
+                WebkitOverflowScrolling: 'touch',
             }}>
                 {/* Left Hero */}
                 <BackgroundBox flex={1}>

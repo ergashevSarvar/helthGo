@@ -371,7 +371,8 @@ export default function Profile() {
                         flexGrow: 1,
                         width: '100%',
                         maxWidth: '100%',
-                        overflow: 'hidden',
+                        overflow: { xs: 'auto', md: 'auto' },
+                        overflowX: 'hidden',
                         backgroundColor: '#f8f9fa',
                     }}
                 >

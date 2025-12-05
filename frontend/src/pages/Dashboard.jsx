@@ -436,7 +436,8 @@ export default function Dashboard() {
                     transition: 'all 0.3s',
                     width: '100%',
                     maxWidth: '100%',
-                    overflow: 'hidden',
+                    overflow: { xs: 'auto', md: 'auto' },
+                    overflowX: 'hidden',
                 }}
             >
                 <DashboardHeader user={userData} title={t('page_dashboard')} />

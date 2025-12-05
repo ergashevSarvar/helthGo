@@ -702,9 +702,11 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 px: 1, 
                 pt: 2, 
                 flex: 1, 
-                overflowY: 'auto',
+                overflowY: { xs: 'auto', md: 'auto' },
+                overflowX: 'hidden',
                 minHeight: 0,
-                maxHeight: 'calc(100vh - 300px)',
+                maxHeight: { xs: 'none', md: 'calc(100vh - 300px)' },
+                WebkitOverflowScrolling: 'touch',
             }}>
                 {menuSections.map((section, sectionIndex) => (
                     <Box key={sectionIndex}>

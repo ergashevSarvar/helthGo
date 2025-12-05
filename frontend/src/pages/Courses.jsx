@@ -174,7 +174,7 @@ const loadCourses = async (newPage = page, newSize = size) => {
         onToggle={() => setSidebarOpen(!sidebarOpen)}
       />
 
-      <Box component="main" sx={{ flexGrow: 1, p: { xs: 2, md: 3 } }}>
+      <Box component="main" sx={{ flexGrow: 1, p: { xs: 2, md: 3 }, overflow: { xs: 'auto', md: 'auto' }, overflowX: 'hidden' }}>
         <DashboardHeader user={userData} title={t('courses')} />
 
         <Paper
