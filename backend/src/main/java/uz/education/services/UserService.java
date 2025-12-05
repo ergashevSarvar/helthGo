@@ -653,6 +653,7 @@ public class UserService implements UserDetailsService {
         responseUser.setPhone1(savedUser.getPhone1());
         responseUser.setPhone2(savedUser.getPhone2());
         responseUser.setExperience(savedUser.getExperience());
+        responseUser.setSmena(savedUser.getSmena());
         responseUser.setTgUserId(savedUser.getTgUserId());
         responseUser.setTgUsername(savedUser.getTgUsername());
         responseUser.setSpeciality(savedUser.getSpeciality());

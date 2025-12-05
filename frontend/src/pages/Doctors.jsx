@@ -1056,7 +1056,10 @@ export default function Doctors() {
             headerName: 'Tajriba yili',
             flex: 0.8,
             minWidth: 120,
-            renderCell: (params) => params.value || '-',
+            renderCell: (params) => {
+                const experience = params.value;
+                return experience && experience.trim() !== '' ? experience : '-';
+            },
         },
         {
             field: 'actions',
