@@ -295,6 +295,7 @@ public class UserService implements UserDetailsService {
             existing.setLang(user.getLang() != null ? user.getLang() : existing.getLang());
             existing.setSpeciality(user.getSpeciality() != null ? user.getSpeciality() : existing.getSpeciality());
             existing.setSmena(user.getSmena() != null ? user.getSmena() : existing.getSmena());
+            existing.setExperience(user.getExperience() != null ? user.getExperience() : existing.getExperience());
             
             // Update updTime to current timestamp
             existing.setUpdTime(new java.util.Date());
