@@ -25,11 +25,10 @@ const BackgroundBox = styled(Box)(({ theme }) => ({
     alignItems: 'center',
     padding: theme.spacing(4),
     textAlign: 'center',
-    minHeight: '100vh',
+    minHeight: { xs: '50vh', md: '100vh' },
     width: '100%',
     margin: 0,
     [theme.breakpoints.down('md')]: {
-        minHeight: '50vh',
         padding: theme.spacing(2),
     },
 }));
@@ -40,12 +39,11 @@ const FormBox = styled(Box)(({ theme }) => ({
     justifyContent: 'center',
     padding: theme.spacing(4),
     backgroundColor: '#fff',
-    minHeight: '100vh',
+    minHeight: { xs: 'auto', md: '100vh' },
     width: '100%',
     margin: 0,
     [theme.breakpoints.down('md')]: {
         padding: theme.spacing(3),
-        minHeight: '50vh',
     },
 }));
 
@@ -56,17 +54,42 @@ export default function Login() {
     const navigate = useNavigate();
     const location = useLocation();
 
-    // Remove body margins and scrollbars for login page
+    // Remove body margins and scrollbars for login page (only on desktop)
     useEffect(() => {
         // Set favicon
         setFavicon('/logo.png');
         
+        // Check if mobile device (screen width < 960px)
+        const isMobile = window.innerWidth < 960;
+        
         document.body.style.margin = '0';
         document.body.style.padding = '0';
-        document.body.style.overflow = 'hidden';
         document.documentElement.style.margin = '0';
         document.documentElement.style.padding = '0';
-        document.documentElement.style.overflow = 'hidden';
+        
+        // Only hide overflow on desktop (large screens)
+        // On mobile, allow scrolling
+        if (!isMobile) {
+            document.body.style.overflow = 'hidden';
+            document.documentElement.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = 'auto';
+            document.documentElement.style.overflow = 'auto';
+        }
+        
+        // Handle window resize
+        const handleResize = () => {
+            const isMobileNow = window.innerWidth < 960;
+            if (!isMobileNow) {
+                document.body.style.overflow = 'hidden';
+                document.documentElement.style.overflow = 'hidden';
+            } else {
+                document.body.style.overflow = 'auto';
+                document.documentElement.style.overflow = 'auto';
+            }
+        };
+        
+        window.addEventListener('resize', handleResize);
         
         // Cleanup on unmount
         return () => {
@@ -76,6 +99,7 @@ export default function Login() {
             document.documentElement.style.margin = '';
             document.documentElement.style.padding = '';
             document.documentElement.style.overflow = '';
+            window.removeEventListener('resize', handleResize);
         };
     }, []);
 
@@ -172,12 +196,12 @@ export default function Login() {
         <>
             <Box sx={{ 
                 minHeight: '100vh', 
-                height: '100vh',
+                height: { xs: 'auto', md: '100vh' },
                 display: 'flex', 
                 flexDirection: { xs: 'column', md: 'row' },
                 margin: 0,
                 padding: 0,
-                overflow: 'hidden'
+                overflow: { xs: 'auto', md: 'hidden' }
             }}>
                 {/* Left Hero */}
                 <BackgroundBox flex={1}>
