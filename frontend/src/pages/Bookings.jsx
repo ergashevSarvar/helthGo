@@ -179,13 +179,12 @@ export default function Bookings() {
         }
     }, [formData.categoryId, doctorCategories, lowCategories, dialogMode]);
 
-    // Fetch time slots when low category and date are selected
+    // Fetch time slots when low category is selected (removed date dependency, using current date)
     useEffect(() => {
-        if (formData.lowCategoryId && formData.doctorId && formData.startTime) {
-            const date = formData.startTime.split('T')[0];
-            fetchAvailableTimeSlots(formData.doctorId, date, formData.lowCategoryId);
+        if (formData.lowCategoryId && formData.doctorId) {
+            fetchAvailableTimeSlots(formData.doctorId, formData.lowCategoryId);
         }
-    }, [formData.lowCategoryId, formData.doctorId, formData.startTime]);
+    }, [formData.lowCategoryId, formData.doctorId]);
 
     // Refetch bookings when date filters change (for doctors)
     useEffect(() => {
@@ -350,17 +349,32 @@ export default function Bookings() {
         }
     };
 
-    const fetchAvailableTimeSlots = async (doctorId, date, lowCategoryId) => {
-        if (!doctorId || !date || !lowCategoryId) {
+    const fetchAvailableTimeSlots = async (doctorId, lowCategoryId) => {
+        if (!doctorId || !lowCategoryId) {
             setAvailableTimeSlots([]);
             return;
         }
         setLoadingTimeSlots(true);
         try {
+            // Get current date in YYYY-MM-DD format
+            const today = new Date();
+            const currentDate = today.toISOString().split('T')[0];
+            
+            // Find low category to get topCategoryId and categoryId
+            const lowCat = lowCategories.find(lc => lc.id === lowCategoryId || String(lc.id) === String(lowCategoryId));
+            if (!lowCat) {
+                setAvailableTimeSlots([]);
+                setLoadingTimeSlots(false);
+                return;
+            }
+            
             const response = await api.post('/api/booking/getAvailableTimeSlotsV2', {
                 doctorId: doctorId,
-                date: date,
-                lowCategoryId: lowCategoryId
+                date: currentDate,
+                topCategoryId: lowCat.topCategoryId ? String(lowCat.topCategoryId) : null,
+                categoryId: lowCat.categoryId ? String(lowCat.categoryId) : null,
+                lowCategoryId: String(lowCategoryId),
+                lang: i18n.language || 'uz'
             });
             if (response.data.resultCode === 0) {
                 const data = response.data.data;
@@ -779,11 +793,8 @@ export default function Bookings() {
                 if (lowCat && lowCat.price1) {
                     newData.price = lowCat.price1;
                 }
-                // Fetch available time slots
-                if (newData.startTime) {
-                    const date = newData.startTime.split('T')[0];
-                    fetchAvailableTimeSlots(newData.doctorId, date, value);
-                }
+                // Fetch available time slots with current date
+                fetchAvailableTimeSlots(newData.doctorId, value);
             }
             
             // When payment method changes, update statusPayment
@@ -1873,42 +1884,8 @@ export default function Bookings() {
                                     )}
                                 </FormControl>
                             </Grid>
-                            {/* Date and Time Selection */}
-                            <Grid item xs={12} sm={6}>
-                                <TextField
-                                    fullWidth
-                                    label="Sana *"
-                                    type="date"
-                                    name="startTime"
-                                    value={formData.startTime ? formData.startTime.split('T')[0] : ''}
-                                    onChange={(e) => {
-                                        const date = e.target.value;
-                                        if (date && formData.lowCategoryId && formData.doctorId) {
-                                            fetchAvailableTimeSlots(formData.doctorId, date, formData.lowCategoryId);
-                                        }
-                                        setFormData(prev => ({ ...prev, startTime: date ? date + 'T00:00' : '' }));
-                                    }}
-                                    disabled={dialogMode === 'view' || !formData.lowCategoryId}
-                                    required
-                                    error={!!validationErrors.startTime}
-                                    helperText={validationErrors.startTime}
-                                    InputLabelProps={{ shrink: true }}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
-                                            borderRadius: '12px',
-                                            '&:hover': {
-                                                backgroundColor: '#eeeeee',
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
-                                            },
-                                        },
-                                    }}
-                                />
-                            </Grid>
                             
-                            {/* Price - auto-filled from low category */}
+                            {/* Price - auto-filled from low category, but editable */}
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
@@ -1917,7 +1894,7 @@ export default function Bookings() {
                                     name="price"
                                     value={formData.price}
                                     onChange={handleInputChange}
-                                    disabled={dialogMode === 'view' || !!formData.lowCategoryId}
+                                    disabled={dialogMode === 'view'}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
                                             backgroundColor: '#f5f5f5',
@@ -1930,31 +1907,38 @@ export default function Bookings() {
                                             },
                                         },
                                     }}
-                                    helperText={formData.lowCategoryId ? 'Narx quyi kategoriyadan avtomatik olinadi' : ''}
+                                    helperText={formData.lowCategoryId ? 'Narx quyi kategoriyadan avtomatik olinadi, lekin tahrirlash mumkin' : ''}
                                 />
                             </Grid>
                             
                             {/* Available Time Slots */}
-                            {formData.lowCategoryId && formData.doctorId && formData.startTime && (
+                            {formData.lowCategoryId && formData.doctorId && (
                                 <Grid item xs={12}>
                                     <Paper sx={{ p: 2, backgroundColor: '#f8f9fa', borderRadius: '12px' }}>
                                         <Typography variant="subtitle1" fontWeight="600" sx={{ mb: 2 }}>
-                                            Mavjud vaqtlar:
+                                            Mavjud vaqtlar (Bugungi sana):
                                         </Typography>
                                         {loadingTimeSlots ? (
                                             <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
                                                 <CircularProgress size={24} />
                                             </Box>
                                         ) : availableTimeSlots.length > 0 ? (
-                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                            <Box sx={{ 
+                                                display: 'grid', 
+                                                gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))',
+                                                gap: 1.5,
+                                                mt: 1
+                                            }}>
                                                 {availableTimeSlots.map((time) => {
-                                                    const date = formData.startTime.split('T')[0];
-                                                    const fullDateTime = `${date}T${time}:00`;
+                                                    // Use current date
+                                                    const today = new Date();
+                                                    const currentDate = today.toISOString().split('T')[0];
+                                                    const fullDateTime = `${currentDate}T${time}:00`;
                                                     const isSelected = formData.selectedTimeSlot === fullDateTime;
                                                     return (
-                                                        <Chip
+                                                        <Button
                                                             key={time}
-                                                            label={time}
+                                                            variant={isSelected ? 'contained' : 'outlined'}
                                                             onClick={() => {
                                                                 const lowCat = lowCategories.find(lc => lc.id === formData.lowCategoryId || String(lc.id) === String(formData.lowCategoryId));
                                                                 const treatTime = lowCat?.treatTime || 20;
@@ -1967,23 +1951,31 @@ export default function Bookings() {
                                                                     finishedTime: endDateTime.toISOString().slice(0, 16)
                                                                 }));
                                                             }}
-                                                            color={isSelected ? 'primary' : 'default'}
                                                             sx={{
-                                                                cursor: 'pointer',
+                                                                minWidth: '80px',
+                                                                height: '40px',
+                                                                borderRadius: '8px',
                                                                 fontWeight: isSelected ? 'bold' : 'normal',
-                                                                fontSize: '0.9rem',
-                                                                padding: '8px 16px',
+                                                                fontSize: '0.875rem',
+                                                                textTransform: 'none',
+                                                                backgroundColor: isSelected ? 'primary.main' : 'transparent',
+                                                                color: isSelected ? 'white' : 'text.primary',
+                                                                border: isSelected ? 'none' : '1px solid',
+                                                                borderColor: 'divider',
                                                                 '&:hover': {
                                                                     backgroundColor: isSelected ? 'primary.dark' : 'action.hover',
+                                                                    borderColor: isSelected ? 'primary.dark' : 'primary.main',
                                                                 },
                                                             }}
-                                                        />
+                                                        >
+                                                            {time}
+                                                        </Button>
                                                     );
                                                 })}
                                             </Box>
                                         ) : (
                                             <Typography variant="body2" color="text.secondary">
-                                                Bu sanada mavjud vaqtlar yo'q
+                                                Bugungi sanada mavjud vaqtlar yo'q
                                             </Typography>
                                         )}
                                     </Paper>
