@@ -23,7 +23,7 @@ import {
     Fab,
     InputAdornment,
 } from '@mui/material';
-import { DataGrid } from '@mui/x-data-grid';
+import { DataGrid, useGridApiRef } from '@mui/x-data-grid';
 import {
     Add as AddIcon,
     Edit as EditIcon,
@@ -58,6 +58,7 @@ export default function DoctorWorkingHours() {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [workingHourToDelete, setWorkingHourToDelete] = useState(null);
     const { t } = useTranslation();
+    const apiRef = useGridApiRef();
     const [formData, setFormData] = useState({
         userId: '',
         dinnerStartTime: '12:30',
@@ -177,6 +178,37 @@ export default function DoctorWorkingHours() {
 
     // DataGrid columns definition
     const columns = [
+        {
+            field: 'id',
+            headerName: '№',
+            width: 70,
+            flex: 0,
+            align: 'center',
+            headerAlign: 'center',
+            sortable: false,
+            filterable: false,
+            renderCell: (params) => {
+                try {
+                    const relativeIndex = params.api.getRowIndexRelativeToVisibleRows(params.row.id);
+                    const page = paginationModel.page;
+                    const pageSize = paginationModel.pageSize;
+                    const rowNumber = page * pageSize + relativeIndex + 1;
+                    return (
+                        <Typography variant="body2" fontWeight="600" color="text.secondary">
+                            {rowNumber}
+                        </Typography>
+                    );
+                } catch (error) {
+                    // Fallback to simple index if API is not available
+                    const index = filteredWorkingHoursWithSearch.findIndex(row => row.id === params.row.id);
+                    return (
+                        <Typography variant="body2" fontWeight="600" color="text.secondary">
+                            {index !== -1 ? index + 1 : '-'}
+                        </Typography>
+                    );
+                }
+            },
+        },
         {
             field: 'doctorName',
             headerName: 'Shifokor',
@@ -840,6 +872,7 @@ export default function DoctorWorkingHours() {
                                 width: '100%'
                             }}>
                                 <DataGrid
+                                    apiRef={apiRef}
                                     rows={filteredWorkingHoursWithSearch}
                                     columns={columns}
                                     paginationModel={paginationModel}
