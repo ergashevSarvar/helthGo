@@ -262,12 +262,12 @@ export default function Bookings() {
 
     const fetchPatients = async () => {
         try {
-            // Assuming there's a patient API endpoint
+            // Fetch all users and filter only patients (user_type = 'patient')
             const response = await api.post('/api/user/all', {});
             if (response.data.resultCode === 0) {
-                // Filter only patients (userType === 'user' or 'patient')
+                // Filter only patients (userType === 'patient')
                 const patientList = (response.data.data || []).filter(
-                    user => user.userType === 'user' || user.userType === 'patient'
+                    user => user.userType === 'patient'
                 );
                 setPatients(patientList);
             }
@@ -398,17 +398,27 @@ export default function Bookings() {
         if (!fullName || !fullName.trim()) {
             return { firstname: '', lastname: '', middlename: '' };
         }
-        const parts = fullName.trim().split(/\s+/);
-        if (parts.length === 1) {
+        const parts = fullName.trim().split(/\s+/).filter(p => p.length > 0);
+        
+        if (parts.length === 0) {
+            return { firstname: '', lastname: '', middlename: '' };
+        } else if (parts.length === 1) {
+            // Faqat bir so'z - ism deb hisoblaymiz
             return { firstname: parts[0], lastname: '', middlename: '' };
         } else if (parts.length === 2) {
-            return { firstname: parts[0], lastname: parts[1], middlename: '' };
+            // Ikki so'z - birinchi familiya, ikkinchi ism
+            return { firstname: parts[1], lastname: parts[0], middlename: '' };
         } else {
-            // 3 yoki ko'proq - oxirgisi otchestvo, birinchisi ism, qolganlari familiya
+            // 3 yoki ko'proq so'z
+            // Uzbek ismlarida odatda: Familiya Ism Otchestvo
+            // Masalan: Ergashev Bobur Anvar o'g'li
+            // Birinchi so'z - familiya (lastname)
+            // Ikkinchi so'z - ism (firstname)
+            // Qolganlari - otchestvo (middlename)
             return {
-                firstname: parts[0],
-                lastname: parts.slice(1, -1).join(' '),
-                middlename: parts[parts.length - 1]
+                firstname: parts[1] || '',
+                lastname: parts[0] || '',
+                middlename: parts.slice(2).join(' ') || ''
             };
         }
     };
@@ -1563,6 +1573,23 @@ export default function Bookings() {
                                         const phone = option.phone || option.phone1 || '';
                                         const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
                                         return phone ? `${phone} - ${name}` : name;
+                                    }}
+                                    filterOptions={(options, params) => {
+                                        const { inputValue } = params;
+                                        if (!inputValue) return options;
+                                        
+                                        const searchTerm = inputValue.toLowerCase().trim();
+                                        return options.filter(option => {
+                                            const phone = (option.phone || option.phone1 || '').toLowerCase();
+                                            const name = [option.lastname, option.firstname, option.middlename]
+                                                .filter(Boolean)
+                                                .join(' ')
+                                                .toLowerCase();
+                                            const fullText = phone ? `${phone} - ${name}` : name;
+                                            return fullText.includes(searchTerm) || 
+                                                   phone.includes(searchTerm) || 
+                                                   name.includes(searchTerm);
+                                        });
                                     }}
                                     value={formData.patientId ? patients.find(p => p.id === formData.patientId) || patientSearchValue : patientSearchValue}
                                     onInputChange={(event, newInputValue) => {
