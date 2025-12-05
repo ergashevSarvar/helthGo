@@ -79,6 +79,17 @@ public class Booking extends AbstractAuditingEntity {
     @Column(name = "notes", length = 1000)
     private String notes = "";
 
+    @Column(name = "paymment_type", length = 1000)
+    private String paymmentType = ""; // cash, card (electron), payme (electron)
+
+    public String getPaymmentType() {
+        return paymmentType;
+    }
+
+    public void setPaymmentType(String paymmentType) {
+        this.paymmentType = paymmentType;
+    }
+
     public LocalDateTime getBookingTime() {
         return bookingTime;
     }

@@ -43,6 +43,8 @@ export default function Dashboard() {
     const [patients, setPatients] = useState([]);
     const [lowCategories, setLowCategories] = useState([]);
     const [loadingBookings, setLoadingBookings] = useState(true);
+    const [dailyStatistics, setDailyStatistics] = useState(null);
+    const [loadingStatistics, setLoadingStatistics] = useState(true);
 
     useEffect(() => {
         // Set favicon
@@ -65,8 +67,34 @@ export default function Dashboard() {
             fetchRecentBookings();
             fetchDoctorsAndPatients();
             fetchLowCategories();
+            fetchDailyStatistics();
         }
     }, [userData]);
+
+    // Auto-refresh statistics every minute
+    useEffect(() => {
+        if (!userData) return;
+
+        const interval = setInterval(() => {
+            fetchDailyStatistics();
+        }, 60000); // 1 minute = 60000 milliseconds
+
+        return () => clearInterval(interval);
+    }, [userData]);
+
+    const fetchDailyStatistics = async () => {
+        try {
+            setLoadingStatistics(true);
+            const response = await api.post('/api/statistics/daily', {});
+            if (response.data.resultCode === 0) {
+                setDailyStatistics(response.data.data);
+            }
+        } catch (error) {
+            console.error('Error fetching daily statistics:', error);
+        } finally {
+            setLoadingStatistics(false);
+        }
+    };
 
     const fetchRecentBookings = useCallback(async () => {
         try {
@@ -309,38 +337,52 @@ export default function Dashboard() {
                     },
                 ];
             case 'admin':
+                if (!dailyStatistics) {
+                    return [
+                        {
+                            title: 'Jami shifokorlar',
+                            value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
+                            icon: <LocalHospitalIcon />,
+                            iconBg: '#e3f2fd',
+                        },
+                        {
+                            title: 'Jami bronlar',
+                            value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
+                            icon: <BookIcon />,
+                            iconBg: '#f3e5f5',
+                        },
+                        {
+                            title: 'Jami tushum',
+                            value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
+                            icon: <MoneyIcon />,
+                            iconBg: '#e8f5e9',
+                        },
+                    ];
+                }
                 return [
                     {
-                        title: 'Shifokorlar',
-                        value: '32',
-                        subtitle: t('active'),
-                        trend: '+5',
+                        title: 'Jami shifokorlar',
+                        value: `${dailyStatistics.totalDoctors || 0} nafar`,
+                        subtitle: `Jami shifokorlar: ${dailyStatistics.totalDoctors || 0} nafar | Faol shifokorlar: ${dailyStatistics.activeDoctors || 0} nafar | Ta'tildagi shifokorlar: ${dailyStatistics.doctorsOnHoliday || 0} nafar`,
                         icon: <LocalHospitalIcon />,
                         iconBg: '#e3f2fd',
                     },
                     {
-                        title: 'Ish vaqtlari',
-                        value: '187',
-                        subtitle: t('since_last_week'),
-                        trend: '+15',
-                        icon: <AccessTimeIcon />,
+                        title: 'Jami bronlar',
+                        value: `${dailyStatistics.totalBookings || 0} ta`,
+                        subtitle: `Jami bronlar: ${dailyStatistics.totalBookings || 0} ta | Yakunlangan bronlar: ${dailyStatistics.completedBookings || 0} ta | Kutilayotgan bronlar: ${dailyStatistics.pendingBookings || 0} ta`,
+                        icon: <BookIcon />,
                         iconBg: '#f3e5f5',
                     },
                     {
-                        title: 'Jami ko\'rsatilgan xizmatlar',
-                        value: '847',
-                        subtitle: t('active'),
-                        trend: '+42',
-                        icon: <MedicalServicesIcon />,
-                        iconBg: '#e8f5e9',
-                    },
-                    {
-                        title: 'Jami tushun (so\'mda)',
-                        value: '12,450,000',
-                        subtitle: 'Bu oy',
-                        trend: '+1,250,000',
+                        title: 'Jami tushum',
+                        value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString('uz-UZ')} so'm` : '0 so\'m',
+                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
                         icon: <MoneyIcon />,
-                        iconBg: '#fff3e0',
+                        iconBg: '#e8f5e9',
                     },
                 ];
             case 'doctor':

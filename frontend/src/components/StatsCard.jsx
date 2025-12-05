@@ -21,11 +21,11 @@ export default function StatsCard({ title, value, subtitle, trend, icon, iconBg 
         <Paper
             elevation={0}
             sx={{
-                p: 2.5,
+                p: 3,
                 borderRadius: '16px',
                 height: '100%',
                 width: '100%',
-                minHeight: '120px',
+                minHeight: '180px',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -51,8 +51,16 @@ export default function StatsCard({ title, value, subtitle, trend, icon, iconBg 
                 },
             }}
         >
-            <Box sx={{ position: 'relative', zIndex: 1 }}>
+            <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', height: '100%' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+                    <Box sx={{ flex: 1 }}>
+                        <Typography variant="body2" sx={{ mb: 1.5, fontSize: '0.875rem', opacity: 0.9, textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
+                            {title}
+                        </Typography>
+                        <Typography variant="h3" fontWeight="bold" sx={{ mb: 1, fontSize: '2rem', lineHeight: 1.2 }}>
+                            {value}
+                        </Typography>
+                    </Box>
                     {trend && (
                         <Box
                             sx={{
@@ -63,6 +71,7 @@ export default function StatsCard({ title, value, subtitle, trend, icon, iconBg 
                                 px: 1,
                                 py: 0.5,
                                 borderRadius: '6px',
+                                height: 'fit-content',
                             }}
                         >
                             {isPositive ? <TrendingUp fontSize="small" /> : <TrendingDown fontSize="small" />}
@@ -80,23 +89,46 @@ export default function StatsCard({ title, value, subtitle, trend, icon, iconBg 
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            ml: 'auto',
+                            ml: 1,
+                            flexShrink: 0,
                         }}
                     >
                         {icon}
                     </Box>
                 </Box>
-                <Typography variant="body2" sx={{ mb: 1, fontSize: '0.813rem', opacity: 0.9, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                    {title}
-                </Typography>
-                <Typography variant="h3" fontWeight="bold" sx={{ mb: 0.5, fontSize: '1.75rem' }}>
-                    {value}
-                </Typography>
             </Box>
             {subtitle && (
-                <Typography variant="caption" sx={{ mt: 'auto', pt: 1, opacity: 0.8, fontSize: '0.75rem' }}>
-                    {subtitle}
-                </Typography>
+                <Box sx={{ 
+                    mt: 'auto', 
+                    pt: 1.5, 
+                    borderTop: '1px solid rgba(255,255,255,0.2)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 0.75
+                }}>
+                    {subtitle.split('|').map((line, index) => (
+                        <Box key={index} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box sx={{ 
+                                width: '2px', 
+                                height: '16px', 
+                                backgroundColor: 'rgba(255,255,255,0.5)',
+                                borderRadius: '1px'
+                            }} />
+                            <Typography 
+                                variant="body2" 
+                                sx={{ 
+                                    opacity: 0.95, 
+                                    fontSize: '0.875rem', 
+                                    lineHeight: 1.4, 
+                                    fontWeight: 500,
+                                    flex: 1
+                                }}
+                            >
+                                {line.trim()}
+                            </Typography>
+                        </Box>
+                    ))}
+                </Box>
             )}
         </Paper>
     );
