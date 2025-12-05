@@ -20,6 +20,11 @@ import {
     Grid,
     Fab,
     InputAdornment,
+    Autocomplete,
+    Radio,
+    RadioGroup,
+    FormControlLabel,
+    FormLabel,
 } from '@mui/material';
 import { DataGrid, useGridApiRef } from '@mui/x-data-grid';
 import {
@@ -65,6 +70,8 @@ export default function Bookings() {
     
     const [formData, setFormData] = useState({
         patientId: '',
+        patientName: '',
+        patientPhone: '',
         doctorId: '',
         lowCategoryId: null,
         topCategoryId: null,
@@ -73,9 +80,22 @@ export default function Bookings() {
         statusPayment: 0,
         description: '',
         price: 0,
-        notes: '',
+        priceCash: 0,
+        priceCard: 0,
+        priceElectronic: 0,
+        paymentMethod: 'cash', // 'cash', 'card', 'electronic', 'mixed'
+        selectedTimeSlot: '',
         startTime: '',
         finishedTime: '',
+    });
+    
+    const [availableTimeSlots, setAvailableTimeSlots] = useState([]);
+    const [loadingTimeSlots, setLoadingTimeSlots] = useState(false);
+    const [patientSearchValue, setPatientSearchValue] = useState('');
+    const [doctorCategories, setDoctorCategories] = useState({
+        topCategoryIds: new Set(),
+        categoryIds: new Set(),
+        lowCategoryIds: new Set(),
     });
     
     const [filters, setFilters] = useState({
@@ -110,6 +130,58 @@ export default function Bookings() {
     useEffect(() => {
         applyFilters();
     }, [bookings, filters, searchText]);
+
+    // Auto-select categories if only one option available
+    useEffect(() => {
+        if (!formData.doctorId || dialogMode === 'view') return;
+        
+        // Auto-select top category if only one
+        const availableTopCats = topCategories.filter(cat => {
+            const catIdStr = String(cat.id);
+            return doctorCategories.topCategoryIds.has(catIdStr);
+        });
+        if (availableTopCats.length === 1 && !formData.topCategoryId) {
+            setFormData(prev => ({ ...prev, topCategoryId: availableTopCats[0].id }));
+        }
+    }, [formData.doctorId, doctorCategories, topCategories, dialogMode]);
+
+    useEffect(() => {
+        if (!formData.topCategoryId || dialogMode === 'view') return;
+        
+        // Auto-select category if only one
+        const availableCats = categories.filter(cat => {
+            const catIdStr = String(cat.id);
+            if (!doctorCategories.categoryIds.has(catIdStr)) return false;
+            if (cat.topCategoryId !== formData.topCategoryId) return false;
+            return true;
+        });
+        if (availableCats.length === 1 && !formData.categoryId) {
+            setFormData(prev => ({ ...prev, categoryId: availableCats[0].id }));
+        }
+    }, [formData.topCategoryId, doctorCategories, categories, dialogMode]);
+
+    useEffect(() => {
+        if (!formData.categoryId || dialogMode === 'view') return;
+        
+        // Auto-select low category if only one
+        const availableLowCats = lowCategories.filter(lowCat => {
+            const lowCatIdStr = String(lowCat.id);
+            if (!doctorCategories.lowCategoryIds.has(lowCatIdStr)) return false;
+            if (String(lowCat.categoryId) !== String(formData.categoryId)) return false;
+            return true;
+        });
+        if (availableLowCats.length === 1 && !formData.lowCategoryId) {
+            setFormData(prev => ({ ...prev, lowCategoryId: availableLowCats[0].id }));
+        }
+    }, [formData.categoryId, doctorCategories, lowCategories, dialogMode]);
+
+    // Fetch time slots when low category and date are selected
+    useEffect(() => {
+        if (formData.lowCategoryId && formData.doctorId && formData.startTime) {
+            const date = formData.startTime.split('T')[0];
+            fetchAvailableTimeSlots(formData.doctorId, date, formData.lowCategoryId);
+        }
+    }, [formData.lowCategoryId, formData.doctorId, formData.startTime]);
 
     // Refetch bookings when date filters change (for doctors)
     useEffect(() => {
@@ -223,6 +295,111 @@ export default function Bookings() {
         }
     };
 
+    const fetchDoctorCategories = async (doctorId) => {
+        if (!doctorId) return;
+        try {
+            const response = await api.post('/api/doctorservices/groupedCategories', {
+                userId: doctorId
+            });
+            if (response.data.resultCode === 0) {
+                const data = response.data.data;
+                setDoctorCategories({
+                    topCategoryIds: new Set(data.topCategoryIds || []),
+                    categoryIds: new Set(data.categoryIds || []),
+                    lowCategoryIds: new Set(data.lowCategoryIds || []),
+                });
+            }
+        } catch (error) {
+            console.error('Error fetching doctor categories:', error);
+        }
+    };
+
+    const fetchAvailableTimeSlots = async (doctorId, date, lowCategoryId) => {
+        if (!doctorId || !date || !lowCategoryId) {
+            setAvailableTimeSlots([]);
+            return;
+        }
+        setLoadingTimeSlots(true);
+        try {
+            const response = await api.post('/api/booking/getAvailableTimeSlotsV2', {
+                doctorId: doctorId,
+                date: date,
+                lowCategoryId: lowCategoryId
+            });
+            if (response.data.resultCode === 0) {
+                const data = response.data.data;
+                const times = data.times || [];
+                setAvailableTimeSlots(times);
+            } else {
+                setAvailableTimeSlots([]);
+            }
+        } catch (error) {
+            console.error('Error fetching available time slots:', error);
+            setAvailableTimeSlots([]);
+        } finally {
+            setLoadingTimeSlots(false);
+        }
+    };
+
+    const parseUzbekName = (fullName) => {
+        if (!fullName || !fullName.trim()) {
+            return { firstname: '', lastname: '', middlename: '' };
+        }
+        const parts = fullName.trim().split(/\s+/);
+        if (parts.length === 1) {
+            return { firstname: parts[0], lastname: '', middlename: '' };
+        } else if (parts.length === 2) {
+            return { firstname: parts[0], lastname: parts[1], middlename: '' };
+        } else {
+            // 3 yoki ko'proq - oxirgisi otchestvo, birinchisi ism, qolganlari familiya
+            return {
+                firstname: parts[0],
+                lastname: parts.slice(1, -1).join(' '),
+                middlename: parts[parts.length - 1]
+            };
+        }
+    };
+
+    const createPatientIfNotExists = async (name, phone) => {
+        if (!name || !name.trim() || !phone || !phone.trim()) {
+            return null;
+        }
+        try {
+            const nameParts = parseUzbekName(name);
+            const userData = {
+                login: phone.trim(),
+                password: phone.trim() + '*',
+                passwordOpen: phone.trim() + '*',
+                firstname: nameParts.firstname,
+                lastname: nameParts.lastname,
+                middlename: nameParts.middlename,
+                phone: phone.trim(),
+                userType: 'patient',
+                state: 1,
+                emailConfirmed: 0,
+                lang: i18n.language || 'uz'
+            };
+            
+            // Create FormData for multipart/form-data
+            const formData = new FormData();
+            formData.append('user', JSON.stringify(userData));
+            
+            const response = await api.post('/api/user/saveUser', formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data'
+                }
+            });
+            
+            if (response.data.resultCode === 0) {
+                return response.data.data.id;
+            }
+            return null;
+        } catch (error) {
+            console.error('Error creating patient:', error);
+            return null;
+        }
+    };
+
     const applyFilters = () => {
         let filtered = [...bookings];
 
@@ -325,10 +502,11 @@ export default function Bookings() {
     const validateForm = () => {
         const errors = {};
         
-        if (!formData.patientId.trim()) {
-            errors.patientId = t('booking_validation_error');
+        // Patient validation - either patientId or patientName + patientPhone
+        if (!formData.patientId && (!formData.patientName || !formData.patientPhone)) {
+            errors.patientId = 'Bemor tanlanishi yoki FISH va telefon kiritilishi shart';
         }
-        if (!formData.doctorId.trim()) {
+        if (!formData.doctorId || !formData.doctorId.trim()) {
             errors.doctorId = t('booking_validation_error');
         }
         if (formData.lowCategoryId === null) {
@@ -340,17 +518,17 @@ export default function Bookings() {
         if (formData.categoryId === null) {
             errors.categoryId = t('booking_validation_error');
         }
-        if (!formData.startTime) {
-            errors.startTime = t('booking_validation_error');
+        // Time validation - either startTime/finishedTime or selectedTimeSlot
+        if (!formData.startTime && !formData.selectedTimeSlot) {
+            errors.startTime = 'Vaqt tanlanishi shart';
         }
-        if (!formData.finishedTime) {
-            errors.finishedTime = t('booking_validation_error');
+        if (!formData.selectedTimeSlot && !formData.startTime) {
+            errors.selectedTimeSlot = 'Vaqt tanlanishi shart';
         }
-        if (formData.startTime && formData.finishedTime) {
-            const start = new Date(formData.startTime);
-            const end = new Date(formData.finishedTime);
-            if (end <= start) {
-                errors.finishedTime = 'Tugash vaqti boshlanish vaqtidan keyin bo\'lishi kerak';
+        // Payment validation for mixed payment
+        if (formData.paymentMethod === 'mixed') {
+            if (!formData.priceCash && !formData.priceCard && !formData.priceElectronic) {
+                errors.paymentMethod = 'Aralash to\'lov uchun kamida bitta narx kiritilishi shart';
             }
         }
         
@@ -373,6 +551,8 @@ export default function Bookings() {
         if (mode === 'create') {
             setFormData({
                 patientId: '',
+                patientName: '',
+                patientPhone: '',
                 doctorId: '',
                 lowCategoryId: null,
                 topCategoryId: null,
@@ -381,9 +561,20 @@ export default function Bookings() {
                 statusPayment: 0,
                 description: '',
                 price: 0,
-                notes: '',
+                priceCash: 0,
+                priceCard: 0,
+                priceElectronic: 0,
+                paymentMethod: 'cash',
+                selectedTimeSlot: '',
                 startTime: '',
                 finishedTime: '',
+            });
+            setPatientSearchValue('');
+            setAvailableTimeSlots([]);
+            setDoctorCategories({
+                topCategoryIds: new Set(),
+                categoryIds: new Set(),
+                lowCategoryIds: new Set(),
             });
         } else if ((mode === 'edit' || mode === 'view') && booking) {
             setDialogLoading(true);
@@ -477,6 +668,8 @@ export default function Bookings() {
         setSelectedBooking(null);
         setFormData({
             patientId: '',
+            patientName: '',
+            patientPhone: '',
             doctorId: '',
             lowCategoryId: null,
             topCategoryId: null,
@@ -485,19 +678,30 @@ export default function Bookings() {
             statusPayment: 0,
             description: '',
             price: 0,
-            notes: '',
+            priceCash: 0,
+            priceCard: 0,
+            priceElectronic: 0,
+            paymentMethod: 'cash',
+            selectedTimeSlot: '',
             startTime: '',
             finishedTime: '',
+        });
+        setPatientSearchValue('');
+        setAvailableTimeSlots([]);
+        setDoctorCategories({
+            topCategoryIds: new Set(),
+            categoryIds: new Set(),
+            lowCategoryIds: new Set(),
         });
         setValidationErrors({});
     };
 
-    const handleInputChange = (e) => {
+    const handleInputChange = async (e) => {
         const { name, value } = e.target;
         setFormData(prev => {
             const newData = {
                 ...prev,
-                [name]: name === 'lowCategoryId' || name === 'topCategoryId' || name === 'categoryId' || name === 'status' || name === 'statusPayment' || name === 'price'
+                [name]: name === 'lowCategoryId' || name === 'topCategoryId' || name === 'categoryId' || name === 'status' || name === 'statusPayment' || name === 'price' || name === 'priceCash' || name === 'priceCard' || name === 'priceElectronic'
                     ? (value === '' ? null : (isNaN(value) ? value : parseInt(value)))
                     : value
             };
@@ -508,6 +712,37 @@ export default function Bookings() {
                 newData.lowCategoryId = null;
             } else if (name === 'categoryId') {
                 newData.lowCategoryId = null;
+            }
+            
+            // When doctor is selected, fetch doctor's categories
+            if (name === 'doctorId' && value) {
+                fetchDoctorCategories(value);
+                // Reset categories
+                newData.topCategoryId = null;
+                newData.categoryId = null;
+                newData.lowCategoryId = null;
+            }
+            
+            // When low category is selected, fetch price and time slots
+            if (name === 'lowCategoryId' && value && newData.doctorId) {
+                const lowCat = lowCategories.find(lc => lc.id === value || String(lc.id) === String(value));
+                if (lowCat && lowCat.price1) {
+                    newData.price = lowCat.price1;
+                }
+                // Fetch available time slots
+                if (newData.startTime) {
+                    const date = newData.startTime.split('T')[0];
+                    fetchAvailableTimeSlots(newData.doctorId, date, value);
+                }
+            }
+            
+            // When payment method changes, update statusPayment
+            if (name === 'paymentMethod') {
+                if (value === 'cash' || value === 'card' || value === 'electronic') {
+                    newData.statusPayment = 1;
+                } else if (value === 'mixed') {
+                    newData.statusPayment = 1; // Mixed payment is also considered paid
+                }
             }
             
             return newData;
@@ -522,6 +757,25 @@ export default function Bookings() {
         }));
     };
 
+    const handlePaymentMethodChange = (e) => {
+        const value = e.target.value;
+        setFormData(prev => {
+            const newData = {
+                ...prev,
+                paymentMethod: value,
+            };
+            
+            // Update statusPayment based on payment method
+            if (value === 'cash' || value === 'card' || value === 'electronic' || value === 'mixed') {
+                newData.statusPayment = 1;
+            } else {
+                newData.statusPayment = 0;
+            }
+            
+            return newData;
+        });
+    };
+
     const handleDateFilterChange = () => {
         fetchBookings();
     };
@@ -533,10 +787,82 @@ export default function Bookings() {
                 return;
             }
 
+            // Check if patient exists, if not create new patient
+            let patientId = formData.patientId;
+            if (!patientId && formData.patientName && formData.patientPhone) {
+                // Patient not found, create new one
+                const newPatientId = await createPatientIfNotExists(formData.patientName, formData.patientPhone);
+                if (newPatientId) {
+                    patientId = newPatientId;
+                    // Refresh patients list
+                    fetchPatients();
+                } else {
+                    toast.error('Bemor yaratishda xatolik yuz berdi');
+                    return;
+                }
+            }
+
+            if (!patientId) {
+                toast.error('Bemor tanlanishi yoki kiritilishi shart');
+                return;
+            }
+
+            // Prepare booking data
+            // Use selectedTimeSlot if available, otherwise use startTime
+            const startTimeValue = formData.selectedTimeSlot || formData.startTime;
+            if (!startTimeValue) {
+                toast.error('Vaqt tanlanishi shart');
+                return;
+            }
+            
             const bookingData = {
-                ...formData,
-                id: dialogMode === 'edit' ? selectedBooking.id : null,
+                patientId: patientId,
+                doctorId: formData.doctorId,
+                lowCategoryId: formData.lowCategoryId,
+                topCategoryId: formData.topCategoryId,
+                categoryId: formData.categoryId,
+                status: 0, // Default status
+                statusPayment: formData.statusPayment || 0,
+                description: formData.description || '',
+                price: formData.price || 0,
+                priceCash: formData.priceCash || 0,
+                priceCard: formData.priceCard || 0,
+                startTime: startTimeValue,
+                finishedTime: formData.finishedTime,
             };
+
+            // Set payment type based on payment method
+            if (formData.paymentMethod === 'cash') {
+                bookingData.paymentType = 'cash';
+                bookingData.paymmentType = 'cash';
+                bookingData.priceCash = bookingData.price;
+                bookingData.priceCard = 0;
+            } else if (formData.paymentMethod === 'card') {
+                bookingData.paymentType = 'card';
+                bookingData.paymmentType = 'card';
+                bookingData.priceCard = bookingData.price;
+                bookingData.priceCash = 0;
+            } else if (formData.paymentMethod === 'electronic') {
+                bookingData.paymentType = 'payme';
+                bookingData.paymmentType = 'payme';
+                bookingData.priceCard = bookingData.price;
+                bookingData.priceCash = 0;
+            } else if (formData.paymentMethod === 'mixed') {
+                bookingData.paymentType = 'mixed';
+                bookingData.paymmentType = 'mixed';
+                bookingData.price = (formData.priceCash || 0) + (formData.priceCard || 0) + (formData.priceElectronic || 0);
+                bookingData.priceCash = formData.priceCash || 0;
+                bookingData.priceCard = (formData.priceCard || 0) + (formData.priceElectronic || 0);
+            }
+
+            // Set statusPayment based on payment method
+            if (formData.paymentMethod === 'cash' || formData.paymentMethod === 'card' || formData.paymentMethod === 'electronic' || formData.paymentMethod === 'mixed') {
+                bookingData.statusPayment = 1;
+            }
+
+            if (dialogMode === 'edit') {
+                bookingData.id = selectedBooking.id;
+            }
 
             const response = await api.post('/api/booking/save', bookingData);
 
@@ -1163,17 +1489,78 @@ export default function Bookings() {
                         </Box>
                     ) : (
                         <Grid container spacing={2} sx={{ mt: 1 }}>
-                            <Grid item xs={12} sm={6}>
-                                <FormControl fullWidth error={!!validationErrors.patientId}>
-                                    <InputLabel>{t('booking_patient')} *</InputLabel>
-                                    <Select
-                                        name="patientId"
-                                        value={formData.patientId}
-                                        onChange={handleInputChange}
-                                        disabled={dialogMode === 'view'}
-                                        label={`${t('booking_patient')} *`}
-                                        required
-                                        sx={{
+                            {/* First Row: Bemor, Telefon, Shifokor */}
+                            <Grid item xs={12} sm={4}>
+                                <Autocomplete
+                                    freeSolo
+                                    options={patients}
+                                    getOptionLabel={(option) => {
+                                        if (typeof option === 'string') return option;
+                                        const phone = option.phone || option.phone1 || '';
+                                        const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
+                                        return phone ? `${phone} - ${name}` : name;
+                                    }}
+                                    value={formData.patientId ? patients.find(p => p.id === formData.patientId) || patientSearchValue : patientSearchValue}
+                                    onInputChange={(event, newInputValue) => {
+                                        setPatientSearchValue(newInputValue);
+                                        if (!newInputValue) {
+                                            setFormData(prev => ({ ...prev, patientId: '', patientName: '' }));
+                                        }
+                                    }}
+                                    onChange={(event, newValue) => {
+                                        if (newValue && typeof newValue === 'object' && newValue.id) {
+                                            setFormData(prev => ({
+                                                ...prev,
+                                                patientId: newValue.id,
+                                                patientName: [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' '),
+                                                patientPhone: newValue.phone || newValue.phone1 || ''
+                                            }));
+                                            setPatientSearchValue('');
+                                        } else if (typeof newValue === 'string') {
+                                            setFormData(prev => ({
+                                                ...prev,
+                                                patientId: '',
+                                                patientName: newValue,
+                                                patientPhone: prev.patientPhone
+                                            }));
+                                        }
+                                    }}
+                                    disabled={dialogMode === 'view'}
+                                    renderInput={(params) => (
+                                        <TextField
+                                            {...params}
+                                            label={`${t('booking_patient')} *`}
+                                            error={!!validationErrors.patientId}
+                                            helperText={validationErrors.patientId}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: '#f5f5f5',
+                                                    borderRadius: '12px',
+                                                    '&:hover': {
+                                                        backgroundColor: '#eeeeee',
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: '#ffffff',
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    )}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={4}>
+                                <TextField
+                                    fullWidth
+                                    label="Telefon *"
+                                    name="patientPhone"
+                                    value={formData.patientPhone}
+                                    onChange={(e) => setFormData(prev => ({ ...prev, patientPhone: e.target.value }))}
+                                    disabled={dialogMode === 'view'}
+                                    required
+                                    error={!!validationErrors.patientId}
+                                    helperText={validationErrors.patientId}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
                                             backgroundColor: '#f5f5f5',
                                             borderRadius: '12px',
                                             '&:hover': {
@@ -1182,22 +1569,11 @@ export default function Bookings() {
                                             '&.Mui-focused': {
                                                 backgroundColor: '#ffffff',
                                             },
-                                        }}
-                                    >
-                                        {patients.map((patient) => (
-                                            <MenuItem key={patient.id} value={patient.id}>
-                                                {patient.firstname} {patient.lastname}
-                                            </MenuItem>
-                                        ))}
-                                    </Select>
-                                    {validationErrors.patientId && (
-                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                            {validationErrors.patientId}
-                                        </Typography>
-                                    )}
-                                </FormControl>
+                                        },
+                                    }}
+                                />
                             </Grid>
-                            <Grid item xs={12} sm={6}>
+                            <Grid item xs={12} sm={4}>
                                 <FormControl fullWidth error={!!validationErrors.doctorId}>
                                     <InputLabel>{t('booking_doctor')} *</InputLabel>
                                     <Select
@@ -1220,7 +1596,7 @@ export default function Bookings() {
                                     >
                                         {doctors.map((doctor) => (
                                             <MenuItem key={doctor.id} value={doctor.id}>
-                                                {doctor.firstname} {doctor.lastname}
+                                                {[doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || doctor.login}
                                             </MenuItem>
                                         ))}
                                     </Select>
@@ -1231,6 +1607,7 @@ export default function Bookings() {
                                     )}
                                 </FormControl>
                             </Grid>
+                            {/* Categories - filtered by doctor's services */}
                             <Grid item xs={12} sm={4}>
                                 <FormControl fullWidth error={!!validationErrors.topCategoryId}>
                                     <InputLabel>{t('top_categories')} *</InputLabel>
@@ -1238,7 +1615,7 @@ export default function Bookings() {
                                         name="topCategoryId"
                                         value={formData.topCategoryId || ''}
                                         onChange={handleInputChange}
-                                        disabled={dialogMode === 'view'}
+                                        disabled={dialogMode === 'view' || !formData.doctorId}
                                         label={`${t('top_categories')} *`}
                                         required
                                         sx={{
@@ -1252,11 +1629,17 @@ export default function Bookings() {
                                             },
                                         }}
                                     >
-                                        {topCategories.map((cat) => (
-                                            <MenuItem key={cat.id} value={cat.id}>
-                                                {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
-                                            </MenuItem>
-                                        ))}
+                                        {topCategories
+                                            .filter(cat => {
+                                                if (!formData.doctorId) return false;
+                                                const catIdStr = String(cat.id);
+                                                return doctorCategories.topCategoryIds.has(catIdStr);
+                                            })
+                                            .map((cat) => (
+                                                <MenuItem key={cat.id} value={cat.id}>
+                                                    {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
+                                                </MenuItem>
+                                            ))}
                                     </Select>
                                     {validationErrors.topCategoryId && (
                                         <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
@@ -1272,7 +1655,7 @@ export default function Bookings() {
                                         name="categoryId"
                                         value={formData.categoryId || ''}
                                         onChange={handleInputChange}
-                                        disabled={dialogMode === 'view'}
+                                        disabled={dialogMode === 'view' || !formData.doctorId || !formData.topCategoryId}
                                         label={`${t('categories')} *`}
                                         required
                                         sx={{
@@ -1287,7 +1670,13 @@ export default function Bookings() {
                                         }}
                                     >
                                         {categories
-                                            .filter(cat => !formData.topCategoryId || cat.topCategoryId === formData.topCategoryId)
+                                            .filter(cat => {
+                                                if (!formData.doctorId) return false;
+                                                const catIdStr = String(cat.id);
+                                                if (!doctorCategories.categoryIds.has(catIdStr)) return false;
+                                                if (formData.topCategoryId && cat.topCategoryId !== formData.topCategoryId) return false;
+                                                return true;
+                                            })
                                             .map((cat) => (
                                                 <MenuItem key={cat.id} value={cat.id}>
                                                     {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
@@ -1308,7 +1697,7 @@ export default function Bookings() {
                                         name="lowCategoryId"
                                         value={formData.lowCategoryId || ''}
                                         onChange={handleInputChange}
-                                        disabled={dialogMode === 'view'}
+                                        disabled={dialogMode === 'view' || !formData.doctorId || !formData.categoryId}
                                         label={`${t('low_categories')} *`}
                                         required
                                         sx={{
@@ -1323,7 +1712,13 @@ export default function Bookings() {
                                         }}
                                     >
                                         {lowCategories
-                                            .filter(lowCat => !formData.categoryId || lowCat.categoryId === formData.categoryId)
+                                            .filter(lowCat => {
+                                                if (!formData.doctorId) return false;
+                                                const lowCatIdStr = String(lowCat.id);
+                                                if (!doctorCategories.lowCategoryIds.has(lowCatIdStr)) return false;
+                                                if (formData.categoryId && String(lowCat.categoryId) !== String(formData.categoryId)) return false;
+                                                return true;
+                                            })
                                             .map((lowCat) => (
                                                 <MenuItem key={lowCat.id} value={lowCat.id}>
                                                     {i18n.language === 'ru' ? (lowCat.nameRu || lowCat.nameUz) : (lowCat.nameUz || lowCat.nameRu)}
@@ -1337,15 +1732,22 @@ export default function Bookings() {
                                     )}
                                 </FormControl>
                             </Grid>
+                            {/* Date and Time Selection */}
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label={`${t('booking_start_time')} *`}
-                                    type="datetime-local"
+                                    label="Sana *"
+                                    type="date"
                                     name="startTime"
-                                    value={formData.startTime}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
+                                    value={formData.startTime ? formData.startTime.split('T')[0] : ''}
+                                    onChange={(e) => {
+                                        const date = e.target.value;
+                                        if (date && formData.lowCategoryId && formData.doctorId) {
+                                            fetchAvailableTimeSlots(formData.doctorId, date, formData.lowCategoryId);
+                                        }
+                                        setFormData(prev => ({ ...prev, startTime: date ? date + 'T00:00' : '' }));
+                                    }}
+                                    disabled={dialogMode === 'view' || !formData.lowCategoryId}
                                     required
                                     error={!!validationErrors.startTime}
                                     helperText={validationErrors.startTime}
@@ -1364,86 +1766,9 @@ export default function Bookings() {
                                     }}
                                 />
                             </Grid>
+                            
+                            {/* Price - auto-filled from low category */}
                             <Grid item xs={12} sm={6}>
-                                <TextField
-                                    fullWidth
-                                    label={`${t('booking_finished_time')} *`}
-                                    type="datetime-local"
-                                    name="finishedTime"
-                                    value={formData.finishedTime}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    required
-                                    error={!!validationErrors.finishedTime}
-                                    helperText={validationErrors.finishedTime}
-                                    InputLabelProps={{ shrink: true }}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
-                                            borderRadius: '12px',
-                                            '&:hover': {
-                                                backgroundColor: '#eeeeee',
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
-                                            },
-                                        },
-                                    }}
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={4}>
-                                <FormControl fullWidth>
-                                    <InputLabel>{t('booking_status')}</InputLabel>
-                                    <Select
-                                        name="status"
-                                        value={formData.status}
-                                        onChange={handleInputChange}
-                                        disabled={dialogMode === 'view'}
-                                        label={t('booking_status')}
-                                        sx={{
-                                            backgroundColor: '#f5f5f5',
-                                            borderRadius: '12px',
-                                            '&:hover': {
-                                                backgroundColor: '#eeeeee',
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
-                                            },
-                                        }}
-                                    >
-                                        <MenuItem value={0}>{t('booking_status_pending')}</MenuItem>
-                                        <MenuItem value={1}>{t('booking_status_confirmed')}</MenuItem>
-                                        <MenuItem value={2}>{t('booking_status_completed')}</MenuItem>
-                                        <MenuItem value={3}>{t('booking_status_cancelled')}</MenuItem>
-                                    </Select>
-                                </FormControl>
-                            </Grid>
-                            <Grid item xs={12} sm={4}>
-                                <FormControl fullWidth>
-                                    <InputLabel>{t('booking_status_payment')}</InputLabel>
-                                    <Select
-                                        name="statusPayment"
-                                        value={formData.statusPayment}
-                                        onChange={handleInputChange}
-                                        disabled={dialogMode === 'view'}
-                                        label={t('booking_status_payment')}
-                                        sx={{
-                                            backgroundColor: '#f5f5f5',
-                                            borderRadius: '12px',
-                                            '&:hover': {
-                                                backgroundColor: '#eeeeee',
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
-                                            },
-                                        }}
-                                    >
-                                        <MenuItem value={0}>{t('booking_payment_pending')}</MenuItem>
-                                        <MenuItem value={1}>{t('booking_payment_paid')}</MenuItem>
-                                    </Select>
-                                </FormControl>
-                            </Grid>
-                            <Grid item xs={12} sm={4}>
                                 <TextField
                                     fullWidth
                                     label={t('booking_price')}
@@ -1451,7 +1776,7 @@ export default function Bookings() {
                                     name="price"
                                     value={formData.price}
                                     onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
+                                    disabled={dialogMode === 'view' || !!formData.lowCategoryId}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
                                             backgroundColor: '#f5f5f5',
@@ -1464,8 +1789,166 @@ export default function Bookings() {
                                             },
                                         },
                                     }}
+                                    helperText={formData.lowCategoryId ? 'Narx quyi kategoriyadan avtomatik olinadi' : ''}
                                 />
                             </Grid>
+                            
+                            {/* Available Time Slots */}
+                            {formData.lowCategoryId && formData.doctorId && formData.startTime && (
+                                <Grid item xs={12}>
+                                    <Paper sx={{ p: 2, backgroundColor: '#f8f9fa', borderRadius: '12px' }}>
+                                        <Typography variant="subtitle1" fontWeight="600" sx={{ mb: 2 }}>
+                                            Mavjud vaqtlar:
+                                        </Typography>
+                                        {loadingTimeSlots ? (
+                                            <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+                                                <CircularProgress size={24} />
+                                            </Box>
+                                        ) : availableTimeSlots.length > 0 ? (
+                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                                {availableTimeSlots.map((time) => {
+                                                    const date = formData.startTime.split('T')[0];
+                                                    const fullDateTime = `${date}T${time}:00`;
+                                                    const isSelected = formData.selectedTimeSlot === fullDateTime;
+                                                    return (
+                                                        <Chip
+                                                            key={time}
+                                                            label={time}
+                                                            onClick={() => {
+                                                                const lowCat = lowCategories.find(lc => lc.id === formData.lowCategoryId || String(lc.id) === String(formData.lowCategoryId));
+                                                                const treatTime = lowCat?.treatTime || 20;
+                                                                const startDateTime = new Date(fullDateTime);
+                                                                const endDateTime = new Date(startDateTime.getTime() + treatTime * 60000);
+                                                                setFormData(prev => ({
+                                                                    ...prev,
+                                                                    selectedTimeSlot: fullDateTime,
+                                                                    startTime: fullDateTime,
+                                                                    finishedTime: endDateTime.toISOString().slice(0, 16)
+                                                                }));
+                                                            }}
+                                                            color={isSelected ? 'primary' : 'default'}
+                                                            sx={{
+                                                                cursor: 'pointer',
+                                                                fontWeight: isSelected ? 'bold' : 'normal',
+                                                                fontSize: '0.9rem',
+                                                                padding: '8px 16px',
+                                                                '&:hover': {
+                                                                    backgroundColor: isSelected ? 'primary.dark' : 'action.hover',
+                                                                },
+                                                            }}
+                                                        />
+                                                    );
+                                                })}
+                                            </Box>
+                                        ) : (
+                                            <Typography variant="body2" color="text.secondary">
+                                                Bu sanada mavjud vaqtlar yo'q
+                                            </Typography>
+                                        )}
+                                    </Paper>
+                                </Grid>
+                            )}
+                            {/* Payment Method */}
+                            <Grid item xs={12}>
+                                <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
+                                    <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
+                                        To'lov usuli *
+                                    </FormLabel>
+                                    <RadioGroup
+                                        row
+                                        name="paymentMethod"
+                                        value={formData.paymentMethod}
+                                        onChange={handlePaymentMethodChange}
+                                    >
+                                        <FormControlLabel value="cash" control={<Radio />} label="Naqd" />
+                                        <FormControlLabel value="card" control={<Radio />} label="Bank kartasi" />
+                                        <FormControlLabel value="electronic" control={<Radio />} label="Elektron" />
+                                        <FormControlLabel value="mixed" control={<Radio />} label="Aralash" />
+                                    </RadioGroup>
+                                    {validationErrors.paymentMethod && (
+                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                                            {validationErrors.paymentMethod}
+                                        </Typography>
+                                    )}
+                                </FormControl>
+                            </Grid>
+                            
+                            {/* Mixed Payment - Show price inputs */}
+                            {formData.paymentMethod === 'mixed' && (
+                                <>
+                                    <Grid item xs={12} sm={4}>
+                                        <TextField
+                                            fullWidth
+                                            label="Naqd narx"
+                                            type="number"
+                                            name="priceCash"
+                                            value={formData.priceCash}
+                                            onChange={handleInputChange}
+                                            disabled={dialogMode === 'view'}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: '#f5f5f5',
+                                                    borderRadius: '12px',
+                                                    '&:hover': {
+                                                        backgroundColor: '#eeeeee',
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: '#ffffff',
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={4}>
+                                        <TextField
+                                            fullWidth
+                                            label="Bank kartasi narx"
+                                            type="number"
+                                            name="priceCard"
+                                            value={formData.priceCard}
+                                            onChange={handleInputChange}
+                                            disabled={dialogMode === 'view'}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: '#f5f5f5',
+                                                    borderRadius: '12px',
+                                                    '&:hover': {
+                                                        backgroundColor: '#eeeeee',
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: '#ffffff',
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={4}>
+                                        <TextField
+                                            fullWidth
+                                            label="Elektron narx"
+                                            type="number"
+                                            name="priceElectronic"
+                                            value={formData.priceElectronic}
+                                            onChange={handleInputChange}
+                                            disabled={dialogMode === 'view'}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: '#f5f5f5',
+                                                    borderRadius: '12px',
+                                                    '&:hover': {
+                                                        backgroundColor: '#eeeeee',
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: '#ffffff',
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                </>
+                            )}
+                            
+                            {/* Description */}
                             <Grid item xs={12}>
                                 <TextField
                                     fullWidth
@@ -1476,30 +1959,6 @@ export default function Bookings() {
                                     disabled={dialogMode === 'view'}
                                     multiline
                                     rows={3}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
-                                            borderRadius: '12px',
-                                            '&:hover': {
-                                                backgroundColor: '#eeeeee',
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
-                                            },
-                                        },
-                                    }}
-                                />
-                            </Grid>
-                            <Grid item xs={12}>
-                                <TextField
-                                    fullWidth
-                                    label={t('booking_notes')}
-                                    name="notes"
-                                    value={formData.notes}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    multiline
-                                    rows={2}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
                                             backgroundColor: '#f5f5f5',
