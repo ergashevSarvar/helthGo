@@ -21,7 +21,7 @@ import {
     Fab,
     InputAdornment,
 } from '@mui/material';
-import { DataGrid } from '@mui/x-data-grid';
+import { DataGrid, useGridApiRef } from '@mui/x-data-grid';
 import {
     Add as AddIcon,
     Visibility as ViewIcon,
@@ -61,6 +61,7 @@ export default function Holidays() {
         page: 0,
         pageSize: 10,
     });
+    const apiRef = useGridApiRef();
 
     useEffect(() => {
         // Set favicon
@@ -334,9 +335,34 @@ export default function Holidays() {
     const columns = [
         {
             field: 'id',
-            headerName: 'ID',
-            width: 100,
+            headerName: '№',
+            width: 70,
             flex: 0,
+            align: 'center',
+            headerAlign: 'center',
+            sortable: false,
+            filterable: false,
+            renderCell: (params) => {
+                try {
+                    const relativeIndex = params.api.getRowIndexRelativeToVisibleRows(params.row.id);
+                    const page = paginationModel.page;
+                    const pageSize = paginationModel.pageSize;
+                    const rowNumber = page * pageSize + relativeIndex + 1;
+                    return (
+                        <Typography variant="body2" fontWeight="600" color="text.secondary">
+                            {rowNumber}
+                        </Typography>
+                    );
+                } catch (error) {
+                    // Fallback to simple index if API is not available
+                    const index = filteredHolidays.findIndex(row => row.id === params.row.id);
+                    return (
+                        <Typography variant="body2" fontWeight="600" color="text.secondary">
+                            {index !== -1 ? index + 1 : '-'}
+                        </Typography>
+                    );
+                }
+            },
         },
         {
             field: 'doctorName',
@@ -567,6 +593,7 @@ export default function Holidays() {
                                 width: '100%'
                             }}>
                                 <DataGrid
+                                    apiRef={apiRef}
                                     rows={filteredHolidays}
                                     columns={columns}
                                     paginationModel={paginationModel}
