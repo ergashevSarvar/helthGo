@@ -1,5 +1,5 @@
 // src/components/Sidebar.jsx
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Scanner } from '@yudiel/react-qr-scanner';
 import {
     Box,
@@ -260,21 +260,40 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
     const qrInstruction = t('qr_scanner_instruction');
     const tgHintText = t('qr_scanner_tg_hint');
     const userRole = (user?.userType || user?.user_type);
-    const isTelegramScannerSupported = useMemo(() => {
-        if (typeof window === 'undefined') return false;
-        const tg = window.Telegram?.WebApp;
-        // Check if Telegram WebApp exists and has the required methods
-        if (!tg) return false;
+    const [telegramQrSupported, setTelegramQrSupported] = useState(false);
+    const [telegramQrError, setTelegramQrError] = useState(false);
 
-        // Check if the methods exist
-        const hasShowQrPopup = typeof tg.showScanQrPopup === 'function';
-        const hasOnEvent = typeof tg.onEvent === 'function';
-        const hasOffEvent = typeof tg.offEvent === 'function';
+    // Check Telegram QR support on mount
+    useEffect(() => {
+        const checkTelegramSupport = async () => {
+            if (typeof window === 'undefined') return;
 
-        // Additional check: ensure we're in a Telegram environment
-        const isTelegramEnv = tg.initData || tg.initDataUnsafe || tg.platform;
+            const tg = window.Telegram?.WebApp;
+            if (!tg) return;
 
-        return Boolean(hasShowQrPopup && hasOnEvent && hasOffEvent && isTelegramEnv);
+            // Check if methods exist
+            const hasShowQrPopup = typeof tg.showScanQrPopup === 'function';
+            const hasOnEvent = typeof tg.onEvent === 'function';
+            const hasOffEvent = typeof tg.offEvent === 'function';
+            const isTelegramEnv = tg.initData || tg.initDataUnsafe || tg.platform;
+
+            if (!hasShowQrPopup || !hasOnEvent || !hasOffEvent || !isTelegramEnv) {
+                return;
+            }
+
+            // Test if the method actually works (not just exists)
+            try {
+                // We can't actually test showScanQrPopup without showing it,
+                // so we'll assume it's supported if methods exist and we're in Telegram
+                // The error will be handled in the useEffect below
+                setTelegramQrSupported(true);
+            } catch (error) {
+                console.warn('Telegram QR scanner test failed:', error);
+                setTelegramQrError(true);
+            }
+        };
+
+        checkTelegramSupport();
     }, []);
     const menuSections = getMenuSections(userRole, t);
     const [exitDialogOpen, setExitDialogOpen] = useState(false);
@@ -530,41 +549,45 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
     };
 
     useEffect(() => {
-        if (!qrScannerOpen || !isTelegramScannerSupported) return;
-        const tg = typeof window !== 'undefined' ? window.Telegram?.WebApp : undefined;
-        if (!tg) return;
+        if (!qrScannerOpen) return;
 
-        const qrHandler = (payload) => {
-            const text = payload?.data || payload?.qrText || payload;
-            if (text) {
-                handleQrDetected(String(text));
+        const tg = typeof window !== 'undefined' ? window.Telegram?.WebApp : undefined;
+
+        // If Telegram QR is supported and no error occurred, try to use it
+        if (tg && telegramQrSupported && !telegramQrError) {
+            const qrHandler = (payload) => {
+                const text = payload?.data || payload?.qrText || payload;
+                if (text) {
+                    handleQrDetected(String(text));
+                    try {
+                        tg.closeScanQrPopup?.();
+                    } catch (error) {
+                        console.warn('Failed to close QR scanner popup:', error);
+                    }
+                }
+            };
+
+            try {
+                tg.onEvent('qrTextReceived', qrHandler);
+                tg.showScanQrPopup({ text: qrInstruction });
+            } catch (error) {
+                console.error('Failed to initialize Telegram QR scanner:', error);
+                setTelegramQrError(true);
+                setTelegramQrSupported(false);
+                // Don't close the scanner dialog - let it fall back to React scanner
+                return;
+            }
+
+            return () => {
                 try {
+                    tg.offEvent?.('qrTextReceived', qrHandler);
                     tg.closeScanQrPopup?.();
                 } catch (error) {
-                    console.warn('Failed to close QR scanner popup:', error);
+                    console.warn('Failed to cleanup QR scanner:', error);
                 }
-            }
-        };
-
-        try {
-            tg.onEvent('qrTextReceived', qrHandler);
-            tg.showScanQrPopup({ text: qrInstruction });
-        } catch (error) {
-            console.error('Failed to initialize Telegram QR scanner:', error);
-            setQrError('QR scanner is not supported in this environment');
-            setQrScannerOpen(false);
-            return;
+            };
         }
-
-        return () => {
-            try {
-                tg.offEvent?.('qrTextReceived', qrHandler);
-                tg.closeScanQrPopup?.();
-            } catch (error) {
-                console.warn('Failed to cleanup QR scanner:', error);
-            }
-        };
-    }, [qrScannerOpen, qrInstruction, handleQrDetected, isTelegramScannerSupported]);
+    }, [qrScannerOpen, qrInstruction, handleQrDetected, telegramQrSupported, telegramQrError]);
 
     return (
         <>
@@ -825,7 +848,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                     <DialogContentText sx={{ mb: 2 }}>
                         {qrInstruction}
                     </DialogContentText>
-                    {isTelegramScannerSupported ? (
+                    {telegramQrSupported && !telegramQrError ? (
                         <Typography
                             variant="body2"
                             color="text.secondary"
@@ -842,7 +865,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                     instruction={qrInstruction}
                                 />
                             )}
-                            {!qrScannerOpen && !isTelegramScannerSupported && (
+                            {!qrScannerOpen && (
                                 <Typography
                                     variant="body2"
                                     color="text.secondary"
