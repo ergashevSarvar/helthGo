@@ -72,6 +72,7 @@ export default function Doctors() {
         smena: 'day',
         description: '',
         passwordOpen: '',
+        experience: '',
     });
     const [selectedPhoto, setSelectedPhoto] = useState(null);
     const [photoPreview, setPhotoPreview] = useState(null);
@@ -88,6 +89,8 @@ export default function Doctors() {
     const [servicesDialogPosition, setServicesDialogPosition] = useState('center'); // 'center' or 'right'
     const [categories, setCategories] = useState([]);
     const [topCategories, setTopCategories] = useState([]);
+    const [imageLightboxOpen, setImageLightboxOpen] = useState(false);
+    const [lightboxImageUrl, setLightboxImageUrl] = useState(null);
 
     useEffect(() => {
         // Set favicon
@@ -461,6 +464,7 @@ export default function Doctors() {
                 smena: 'day',
                 description: '',
                 passwordOpen: '',
+                experience: '',
             });
             setSelectedPhoto(null);
             setPhotoPreview(null);
@@ -495,6 +499,7 @@ export default function Doctors() {
                         smena: doctorDetails.smena || 'day',
                         description: doctorDetails.description || '',
                         passwordOpen: '',
+                        experience: doctorDetails.experience || '',
                     });
                     setSelectedPhoto(null);
                     setPhotoPreview(getPhotoUrl(doctorDetails.photo));
@@ -522,6 +527,7 @@ export default function Doctors() {
                         smena: doctor.smena || 'day',
                         description: doctor.description || '',
                         passwordOpen: '',
+                        experience: doctor.experience || '',
                     });
                     setSelectedPhoto(null);
                     setPhotoPreview(getPhotoUrl(doctor.photo));
@@ -625,6 +631,7 @@ export default function Doctors() {
             smena: 'day',
             description: '',
             passwordOpen: '',
+            experience: '',
         });
         setSelectedPhoto(null);
         setPhotoPreview(null);
@@ -929,21 +936,60 @@ export default function Doctors() {
         }
     };
 
+    const handleImageClick = (photoPath) => {
+        const photoUrl = getPhotoUrl(photoPath);
+        if (photoUrl) {
+            setLightboxImageUrl(photoUrl);
+            setImageLightboxOpen(true);
+        }
+    };
+
+    const handleCloseLightbox = () => {
+        setImageLightboxOpen(false);
+        setLightboxImageUrl(null);
+    };
+
     // DataGrid columns definition
     const columns = [
+        {
+            field: 'id',
+            headerName: '№',
+            width: 70,
+            flex: 0,
+            renderCell: (params) => {
+                const rowIndex = filteredDoctorsWithSearch.findIndex(row => row.id === params.row.id);
+                return rowIndex + 1 + (paginationModel.page * paginationModel.pageSize);
+            },
+            sortable: false,
+            filterable: false,
+        },
         {
             field: 'photo',
             headerName: 'Rasm',
             width: 100,
             flex: 0,
-            renderCell: (params) => (
-                <Avatar
-                    src={getPhotoUrl(params.row.photo)}
-                    sx={{ bgcolor: 'primary.main', width: 40, height: 40 }}
-                >
-                    {params.row.firstname?.[0]?.toUpperCase() || 'D'}
-                </Avatar>
-            ),
+            renderCell: (params) => {
+                const photoUrl = getPhotoUrl(params.row.photo);
+                return (
+                    <Avatar
+                        src={photoUrl}
+                        sx={{ 
+                            bgcolor: 'primary.main', 
+                            width: 40, 
+                            height: 40,
+                            cursor: photoUrl ? 'pointer' : 'default',
+                            '&:hover': photoUrl ? {
+                                opacity: 0.8,
+                                transform: 'scale(1.1)',
+                                transition: 'all 0.2s ease'
+                            } : {}
+                        }}
+                        onClick={() => photoUrl && handleImageClick(params.row.photo)}
+                    >
+                        {params.row.firstname?.[0]?.toUpperCase() || 'D'}
+                    </Avatar>
+                );
+            },
             sortable: false,
             filterable: false,
         },
@@ -979,13 +1025,6 @@ export default function Doctors() {
             minWidth: 120,
         },
         {
-            field: 'email',
-            headerName: 'Email',
-            flex: 1.2,
-            minWidth: 180,
-            renderCell: (params) => params.value || '-',
-        },
-        {
             field: 'phone',
             headerName: 'Telefon',
             flex: 1,
@@ -1011,6 +1050,13 @@ export default function Doctors() {
                     size="small"
                 />
             ),
+        },
+        {
+            field: 'experience',
+            headerName: 'Tajriba yili',
+            flex: 0.8,
+            minWidth: 120,
+            renderCell: (params) => params.value || '-',
         },
         {
             field: 'actions',
@@ -1607,6 +1653,47 @@ export default function Doctors() {
                                     )}
                                 </FormControl>
                             )}
+                        </Grid>
+                        <Grid item xs={12} sm={6}>
+                            <TextField
+                                fullWidth
+                                label="Ish tajribasi (yil)"
+                                name="experience"
+                                value={formData.experience}
+                                onChange={handleInputChange}
+                                disabled={dialogMode === 'view'}
+                                placeholder={dialogMode === 'view' && !formData.experience ? 'Ma\'lumot kiritilmagan' : 'Masalan: 5'}
+                                type="number"
+                                inputProps={{ min: 0, max: 100 }}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: '#f5f5f5',
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: '#eeeeee',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: '#667eea',
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                        '&.Mui-disabled': {
+                                            backgroundColor: '#fafafa',
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: '#667eea',
+                                        },
+                                    },
+                                }}
+                            />
                         </Grid>
                         <Grid item xs={12} sm={6}>
                             <FormControl fullWidth sx={{
@@ -2581,6 +2668,66 @@ export default function Doctors() {
                         Okey
                     </Button>
                 </DialogActions>
+            </Dialog>
+
+            {/* Image Lightbox Dialog */}
+            <Dialog
+                open={imageLightboxOpen}
+                onClose={handleCloseLightbox}
+                maxWidth="lg"
+                fullWidth
+                PaperProps={{
+                    sx: { 
+                        borderRadius: '16px',
+                        backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                        boxShadow: 'none'
+                    }
+                }}
+                sx={{
+                    '& .MuiBackdrop-root': {
+                        backgroundColor: 'rgba(0, 0, 0, 0.9)'
+                    }
+                }}
+            >
+                <DialogContent sx={{ 
+                    p: 0, 
+                    display: 'flex', 
+                    justifyContent: 'center', 
+                    alignItems: 'center',
+                    minHeight: '80vh',
+                    position: 'relative'
+                }}>
+                    <IconButton
+                        onClick={handleCloseLightbox}
+                        sx={{
+                            position: 'absolute',
+                            top: 16,
+                            right: 16,
+                            color: 'white',
+                            bgcolor: 'rgba(255, 255, 255, 0.2)',
+                            '&:hover': {
+                                bgcolor: 'rgba(255, 255, 255, 0.3)',
+                            },
+                            zIndex: 1
+                        }}
+                    >
+                        <CloseIcon />
+                    </IconButton>
+                    {lightboxImageUrl && (
+                        <Box
+                            component="img"
+                            src={lightboxImageUrl}
+                            alt="Doctor photo"
+                            sx={{
+                                maxWidth: '100%',
+                                maxHeight: '90vh',
+                                objectFit: 'contain',
+                                borderRadius: '8px'
+                            }}
+                            onClick={handleCloseLightbox}
+                        />
+                    )}
+                </DialogContent>
             </Dialog>
 
             <ToastContainer position="top-right" autoClose={3000} />
