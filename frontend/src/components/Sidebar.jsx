@@ -304,8 +304,8 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
     const handleQrDetected = useCallback(async (value) => {
         if (!value) return;
 
-        const [bookingId, patientId, doctorId, lowCategoryId, categoryId, topCategoryId] =
-            value.trim().split("|");
+        const bookingId =value.trim();
+        
 
         setLastQrValue(value);
         setQrError("");
@@ -318,14 +318,8 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
 
         try {
             // 1️⃣ Backendga status=2 qilish
-            const response = await api.post("/api/booking/save", {
-                id: bookingId,
-                patientId,
-                doctorId,
-                lowCategoryId,
-                categoryId,
-                topCategoryId,
-                status: 2
+            const response = await api.post("/api/booking/markAsUsed", {
+                id: bookingId
             });
 
             const data = response.data?.data;
