@@ -356,9 +356,12 @@ export default function Bookings() {
         }
         setLoadingTimeSlots(true);
         try {
-            // Get current date in YYYY-MM-DD format
+            // Get current date in YYYY-MM-DD format (local timezone, not UTC)
             const today = new Date();
-            const currentDate = today.toISOString().split('T')[0];
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            const currentDate = `${year}-${month}-${day}`;
             
             // Find low category to get topCategoryId and categoryId
             const lowCat = lowCategories.find(lc => lc.id === lowCategoryId || String(lc.id) === String(lowCategoryId));
@@ -1930,9 +1933,12 @@ export default function Bookings() {
                                                 mt: 1
                                             }}>
                                                 {availableTimeSlots.map((time) => {
-                                                    // Use current date
+                                                    // Use current date (local timezone, not UTC)
                                                     const today = new Date();
-                                                    const currentDate = today.toISOString().split('T')[0];
+                                                    const year = today.getFullYear();
+                                                    const month = String(today.getMonth() + 1).padStart(2, '0');
+                                                    const day = String(today.getDate()).padStart(2, '0');
+                                                    const currentDate = `${year}-${month}-${day}`;
                                                     const fullDateTime = `${currentDate}T${time}:00`;
                                                     const isSelected = formData.selectedTimeSlot === fullDateTime;
                                                     return (

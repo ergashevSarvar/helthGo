@@ -203,9 +203,9 @@ public class BookingController {
                     return ResponseEntity.ok(ApiResponse.error(74, "Sana kiritilishi shart"));
                 }
 
-                // Validate date: should not be in the past
+                // Validate date: should not be in the past (allow today's date)
                 java.time.LocalDate today = java.time.LocalDate.now();
-                if (request.getDate().isBefore(today)) {
+                if (request.getDate() != null && request.getDate().isBefore(today)) {
                     return ResponseEntity.ok(ApiResponse.error(80, "Bugungi sanadan olindingi sana boyicha navbat olish mumkin emas"));
                 }
 
@@ -226,9 +226,9 @@ public class BookingController {
                 return ResponseEntity.ok(ApiResponse.error(74, "Sana kiritilishi shart"));
             }
 
-            // Validate date: should not be in the past
+            // Validate date: should not be in the past (allow today's date)
             java.time.LocalDate today = java.time.LocalDate.now();
-            if (request.getDate().isBefore(today)) {
+            if (request.getDate() != null && request.getDate().isBefore(today)) {
                 return ResponseEntity.ok(ApiResponse.error(80, "Bugungi sanadan olindingi sana boyicha navbat olish mumkin emas"));
             }
 
