@@ -591,17 +591,6 @@ export default function Bookings() {
     // DataGrid columns definition
     const columns = [
         {
-            field: 'id',
-            headerName: 'ID',
-            flex: 0.8,
-            minWidth: 100,
-            renderCell: (params) => (
-                <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: '0.85rem' }}>
-                    {params.value?.substring(0, 8)}...
-                </Typography>
-            ),
-        },
-        {
             field: 'patientName',
             headerName: t('booking_patient'),
             flex: 1.2,
