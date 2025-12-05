@@ -333,7 +333,18 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
     const isTelegramScannerSupported = useMemo(() => {
         if (typeof window === 'undefined') return false;
         const tg = window.Telegram?.WebApp;
-        return Boolean(tg?.showScanQrPopup && typeof tg.onEvent === 'function');
+        // Check if Telegram WebApp exists and has the required methods
+        if (!tg) return false;
+
+        // Check if the methods exist
+        const hasShowQrPopup = typeof tg.showScanQrPopup === 'function';
+        const hasOnEvent = typeof tg.onEvent === 'function';
+        const hasOffEvent = typeof tg.offEvent === 'function';
+
+        // Additional check: ensure we're in a Telegram environment
+        const isTelegramEnv = tg.initData || tg.initDataUnsafe || tg.platform;
+
+        return Boolean(hasShowQrPopup && hasOnEvent && hasOffEvent && isTelegramEnv);
     }, []);
     const menuSections = getMenuSections(userRole, t);
     const [exitDialogOpen, setExitDialogOpen] = useState(false);
@@ -600,16 +611,31 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             const text = payload?.data || payload?.qrText || payload;
             if (text) {
                 handleQrDetected(String(text));
-                tg.closeScanQrPopup?.();
+                try {
+                    tg.closeScanQrPopup?.();
+                } catch (error) {
+                    console.warn('Failed to close QR scanner popup:', error);
+                }
             }
         };
 
-        tg.onEvent('qrTextReceived', qrHandler);
-        tg.showScanQrPopup({ text: qrInstruction });
+        try {
+            tg.onEvent('qrTextReceived', qrHandler);
+            tg.showScanQrPopup({ text: qrInstruction });
+        } catch (error) {
+            console.error('Failed to initialize Telegram QR scanner:', error);
+            setQrError('QR scanner is not supported in this environment');
+            setQrScannerOpen(false);
+            return;
+        }
 
         return () => {
-            tg.offEvent?.('qrTextReceived', qrHandler);
-            tg.closeScanQrPopup?.();
+            try {
+                tg.offEvent?.('qrTextReceived', qrHandler);
+                tg.closeScanQrPopup?.();
+            } catch (error) {
+                console.warn('Failed to cleanup QR scanner:', error);
+            }
         };
     }, [qrScannerOpen, qrInstruction, handleQrDetected, isTelegramScannerSupported]);
 
@@ -881,13 +907,24 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                             {tgHintText}
                         </Typography>
                     ) : (
-                        qrScannerOpen && (
-                            <SidebarQrScanner
-                                onDetected={handleQrDetected}
-                                onError={handleQrScannerError}
-                                instruction={qrInstruction}
-                            />
-                        )
+                        <Box>
+                            {qrScannerOpen && (
+                                <SidebarQrScanner
+                                    onDetected={handleQrDetected}
+                                    onError={handleQrScannerError}
+                                    instruction={qrInstruction}
+                                />
+                            )}
+                            {!qrScannerOpen && !isTelegramScannerSupported && (
+                                <Typography
+                                    variant="body2"
+                                    color="text.secondary"
+                                    sx={{ textAlign: 'center', mt: 2, p: 2 }}
+                                >
+                                    {t('qr_scanner_fallback_message', 'QR scanner is not available. Please use a device with camera support.')}
+                                </Typography>
+                            )}
+                        </Box>
                     )}
                     {lastQrValue && (
                         <Box
