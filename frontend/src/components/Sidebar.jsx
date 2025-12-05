@@ -1,7 +1,7 @@
 // src/components/Sidebar.jsx
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import jsQR from "jsqr";
-import { QrReader } from 'react-qr-reader';
+import { QrScanner } from '@yudiel/react-qr-scanner';
 import {
     Box,
     Drawer,
@@ -62,11 +62,14 @@ import {
 
 
 
-// Alternative implementation using react-qr-reader (much simpler!)
+// Alternative implementation using @yudiel/react-qr-scanner (React 18 compatible!)
 const SimpleQrScanner = ({ onDetected, onError, instruction }) => {
-    const handleScan = (data) => {
-        if (data) {
-            onDetected?.(data);
+    const handleScan = (detectedCodes) => {
+        if (detectedCodes && detectedCodes.length > 0) {
+            const data = detectedCodes[0].rawValue;
+            if (data) {
+                onDetected?.(data);
+            }
         }
     };
 
@@ -104,13 +107,21 @@ const SimpleQrScanner = ({ onDetected, onError, instruction }) => {
             >
                 {instruction}
             </Typography>
-            <QrReader
-                delay={300}
-                onError={handleError}
+            <QrScanner
                 onScan={handleScan}
-                style={{ width: '100%' }}
+                onError={handleError}
                 constraints={{
-                    video: { facingMode: "environment" }
+                    facingMode: 'environment'
+                }}
+                styles={{
+                    container: {
+                        width: '100%',
+                        height: 'auto'
+                    },
+                    video: {
+                        width: '100%',
+                        height: 'auto'
+                    }
                 }}
             />
         </Box>
