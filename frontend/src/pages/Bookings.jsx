@@ -152,8 +152,12 @@ export default function Bookings() {
         const availableCats = categories.filter(cat => {
             const catIdStr = String(cat.id);
             if (!doctorCategories.categoryIds.has(catIdStr)) return false;
-            if (String(cat.topCategoryId) !== String(formData.topCategoryId)) return false;
-            return true;
+            // Check if category belongs to selected top category by checking LowCategory
+            const hasMatchingLowCategory = lowCategories.some(lowCat => 
+                String(lowCat.categoryId) === catIdStr && 
+                String(lowCat.topCategoryId) === String(formData.topCategoryId)
+            );
+            return hasMatchingLowCategory;
         });
         if (availableCats.length === 1 && !formData.categoryId) {
             setFormData(prev => ({ ...prev, categoryId: availableCats[0].id }));
@@ -1785,9 +1789,13 @@ export default function Bookings() {
                                                 const catIdStr = String(cat.id);
                                                 // Check if category ID exists in doctor's services
                                                 if (!doctorCategories.categoryIds.has(catIdStr)) return false;
-                                                // Check if category belongs to selected top category
-                                                if (String(cat.topCategoryId) !== String(formData.topCategoryId)) return false;
-                                                return true;
+                                                // Check if category belongs to selected top category by checking LowCategory
+                                                // Find if there's a LowCategory with this categoryId and the selected topCategoryId
+                                                const hasMatchingLowCategory = lowCategories.some(lowCat => 
+                                                    String(lowCat.categoryId) === catIdStr && 
+                                                    String(lowCat.topCategoryId) === String(formData.topCategoryId)
+                                                );
+                                                return hasMatchingLowCategory;
                                             })
                                             .map((cat) => (
                                                 <MenuItem key={cat.id} value={cat.id}>
@@ -1796,7 +1804,12 @@ export default function Bookings() {
                                             ))}
                                         {formData.doctorId && formData.topCategoryId && doctorCategories.categoryIds.size > 0 && categories.filter(cat => {
                                             const catIdStr = String(cat.id);
-                                            return doctorCategories.categoryIds.has(catIdStr) && String(cat.topCategoryId) === String(formData.topCategoryId);
+                                            if (!doctorCategories.categoryIds.has(catIdStr)) return false;
+                                            const hasMatchingLowCategory = lowCategories.some(lowCat => 
+                                                String(lowCat.categoryId) === catIdStr && 
+                                                String(lowCat.topCategoryId) === String(formData.topCategoryId)
+                                            );
+                                            return hasMatchingLowCategory;
                                         }).length === 0 && (
                                             <MenuItem disabled>Bu shifokor uchun kategoriyalar topilmadi</MenuItem>
                                         )}
