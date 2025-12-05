@@ -235,6 +235,36 @@ public class BookingService {
         return bookingRepository.findActiveById(id);
     }
 
+    public Map<String, Object> getEnhancedBookingById(String id) {
+        Optional<Booking> bookingOpt = bookingRepository.findActiveById(id);
+        if (bookingOpt.isPresent()) {
+            return createEnhancedBookingResponse(bookingOpt.get());
+        }
+        return null;
+    }
+
+    /**
+     * Mark booking as used (status = 3) and return enhanced booking data
+     * @param bookingId The booking ID
+     * @return Enhanced booking data with doctor, patient, and category information, or null if booking not found
+     * @throws IllegalStateException if booking is already used (status = 3)
+     */
+    public Map<String, Object> markBookingAsUsed(String bookingId) {
+        Optional<Booking> bookingOpt = bookingRepository.findActiveById(bookingId);
+        if (bookingOpt.isPresent()) {
+            Booking booking = bookingOpt.get();
+            // Check if booking is already used (status = 3)
+            if (booking.getStatus() != null && booking.getStatus() == 3) {
+                throw new IllegalStateException("ALREADY_USED"); // Already used
+            }
+            // Update status to 3 (used)
+            booking.setStatus(3);
+            Booking updated = bookingRepository.save(booking);
+            return createEnhancedBookingResponse(updated);
+        }
+        return null; // Booking not found
+    }
+
     public Map<String, Object> saveBooking(Booking booking) {
         Booking saved = bookingRepository.save(booking);
         return createEnhancedBookingResponse(saved);
@@ -271,6 +301,7 @@ public class BookingService {
         bookingData.put("updUser", booking.getUpdUser());
         bookingData.put("insTime", booking.getInsTime());
         bookingData.put("updTime", booking.getUpdTime());
+        bookingData.put("isDeleted", booking.isDeleted());
 
         // Category information
         Map<String, Object> categories = new HashMap<>();
@@ -362,6 +393,40 @@ public class BookingService {
                 }
 
                 bookingData.put("doctor", doctorData);
+            }
+        }
+
+        // Patient information
+        if (booking.getPatientId() != null) {
+            Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
+            if (patientOpt.isPresent()) {
+                User patient = patientOpt.get();
+                Map<String, Object> patientData = new HashMap<>();
+                patientData.put("id", patient.getId());
+                patientData.put("firstname", patient.getFirstname());
+                patientData.put("lastname", patient.getLastname());
+                patientData.put("middlename", patient.getMiddlename());
+                patientData.put("phone", patient.getPhone());
+                patientData.put("phone1", patient.getPhone1());
+                patientData.put("phone2", patient.getPhone2());
+                patientData.put("email", patient.getEmail());
+                patientData.put("address", patient.getAddress());
+                patientData.put("gender", patient.getGender());
+                patientData.put("passport_no", patient.getPassport_no());
+                patientData.put("pinfl", patient.getPinfl());
+                patientData.put("photo", patient.getPhoto());
+                patientData.put("telegramId", patient.getTelegramId());
+                patientData.put("tgUserId", patient.getTgUserId());
+                patientData.put("tgUsername", patient.getTgUsername());
+
+                // Full name
+                String fullName = (patient.getFirstname() + " " + patient.getLastname()).trim();
+                if (patient.getMiddlename() != null && !patient.getMiddlename().trim().isEmpty()) {
+                    fullName += " " + patient.getMiddlename();
+                }
+                patientData.put("fullName", fullName);
+
+                bookingData.put("patient", patientData);
             }
         }
 

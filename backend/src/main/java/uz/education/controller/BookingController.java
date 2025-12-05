@@ -10,7 +10,6 @@ import uz.education.services.BookingService;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/booking")
@@ -99,18 +98,39 @@ public class BookingController {
     }
 
     @PostMapping("/getById")
-    public ResponseEntity<ApiResponse<Booking>> getById(@RequestBody BookingRequest request) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getById(@RequestBody BookingRequest request) {
         try {
             if (request.getId() == null || request.getId().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(70, "Booking ID kiritilishi shart"));
             }
-            Optional<Booking> booking = bookingService.getBookingById(request.getId());
-            if (booking.isPresent()) {
-                return ResponseEntity.ok(ApiResponse.success(booking.get(), "Booking muvaffaqiyatli olindi"));
+            Map<String, Object> booking = bookingService.getEnhancedBookingById(request.getId());
+            if (booking != null) {
+                return ResponseEntity.ok(ApiResponse.success(booking, "Booking muvaffaqiyatli olindi"));
             }
             return ResponseEntity.ok(ApiResponse.error(71, "Booking topilmadi"));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(72, "Booking olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/markAsUsed")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> markAsUsed(@RequestBody BookingRequest request) {
+        try {
+            if (request.getId() == null || request.getId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(83, "Booking ID kiritilishi shart"));
+            }
+            Map<String, Object> booking = bookingService.markBookingAsUsed(request.getId());
+            if (booking != null) {
+                return ResponseEntity.ok(ApiResponse.success(booking, "Booking muvaffaqiyatli olindi"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(84, "Ushbu buyurtma tizimda topilmadi"));
+        } catch (IllegalStateException e) {
+            if ("ALREADY_USED".equals(e.getMessage())) {
+                return ResponseEntity.ok(ApiResponse.error(84, "Ushbu buyurtma tizimda topilmadi"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(85, "Booking olishda xatolik yuz berdi: " + e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(85, "Booking olishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
 
