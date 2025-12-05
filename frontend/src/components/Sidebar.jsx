@@ -1,7 +1,6 @@
 // src/components/Sidebar.jsx
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import jsQR from "jsqr";
-import { QrScanner } from '@yudiel/react-qr-scanner';
+import { Scanner } from '@yudiel/react-qr-scanner';
 import {
     Box,
     Drawer,
@@ -28,19 +27,7 @@ import api from '../api/axios';
 import { useNavigate } from 'react-router-dom';
 import {
     Dashboard as DashboardIcon,
-    LocalShipping as TrackingIcon,
-    Receipt as TransactionsIcon,
-    Assessment as ReportsIcon,
-    Description as InvoiceIcon,
-    Message as MessageIcon,
-    Group as MembersIcon,
-    Info as InfoIcon,
-    Settings as SettingsIcon,
-    School as SchoolIcon,
     Person as PersonIcon,
-    Book as BookIcon,
-    Class as ClassIcon,
-    Payment as PaymentIcon,
     MenuOpen as MenuOpenIcon,
     Menu as MenuIcon,
     LocalHospital as DoctorIcon,
@@ -50,8 +37,7 @@ import {
     Category as CategoryIcon,
     CategoryOutlined as TopCategoryIcon,
     SubdirectoryArrowRight as LowCategoryIcon,
-    SupervisorAccount as SuperAdminIcon,
-    ExitToApp as ExitIcon,
+    Settings as SettingsIcon,
     Logout as LogoutIcon,
     Event as HolidayIcon,
     Work as SpecializationIcon,
@@ -107,7 +93,7 @@ const SimpleQrScanner = ({ onDetected, onError, instruction }) => {
             >
                 {instruction}
             </Typography>
-            <QrScanner
+            <Scanner
                 onScan={handleScan}
                 onError={handleError}
                 constraints={{
@@ -128,130 +114,6 @@ const SimpleQrScanner = ({ onDetected, onError, instruction }) => {
     );
 };
 
-// Original implementation using jsQR (more customizable)
-const SidebarQrScanner = ({ onDetected, onError, instruction }) => {
-    const videoRef = useRef(null);
-    const frameRef = useRef(null);
-    const streamRef = useRef(null);
-    const detectorRef = useRef(null);
-    const [initializing, setInitializing] = useState(true);
-    const [localError, setLocalError] = useState('');
-
-    useEffect(() => {
-        if (typeof window === 'undefined') return () => {};
-        let canceled = false;
-
-        const stopStream = () => {
-            if (frameRef.current) {
-                cancelAnimationFrame(frameRef.current);
-                frameRef.current = null;
-            }
-            if (streamRef.current) {
-                streamRef.current.getTracks().forEach((track) => track.stop());
-                streamRef.current = null;
-            }
-        };
-
-        const scanFrame = async () => {
-            if (!videoRef.current || canceled) return;
-
-            const video = videoRef.current;
-
-            const canvas = document.createElement("canvas");
-            const ctx = canvas.getContext("2d");
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const qr = jsQR(imageData.data, canvas.width, canvas.height);
-
-            if (qr && qr.data) {
-                onDetected?.(qr.data);
-                return; // Stop scanning after detection
-            }
-
-            frameRef.current = requestAnimationFrame(scanFrame);
-        };
-
-        const startScanner = async () => {
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: "environment" }
-                });
-
-                streamRef.current = stream;
-                if (videoRef.current) {
-                    videoRef.current.srcObject = stream;
-                    await videoRef.current.play();
-                    setInitializing(false);
-                    scanFrame();
-                }
-            } catch (err) {
-                const message = err?.message || "Camera permission denied.";
-                setLocalError(message);
-                onError?.(message);
-                setInitializing(false);
-            }
-        };
-
-
-        startScanner();
-
-        return () => {
-            canceled = true;
-            stopStream();
-        };
-    }, [onDetected, onError]);
-
-    if (localError) {
-        return (
-            <Typography color="error" align="center" sx={{ mt: 2 }}>
-                {localError}
-            </Typography>
-        );
-    }
-
-    return (
-        <Box
-            sx={{
-                width: '100%',
-                maxWidth: 360,
-                mx: 'auto',
-                borderRadius: 2,
-                overflow: 'hidden',
-                boxShadow: 3,
-                position: 'relative',
-                backgroundColor: '#000',
-            }}
-        >
-            {initializing && (
-                <Typography
-                    variant="body2"
-                    color="white"
-                    sx={{
-                        position: 'absolute',
-                        top: 8,
-                        left: 8,
-                        right: 8,
-                        textAlign: 'center',
-                        zIndex: 2,
-                    }}
-                >
-                    {instruction}
-                </Typography>
-            )}
-            <video
-                ref={videoRef}
-                muted
-                playsInline
-                autoPlay
-                style={{ width: '100%', display: 'block' }}
-            />
-        </Box>
-    );
-};
 
 const drawerWidth = 260;
 
@@ -454,10 +316,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             }
 
             // Check uchun kerak bo‘ladigan qiymatlar
-            const doctorName = data.doctor?.fullName || "Noma'lum shifokor";
             const serviceName = data.categories?.lowCategory?.nameUz || "Xizmat";
-            const topCat = data.categories?.topCategory?.nameUz || "";
-            const cat = data.categories?.category?.nameUz || "";
             const price = data.categories?.lowCategory?.price1 || data.price || 0;
 
             // Sanani formatlash
