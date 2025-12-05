@@ -116,26 +116,23 @@ const NearestBookingCountdown = ({ booking, lang }) => {
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
     const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
-    return { days, hours, minutes, seconds, expired: false };
+    return { days, hours, minutes, seconds };
   }, [booking.startTime]);
 
   const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
-
   useEffect(() => {
-    const timer = setInterval(() => setTimeLeft(calculateTimeLeft()), 1000);
-    return () => clearInterval(timer);
+    const t = setInterval(() => setTimeLeft(calculateTimeLeft()), 1000);
+    return () => clearInterval(t);
   }, [calculateTimeLeft]);
-
-  if (timeLeft.expired) return null;
 
   const doctorName = booking.doctor
     ? `${booking.doctor.lastname} ${booking.doctor.firstname}`
     : "Shifokor";
 
   const date = new Date(booking.startTime).toLocaleDateString("uz-UZ", {
-    weekday: "long",
+    weekday: "short",
     day: "numeric",
-    month: "long",
+    month: "short",
   });
 
   const time = new Date(booking.startTime).toLocaleTimeString([], {
@@ -144,28 +141,37 @@ const NearestBookingCountdown = ({ booking, lang }) => {
   });
 
   return (
-  <Paper
-    sx={{
-      borderRadius: 2,
-      p: 2.5,
-      mb: 3,
-      background: "#f0f9ff",
-      border: "1px solid #bfdbfe",
-      color: "#1e3a8a",
-    }}
-  >
-
-      <Typography fontWeight={900} fontSize="1.3rem" mb={2}>
+    <Paper
+      sx={{
+        borderRadius: 2,
+        p: 1.2,
+        mb: 1.5,
+        background: "#f0f9ff",
+        border: "1px solid #bfdbfe",
+        color: "#1e3a8a",
+      }}
+    >
+      <Typography fontWeight={700} fontSize="0.95rem" mb={1}>
         {lang === "uz" ? "Eng yaqin qabulingiz" : "Ближайший приём"}
       </Typography>
 
-      <Stack direction="row" spacing={2} alignItems="center" mb={3}>
-        <Avatar sx={{ width: 64, height: 64, bgcolor: "rgba(255,255,255,0.2)", fontSize: "1.8rem" }}>
+      <Stack direction="row" spacing={1} alignItems="center" mb={1.2}>
+        <Avatar
+          sx={{
+            width: 40,
+            height: 40,
+            fontSize: "1.1rem",
+            bgcolor: "rgba(255,255,255,0.25)",
+          }}
+        >
           {doctorName[0]}
         </Avatar>
+
         <Box>
-          <Typography fontWeight={800} fontSize="1.2rem">{doctorName}</Typography>
-          <Typography fontSize="1rem" opacity={0.9}>
+          <Typography fontSize="0.9rem" fontWeight={600}>
+            {doctorName}
+          </Typography>
+          <Typography fontSize="0.75rem" opacity={0.7}>
             {date} • {time}
           </Typography>
         </Box>
@@ -173,18 +179,23 @@ const NearestBookingCountdown = ({ booking, lang }) => {
 
       <Box
         sx={{
-          bgcolor: "rgba(255,255,255,0.15)",
-          borderRadius: 20,
-          p: 2.5,
+          bgcolor: "rgba(255,255,255,0.35)",
+          borderRadius: 1.5,
+          p: 1.2,
           textAlign: "center",
-          backdropFilter: "blur(10px)",
         }}
       >
-        <Typography fontSize="1.1rem" fontWeight={700} mb={1}>
+        <Typography fontSize="0.85rem" fontWeight={600} mb={0.4}>
           {lang === "uz" ? "Qolgan vaqt" : "Осталось"}
         </Typography>
-        <Typography fontSize="2.8rem" fontWeight={900} letterSpacing="4px" fontFamily="monospace">
-          {timeLeft.days > 0 && `${timeLeft.days} kun `}
+
+        <Typography
+          fontSize="1.4rem"
+          fontWeight={800}
+          fontFamily="monospace"
+          letterSpacing="1px"
+        >
+          {timeLeft.days > 0 && `${timeLeft.days}k `}
           {String(timeLeft.hours).padStart(2, "0")}:
           {String(timeLeft.minutes).padStart(2, "0")}:
           {String(timeLeft.seconds).padStart(2, "0")}
