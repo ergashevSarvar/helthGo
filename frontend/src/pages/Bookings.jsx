@@ -138,7 +138,10 @@ export default function Bookings() {
         // Auto-select top category if only one
         const availableTopCats = topCategories.filter(cat => {
             const catIdStr = String(cat.id);
-            return doctorCategories.topCategoryIds.has(catIdStr);
+            const catIdLong = cat.id;
+            // Check both String and Long formats
+            return doctorCategories.topCategoryIds.has(catIdStr) || 
+                   doctorCategories.topCategoryIds.has(String(catIdLong));
         });
         if (availableTopCats.length === 1 && !formData.topCategoryId) {
             setFormData(prev => ({ ...prev, topCategoryId: availableTopCats[0].id }));
@@ -151,8 +154,11 @@ export default function Bookings() {
         // Auto-select category if only one
         const availableCats = categories.filter(cat => {
             const catIdStr = String(cat.id);
-            if (!doctorCategories.categoryIds.has(catIdStr)) return false;
-            if (cat.topCategoryId !== formData.topCategoryId) return false;
+            const catIdLong = cat.id;
+            // Check both String and Long formats
+            if (!doctorCategories.categoryIds.has(catIdStr) && 
+                !doctorCategories.categoryIds.has(String(catIdLong))) return false;
+            if (String(cat.topCategoryId) !== String(formData.topCategoryId)) return false;
             return true;
         });
         if (availableCats.length === 1 && !formData.categoryId) {
@@ -166,7 +172,10 @@ export default function Bookings() {
         // Auto-select low category if only one
         const availableLowCats = lowCategories.filter(lowCat => {
             const lowCatIdStr = String(lowCat.id);
-            if (!doctorCategories.lowCategoryIds.has(lowCatIdStr)) return false;
+            const lowCatIdLong = lowCat.id;
+            // Check both String and Long formats
+            if (!doctorCategories.lowCategoryIds.has(lowCatIdStr) && 
+                !doctorCategories.lowCategoryIds.has(String(lowCatIdLong))) return false;
             if (String(lowCat.categoryId) !== String(formData.categoryId)) return false;
             return true;
         });
@@ -505,6 +514,20 @@ export default function Bookings() {
         // Patient validation - either patientId or patientName + patientPhone
         if (!formData.patientId && (!formData.patientName || !formData.patientPhone)) {
             errors.patientId = 'Bemor tanlanishi yoki FISH va telefon kiritilishi shart';
+        }
+        // Phone number validation - must be +998XXXXXXXXX format (13 characters total)
+        if (formData.patientPhone) {
+            if (!formData.patientPhone.startsWith('+998') || formData.patientPhone.length !== 13) {
+                errors.patientPhone = 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak (12 ta raqam)';
+            } else {
+                // Check if all characters after +998 are digits
+                const digits = formData.patientPhone.substring(4);
+                if (!/^\d{9}$/.test(digits)) {
+                    errors.patientPhone = 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak (12 ta raqam)';
+                }
+            }
+        } else if (!formData.patientId) {
+            errors.patientPhone = 'Telefon raqami kiritilishi shart';
         }
         if (!formData.doctorId || !formData.doctorId.trim()) {
             errors.doctorId = t('booking_validation_error');
@@ -1554,11 +1577,67 @@ export default function Bookings() {
                                     label="Telefon *"
                                     name="patientPhone"
                                     value={formData.patientPhone}
-                                    onChange={(e) => setFormData(prev => ({ ...prev, patientPhone: e.target.value }))}
+                                    onChange={(e) => {
+                                        let value = e.target.value;
+                                        // Remove all non-digit characters except +
+                                        value = value.replace(/[^\d+]/g, '');
+                                        
+                                        // Ensure it starts with +998
+                                        if (!value.startsWith('+998')) {
+                                            if (value.startsWith('998')) {
+                                                value = '+' + value;
+                                            } else if (value.startsWith('+')) {
+                                                // If starts with + but not +998, keep only +
+                                                value = '+998';
+                                            } else {
+                                                value = '+998' + value;
+                                            }
+                                        }
+                                        
+                                        // Limit to +998 + 9 digits = 13 characters total
+                                        if (value.length > 13) {
+                                            value = value.substring(0, 13);
+                                        }
+                                        
+                                        setFormData(prev => ({ ...prev, patientPhone: value }));
+                                    }}
+                                    onBlur={(e) => {
+                                        const value = e.target.value;
+                                        // Validate on blur
+                                        if (value) {
+                                            if (!value.startsWith('+998') || value.length !== 13) {
+                                                setValidationErrors(prev => ({
+                                                    ...prev,
+                                                    patientPhone: 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak (12 ta raqam)'
+                                                }));
+                                            } else {
+                                                // Check if all characters after +998 are digits
+                                                const digits = value.substring(4);
+                                                if (!/^\d{9}$/.test(digits)) {
+                                                    setValidationErrors(prev => ({
+                                                        ...prev,
+                                                        patientPhone: 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak (12 ta raqam)'
+                                                    }));
+                                                } else {
+                                                    setValidationErrors(prev => {
+                                                        const newErrors = { ...prev };
+                                                        delete newErrors.patientPhone;
+                                                        return newErrors;
+                                                    });
+                                                }
+                                            }
+                                        } else if (!formData.patientId) {
+                                            setValidationErrors(prev => ({
+                                                ...prev,
+                                                patientPhone: 'Telefon raqami kiritilishi shart'
+                                            }));
+                                        }
+                                    }}
                                     disabled={dialogMode === 'view'}
                                     required
-                                    error={!!validationErrors.patientId}
-                                    helperText={validationErrors.patientId}
+                                    error={!!validationErrors.patientPhone}
+                                    helperText={validationErrors.patientPhone || 'Format: +998XXXXXXXXX'}
+                                    placeholder="+998901234567"
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
                                             backgroundColor: '#f5f5f5',
@@ -1633,7 +1712,10 @@ export default function Bookings() {
                                             .filter(cat => {
                                                 if (!formData.doctorId) return false;
                                                 const catIdStr = String(cat.id);
-                                                return doctorCategories.topCategoryIds.has(catIdStr);
+                                                const catIdLong = cat.id;
+                                                // Check both String and Long formats
+                                                return doctorCategories.topCategoryIds.has(catIdStr) || 
+                                                       doctorCategories.topCategoryIds.has(String(catIdLong));
                                             })
                                             .map((cat) => (
                                                 <MenuItem key={cat.id} value={cat.id}>
@@ -1673,8 +1755,11 @@ export default function Bookings() {
                                             .filter(cat => {
                                                 if (!formData.doctorId) return false;
                                                 const catIdStr = String(cat.id);
-                                                if (!doctorCategories.categoryIds.has(catIdStr)) return false;
-                                                if (formData.topCategoryId && cat.topCategoryId !== formData.topCategoryId) return false;
+                                                const catIdLong = cat.id;
+                                                // Check both String and Long formats
+                                                if (!doctorCategories.categoryIds.has(catIdStr) && 
+                                                    !doctorCategories.categoryIds.has(String(catIdLong))) return false;
+                                                if (formData.topCategoryId && String(cat.topCategoryId) !== String(formData.topCategoryId)) return false;
                                                 return true;
                                             })
                                             .map((cat) => (
@@ -1715,7 +1800,10 @@ export default function Bookings() {
                                             .filter(lowCat => {
                                                 if (!formData.doctorId) return false;
                                                 const lowCatIdStr = String(lowCat.id);
-                                                if (!doctorCategories.lowCategoryIds.has(lowCatIdStr)) return false;
+                                                const lowCatIdLong = lowCat.id;
+                                                // Check both String and Long formats
+                                                if (!doctorCategories.lowCategoryIds.has(lowCatIdStr) && 
+                                                    !doctorCategories.lowCategoryIds.has(String(lowCatIdLong))) return false;
                                                 if (formData.categoryId && String(lowCat.categoryId) !== String(formData.categoryId)) return false;
                                                 return true;
                                             })
