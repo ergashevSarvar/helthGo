@@ -194,18 +194,6 @@ export default function DoctorWorkingHours() {
             ),
         },
         {
-            field: 'workingDays',
-            headerName: 'Ish kunlari',
-            flex: 1,
-            minWidth: 150,
-            valueGetter: (params) => getWorkingDays(params.row),
-            renderCell: (params) => (
-                <Typography variant="body2" color="primary.main" fontWeight="500">
-                    {params.value}
-                </Typography>
-            ),
-        },
-        {
             field: 'monday',
             headerName: 'Dushanba',
             flex: 0.8,
@@ -239,6 +227,20 @@ export default function DoctorWorkingHours() {
             flex: 0.8,
             minWidth: 120,
             renderCell: (params) => renderDayChip(params.row, 'friday'),
+        },
+        {
+            field: 'saturday',
+            headerName: 'Shanba',
+            flex: 0.8,
+            minWidth: 120,
+            renderCell: (params) => renderDayChip(params.row, 'saturday'),
+        },
+        {
+            field: 'sunday',
+            headerName: 'Yakshanba',
+            flex: 0.8,
+            minWidth: 120,
+            renderCell: (params) => renderDayChip(params.row, 'sunday'),
         },
         {
             field: 'actions',
