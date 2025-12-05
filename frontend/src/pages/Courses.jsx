@@ -46,6 +46,7 @@ import { UzbekistanFlag, RussiaFlag } from '../components/LanguageSwitcher';
 import { getTokenRoles } from '../utils/auth';
 import { Formik, Form } from 'formik';
 import * as Yup from 'yup';
+import { setFavicon } from '../utils/favicon';
 
 const CourseSchema = Yup.object().shape({
   nameUz: Yup.string().min(2).max(300).required('Majburiy'),
@@ -81,6 +82,9 @@ export default function Courses() {
 
 
   useEffect(() => {
+    // Set favicon
+    setFavicon('/logo.png');
+    
     const stored = localStorage.getItem('userData');
     if (stored) {
       try {

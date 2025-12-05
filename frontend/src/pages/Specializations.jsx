@@ -29,6 +29,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import Sidebar from '../components/Sidebar';
 import DashboardHeader from '../components/DashboardHeader';
 import { specializationAPI } from '../api/categories';
+import { setFavicon } from '../utils/favicon';
 
 export default function Specializations() {
     const { t } = useTranslation();
@@ -51,6 +52,9 @@ export default function Specializations() {
     });
 
     useEffect(() => {
+        // Set favicon
+        setFavicon('/logo.png');
+        
         // Get user data from localStorage
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {

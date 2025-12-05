@@ -35,6 +35,7 @@ import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
+import { setFavicon } from '../utils/favicon';
 
 export default function Bookings() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -92,6 +93,9 @@ export default function Bookings() {
     });
 
     useEffect(() => {
+        // Set favicon
+        setFavicon('/logo.png');
+        
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
             setUserData(JSON.parse(storedUserData));

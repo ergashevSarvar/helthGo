@@ -37,6 +37,7 @@ import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
 import i18n from '../i18n';
+import { setFavicon } from '../utils/favicon';
 
 export default function DoctorWorkingHours() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -96,6 +97,9 @@ export default function DoctorWorkingHours() {
     ];
 
     useEffect(() => {
+        // Set favicon
+        setFavicon('/logo.png');
+        
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
             setUserData(JSON.parse(storedUserData));

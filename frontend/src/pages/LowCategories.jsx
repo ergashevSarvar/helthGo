@@ -37,6 +37,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import Sidebar from '../components/Sidebar';
 import DashboardHeader from '../components/DashboardHeader';
 import { lowCategoryAPI, categoryAPI, topCategoryAPI } from '../api/categories';
+import { setFavicon } from '../utils/favicon';
 
 export default function LowCategories() {
     const { t, i18n } = useTranslation();
@@ -62,6 +63,9 @@ export default function LowCategories() {
     });
 
     useEffect(() => {
+        // Set favicon
+        setFavicon('/logo.png');
+        
         // Get user data from localStorage
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {

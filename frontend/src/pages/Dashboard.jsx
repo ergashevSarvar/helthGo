@@ -31,6 +31,7 @@ import StatsCard from '../components/StatsCard';
 import logoImage from '../assets/logo.png';
 import api from '../api/axios';
 import { lowCategoryAPI } from '../api/categories';
+import { setFavicon } from '../utils/favicon';
 
 export default function Dashboard() {
     const { t, i18n } = useTranslation();
@@ -44,6 +45,9 @@ export default function Dashboard() {
     const [loadingBookings, setLoadingBookings] = useState(true);
 
     useEffect(() => {
+        // Set favicon
+        setFavicon('/logo.png');
+        
         // Get user data from localStorage
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {

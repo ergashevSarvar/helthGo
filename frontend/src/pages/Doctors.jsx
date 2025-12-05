@@ -37,6 +37,7 @@ import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
 import { lowCategoryAPI, categoryAPI, topCategoryAPI, doctorServicesAPI } from '../api/categories';
+import { setFavicon } from '../utils/favicon';
 
 export default function Doctors() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -89,6 +90,9 @@ export default function Doctors() {
     const [topCategories, setTopCategories] = useState([]);
 
     useEffect(() => {
+        // Set favicon
+        setFavicon('/logo.png');
+        
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
             setUserData(JSON.parse(storedUserData));

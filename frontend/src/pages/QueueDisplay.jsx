@@ -32,6 +32,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
 import logoImage from '../assets/logo.png';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
+import { setFavicon } from '../utils/favicon';
 
 export default function QueueDisplay() {
     const { t, i18n } = useTranslation();
@@ -215,6 +216,9 @@ export default function QueueDisplay() {
     }, [categories, doctors, patients, userData, i18n.language, t]);
 
     useEffect(() => {
+        // Set favicon
+        setFavicon('/logo.png');
+        
         const loadData = async () => {
             await Promise.all([
                 fetchCategories(),

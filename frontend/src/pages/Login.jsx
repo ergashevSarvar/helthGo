@@ -11,6 +11,7 @@ import logoImage from '../assets/logo.png';
 import { styled } from '@mui/material/styles';
 import api from '../api/axios';
 import { getUrlParams, isTelegramWebApp, isTelegramBotUser } from '../utils/telegram';
+import { setFavicon } from '../utils/favicon';
 
 const BackgroundBox = styled(Box)(({ theme }) => ({
     backgroundImage: `linear-gradient(rgba(59, 7, 255, 0.35), rgba(59, 7, 255, 0.35)), url(${backgroundImage})`,
@@ -57,6 +58,9 @@ export default function Login() {
 
     // Remove body margins and scrollbars for login page
     useEffect(() => {
+        // Set favicon
+        setFavicon('/logo.png');
+        
         document.body.style.margin = '0';
         document.body.style.padding = '0';
         document.body.style.overflow = 'hidden';

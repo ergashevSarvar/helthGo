@@ -25,6 +25,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
+import { setFavicon } from '../utils/favicon';
 
 export default function Profile() {
     const { t } = useTranslation();
@@ -53,6 +54,9 @@ export default function Profile() {
     const [photoFile, setPhotoFile] = useState(null);
 
     useEffect(() => {
+        // Set favicon
+        setFavicon('/logo.png');
+        
         fetchUserData();
     }, []);
 

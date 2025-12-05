@@ -33,6 +33,7 @@ import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import { holidayAPI } from '../api/categories';
 import api from '../api/axios';
+import { setFavicon } from '../utils/favicon';
 
 export default function Holidays() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -62,6 +63,9 @@ export default function Holidays() {
     });
 
     useEffect(() => {
+        // Set favicon
+        setFavicon('/logo.png');
+        
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
             setUserData(JSON.parse(storedUserData));
