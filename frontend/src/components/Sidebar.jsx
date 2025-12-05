@@ -597,6 +597,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 width: open ? drawerWidth : 70,
                 flexShrink: 0,
                 transition: 'width 0.3s',
+                alignSelf: 'flex-start',
                 '& .MuiDrawer-paper': {
                     width: open ? drawerWidth : 70,
                     boxSizing: 'border-box',
@@ -606,8 +607,10 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                     overflowX: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
-                    height: '100vh',
+                    height: 'fit-content',
+                    maxHeight: '100vh',
                     position: 'relative',
+                    alignSelf: 'flex-start',
                 },
             }}
         >
@@ -701,7 +704,8 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             <List sx={{ 
                 px: 1, 
                 pt: 2, 
-                flex: 1, 
+                flexGrow: 0,
+                flexShrink: 1,
                 overflowY: { xs: 'auto', md: 'auto' },
                 overflowX: 'hidden',
                 minHeight: 0,
