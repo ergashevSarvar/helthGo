@@ -1,6 +1,7 @@
 // src/components/Sidebar.jsx
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import jsQR from "jsqr";
+import { QrReader } from 'react-qr-reader';
 import {
     Box,
     Drawer,
@@ -61,6 +62,62 @@ import {
 
 
 
+// Alternative implementation using react-qr-reader (much simpler!)
+const SimpleQrScanner = ({ onDetected, onError, instruction }) => {
+    const handleScan = (data) => {
+        if (data) {
+            onDetected?.(data);
+        }
+    };
+
+    const handleError = (err) => {
+        console.error('QR Scanner error:', err);
+        onError?.(err?.message || 'QR scanner error');
+    };
+
+    return (
+        <Box
+            sx={{
+                width: '100%',
+                maxWidth: 360,
+                mx: 'auto',
+                borderRadius: 2,
+                overflow: 'hidden',
+                boxShadow: 3,
+                position: 'relative',
+            }}
+        >
+            <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{
+                    position: 'absolute',
+                    top: 8,
+                    left: 8,
+                    right: 8,
+                    textAlign: 'center',
+                    zIndex: 2,
+                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                    borderRadius: 1,
+                    p: 1,
+                }}
+            >
+                {instruction}
+            </Typography>
+            <QrReader
+                delay={300}
+                onError={handleError}
+                onScan={handleScan}
+                style={{ width: '100%' }}
+                constraints={{
+                    video: { facingMode: "environment" }
+                }}
+            />
+        </Box>
+    );
+};
+
+// Original implementation using jsQR (more customizable)
 const SidebarQrScanner = ({ onDetected, onError, instruction }) => {
     const videoRef = useRef(null);
     const frameRef = useRef(null);
@@ -909,7 +966,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                     ) : (
                         <Box>
                             {qrScannerOpen && (
-                                <SidebarQrScanner
+                                <SimpleQrScanner
                                     onDetected={handleQrDetected}
                                     onError={handleQrScannerError}
                                     instruction={qrInstruction}
