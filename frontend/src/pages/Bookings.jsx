@@ -846,11 +846,19 @@ export default function Bookings() {
             
             // When payment method changes, update statusPayment
             if (name === 'paymentMethod') {
-                if (value === 'cash' || value === 'card' || value === 'electronic') {
-                    newData.statusPayment = 1;
+                if (value === 'electronic') {
+                    newData.statusPayment = 0; // Elektron to'lov har doim to'lanmagan
+                } else if (value === 'cash' || value === 'card') {
+                    newData.statusPayment = 1; // Naqd yoki Bank kartasi har doim to'langan
                 } else if (value === 'mixed') {
-                    newData.statusPayment = 1; // Mixed payment is also considered paid
+                    // Aralash to'lovda elektron narxga qarab belgilanadi (default 1, lekin saqlashda qayta hisoblanadi)
+                    newData.statusPayment = (newData.priceElectronic || 0) > 0 ? 0 : 1;
                 }
+            }
+            
+            // When priceElectronic changes in mixed mode, update statusPayment
+            if (name === 'priceElectronic' && prev.paymentMethod === 'mixed') {
+                newData.statusPayment = (newData.priceElectronic || 0) > 0 ? 0 : 1;
             }
             
             return newData;
@@ -874,8 +882,13 @@ export default function Bookings() {
             };
             
             // Update statusPayment based on payment method
-            if (value === 'cash' || value === 'card' || value === 'electronic' || value === 'mixed') {
-                newData.statusPayment = 1;
+            if (value === 'electronic') {
+                newData.statusPayment = 0; // Elektron to'lov har doim to'lanmagan
+            } else if (value === 'cash' || value === 'card') {
+                newData.statusPayment = 1; // Naqd yoki Bank kartasi har doim to'langan
+            } else if (value === 'mixed') {
+                // Aralash to'lovda elektron narxga qarab belgilanadi
+                newData.statusPayment = (prev.priceElectronic || 0) > 0 ? 0 : 1;
             } else {
                 newData.statusPayment = 0;
             }
@@ -930,7 +943,22 @@ export default function Bookings() {
                 topCategoryId: formData.topCategoryId,
                 categoryId: formData.categoryId,
                 status: 0, // Default status
-                statusPayment: ((formData.paymentMethod === 'electronic' || formData.paymentMethod === 'mixed') && (formData.priceElectronic || 0) > 0) ? 0 : 1,
+                statusPayment: (() => {
+                    // Elektron to'lov har doim to'lanmagan (0)
+                    if (formData.paymentMethod === 'electronic') {
+                        return 0;
+                    }
+                    // Aralash to'lovda elektron narx > 0 bo'lsa to'lanmagan (0)
+                    if (formData.paymentMethod === 'mixed' && (formData.priceElectronic || 0) > 0) {
+                        return 0;
+                    }
+                    // Naqd yoki Bank kartasi har doim to'langan (1)
+                    if (formData.paymentMethod === 'cash' || formData.paymentMethod === 'card') {
+                        return 1;
+                    }
+                    // Boshqa holatlar (masalan, aralash lekin elektron narx = 0)
+                    return 1;
+                })(),
                 description: formData.description || '',
                 price: formData.price || 0,
                 priceCash: formData.priceCash || 0,
@@ -963,10 +991,7 @@ export default function Bookings() {
                 bookingData.priceCard = (formData.priceCard || 0) + (formData.priceElectronic || 0);
             }
 
-            // Set statusPayment based on payment method
-            if (formData.paymentMethod === 'cash' || formData.paymentMethod === 'card' || formData.paymentMethod === 'electronic' || formData.paymentMethod === 'mixed') {
-                bookingData.statusPayment = 1;
-            }
+            // statusPayment is already set correctly above based on payment method and electronic price
 
             if (dialogMode === 'edit') {
                 bookingData.id = selectedBooking.id;
