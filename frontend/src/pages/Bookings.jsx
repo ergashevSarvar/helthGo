@@ -34,9 +34,11 @@ import {
     Visibility as ViewIcon,
     Search as SearchIcon,
     FilterList as FilterIcon,
+    QrCode2 as QrCodeIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
+import { QRCodeCanvas } from 'qrcode.react';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
@@ -60,6 +62,9 @@ export default function Bookings() {
     const [selectedBooking, setSelectedBooking] = useState(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [bookingToDelete, setBookingToDelete] = useState(null);
+    const [qrDialogOpen, setQrDialogOpen] = useState(false);
+    const [qrCodeUrl, setQrCodeUrl] = useState('');
+    const [loadingQr, setLoadingQr] = useState(false);
     const { t, i18n } = useTranslation();
     
     // Get current date in YYYY-MM-DD format
@@ -989,6 +994,54 @@ export default function Bookings() {
         setBookingToDelete(null);
     };
 
+    const handleQrCodeClick = async (booking) => {
+        if (!booking || !booking.id) {
+            toast.error('Bron ID topilmadi');
+            return;
+        }
+        
+        setLoadingQr(true);
+        setQrDialogOpen(true);
+        setQrCodeUrl('');
+        
+        try {
+            const response = await api.post('/api/payme/generatePaymentUrl', {
+                bookingId: booking.id
+            });
+            
+            if (response.data.resultCode === 0) {
+                const paymentUrl = response.data.data?.paymentUrl || response.data.data?.url || '';
+                if (paymentUrl) {
+                    setQrCodeUrl(paymentUrl);
+                } else {
+                    toast.error('Payment URL topilmadi');
+                    setQrDialogOpen(false);
+                }
+            } else if (response.data.resultCode === -2) {
+                toast.error(response.data.resultNote || 'Xatolik yuz berdi');
+                setQrDialogOpen(false);
+            } else {
+                toast.error(response.data.resultNote || 'QR code yaratishda xatolik yuz berdi');
+                setQrDialogOpen(false);
+            }
+        } catch (error) {
+            console.error('Error generating QR code:', error);
+            const errorMessage = error.response?.data?.resultNote || 
+                               error.response?.data?.message || 
+                               error.message || 
+                               'QR code yaratishda xatolik yuz berdi';
+            toast.error(errorMessage);
+            setQrDialogOpen(false);
+        } finally {
+            setLoadingQr(false);
+        }
+    };
+
+    const handleQrDialogClose = () => {
+        setQrDialogOpen(false);
+        setQrCodeUrl('');
+    };
+
     // DataGrid columns definition
     const columns = [
         {
@@ -1123,7 +1176,7 @@ export default function Bookings() {
         {
             field: 'actions',
             headerName: t('actions'),
-            width: 140,
+            width: 180,
             flex: 0,
             renderCell: (params) => (
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
@@ -1152,6 +1205,19 @@ export default function Bookings() {
                         }}
                     >
                         <EditIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                        size="small"
+                        onClick={() => handleQrCodeClick(params.row)}
+                        sx={{ 
+                            color: 'success.main',
+                            bgcolor: 'rgba(76, 175, 80, 0.1)',
+                            '&:hover': {
+                                bgcolor: 'rgba(76, 175, 80, 0.2)',
+                            },
+                        }}
+                    >
+                        <QrCodeIcon fontSize="small" />
                     </IconButton>
                     <IconButton
                         size="small"
@@ -2246,6 +2312,108 @@ export default function Bookings() {
                         startIcon={<DeleteIcon />}
                     >
                         {t('delete')}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* QR Code Dialog */}
+            <Dialog
+                open={qrDialogOpen}
+                onClose={handleQrDialogClose}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{
+                    sx: { 
+                        borderRadius: '16px',
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+                    }
+                }}
+            >
+                <DialogTitle sx={{ 
+                    pb: 1,
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    color: 'white',
+                    borderRadius: '16px 16px 0 0'
+                }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{ 
+                            bgcolor: 'rgba(255,255,255,0.2)', 
+                            borderRadius: '50%', 
+                            p: 1,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                        }}>
+                            <QrCodeIcon sx={{ fontSize: 28 }} />
+                        </Box>
+                        <Typography variant="h6" fontWeight="bold">
+                            {i18n.language === 'ru' ? 'QR код для оплаты' : 'To\'lov uchun QR kod'}
+                        </Typography>
+                    </Box>
+                </DialogTitle>
+                
+                <DialogContent sx={{ pt: 3, pb: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                    {loadingQr ? (
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 4 }}>
+                            <CircularProgress size={60} />
+                            <Typography variant="body1" sx={{ mt: 2, color: 'text.secondary' }}>
+                                {i18n.language === 'ru' ? 'QR код генерацияланимоқда...' : 'QR kod yaratilmoqda...'}
+                            </Typography>
+                        </Box>
+                    ) : qrCodeUrl ? (
+                        <>
+                            <Box sx={{ 
+                                p: 3, 
+                                bgcolor: '#f8f9fa', 
+                                borderRadius: '12px',
+                                mb: 2,
+                                display: 'flex',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                minHeight: '300px',
+                                width: '100%'
+                            }}>
+                                <QRCodeCanvas 
+                                    value={qrCodeUrl} 
+                                    size={280} 
+                                    level="H" 
+                                    includeMargin={true}
+                                    style={{ borderRadius: '8px' }}
+                                />
+                            </Box>
+                            <Typography variant="body2" color="text.secondary" sx={{ mt: 1, textAlign: 'center', wordBreak: 'break-all' }}>
+                                {qrCodeUrl}
+                            </Typography>
+                            <Button
+                                variant="outlined"
+                                onClick={() => {
+                                    navigator.clipboard.writeText(qrCodeUrl);
+                                    toast.success(i18n.language === 'ru' ? 'URL скопирован' : 'URL nusxalandi');
+                                }}
+                                sx={{ mt: 2 }}
+                            >
+                                {i18n.language === 'ru' ? 'Скопировать URL' : 'URL ni nusxalash'}
+                            </Button>
+                        </>
+                    ) : (
+                        <Typography variant="body1" color="text.secondary" sx={{ py: 4 }}>
+                            {i18n.language === 'ru' ? 'QR код мавжуд эмас' : 'QR kod mavjud emas'}
+                        </Typography>
+                    )}
+                </DialogContent>
+                
+                <DialogActions sx={{ p: 3, pt: 2 }}>
+                    <Button
+                        onClick={handleQrDialogClose}
+                        variant="contained"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        }}
+                    >
+                        {t('close')}
                     </Button>
                 </DialogActions>
             </Dialog>
