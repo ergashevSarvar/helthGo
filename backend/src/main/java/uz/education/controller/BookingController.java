@@ -38,6 +38,16 @@ public class BookingController {
                 return ResponseEntity.ok(ApiResponse.error(64, "Kategoriya ID kiritilishi shart"));
             }
 
+            // Check for duplicate booking for new bookings only
+            if (booking.getId() == null || booking.getId().trim().isEmpty()) {
+                if (booking.getStartTime() != null) {
+                    boolean hasDuplicate = bookingService.hasDuplicateBooking(booking.getPatientId(), booking.getStartTime());
+                    if (hasDuplicate) {
+                        return ResponseEntity.ok(ApiResponse.error(67, "Bu vaqtga allaqachon buyurtmangiz mavjud. Iltimos, boshqa vaqtni tanlang"));
+                    }
+                }
+            }
+
             java.util.Map<String, Object> savedBooking;
             if (booking.getId() != null && !booking.getId().trim().isEmpty()) {
                 // Update existing booking

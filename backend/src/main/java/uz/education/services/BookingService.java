@@ -265,6 +265,43 @@ public class BookingService {
         return null; // Booking not found
     }
 
+    /**
+     * Check if patient already has a booking on the same day and time
+     * @param patientId The patient ID
+     * @param startTime The booking start time
+     * @return true if duplicate exists, false otherwise
+     */
+    public boolean hasDuplicateBooking(String patientId, LocalDateTime startTime) {
+        if (patientId == null || startTime == null) {
+            return false;
+        }
+
+        // Get the date from startTime
+        LocalDate bookingDate = startTime.toLocalDate();
+
+        // Find all bookings for this patient on this date
+        List<Booking> patientBookings = bookingRepository.findByPatientIdAndDateRange(
+            patientId,
+            bookingDate.atStartOfDay(),
+            bookingDate.atTime(23, 59, 59)
+        );
+
+        // Check if any booking has the same start time (within 1 minute tolerance)
+        for (Booking existingBooking : patientBookings) {
+            if (existingBooking.getStartTime() != null) {
+                // Check if times are within 1 minute of each other
+                long minutesDiff = Math.abs(
+                    java.time.Duration.between(existingBooking.getStartTime(), startTime).toMinutes()
+                );
+                if (minutesDiff < 1) { // Same time slot
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public Map<String, Object> saveBooking(Booking booking) {
         Booking saved = bookingRepository.save(booking);
         return createEnhancedBookingResponse(saved);
@@ -663,9 +700,22 @@ public class BookingService {
             }
             
             if (!isBooked) {
-                // Format as 24 hourly format (e.g., "9:00", "9:25", "15:30")
-                String formattedTime = currentTime.format(formatter);
-                availableSlots.add(formattedTime);
+                // Filter out past times for today's date
+                boolean isPastTime = false;
+                LocalDate today = LocalDate.now();
+                if (date.equals(today)) {
+                    LocalTime now = LocalTime.now();
+                    // If the slot time is before current time, don't include it
+                    if (currentTime.isBefore(now)) {
+                        isPastTime = true;
+                    }
+                }
+
+                if (!isPastTime) {
+                    // Format as 24 hourly format (e.g., "9:00", "9:25", "15:30")
+                    String formattedTime = currentTime.format(formatter);
+                    availableSlots.add(formattedTime);
+                }
             }
             
             // Move to next slot (25 minutes later)
