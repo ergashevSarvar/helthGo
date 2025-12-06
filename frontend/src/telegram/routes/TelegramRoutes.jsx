@@ -13,7 +13,7 @@ const TelegramBookingAccept = lazy(() => import('../pages/TelegramBookingAccept'
 const TelegramBookingSuccess = lazy(() => import('../pages/TelegramBookingSuccess'));
 
 // Protected Route
-const TelegramProtectedRoute = ({ children, requireProfileComplete = false }) => {
+const TelegramProtectedRoute = ({ children, requireProfileComplete = false, redirectIfComplete = false }) => {
   const isTelegramUser = localStorage.getItem('telegramUser');
   const token = localStorage.getItem('token');
   let userData = null;
@@ -27,6 +27,18 @@ const TelegramProtectedRoute = ({ children, requireProfileComplete = false }) =>
 
   if (!isTelegramUser || !token) {
     return <Navigate to="/telegram/login" replace />;
+  }
+
+  // Agar login va fullname (firstname, lastname, middlename) to'liq bo'lsa va redirectIfComplete true bo'lsa, dashboard'ga o'tamiz
+  if (redirectIfComplete && userData) {
+    const hasLogin = userData.login && userData.login.trim();
+    const hasFullName = userData.firstname && userData.firstname.trim() &&
+                        userData.lastname && userData.lastname.trim() &&
+                        userData.middlename && userData.middlename.trim();
+    
+    if (hasLogin && hasFullName) {
+      return <Navigate to="/telegram/dashboard" replace />;
+    }
   }
 
   if (requireProfileComplete && !isTelegramProfileComplete(userData)) {
@@ -111,7 +123,7 @@ export default function TelegramRoutes() {
             <Route
               path="/profile"
               element={
-                <TelegramProtectedRoute>
+                <TelegramProtectedRoute redirectIfComplete>
                   <TelegramProfile />
                 </TelegramProtectedRoute>
               }

@@ -168,14 +168,14 @@ export default function TelegramLogin() {
 
                 console.log('Telegram auth successful:', res.data);
 
-                // Agar bazada user mavjud bo'lsa va firstname, lastname, middlename to'liq bo'lsa, darhol dashboard'ga o'tamiz
-                const hasBasicInfo = normalizedUser && 
-                    normalizedUser.firstname && normalizedUser.firstname.trim() &&
-                    normalizedUser.lastname && normalizedUser.lastname.trim() &&
-                    normalizedUser.middlename && normalizedUser.middlename.trim();
+                // Agar bazada user mavjud bo'lsa va login va fullname (firstname, lastname, middlename) to'liq bo'lsa, darhol dashboard'ga o'tamiz
+                const hasLogin = normalizedUser.login && normalizedUser.login.trim();
+                const hasFullName = normalizedUser.firstname && normalizedUser.firstname.trim() &&
+                                    normalizedUser.lastname && normalizedUser.lastname.trim() &&
+                                    normalizedUser.middlename && normalizedUser.middlename.trim();
 
-                if (hasBasicInfo && !userWasMissing) {
-                    // Bazada user mavjud va firstname, lastname, middlename to'liq - darhol dashboard'ga o'tamiz
+                if (hasLogin && hasFullName && !userWasMissing) {
+                    // Bazada user mavjud, login va fullname to'liq - darhol dashboard'ga o'tamiz
                     setStatusKey(StatusKeys.SUCCESS);
                     toast.success(copyForEffect.toasts.success);
                     setTimeout(() => {

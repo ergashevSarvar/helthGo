@@ -136,6 +136,19 @@ export default function TelegramProfile() {
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
             const user = JSON.parse(storedUserData);
+            
+            // Agar bazada login va fullname (firstname, lastname, middlename) to'liq bo'lsa, darhol dashboard'ga o'tamiz
+            const hasLogin = user.login && user.login.trim();
+            const hasFullName = user.firstname && user.firstname.trim() &&
+                                user.lastname && user.lastname.trim() &&
+                                user.middlename && user.middlename.trim();
+            
+            if (hasLogin && hasFullName) {
+                // Ma'lumotlar to'liq - darhol dashboard'ga o'tamiz
+                navigate('/telegram/dashboard');
+                return;
+            }
+            
             // Convert gender from database format (M/F) to frontend format (erkak/ayol)
             let genderValue = user.gender || '';
             if (genderValue === 'M' || genderValue === 'm') {
@@ -157,7 +170,7 @@ export default function TelegramProfile() {
                 phone1: user.phone1 || '',
             }));
         }
-    }, []);
+    }, [navigate]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
