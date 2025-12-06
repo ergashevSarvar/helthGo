@@ -567,6 +567,7 @@ export default function Dashboard() {
                                             <TableCell sx={{ fontWeight: 600 }}>{t('low_categories') || 'Xizmat turi'}</TableCell>
                                             <TableCell sx={{ fontWeight: 600 }}>{t('booking_price') || 'Summa'}</TableCell>
                                             <TableCell sx={{ fontWeight: 600 }}>{t('date') || 'Sana'}</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>{t('booking_online_live') || 'Online/Jonli'}</TableCell>
                                             <TableCell sx={{ fontWeight: 600 }}>{t('status') || 'Holat'}</TableCell>
                                             <TableCell sx={{ fontWeight: 600 }}>{t('booking_status_payment') || 'To\'lov holati'}</TableCell>
                                         </TableRow>
@@ -574,7 +575,7 @@ export default function Dashboard() {
                                     <TableBody>
                                         {recentBookings.length === 0 ? (
                                             <TableRow>
-                                                <TableCell colSpan={7} align="center" sx={{ py: 3 }}>
+                                                <TableCell colSpan={8} align="center" sx={{ py: 3 }}>
                                                     <Typography variant="body2" color="text.secondary">
                                                         {t('booking_no_data') || 'Ma\'lumot topilmadi'}
                                                     </Typography>
@@ -613,6 +614,17 @@ export default function Dashboard() {
                                                         <Typography variant="body2">
                                                             {formatDate(booking.startTime || booking.insTime)}
                                                         </Typography>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Chip
+                                                            label={booking.bookType === 'TG' ? 'Online' : 'Jonli'}
+                                                            color={booking.bookType === 'TG' ? 'info' : 'success'}
+                                                            size="small"
+                                                            sx={{
+                                                                fontWeight: 600,
+                                                                borderRadius: '6px',
+                                                            }}
+                                                        />
                                                     </TableCell>
                                                     <TableCell>
                                                         <Chip

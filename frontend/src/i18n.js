@@ -210,6 +210,7 @@ const resources = {
             "booking_payment_pending": "Тўланмаган",
             "booking_all_status": "Барча ҳолатлар",
             "booking_all_payment": "Барча тўловлар",
+            "booking_online_live": "Онлайн/Жонли",
 
             // Queue Display
             "queue_management": "Навбатлар бошқаруви",
@@ -434,6 +435,7 @@ const resources = {
             "booking_payment_pending": "Не оплачено",
             "booking_all_status": "Все статусы",
             "booking_all_payment": "Все оплаты",
+            "booking_online_live": "Онлайн/Живо",
 
             // Queue Display
             "queue_management": "Управление очередями",
