@@ -999,10 +999,10 @@ export default function TelegramBooking() {
                     textTransform: "none",
                     fontWeight: 700,
                     fontSize: "0.9rem",
-                    borderRadius: "14px",
+                    borderRadius: "2px",
                     py: "10px",
                     background: isActive ? "#1d4ed8" : "#F1F5F9",
-                    color: isActive ? "#fff" : "#1e293b",
+                    color: isActive ? "#fff" : "#1d4ed8",
                     boxShadow: isActive
                       ? "0 12px 24px rgba(29,78,216,0.35)"
                       : "0 1px 4px rgba(0,0,0,0.05)",
@@ -1018,7 +1018,7 @@ export default function TelegramBooking() {
       </Card>
 
       {/* RESULTS */}
-      <Box sx={{ mt: 3 }}>
+      <Box sx={{ mt: 3, mb:3 }}>
         <Typography fontWeight={800} fontSize="1.05rem" mb={1}>
           {copy.resultsTitle}
         </Typography>
@@ -1039,13 +1039,14 @@ export default function TelegramBooking() {
           {displayedDoctors.map((d) => {
             const isSelected = selectedDoctor?.id === d.id;
             const doctorTime = selectedTime || getDoctorRange(d);
+            const doctorWorkingHours = d.doctorWorkingHours || "—";
             const rating = d.rating ?? "5.0";
             return (
               <Paper
                 key={d.id}
                 onClick={() => handleDoctorSelect(d)}
                 sx={{
-                  borderRadius: 26,
+                  borderRadius: 2,
                   p: 1.5,
                   display: "flex",
                   alignItems: "center",
@@ -1090,24 +1091,17 @@ export default function TelegramBooking() {
                   <Stack direction="row" alignItems="center" spacing={1} mt={0.5}>
                     <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#1e1b4b" }} />
                     <Typography fontWeight={700} color="#1e1b4b">
-                      {doctorTime}
+                      {doctorWorkingHours} 
                     </Typography>
                   </Stack>
 
-                  <Typography fontSize="0.85rem" color="#94a3b8" mt={0.5}>
-                    {copy.bookingLabel} {getDoctorCode(d)}
-                  </Typography>
-                </Box>
-
-                <IconButton
-                  sx={{
-                    background: "#1f2937",
-                    color: "#fff",
-                    borderRadius: 14,
-                  }}
-                >
-                  <ArrowForwardIosRoundedIcon fontSize="small" />
-                </IconButton>
+                  <Stack direction="row" alignItems="center" spacing={1} mt={0.5}>
+                    <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#1e1b4b" }} />
+                    <Typography fontWeight={700} color="#1e1b4b">
+                      {doctorTime} 
+                    </Typography>
+                  </Stack>
+                </Box>           
               </Paper>
             );
           })}
@@ -1175,7 +1169,7 @@ export default function TelegramBooking() {
               lowCategoryId: lowId,
               topCategoryId: topId,
               categoryId: catId,
-              book_type: "TG",
+              bookType: "TG",
 
               status: 0,
               statusPayment: 0,
