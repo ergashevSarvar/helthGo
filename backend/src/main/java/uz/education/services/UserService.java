@@ -11,7 +11,12 @@ import org.springframework.web.multipart.MultipartFile;
 import uz.education.dto.DoctorStatisticsResponse;
 import uz.education.entity.DoctorType;
 import uz.education.entity.User;
+import uz.education.entity.DoctorServices;
 import uz.education.repository.UserRepository;
+import uz.education.repository.DoctorServicesRepository;
+import uz.education.repository.LowCategoryRepository;
+import uz.education.repository.CategoryRepository;
+import uz.education.repository.TopCategoryRepository;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -31,6 +36,10 @@ public class UserService implements UserDetailsService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final DoctorTypeService doctorTypeService;
+    private final DoctorServicesRepository doctorServicesRepository;
+    private final LowCategoryRepository lowCategoryRepository;
+    private final CategoryRepository categoryRepository;
+    private final TopCategoryRepository topCategoryRepository;
 
     private static final String UPLOAD_DIR = "src/main/resources/static/photos/"; // Or use application.properties
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -135,7 +144,7 @@ public class UserService implements UserDetailsService {
     }
 
     /**
-     * Search doctors by name (firstname, lastname, middlename)
+     * Search doctors by name and services they provide
      * Supports both Cyrillic and Latin text search
      */
     public List<User> searchDoctorsByName(String searchingText) {
@@ -145,23 +154,101 @@ public class UserService implements UserDetailsService {
         
         String searchText = searchingText.trim();
         
-        // Search with original text
-        List<User> results = userRepository.searchDoctorsByName(searchText);
-        
+        // Search by doctor names
+        List<User> nameResults = userRepository.searchDoctorsByName(searchText);
+
         // Also search with converted text (Cyrillic <-> Latin)
-        String convertedText = convertCyrillicLatin(searchText);
-        if (!convertedText.equals(searchText)) {
-            List<User> convertedResults = userRepository.searchDoctorsByName(convertedText);
-            // Merge results and remove duplicates
-            results.addAll(convertedResults);
-            results = results.stream()
-                .distinct()
-                .toList();
+        String convertedText = convertCyrillicLatin(searchingText);
+        if (!convertedText.equals(searchingText)) {
+            List<User> convertedNameResults = userRepository.searchDoctorsByName(convertedText);
+            nameResults.addAll(convertedNameResults);
         }
-        
-        return results;
+
+        // Search by services
+        List<User> serviceResults = searchDoctorsByServices(searchingText);
+
+        // Combine all results and remove duplicates
+        List<User> allResults = new java.util.ArrayList<>();
+        allResults.addAll(nameResults);
+        allResults.addAll(serviceResults);
+
+        return allResults.stream()
+            .distinct()
+            .toList();
     }
-    
+
+    /**
+     * Search doctors by services they provide
+     * Supports both Cyrillic and Latin text search
+     */
+    public List<User> searchDoctorsByServices(String searchingText) {
+        if (searchingText == null || searchingText.trim().isEmpty()) {
+            return getAllDoctors(); // Return all doctors if search text is empty
+        }
+
+        String searchText = searchingText.trim().toLowerCase();
+
+        // Search with original text and converted text (Cyrillic <-> Latin)
+        List<String> searchTexts = List.of(searchText, convertCyrillicLatin(searchText));
+
+        // Find categories that match the search text
+        List<String> doctorIds = new java.util.ArrayList<>();
+
+        for (String text : searchTexts) {
+            if (text.equals(searchText) || !text.equals(convertCyrillicLatin(searchText))) {
+                // Search in Low Categories
+                List<uz.education.entity.LowCategory> lowCategories = lowCategoryRepository.findByNameContaining(text);
+                for (uz.education.entity.LowCategory lowCat : lowCategories) {
+                    List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
+                        lowCat.getTopCategoryId(),
+                        lowCat.getCategoryId(),
+                        String.valueOf(lowCat.getId())
+                    );
+                    doctorIds.addAll(ids);
+                }
+
+                // Search in Categories
+                List<uz.education.entity.Category> categories = categoryRepository.findByNameContaining(text);
+                for (uz.education.entity.Category cat : categories) {
+                    List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
+                        cat.getTopCategoryId(),
+                        String.valueOf(cat.getId()),
+                        null
+                    );
+                    doctorIds.addAll(ids);
+                }
+
+                // Search in Top Categories
+                List<uz.education.entity.TopCategory> topCategories = topCategoryRepository.findByNameContaining(text);
+                for (uz.education.entity.TopCategory topCat : topCategories) {
+                    List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
+                        String.valueOf(topCat.getId()),
+                        null,
+                        null
+                    );
+                    doctorIds.addAll(ids);
+                }
+            }
+        }
+
+        // Remove duplicates and get unique doctor IDs
+        List<String> uniqueDoctorIds = doctorIds.stream().distinct().toList();
+
+        // Get doctor users
+        List<User> doctors = new java.util.ArrayList<>();
+        for (String doctorId : uniqueDoctorIds) {
+            Optional<User> doctorOpt = userRepository.findById(doctorId);
+            if (doctorOpt.isPresent()) {
+                User doctor = doctorOpt.get();
+                if ("doctor".equalsIgnoreCase(doctor.getUserType())) {
+                    doctors.add(doctor);
+                }
+            }
+        }
+
+        return doctors;
+    }
+
     /**
      * Convert text between Cyrillic and Latin scripts for Uzbek language
      */
