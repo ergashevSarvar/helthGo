@@ -1242,6 +1242,23 @@ export default function Bookings() {
             ),
         },
         {
+            field: 'bookType',
+            headerName: t('booking_type'),
+            flex: 0.6,
+            minWidth: 100,
+            renderCell: (params) => (
+                <Chip
+                    label={params.value === 'TG' ? 'Online' : 'Jonli'}
+                    color={params.value === 'TG' ? 'info' : 'success'}
+                    size="small"
+                    sx={{
+                        fontWeight: 600,
+                        borderRadius: '6px',
+                    }}
+                />
+            ),
+        },
+        {
             field: 'actions',
             headerName: t('actions'),
             width: 180,

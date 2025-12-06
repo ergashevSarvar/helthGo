@@ -211,6 +211,7 @@ const resources = {
             "booking_all_status": "Барча ҳолатлар",
             "booking_all_payment": "Барча тўловлар",
             "booking_online_live": "Онлайн/Жонли",
+            "booking_type": "Тури",
 
             // Queue Display
             "queue_management": "Навбатлар бошқаруви",
@@ -436,6 +437,7 @@ const resources = {
             "booking_all_status": "Все статусы",
             "booking_all_payment": "Все оплаты",
             "booking_online_live": "Онлайн/Живо",
+            "booking_type": "Тип",
 
             // Queue Display
             "queue_management": "Управление очередями",
