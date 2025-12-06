@@ -272,10 +272,14 @@ export default function Bookings() {
             // Fetch all users and filter only patients (user_type = 'patient')
             const response = await api.post('/api/user/all', {});
             if (response.data.resultCode === 0) {
-                // Filter only patients (userType === 'patient')
+                // Filter only patients (userType === 'patient' or user_type === 'patient')
                 const patientList = (response.data.data || []).filter(
-                    user => user.userType === 'patient'
+                    user => {
+                        const userType = user.userType || user.user_type || '';
+                        return userType.toLowerCase() === 'patient';
+                    }
                 );
+                console.log('Fetched patients:', patientList.length);
                 setPatients(patientList);
             }
         } catch (error) {
@@ -1638,7 +1642,7 @@ export default function Bookings() {
                                     options={patients}
                                     getOptionLabel={(option) => {
                                         if (typeof option === 'string') return option;
-                                        const phone = option.phone || option.phone1 || '';
+                                        const phone = option.phone || option.phone1 || option.login || '';
                                         const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
                                         return phone ? `${phone} - ${name}` : name;
                                     }}
@@ -1648,7 +1652,7 @@ export default function Bookings() {
                                         
                                         const searchTerm = inputValue.toLowerCase().trim();
                                         return options.filter(option => {
-                                            const phone = (option.phone || option.phone1 || '').toLowerCase();
+                                            const phone = (option.phone || option.phone1 || option.login || '').toLowerCase();
                                             const name = [option.lastname, option.firstname, option.middlename]
                                                 .filter(Boolean)
                                                 .join(' ')
@@ -1659,29 +1663,43 @@ export default function Bookings() {
                                                    name.includes(searchTerm);
                                         });
                                     }}
-                                    value={formData.patientId ? patients.find(p => p.id === formData.patientId) || patientSearchValue : patientSearchValue}
+                                    value={formData.patientId ? patients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) || patientSearchValue : patientSearchValue}
                                     onInputChange={(event, newInputValue) => {
                                         setPatientSearchValue(newInputValue);
+                                        // If user clears the input, reset patient data
                                         if (!newInputValue) {
-                                            setFormData(prev => ({ ...prev, patientId: '', patientName: '' }));
+                                            setFormData(prev => ({ ...prev, patientId: '', patientName: '', patientPhone: '' }));
                                         }
                                     }}
                                     onChange={(event, newValue) => {
                                         if (newValue && typeof newValue === 'object' && newValue.id) {
+                                            // Patient selected from list - fill phone automatically
+                                            const patientPhone = newValue.phone || newValue.phone1 || newValue.login || '';
                                             setFormData(prev => ({
                                                 ...prev,
                                                 patientId: newValue.id,
                                                 patientName: [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' '),
-                                                patientPhone: newValue.phone || newValue.phone1 || ''
+                                                patientPhone: patientPhone
                                             }));
                                             setPatientSearchValue('');
                                         } else if (typeof newValue === 'string') {
+                                            // User typed a new name - keep it for creating new patient
                                             setFormData(prev => ({
                                                 ...prev,
                                                 patientId: '',
                                                 patientName: newValue,
-                                                patientPhone: prev.patientPhone
+                                                // Keep phone if already entered, otherwise leave empty
+                                                patientPhone: prev.patientPhone || ''
                                             }));
+                                        } else {
+                                            // User cleared selection
+                                            setFormData(prev => ({
+                                                ...prev,
+                                                patientId: '',
+                                                patientName: '',
+                                                patientPhone: ''
+                                            }));
+                                            setPatientSearchValue('');
                                         }
                                     }}
                                     disabled={dialogMode === 'view'}
@@ -1690,7 +1708,8 @@ export default function Bookings() {
                                             {...params}
                                             label={`${t('booking_patient')} *`}
                                             error={!!validationErrors.patientId}
-                                            helperText={validationErrors.patientId}
+                                            helperText={validationErrors.patientId || 'Bemor tanlang yoki yangi bemor FISH ni kiriting'}
+                                            placeholder="Bemor qidirish yoki FISH kiriting"
                                             sx={{
                                                 '& .MuiOutlinedInput-root': {
                                                     backgroundColor: '#f5f5f5',
@@ -1714,6 +1733,11 @@ export default function Bookings() {
                                     name="patientPhone"
                                     value={formData.patientPhone}
                                     onChange={(e) => {
+                                        // If patient is selected, don't allow manual editing
+                                        if (formData.patientId) {
+                                            return;
+                                        }
+                                        
                                         let value = e.target.value;
                                         // Remove all non-digit characters except +
                                         value = value.replace(/[^\d+]/g, '');
@@ -1769,17 +1793,21 @@ export default function Bookings() {
                                             }));
                                         }
                                     }}
-                                    disabled={dialogMode === 'view'}
+                                    disabled={dialogMode === 'view' || !!formData.patientId}
                                     required
                                     error={!!validationErrors.patientPhone}
-                                    helperText={validationErrors.patientPhone || 'Format: +998XXXXXXXXX'}
+                                    helperText={
+                                        formData.patientId 
+                                            ? 'Telefon raqami bemor tanlanganda avtomatik to\'ldiriladi' 
+                                            : (validationErrors.patientPhone || 'Format: +998XXXXXXXXX')
+                                    }
                                     placeholder="+998901234567"
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: formData.patientId ? '#e8f5e9' : '#f5f5f5',
                                             borderRadius: '12px',
                                             '&:hover': {
-                                                backgroundColor: '#eeeeee',
+                                                backgroundColor: formData.patientId ? '#e8f5e9' : '#eeeeee',
                                             },
                                             '&.Mui-focused': {
                                                 backgroundColor: '#ffffff',
