@@ -576,9 +576,9 @@ export default function Bookings() {
     const validateForm = () => {
         const errors = {};
         
-        // Patient validation - either patientId or patientName + patientPhone
-        if (!formData.patientId && (!formData.patientName || !formData.patientPhone)) {
-            errors.patientId = 'Bemor tanlanishi yoki FISH va telefon kiritilishi shart';
+        // Patient validation - either patientId or patientName
+        if (!formData.patientId && (!formData.patientName || !formData.patientName.trim())) {
+            errors.patientId = 'Bemor tanlanishi yoki FISH kiritilishi kerak';
         }
         // Phone number validation - must be +998XXXXXXXXX format (13 characters total)
         if (formData.patientPhone) {
@@ -874,7 +874,7 @@ export default function Bookings() {
 
             // Check if patient exists, if not create new patient
             let patientId = formData.patientId;
-            if (!patientId && formData.patientName && formData.patientPhone) {
+            if (!patientId && formData.patientName && formData.patientName.trim() && formData.patientPhone && formData.patientPhone.trim()) {
                 // Patient not found, create new one
                 const newPatientId = await createPatientIfNotExists(formData.patientName, formData.patientPhone);
                 if (newPatientId) {
@@ -888,7 +888,7 @@ export default function Bookings() {
             }
 
             if (!patientId) {
-                toast.error('Bemor tanlanishi yoki kiritilishi shart');
+                toast.error('Bemor tanlanishi yoki FISH va telefon kiritilishi shart');
                 return;
             }
 
@@ -1817,17 +1817,22 @@ export default function Bookings() {
                                                     });
                                                 }
                                             }
-                                        } else if (!formData.patientId) {
-                                            setValidationErrors(prev => ({
-                                                ...prev,
-                                                patientPhone: 'Telefon raqami kiritilishi shart'
-                                            }));
+                                        } else {
+                                            // Phone is optional for new patients, remove any phone validation error
+                                            setValidationErrors(prev => {
+                                                const newErrors = { ...prev };
+                                                delete newErrors.patientPhone;
+                                                return newErrors;
+                                            });
                                         }
                                     }}
                                     disabled={dialogMode === 'view'}
                                     required
                                     error={!!validationErrors.patientPhone}
-                                    helperText={validationErrors.patientPhone || 'Format: +998XXXXXXXXX'}
+                                    helperText={
+                                        validationErrors.patientPhone ||
+                                        (formData.patientId ? 'Telefon raqami avtomatik to\'ldirildi' : 'Yangi bemor uchun telefon raqami (login sifatida ishlatiladi)')
+                                    }
                                     placeholder="+998901234567"
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
