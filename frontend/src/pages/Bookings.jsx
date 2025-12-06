@@ -647,6 +647,14 @@ export default function Bookings() {
     };
 
     const handleOpenDialog = async (mode, booking = null) => {
+        // Prevent edit dialog for non-superadmin users or paid bookings
+        if (mode === 'edit' && booking) {
+            const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin';
+            if (!isSuperAdmin || booking.statusPayment === 1 || booking.bookType === 'TG') {
+                return; // Don't open dialog
+            }
+        }
+
         setDialogMode(mode);
         setSelectedBooking(booking);
         
@@ -1251,19 +1259,43 @@ export default function Bookings() {
                     <IconButton
                         size="small"
                         onClick={() => handleOpenDialog('edit', params.row)}
-                        disabled={params.row.bookType === 'TG'}
+                        disabled={
+                            params.row.bookType === 'TG' ||
+                            params.row.statusPayment === 1 ||
+                            (userData?.userType?.toLowerCase() !== 'superadmin' && userData?.user_type?.toLowerCase() !== 'superadmin')
+                        }
                         sx={{
-                            color: params.row.bookType === 'TG' ? 'grey.500' : 'warning.main',
-                            bgcolor: params.row.bookType === 'TG' ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.1)',
+                            color: (
+                                params.row.bookType === 'TG' ||
+                                params.row.statusPayment === 1 ||
+                                (userData?.userType?.toLowerCase() !== 'superadmin' && userData?.user_type?.toLowerCase() !== 'superadmin')
+                            ) ? 'grey.500' : 'warning.main',
+                            bgcolor: (
+                                params.row.bookType === 'TG' ||
+                                params.row.statusPayment === 1 ||
+                                (userData?.userType?.toLowerCase() !== 'superadmin' && userData?.user_type?.toLowerCase() !== 'superadmin')
+                            ) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.1)',
                             '&:hover': {
-                                bgcolor: params.row.bookType === 'TG' ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.2)',
+                                bgcolor: (
+                                    params.row.bookType === 'TG' ||
+                                    params.row.statusPayment === 1 ||
+                                    (userData?.userType?.toLowerCase() !== 'superadmin' && userData?.user_type?.toLowerCase() !== 'superadmin')
+                                ) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.2)',
                             },
                             '&.Mui-disabled': {
                                 color: 'grey.500',
                                 bgcolor: 'rgba(158, 158, 158, 0.1)',
                             },
                         }}
-                        title={params.row.bookType === 'TG' ? 'Telegram orqali yaratilgan bronni tahrirlab bo\'lmaydi' : 'Tahrirlash'}
+                        title={
+                            params.row.bookType === 'TG'
+                                ? 'Telegram orqali yaratilgan bronni tahrirlab bo\'lmaydi'
+                                : params.row.statusPayment === 1
+                                ? 'To\'langan bronni tahrirlab bo\'lmaydi'
+                                : (userData?.userType?.toLowerCase() !== 'superadmin' && userData?.user_type?.toLowerCase() !== 'superadmin')
+                                ? 'Faqat Super Admin tahrirlashi mumkin'
+                                : 'Tahrirlash'
+                        }
                     >
                         <EditIcon fontSize="small" />
                     </IconButton>
@@ -1648,8 +1680,8 @@ export default function Bookings() {
                         </Paper>
                     </Box>
 
-                    {/* Floating Action Button - Only show for admin/superadmin */}
-                    {(userData?.userType?.toLowerCase() === 'admin' || userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
+                    {/* Floating Action Button - Only show for superadmin */}
+                    {(userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
                         <Fab
                             color="primary"
                             aria-label="add"

@@ -89,7 +89,7 @@ public class Booking extends AbstractAuditingEntity {
     private String paymmentType = ""; // cash, card (electron), payme (electron)
 
     @Column(name = "book_type", length = 10)
-    private String bookType = "PC"; // PC - computer, TG - telegram
+    private String bookType = ""; // PC - computer, TG - telegram
 
     public Integer getPriceCash() {
         return priceCash;
