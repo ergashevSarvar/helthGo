@@ -1696,13 +1696,22 @@ export default function Bookings() {
                                                    middlename.includes(searchTerm);
                                         });
                                     }}
-                                    value={formData.patientId ? patients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) || null : null}
+                                    value={formData.patientId ? patients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) : patientSearchValue}
                                     inputValue={patientSearchValue}
                                     onInputChange={(event, newInputValue, reason) => {
                                         setPatientSearchValue(newInputValue);
-                                        // If user clears the input, reset patient data
-                                        if (!newInputValue) {
-                                            setFormData(prev => ({ ...prev, patientId: '', patientName: '', patientPhone: '' }));
+                                        // Always update patient name when user types, unless selecting from list
+                                        if (reason !== 'reset') {
+                                            if (newInputValue && newInputValue.trim()) {
+                                                setFormData(prev => ({
+                                                    ...prev,
+                                                    patientId: '', // Clear patient ID when typing free text
+                                                    patientName: newInputValue.trim()
+                                                }));
+                                            } else {
+                                                // If user clears the input, reset patient data
+                                                setFormData(prev => ({ ...prev, patientId: '', patientName: '', patientPhone: '' }));
+                                            }
                                         }
                                     }}
                                     onChange={(event, newValue, reason) => {
@@ -1710,7 +1719,7 @@ export default function Bookings() {
                                             // Patient selected from list - fill phone automatically
                                             const patientPhone = newValue.phone || newValue.phone1 || newValue.login || '';
                                             const patientName = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
-                                            
+
                                             setFormData(prev => ({
                                                 ...prev,
                                                 patientId: newValue.id,
@@ -1727,6 +1736,7 @@ export default function Bookings() {
                                                 // Keep phone if already entered, otherwise leave empty
                                                 patientPhone: prev.patientPhone || ''
                                             }));
+                                            setPatientSearchValue(newValue);
                                         } else {
                                             // User cleared selection
                                             setFormData(prev => ({
