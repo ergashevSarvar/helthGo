@@ -204,9 +204,10 @@ export default function TelegramProfile() {
             );
 
             toast.success(copy.success);
+            // Toast xabarni ko'rish uchun 2.5 soniya kutamiz, keyin dashboard'ga o'tamiz
             setTimeout(() => {
                 navigate('/telegram/dashboard');
-            }, 1200);
+            }, 2500);
         } catch (error) {
             console.error('Profile update error:', error);
             console.error('Error response:', error.response);
