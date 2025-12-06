@@ -658,11 +658,17 @@ export default function Bookings() {
     };
 
     const handleOpenDialog = async (mode, booking = null) => {
-        // Prevent edit dialog for non-superadmin users or paid bookings
+        // Prevent edit dialog based on permissions
         if (mode === 'edit' && booking) {
             const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin';
-            if (!isSuperAdmin || booking.statusPayment === 1 || booking.bookType === 'TG') {
-                return; // Don't open dialog
+            // Superadmin can edit everything
+            if (isSuperAdmin) {
+                // Allow edit
+            } else {
+                // Non-superadmin: can edit only PC bookings that are unpaid
+                if (booking.bookType === 'TG' || booking.statusPayment === 1) {
+                    return; // Don't open dialog
+                }
             }
         }
 
@@ -1259,27 +1265,35 @@ export default function Bookings() {
                         size="small"
                         onClick={() => handleOpenDialog('edit', params.row)}
                         disabled={
-                            params.row.bookType === 'TG' ||
-                            params.row.statusPayment === 1 ||
-                            (userData?.userType?.toLowerCase() !== 'superadmin' && userData?.user_type?.toLowerCase() !== 'superadmin')
+                            (() => {
+                                const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
+                                                     userData?.user_type?.toLowerCase() === 'superadmin';
+                                // Superadmin can edit everything
+                                if (isSuperAdmin) return false;
+                                // Non-superadmin: can edit only PC bookings that are unpaid
+                                return params.row.bookType === 'TG' || params.row.statusPayment === 1;
+                            })()
                         }
                         sx={{
-                            color: (
-                                params.row.bookType === 'TG' ||
-                                params.row.statusPayment === 1 ||
-                                (userData?.userType?.toLowerCase() !== 'superadmin' && userData?.user_type?.toLowerCase() !== 'superadmin')
-                            ) ? 'grey.500' : 'warning.main',
-                            bgcolor: (
-                                params.row.bookType === 'TG' ||
-                                params.row.statusPayment === 1 ||
-                                (userData?.userType?.toLowerCase() !== 'superadmin' && userData?.user_type?.toLowerCase() !== 'superadmin')
-                            ) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.1)',
+                            color: (() => {
+                                const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
+                                                     userData?.user_type?.toLowerCase() === 'superadmin';
+                                if (isSuperAdmin) return 'warning.main';
+                                return (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'grey.500' : 'warning.main';
+                            })(),
+                            bgcolor: (() => {
+                                const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
+                                                     userData?.user_type?.toLowerCase() === 'superadmin';
+                                if (isSuperAdmin) return 'rgba(255, 152, 0, 0.1)';
+                                return (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.1)';
+                            })(),
                             '&:hover': {
-                                bgcolor: (
-                                    params.row.bookType === 'TG' ||
-                                    params.row.statusPayment === 1 ||
-                                    (userData?.userType?.toLowerCase() !== 'superadmin' && userData?.user_type?.toLowerCase() !== 'superadmin')
-                                ) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.2)',
+                                bgcolor: (() => {
+                                    const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
+                                                         userData?.user_type?.toLowerCase() === 'superadmin';
+                                    if (isSuperAdmin) return 'rgba(255, 152, 0, 0.2)';
+                                    return (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.2)';
+                                })(),
                             },
                             '&.Mui-disabled': {
                                 color: 'grey.500',
@@ -1287,13 +1301,14 @@ export default function Bookings() {
                             },
                         }}
                         title={
-                            params.row.bookType === 'TG'
-                                ? 'Telegram orqali yaratilgan bronni tahrirlab bo\'lmaydi'
-                                : params.row.statusPayment === 1
-                                ? 'To\'langan bronni tahrirlab bo\'lmaydi'
-                                : (userData?.userType?.toLowerCase() !== 'superadmin' && userData?.user_type?.toLowerCase() !== 'superadmin')
-                                ? 'Faqat Super Admin tahrirlashi mumkin'
-                                : 'Tahrirlash'
+                            (() => {
+                                const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
+                                                     userData?.user_type?.toLowerCase() === 'superadmin';
+                                if (isSuperAdmin) return 'Tahrirlash (Super Admin ruxsatlari)';
+                                if (params.row.bookType === 'TG') return 'Telegram orqali yaratilgan bronni tahrirlab bo\'lmaydi';
+                                if (params.row.statusPayment === 1) return 'To\'langan bronni tahrirlab bo\'lmaydi';
+                                return 'Tahrirlash';
+                            })()
                         }
                     >
                         <EditIcon fontSize="small" />
