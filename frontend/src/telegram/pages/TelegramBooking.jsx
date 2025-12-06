@@ -1175,6 +1175,7 @@ export default function TelegramBooking() {
               lowCategoryId: lowId,
               topCategoryId: topId,
               categoryId: catId,
+              book_type: "TG",
 
               status: 0,
               statusPayment: 0,
