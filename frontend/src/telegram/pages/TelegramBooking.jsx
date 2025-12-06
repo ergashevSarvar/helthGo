@@ -18,6 +18,7 @@ import { styled } from "@mui/material/styles";
 import ArrowBackIosNewRoundedIcon from "@mui/icons-material/ArrowBackIosNewRounded";
 import ArrowForwardIosRoundedIcon from "@mui/icons-material/ArrowForwardIosRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
+import MonetizationOnRoundedIcon from "@mui/icons-material/MonetizationOnRounded";
 import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import SearchIcon from "@mui/icons-material/Search";
 import CreditCardRoundedIcon from "@mui/icons-material/CreditCardRounded";
@@ -1040,6 +1041,7 @@ export default function TelegramBooking() {
             const isSelected = selectedDoctor?.id === d.id;
             const doctorTime = selectedTime || getDoctorRange(d);
             const doctorWorkingHours = d.doctorWorkingHours || "—";
+            const price = d.price1 || "—";
             const rating = d.rating ?? "5.0";
             return (
               <Paper
@@ -1095,12 +1097,42 @@ export default function TelegramBooking() {
                     </Typography>
                   </Stack>
 
-                  <Stack direction="row" alignItems="center" spacing={1} mt={0.5}>
-                    <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#1e1b4b" }} />
-                    <Typography fontWeight={700} color="#1e1b4b">
-                      {doctorTime} 
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    spacing={0.7}
+                    mt={0.5}
+                    sx={{
+                      background: "#F1F5F9",
+                      borderRadius: "10px",
+                      px: 1.2,
+                      py: 0.6,
+                      width: "fit-content"
+                    }}
+                  >
+                    <MonetizationOnRoundedIcon sx={{ fontSize: 18, color: "#1e1b4b" }} />
+
+                    {/* Narx */}
+                    <Typography
+                      fontWeight={800}
+                      color="#1e1b4b"
+                      fontSize="0.95rem"
+                      sx={{ whiteSpace: "nowrap" }}
+                    >
+                      {Number(price).toLocaleString("fr-FR")}
+                    </Typography>
+
+                    {/* So'm */}
+                    <Typography
+                      fontWeight={600}
+                      color="#475569"
+                      fontSize="0.8rem"
+                      sx={{ ml: 0.3 }}
+                    >
+                      so'm
                     </Typography>
                   </Stack>
+
                 </Box>           
               </Paper>
             );
