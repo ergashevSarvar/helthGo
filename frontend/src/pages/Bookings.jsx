@@ -1214,14 +1214,25 @@ export default function Bookings() {
                     </IconButton>
                     <IconButton
                         size="small"
-                        onClick={() => handleQrCodeClick(params.row)}
+                        onClick={() => {
+                            // Only allow QR code generation if payment is not paid
+                            if (params.row.statusPayment !== 1) {
+                                handleQrCodeClick(params.row);
+                            }
+                        }}
+                        disabled={params.row.statusPayment === 1}
                         sx={{ 
-                            color: 'success.main',
-                            bgcolor: 'rgba(76, 175, 80, 0.1)',
+                            color: params.row.statusPayment === 1 ? 'grey.500' : 'success.main',
+                            bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.1)',
                             '&:hover': {
-                                bgcolor: 'rgba(76, 175, 80, 0.2)',
+                                bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.2)',
+                            },
+                            '&.Mui-disabled': {
+                                color: 'grey.500',
+                                bgcolor: 'rgba(158, 158, 158, 0.1)',
                             },
                         }}
+                        title={params.row.statusPayment === 1 ? 'To\'lov to\'langan, QR kod yaratib bo\'lmaydi' : 'QR kod yaratish'}
                     >
                         <QrCodeIcon fontSize="small" />
                     </IconButton>
@@ -1648,40 +1659,54 @@ export default function Bookings() {
                                     }}
                                     filterOptions={(options, params) => {
                                         const { inputValue } = params;
-                                        if (!inputValue) return options;
+                                        const searchTerm = (inputValue || '').toLowerCase().trim();
                                         
-                                        const searchTerm = inputValue.toLowerCase().trim();
+                                        // If no search term, return all options
+                                        if (!searchTerm) {
+                                            return options;
+                                        }
+                                        
+                                        // Filter options based on search term
                                         return options.filter(option => {
                                             const phone = (option.phone || option.phone1 || option.login || '').toLowerCase();
-                                            const name = [option.lastname, option.firstname, option.middlename]
+                                            const lastname = (option.lastname || '').toLowerCase();
+                                            const firstname = (option.firstname || '').toLowerCase();
+                                            const middlename = (option.middlename || '').toLowerCase();
+                                            const fullName = [option.lastname, option.firstname, option.middlename]
                                                 .filter(Boolean)
                                                 .join(' ')
                                                 .toLowerCase();
-                                            const fullText = phone ? `${phone} - ${name}` : name;
-                                            return fullText.includes(searchTerm) || 
-                                                   phone.includes(searchTerm) || 
-                                                   name.includes(searchTerm);
+                                            
+                                            // Search in phone, full name, or individual name parts
+                                            return phone.includes(searchTerm) || 
+                                                   fullName.includes(searchTerm) ||
+                                                   lastname.includes(searchTerm) ||
+                                                   firstname.includes(searchTerm) ||
+                                                   middlename.includes(searchTerm);
                                         });
                                     }}
-                                    value={formData.patientId ? patients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) || patientSearchValue : patientSearchValue}
-                                    onInputChange={(event, newInputValue) => {
+                                    value={formData.patientId ? patients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) || null : null}
+                                    inputValue={patientSearchValue}
+                                    onInputChange={(event, newInputValue, reason) => {
                                         setPatientSearchValue(newInputValue);
                                         // If user clears the input, reset patient data
                                         if (!newInputValue) {
                                             setFormData(prev => ({ ...prev, patientId: '', patientName: '', patientPhone: '' }));
                                         }
                                     }}
-                                    onChange={(event, newValue) => {
+                                    onChange={(event, newValue, reason) => {
                                         if (newValue && typeof newValue === 'object' && newValue.id) {
                                             // Patient selected from list - fill phone automatically
                                             const patientPhone = newValue.phone || newValue.phone1 || newValue.login || '';
+                                            const patientName = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
+                                            
                                             setFormData(prev => ({
                                                 ...prev,
                                                 patientId: newValue.id,
-                                                patientName: [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' '),
+                                                patientName: patientName,
                                                 patientPhone: patientPhone
                                             }));
-                                            setPatientSearchValue('');
+                                            setPatientSearchValue(patientName || '');
                                         } else if (typeof newValue === 'string') {
                                             // User typed a new name - keep it for creating new patient
                                             setFormData(prev => ({
@@ -1724,6 +1749,16 @@ export default function Bookings() {
                                             }}
                                         />
                                     )}
+                                    renderOption={(props, option) => {
+                                        const phone = option.phone || option.phone1 || option.login || '';
+                                        const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
+                                        const displayText = phone ? `${phone} - ${name}` : name;
+                                        return (
+                                            <li {...props} key={option.id}>
+                                                {displayText}
+                                            </li>
+                                        );
+                                    }}
                                 />
                             </Grid>
                             <Grid item xs={12} sm={4}>
