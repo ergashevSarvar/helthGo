@@ -14,4 +14,6 @@ public interface TopCategoryRepository extends JpaRepository<TopCategory, Long> 
            "LOWER(tc.nameUz) LIKE LOWER(CONCAT('%', ?1, '%')) OR " +
            "LOWER(tc.nameRu) LIKE LOWER(CONCAT('%', ?1, '%'))")
     List<TopCategory> findByNameContaining(String searchText);
+
+    List<TopCategory> findAll();
 }

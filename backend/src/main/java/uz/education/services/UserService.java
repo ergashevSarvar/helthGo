@@ -1,6 +1,6 @@
 package uz.education.services;
 
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -30,16 +30,28 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class UserService implements UserDetailsService {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final DoctorTypeService doctorTypeService;
-    private final DoctorServicesRepository doctorServicesRepository;
-    private final LowCategoryRepository lowCategoryRepository;
-    private final CategoryRepository categoryRepository;
-    private final TopCategoryRepository topCategoryRepository;
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private DoctorTypeService doctorTypeService;
+
+    @Autowired
+    private DoctorServicesRepository doctorServicesRepository;
+
+    @Autowired
+    private LowCategoryRepository lowCategoryRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
+    private TopCategoryRepository topCategoryRepository;
 
     private static final String UPLOAD_DIR = "src/main/resources/static/photos/"; // Or use application.properties
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -165,7 +177,9 @@ public class UserService implements UserDetailsService {
         }
 
         // Search by services
+        System.out.println("Calling searchDoctorsByServices with: " + searchingText);
         List<User> serviceResults = searchDoctorsByServices(searchingText);
+        System.out.println("Service search returned " + serviceResults.size() + " doctors");
 
         // Combine all results and remove duplicates
         List<User> allResults = new java.util.ArrayList<>();
@@ -187,52 +201,93 @@ public class UserService implements UserDetailsService {
         }
 
         String searchText = searchingText.trim().toLowerCase();
+        System.out.println("Searching doctors by services: " + searchingText);
+
+        // Debug: Check what categories exist
+        debugCategories();
+
+        // Debug: Check if repositories are initialized
+        System.out.println("lowCategoryRepository: " + (lowCategoryRepository != null));
+        System.out.println("categoryRepository: " + (categoryRepository != null));
+        System.out.println("topCategoryRepository: " + (topCategoryRepository != null));
+        System.out.println("doctorServicesRepository: " + (doctorServicesRepository != null));
 
         // Search with original text and converted text (Cyrillic <-> Latin)
-        List<String> searchTexts = List.of(searchText, convertCyrillicLatin(searchText));
+        String convertedText = convertCyrillicLatin(searchingText).toLowerCase();
+        List<String> searchTexts = List.of(searchText, convertedText);
+        System.out.println("Search texts: " + searchTexts);
 
         // Find categories that match the search text
         List<String> doctorIds = new java.util.ArrayList<>();
 
         for (String text : searchTexts) {
-            if (text.equals(searchText) || !text.equals(convertCyrillicLatin(searchText))) {
-                // Search in Low Categories
-                List<uz.education.entity.LowCategory> lowCategories = lowCategoryRepository.findByNameContaining(text);
-                for (uz.education.entity.LowCategory lowCat : lowCategories) {
-                    List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
-                        lowCat.getTopCategoryId(),
-                        lowCat.getCategoryId(),
-                        String.valueOf(lowCat.getId())
-                    );
-                    doctorIds.addAll(ids);
-                }
+            if (!text.trim().isEmpty()) {
+                System.out.println("Searching with text: " + text);
 
-                // Search in Categories
-                List<uz.education.entity.Category> categories = categoryRepository.findByNameContaining(text);
-                for (uz.education.entity.Category cat : categories) {
-                    List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
-                        cat.getTopCategoryId(),
-                        String.valueOf(cat.getId()),
-                        null
-                    );
-                    doctorIds.addAll(ids);
-                }
+                try {
+                    // Search in Low Categories
+                    if (lowCategoryRepository != null) {
+                        List<uz.education.entity.LowCategory> lowCategories = lowCategoryRepository.findByNameContaining(text);
+                        System.out.println("Found " + lowCategories.size() + " low categories for text: " + text);
+                        for (uz.education.entity.LowCategory lowCat : lowCategories) {
+                            System.out.println("Low category: " + lowCat.getNameUz() + " / " + lowCat.getNameRu());
+                            if (doctorServicesRepository != null) {
+                                List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
+                                    lowCat.getTopCategoryId(),
+                                    lowCat.getCategoryId(),
+                                    String.valueOf(lowCat.getId())
+                                );
+                                System.out.println("Found " + ids.size() + " doctors for low category");
+                                doctorIds.addAll(ids);
+                            }
+                        }
+                    }
 
-                // Search in Top Categories
-                List<uz.education.entity.TopCategory> topCategories = topCategoryRepository.findByNameContaining(text);
-                for (uz.education.entity.TopCategory topCat : topCategories) {
-                    List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
-                        String.valueOf(topCat.getId()),
-                        null,
-                        null
-                    );
-                    doctorIds.addAll(ids);
+                    // Search in Categories
+                    if (categoryRepository != null) {
+                        List<uz.education.entity.Category> categories = categoryRepository.findByNameContaining(text);
+                        System.out.println("Found " + categories.size() + " categories for text: " + text);
+                        for (uz.education.entity.Category cat : categories) {
+                            System.out.println("Category: " + cat.getNameUz() + " / " + cat.getNameRu());
+                            if (doctorServicesRepository != null) {
+                                List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
+                                    cat.getTopCategoryId(),
+                                    String.valueOf(cat.getId()),
+                                    null
+                                );
+                                System.out.println("Found " + ids.size() + " doctors for category");
+                                doctorIds.addAll(ids);
+                            }
+                        }
+                    }
+
+                    // Search in Top Categories
+                    if (topCategoryRepository != null) {
+                        List<uz.education.entity.TopCategory> topCategories = topCategoryRepository.findByNameContaining(text);
+                        System.out.println("Found " + topCategories.size() + " top categories for text: " + text);
+                        for (uz.education.entity.TopCategory topCat : topCategories) {
+                            System.out.println("Top category: " + topCat.getNameUz() + " / " + topCat.getNameRu());
+                            if (doctorServicesRepository != null) {
+                                List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
+                                    String.valueOf(topCat.getId()),
+                                    null,
+                                    null
+                                );
+                                System.out.println("Found " + ids.size() + " doctors for top category");
+                                doctorIds.addAll(ids);
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    System.err.println("Error searching with text '" + text + "': " + e.getMessage());
+                    e.printStackTrace();
                 }
             }
         }
 
         // Remove duplicates and get unique doctor IDs
         List<String> uniqueDoctorIds = doctorIds.stream().distinct().toList();
+        System.out.println("Total unique doctor IDs found: " + uniqueDoctorIds.size());
 
         // Get doctor users
         List<User> doctors = new java.util.ArrayList<>();
@@ -242,11 +297,40 @@ public class UserService implements UserDetailsService {
                 User doctor = doctorOpt.get();
                 if ("doctor".equalsIgnoreCase(doctor.getUserType())) {
                     doctors.add(doctor);
+                    System.out.println("Added doctor: " + doctor.getFirstname() + " " + doctor.getLastname());
                 }
             }
         }
 
+        System.out.println("Total doctors returned: " + doctors.size());
         return doctors;
+    }
+
+    // Debug method to check what categories exist
+    public void debugCategories() {
+        try {
+            System.out.println("=== DEBUG CATEGORIES ===");
+            List<uz.education.entity.LowCategory> lowCats = lowCategoryRepository.findAllActive();
+            System.out.println("Low categories count: " + lowCats.size());
+            for (uz.education.entity.LowCategory cat : lowCats) {
+                System.out.println("Low: " + cat.getNameUz() + " / " + cat.getNameRu());
+            }
+
+            List<uz.education.entity.Category> cats = categoryRepository.findAllActive();
+            System.out.println("Categories count: " + cats.size());
+            for (uz.education.entity.Category cat : cats) {
+                System.out.println("Cat: " + cat.getNameUz() + " / " + cat.getNameRu());
+            }
+
+            List<uz.education.entity.TopCategory> topCats = topCategoryRepository.findAll();
+            System.out.println("Top categories count: " + topCats.size());
+            for (uz.education.entity.TopCategory cat : topCats) {
+                System.out.println("Top: " + cat.getNameUz() + " / " + cat.getNameRu());
+            }
+        } catch (Exception e) {
+            System.err.println("Error in debugCategories: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     /**
