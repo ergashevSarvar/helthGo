@@ -405,6 +405,13 @@ export default function Bookings() {
         }
     };
 
+    const generateDefaultPhone = () => {
+        // Generate a unique phone number for patients without phone
+        const timestamp = Date.now();
+        const random = Math.floor(Math.random() * 1000);
+        return `998${timestamp.toString().slice(-6)}${random.toString().padStart(3, '0')}`;
+    };
+
     const parseUzbekName = (fullName) => {
         if (!fullName || !fullName.trim()) {
             return { firstname: '', lastname: '', middlename: '' };
@@ -435,19 +442,23 @@ export default function Bookings() {
     };
 
     const createPatientIfNotExists = async (name, phone) => {
-        if (!name || !name.trim() || !phone || !phone.trim()) {
+        if (!name || !name.trim()) {
             return null;
         }
+
+        // If phone is not provided, generate a default phone number
+        let finalPhone = phone && phone.trim() ? phone.trim() : generateDefaultPhone();
+
         try {
             const nameParts = parseUzbekName(name);
             const userData = {
-                login: phone.trim(),
-                password: phone.trim() + '*',
-                passwordOpen: phone.trim() + '*',
+                login: finalPhone,
+                password: finalPhone + '*',
+                passwordOpen: finalPhone + '*',
                 firstname: nameParts.firstname,
                 lastname: nameParts.lastname,
                 middlename: nameParts.middlename,
-                phone: phone.trim(),
+                phone: finalPhone,
                 userType: 'patient',
                 state: 1,
                 emailConfirmed: 0,
@@ -874,8 +885,8 @@ export default function Bookings() {
 
             // Check if patient exists, if not create new patient
             let patientId = formData.patientId;
-            if (!patientId && formData.patientName && formData.patientName.trim() && formData.patientPhone && formData.patientPhone.trim()) {
-                // Patient not found, create new one
+            if (!patientId && formData.patientName && formData.patientName.trim()) {
+                // Patient not found, create new one (phone is optional, will be generated if not provided)
                 const newPatientId = await createPatientIfNotExists(formData.patientName, formData.patientPhone);
                 if (newPatientId) {
                     patientId = newPatientId;
@@ -888,7 +899,7 @@ export default function Bookings() {
             }
 
             if (!patientId) {
-                toast.error('Bemor tanlanishi yoki FISH va telefon kiritilishi shart');
+                toast.error('Bemor tanlanishi yoki FISH kiritilishi shart');
                 return;
             }
 
@@ -1731,7 +1742,7 @@ export default function Bookings() {
                                     renderInput={(params) => (
                                         <TextField
                                             {...params}
-                                            label={`${t('booking_patient')} *`}
+                                            label="Bemor FISH *"
                                             error={!!validationErrors.patientId}
                                             helperText={validationErrors.patientId || 'Bemor tanlang yoki yangi bemor FISH ni kiriting'}
                                             placeholder="Bemor qidirish yoki FISH kiriting"
