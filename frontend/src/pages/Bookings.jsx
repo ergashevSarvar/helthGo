@@ -35,6 +35,8 @@ import {
     Search as SearchIcon,
     FilterList as FilterIcon,
     QrCode2 as QrCodeIcon,
+    OpenInNew as OpenInNewIcon,
+    ContentCopy as ContentCopyIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -2325,7 +2327,10 @@ export default function Bookings() {
                 PaperProps={{
                     sx: { 
                         borderRadius: '16px',
-                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+                        maxHeight: '90vh',
+                        display: 'flex',
+                        flexDirection: 'column'
                     }
                 }}
             >
@@ -2333,7 +2338,8 @@ export default function Bookings() {
                     pb: 1,
                     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                     color: 'white',
-                    borderRadius: '16px 16px 0 0'
+                    borderRadius: '16px 16px 0 0',
+                    flexShrink: 0
                 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                         <Box sx={{ 
@@ -2352,7 +2358,18 @@ export default function Bookings() {
                     </Box>
                 </DialogTitle>
                 
-                <DialogContent sx={{ pt: 3, pb: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <DialogContent 
+                    sx={{ 
+                        pt: 3, 
+                        pb: 2, 
+                        display: 'flex', 
+                        flexDirection: 'column', 
+                        alignItems: 'center',
+                        overflow: 'hidden',
+                        flex: '1 1 auto',
+                        minHeight: 0
+                    }}
+                >
                     {loadingQr ? (
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 4 }}>
                             <CircularProgress size={60} />
@@ -2370,8 +2387,7 @@ export default function Bookings() {
                                 display: 'flex',
                                 justifyContent: 'center',
                                 alignItems: 'center',
-                                minHeight: '300px',
-                                width: '100%'
+                                flexShrink: 0
                             }}>
                                 <QRCodeCanvas 
                                     value={qrCodeUrl} 
@@ -2381,19 +2397,43 @@ export default function Bookings() {
                                     style={{ borderRadius: '8px' }}
                                 />
                             </Box>
-                            <Typography variant="body2" color="text.secondary" sx={{ mt: 1, textAlign: 'center', wordBreak: 'break-all' }}>
+                            <Typography 
+                                variant="body2" 
+                                color="text.secondary" 
+                                sx={{ 
+                                    mt: 1, 
+                                    mb: 2,
+                                    textAlign: 'center', 
+                                    wordBreak: 'break-all',
+                                    px: 2,
+                                    maxWidth: '100%',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis'
+                                }}
+                            >
                                 {qrCodeUrl}
                             </Typography>
-                            <Button
-                                variant="outlined"
-                                onClick={() => {
-                                    navigator.clipboard.writeText(qrCodeUrl);
-                                    toast.success(i18n.language === 'ru' ? 'URL скопирован' : 'URL nusxalandi');
-                                }}
-                                sx={{ mt: 2 }}
-                            >
-                                {i18n.language === 'ru' ? 'Скопировать URL' : 'URL ni nusxalash'}
-                            </Button>
+                            <Box sx={{ display: 'flex', gap: 2, flexShrink: 0 }}>
+                                <Button
+                                    variant="outlined"
+                                    startIcon={<ContentCopyIcon />}
+                                    onClick={() => {
+                                        navigator.clipboard.writeText(qrCodeUrl);
+                                        toast.success(i18n.language === 'ru' ? 'URL скопирован' : 'URL nusxalandi');
+                                    }}
+                                >
+                                    {i18n.language === 'ru' ? 'Скопировать URL' : 'URL ni nusxalash'}
+                                </Button>
+                                <Button
+                                    variant="outlined"
+                                    startIcon={<OpenInNewIcon />}
+                                    onClick={() => {
+                                        window.open(qrCodeUrl, '_blank', 'noopener,noreferrer');
+                                    }}
+                                >
+                                    {i18n.language === 'ru' ? 'Открыть URL' : 'URL ni ochish'}
+                                </Button>
+                            </Box>
                         </>
                     ) : (
                         <Typography variant="body1" color="text.secondary" sx={{ py: 4 }}>
@@ -2402,7 +2442,7 @@ export default function Bookings() {
                     )}
                 </DialogContent>
                 
-                <DialogActions sx={{ p: 3, pt: 2 }}>
+                <DialogActions sx={{ p: 3, pt: 2, flexShrink: 0 }}>
                     <Button
                         onClick={handleQrDialogClose}
                         variant="contained"
