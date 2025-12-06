@@ -1768,10 +1768,6 @@ export default function Bookings() {
                                     name="patientPhone"
                                     value={formData.patientPhone}
                                     onChange={(e) => {
-                                        // If patient is selected, don't allow manual editing
-                                        if (formData.patientId) {
-                                            return;
-                                        }
                                         
                                         let value = e.target.value;
                                         // Remove all non-digit characters except +
@@ -1828,14 +1824,10 @@ export default function Bookings() {
                                             }));
                                         }
                                     }}
-                                    disabled={dialogMode === 'view' || !!formData.patientId}
+                                    disabled={dialogMode === 'view'}
                                     required
                                     error={!!validationErrors.patientPhone}
-                                    helperText={
-                                        formData.patientId 
-                                            ? 'Telefon raqami bemor tanlanganda avtomatik to\'ldiriladi' 
-                                            : (validationErrors.patientPhone || 'Format: +998XXXXXXXXX')
-                                    }
+                                    helperText={validationErrors.patientPhone || 'Format: +998XXXXXXXXX'}
                                     placeholder="+998901234567"
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
