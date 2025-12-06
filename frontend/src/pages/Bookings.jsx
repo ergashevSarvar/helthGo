@@ -46,6 +46,17 @@ import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
 
+// Helper function to safely format dates
+const safeDateToISOString = (dateValue, format = 'full') => {
+    if (!dateValue) return '';
+    const date = new Date(dateValue);
+    if (!(date instanceof Date) || isNaN(date)) return '';
+    if (format === 'date') {
+        return date.toISOString().split('T')[0];
+    }
+    return date.toISOString().slice(0, 16);
+};
+
 export default function Bookings() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('bookings');
@@ -228,8 +239,8 @@ export default function Bookings() {
                     bookingsData = bookingsData.filter(booking => {
                         if (!booking.startTime && !booking.finishedTime) return false;
                         
-                        const startDate = booking.startTime ? new Date(booking.startTime).toISOString().split('T')[0] : null;
-                        const finishedDate = booking.finishedTime ? new Date(booking.finishedTime).toISOString().split('T')[0] : null;
+                        const startDate = safeDateToISOString(booking.startTime, 'date');
+                        const finishedDate = safeDateToISOString(booking.finishedTime, 'date');
                         
                         if (startDate && finishedDate) {
                             return (startDate >= filters.dateFrom && startDate <= filters.dateTo) ||
@@ -507,8 +518,8 @@ export default function Bookings() {
                 if (!booking.startTime && !booking.finishedTime) return false;
                 
                 // Check if booking overlaps with date range
-                const startDate = booking.startTime ? new Date(booking.startTime).toISOString().split('T')[0] : null;
-                const finishedDate = booking.finishedTime ? new Date(booking.finishedTime).toISOString().split('T')[0] : null;
+                const startDate = safeDateToISOString(booking.startTime, 'date');
+                const finishedDate = safeDateToISOString(booking.finishedTime, 'date');
                 
                 // Booking is included if:
                 // - start_time is within range, OR
@@ -693,12 +704,8 @@ export default function Bookings() {
                 
                 if (response.data.resultCode === 0 && response.data.data) {
                     const bookingData = response.data.data;
-                    const startTime = bookingData.startTime 
-                        ? new Date(bookingData.startTime).toISOString().slice(0, 16)
-                        : '';
-                    const finishedTime = bookingData.finishedTime 
-                        ? new Date(bookingData.finishedTime).toISOString().slice(0, 16)
-                        : '';
+                    const startTime = safeDateToISOString(bookingData.startTime);
+                    const finishedTime = safeDateToISOString(bookingData.finishedTime);
                     
                     setFormData({
                         patientId: bookingData.patientId || '',
@@ -717,13 +724,9 @@ export default function Bookings() {
                     setSelectedBooking(bookingData);
                 } else {
                     // Fallback to using the data from the table
-                    const startTime = booking.startTime 
-                        ? new Date(booking.startTime).toISOString().slice(0, 16)
-                        : '';
-                    const finishedTime = booking.finishedTime 
-                        ? new Date(booking.finishedTime).toISOString().slice(0, 16)
-                        : '';
-                    
+                    const startTime = safeDateToISOString(booking.startTime);
+                    const finishedTime = safeDateToISOString(booking.finishedTime);
+
                     setFormData({
                         patientId: booking.patientId || '',
                         doctorId: booking.doctorId || '',
@@ -744,13 +747,9 @@ export default function Bookings() {
                 toast.error(t('booking_load_error'));
                 
                 // Fallback to using the data from the table
-                const startTime = booking.startTime 
-                    ? new Date(booking.startTime).toISOString().slice(0, 16)
-                    : '';
-                const finishedTime = booking.finishedTime 
-                    ? new Date(booking.finishedTime).toISOString().slice(0, 16)
-                    : '';
-                
+                const startTime = safeDateToISOString(booking.startTime);
+                const finishedTime = safeDateToISOString(booking.finishedTime);
+
                 setFormData({
                     patientId: booking.patientId || '',
                     doctorId: booking.doctorId || '',
