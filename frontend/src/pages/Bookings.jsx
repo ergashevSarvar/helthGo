@@ -37,6 +37,8 @@ import {
     QrCode2 as QrCodeIcon,
     OpenInNew as OpenInNewIcon,
     ContentCopy as ContentCopyIcon,
+    Description as DescriptionIcon,
+    Print as PrintIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -45,6 +47,7 @@ import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
+import logoImage from '../assets/logo.png';
 
 // Helper function to safely format dates
 const safeDateToISOString = (dateValue, format = 'full') => {
@@ -78,6 +81,8 @@ export default function Bookings() {
     const [qrDialogOpen, setQrDialogOpen] = useState(false);
     const [qrCodeUrl, setQrCodeUrl] = useState('');
     const [loadingQr, setLoadingQr] = useState(false);
+    const [checkDialogOpen, setCheckDialogOpen] = useState(false);
+    const [checkBooking, setCheckBooking] = useState(null);
     const { t, i18n } = useTranslation();
     
     // Get current date in YYYY-MM-DD format
@@ -564,6 +569,28 @@ export default function Bookings() {
     const getDoctorName = (doctorId) => {
         const doctor = doctors.find(d => d.id === doctorId);
         return doctor ? `${doctor.firstname || ''} ${doctor.lastname || ''}`.trim() : 'Noma\'lum';
+    };
+
+    const getDoctorFullName = (doctorId) => {
+        const doctor = doctors.find(d => d.id === doctorId);
+        if (!doctor) return 'Noma\'lum';
+        const parts = [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean);
+        return parts.join(' ') || 'Noma\'lum';
+    };
+
+    const getPatientFullName = (patientId) => {
+        const patient = patients.find(p => p.id === patientId);
+        if (!patient) return 'Noma\'lum';
+        const parts = [patient.lastname, patient.firstname, patient.middlename].filter(Boolean);
+        return parts.join(' ') || 'Noma\'lum';
+    };
+
+    const getLowCategoryName = (lowCategoryId) => {
+        if (!lowCategoryId) return 'Noma\'lum';
+        const lowCat = lowCategories.find(lc => lc.id === lowCategoryId || String(lc.id) === String(lowCategoryId));
+        if (!lowCat) return 'Noma\'lum';
+        const isRu = i18n.language === 'ru';
+        return isRu ? (lowCat.nameRu || lowCat.nameUz || 'Noma\'lum') : (lowCat.nameUz || lowCat.nameRu || 'Noma\'lum');
     };
 
     const getStatusText = (status) => {
@@ -1110,6 +1137,20 @@ export default function Bookings() {
         setQrCodeUrl('');
     };
 
+    const handleCheckClick = (booking) => {
+        setCheckBooking(booking);
+        setCheckDialogOpen(true);
+    };
+
+    const handleCheckDialogClose = () => {
+        setCheckDialogOpen(false);
+        setCheckBooking(null);
+    };
+
+    const handlePrintCheck = () => {
+        window.print();
+    };
+
     // DataGrid columns definition
     const columns = [
         {
@@ -1277,6 +1318,20 @@ export default function Bookings() {
                         }}
                     >
                         <ViewIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                        size="small"
+                        onClick={() => handleCheckClick(params.row)}
+                        sx={{ 
+                            color: 'primary.main',
+                            bgcolor: 'rgba(102, 126, 234, 0.1)',
+                            '&:hover': {
+                                bgcolor: 'rgba(102, 126, 234, 0.2)',
+                            },
+                        }}
+                        title="Чек/Счёт"
+                    >
+                        <DescriptionIcon fontSize="small" />
                     </IconButton>
                     <IconButton
                         size="small"
@@ -2650,6 +2705,264 @@ export default function Bookings() {
                     </Button>
                 </DialogActions>
             </Dialog>
+
+            {/* Check/Receipt Dialog */}
+            <Dialog
+                open={checkDialogOpen}
+                onClose={handleCheckDialogClose}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{
+                    sx: { 
+                        borderRadius: '16px',
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+                        maxHeight: '90vh',
+                        display: 'flex',
+                        flexDirection: 'column'
+                    }
+                }}
+            >
+                <DialogTitle sx={{ 
+                    pb: 1,
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    color: 'white',
+                    borderRadius: '16px 16px 0 0',
+                    flexShrink: 0
+                }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{ 
+                            bgcolor: 'rgba(255,255,255,0.2)', 
+                            borderRadius: '50%', 
+                            p: 1,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                        }}>
+                            <DescriptionIcon sx={{ fontSize: 28 }} />
+                        </Box>
+                        <Typography variant="h6" fontWeight="bold">
+                            СЧЁТ / Чек
+                        </Typography>
+                    </Box>
+                </DialogTitle>
+                
+                <DialogContent sx={{ pt: 3, pb: 2 }}>
+                    {checkBooking && (
+                        <Box 
+                            id="check-content"
+                            sx={{
+                                width: '100%',
+                                maxWidth: '400px',
+                                margin: '0 auto',
+                                fontFamily: 'monospace',
+                                fontSize: '14px',
+                                lineHeight: '1.4',
+                                '@media print': {
+                                    maxWidth: '100%',
+                                    margin: 0,
+                                }
+                            }}
+                        >
+                            {/* Header with Date/Time */}
+                            <Box sx={{ textAlign: 'left', mb: 2, fontSize: '12px' }}>
+                                {(() => {
+                                    const now = new Date();
+                                    const date = now.toLocaleDateString('ru-RU', { 
+                                        day: '2-digit', 
+                                        month: '2-digit', 
+                                        year: 'numeric' 
+                                    });
+                                    const time = now.toLocaleTimeString('ru-RU', { 
+                                        hour: '2-digit', 
+                                        minute: '2-digit' 
+                                    });
+                                    return `${date}, ${time}`;
+                                })()}
+                            </Box>
+
+                            {/* Logo */}
+                            <Box sx={{ textAlign: 'center', mb: 2 }}>
+                                <Box
+                                    component="img"
+                                    src={logoImage}
+                                    alt="Logo"
+                                    sx={{
+                                        maxWidth: '120px',
+                                        height: 'auto',
+                                    }}
+                                />
+                            </Box>
+
+                            {/* Clinic Information */}
+                            <Box sx={{ textAlign: 'center', mb: 2, fontSize: '13px' }}>
+                                <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
+                                    Манзил: Яшнабад тумани, Андижон 1-тор 33/2
+                                </Typography>
+                                <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
+                                    Саодат тиш клиникаси ва паспорт столы
+                                </Typography>
+                                <Typography variant="body2">
+                                    Тел: +998(95)870-57-33
+                                </Typography>
+                            </Box>
+
+                            {/* Separator */}
+                            <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+
+                            {/* Receipt Title */}
+                            <Typography 
+                                variant="h6" 
+                                sx={{ 
+                                    textAlign: 'center', 
+                                    fontWeight: 'bold', 
+                                    mb: 2,
+                                    fontSize: '16px'
+                                }}
+                            >
+                                СЧЁТ
+                            </Typography>
+
+                            {/* Patient Information */}
+                            <Box sx={{ mb: 2 }}>
+                                <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                    Пациент: {getPatientFullName(checkBooking.patientId)}
+                                </Typography>
+                                <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                    ФИО: {getPatientFullName(checkBooking.patientId)}
+                                </Typography>
+                                <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                    {(() => {
+                                        const startTime = checkBooking.startTime 
+                                            ? new Date(checkBooking.startTime) 
+                                            : null;
+                                        if (startTime && !isNaN(startTime)) {
+                                            return `Дата приёма: ${startTime.toLocaleDateString('ru-RU', {
+                                                day: '2-digit',
+                                                month: '2-digit',
+                                                year: 'numeric'
+                                            })}`;
+                                        }
+                                        return 'Дата приёма: - - -';
+                                    })()}
+                                </Typography>
+                                <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                    Доктор: {getDoctorFullName(checkBooking.doctorId)}
+                                </Typography>
+                            </Box>
+
+                            {/* Separator */}
+                            <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+
+                            {/* Service Table Header */}
+                            <Box sx={{ 
+                                display: 'flex', 
+                                justifyContent: 'space-between',
+                                mb: 1,
+                                fontWeight: 'bold',
+                                fontSize: '13px'
+                            }}>
+                                <Typography variant="body2" sx={{ width: '30px' }}>№</Typography>
+                                <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>Услуга</Typography>
+                                <Typography variant="body2" sx={{ width: '100px', textAlign: 'right' }}>Цена</Typography>
+                            </Box>
+
+                            {/* Service Item */}
+                            <Box sx={{ 
+                                display: 'flex', 
+                                justifyContent: 'space-between',
+                                mb: 1,
+                                fontSize: '13px'
+                            }}>
+                                <Typography variant="body2" sx={{ width: '30px' }}>1</Typography>
+                                <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>
+                                    {getLowCategoryName(checkBooking.lowCategoryId)}
+                                </Typography>
+                                <Typography variant="body2" sx={{ width: '100px', textAlign: 'right' }}>
+                                    {checkBooking.price ? checkBooking.price.toLocaleString() : '0'}
+                                </Typography>
+                            </Box>
+
+                            {/* Separator */}
+                            <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+
+                            {/* Total */}
+                            <Box sx={{ 
+                                display: 'flex', 
+                                justifyContent: 'space-between',
+                                fontWeight: 'bold',
+                                fontSize: '14px'
+                            }}>
+                                <Typography variant="body2">ИТОГО:</Typography>
+                                <Typography variant="body2">
+                                    {checkBooking.price ? checkBooking.price.toLocaleString() : '0'} сум
+                                </Typography>
+                            </Box>
+                        </Box>
+                    )}
+                </DialogContent>
+                
+                <DialogActions sx={{ p: 3, pt: 2, flexShrink: 0, gap: 2 }}>
+                    <Button
+                        onClick={handleCheckDialogClose}
+                        variant="outlined"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                        }}
+                    >
+                        {t('close')}
+                    </Button>
+                    <Button
+                        onClick={handlePrintCheck}
+                        variant="contained"
+                        startIcon={<PrintIcon />}
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        }}
+                    >
+                        Печать / Печат
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Print Styles */}
+            <style>{`
+                @media print {
+                    body * {
+                        visibility: hidden;
+                    }
+                    #check-content, #check-content * {
+                        visibility: visible;
+                    }
+                    #check-content {
+                        position: absolute;
+                        left: 0;
+                        top: 0;
+                        width: 100%;
+                        max-width: 400px;
+                        margin: 0 auto;
+                    }
+                    .MuiDialog-root {
+                        position: static !important;
+                    }
+                    .MuiDialog-paper {
+                        box-shadow: none !important;
+                        margin: 0 !important;
+                        max-width: 400px !important;
+                    }
+                    .MuiDialogTitle-root,
+                    .MuiDialogActions-root {
+                        display: none !important;
+                    }
+                    .MuiDialogContent-root {
+                        padding: 20px !important;
+                    }
+                }
+            `}</style>
 
             <ToastContainer position="top-right" autoClose={3000} />
         </>
