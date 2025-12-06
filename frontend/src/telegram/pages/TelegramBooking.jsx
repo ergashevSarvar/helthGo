@@ -1175,6 +1175,7 @@ export default function TelegramBooking() {
               lowCategoryId: lowId,
               topCategoryId: topId,
               categoryId: catId,
+              book_type: "TG",
 
               status: 0,
               statusPayment: 0,
@@ -1218,9 +1219,9 @@ export default function TelegramBooking() {
           startIcon={<CreditCardRoundedIcon />}
           sx={{
             maxWidth: 540,
-            borderRadius: 50,
-            py: 1.5,
-            fontWeight: 800,
+            borderRadius: 2,
+            py: 0.8,
+            fontWeight: 700,
             background: "linear-gradient(120deg,#2e5bff,#0d6efd)",
             boxShadow: "0 18px 36px rgba(37,99,235,0.40)",
           }}
