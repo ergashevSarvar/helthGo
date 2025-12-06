@@ -2871,13 +2871,38 @@ export default function Bookings() {
                                 display: 'flex', 
                                 justifyContent: 'space-between',
                                 mb: 1,
-                                fontSize: '13px'
+                                fontSize: '13px',
+                                '@media print': {
+                                    display: 'flex !important',
+                                    visibility: 'visible !important',
+                                }
                             }}>
-                                <Typography variant="body2" sx={{ width: '30px' }}>1</Typography>
-                                <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>
-                                    {getLowCategoryName(checkBooking.lowCategoryId)}
+                                <Typography variant="body2" sx={{ 
+                                    width: '30px',
+                                    '@media print': {
+                                        visibility: 'visible !important',
+                                        display: 'block !important',
+                                    }
+                                }}>1</Typography>
+                                <Typography variant="body2" sx={{ 
+                                    flex: 1, 
+                                    textAlign: 'left', 
+                                    ml: 1,
+                                    '@media print': {
+                                        visibility: 'visible !important',
+                                        display: 'block !important',
+                                    }
+                                }}>
+                                    {getLowCategoryName(checkBooking.lowCategoryId) || 'Noma\'lum xizmat'}
                                 </Typography>
-                                <Typography variant="body2" sx={{ width: '100px', textAlign: 'right' }}>
+                                <Typography variant="body2" sx={{ 
+                                    width: '100px', 
+                                    textAlign: 'right',
+                                    '@media print': {
+                                        visibility: 'visible !important',
+                                        display: 'block !important',
+                                    }
+                                }}>
                                     {checkBooking.price ? checkBooking.price.toLocaleString() : '0'}
                                 </Typography>
                             </Box>
@@ -2932,34 +2957,94 @@ export default function Bookings() {
             {/* Print Styles */}
             <style>{`
                 @media print {
+                    @page {
+                        margin: 10mm;
+                        size: A4;
+                    }
+                    * {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
                     body * {
                         visibility: hidden;
                     }
-                    #check-content, #check-content * {
-                        visibility: visible;
-                    }
-                    #check-content {
-                        position: absolute;
-                        left: 0;
-                        top: 0;
-                        width: 100%;
-                        max-width: 400px;
-                        margin: 0 auto;
-                    }
                     .MuiDialog-root {
+                        position: fixed !important;
+                        top: 0 !important;
+                        left: 0 !important;
+                        right: 0 !important;
+                        bottom: 0 !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        z-index: 999999 !important;
+                        background: white !important;
+                        visibility: visible !important;
+                        display: block !important;
+                    }
+                    .MuiDialog-container {
                         position: static !important;
+                        display: block !important;
+                        height: auto !important;
+                        overflow: visible !important;
+                        visibility: visible !important;
+                        padding: 0 !important;
+                        margin: 0 !important;
+                    }
+                    .MuiBackdrop-root {
+                        display: none !important;
+                        visibility: hidden !important;
                     }
                     .MuiDialog-paper {
+                        position: static !important;
                         box-shadow: none !important;
                         margin: 0 !important;
-                        max-width: 400px !important;
+                        max-width: 100% !important;
+                        width: 100% !important;
+                        height: auto !important;
+                        max-height: none !important;
+                        border: none !important;
+                        background: white !important;
+                        visibility: visible !important;
+                        display: block !important;
+                        transform: none !important;
                     }
                     .MuiDialogTitle-root,
                     .MuiDialogActions-root {
                         display: none !important;
+                        visibility: hidden !important;
                     }
                     .MuiDialogContent-root {
                         padding: 20px !important;
+                        overflow: visible !important;
+                        height: auto !important;
+                        max-height: none !important;
+                        visibility: visible !important;
+                        display: block !important;
+                    }
+                    #check-content {
+                        position: relative !important;
+                        left: auto !important;
+                        top: auto !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        margin: 0 !important;
+                        page-break-inside: avoid;
+                        visibility: visible !important;
+                        display: block !important;
+                    }
+                    #check-content * {
+                        visibility: visible !important;
+                        display: block !important;
+                        color: black !important;
+                        background: white !important;
+                    }
+                    #check-content .MuiBox-root,
+                    #check-content .MuiTypography-root {
+                        visibility: visible !important;
+                        display: block !important;
+                    }
+                    #check-content .MuiBox-root[style*="display: flex"] {
+                        display: flex !important;
                     }
                 }
             `}</style>
