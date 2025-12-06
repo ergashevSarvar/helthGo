@@ -449,12 +449,15 @@ export default function Bookings() {
         // If phone is not provided, generate a default phone number
         let finalPhone = phone && phone.trim() ? phone.trim() : generateDefaultPhone();
 
+        // Remove + sign from phone for login (database doesn't need + prefix)
+        const loginPhone = finalPhone.replace(/^\+/, '');
+
         try {
             const nameParts = parseUzbekName(name);
             const userData = {
-                login: finalPhone,
-                password: finalPhone + '*',
-                passwordOpen: finalPhone + '*',
+                login: loginPhone,
+                password: loginPhone + '*',
+                passwordOpen: loginPhone + '*',
                 firstname: nameParts.firstname,
                 lastname: nameParts.lastname,
                 middlename: nameParts.middlename,
@@ -812,6 +815,15 @@ export default function Bookings() {
             } else if (name === 'categoryId') {
                 newData.lowCategoryId = null;
             }
+
+            // Synchronize price and priceElectronic when payment method is mixed
+            if (prev.paymentMethod === 'mixed') {
+                if (name === 'price') {
+                    newData.priceElectronic = newData.price;
+                } else if (name === 'priceElectronic') {
+                    newData.price = newData.priceElectronic;
+                }
+            }
             
             // When doctor is selected, fetch doctor's categories
             if (name === 'doctorId' && value) {
@@ -918,7 +930,7 @@ export default function Bookings() {
                 topCategoryId: formData.topCategoryId,
                 categoryId: formData.categoryId,
                 status: 0, // Default status
-                statusPayment: formData.statusPayment || 0,
+                statusPayment: (formData.paymentMethod === 'cash' || formData.paymentMethod === 'card') ? 1 : 0,
                 description: formData.description || '',
                 price: formData.price || 0,
                 priceCash: formData.priceCash || 0,
