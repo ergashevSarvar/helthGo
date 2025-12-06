@@ -258,9 +258,18 @@ export default function Bookings() {
 
     const fetchDoctors = async () => {
         try {
-            const response = await api.post('/api/doctor/all', {});
+            // Fetch all users and filter only doctors (user_type = 'doctor')
+            const response = await api.post('/api/user/all', {});
             if (response.data.resultCode === 0) {
-                setDoctors(response.data.data || []);
+                // Filter only doctors (userType === 'doctor' or user_type === 'doctor')
+                const doctorList = (response.data.data || []).filter(
+                    user => {
+                        const userType = user.userType || user.user_type || '';
+                        return userType.toLowerCase() === 'doctor';
+                    }
+                );
+                console.log('Fetched doctors:', doctorList.length);
+                setDoctors(doctorList);
             }
         } catch (error) {
             console.error('Error fetching doctors:', error);
