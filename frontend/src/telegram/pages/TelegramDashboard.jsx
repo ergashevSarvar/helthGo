@@ -439,6 +439,12 @@ const NearestBookingCountdown = ({ booking, lang, setQrOpen, setQrId }) => {
 
             {/* COUNTDOWN — 1 line */}
             <Box
+              onClick={() =>
+                window.open(
+                  "https://yandex.uz/maps/org/234831067465/?ll=69.334067%2C41.293999&z=16",
+                  "_blank"
+                )
+              }
               sx={{
                 backgroundColor: "#f1f5f9",
                 borderRadius: "14px",
@@ -448,14 +454,24 @@ const NearestBookingCountdown = ({ booking, lang, setQrOpen, setQrId }) => {
                 justifyContent: "center",
                 alignItems: "center",
                 gap: 1,
+                cursor: "pointer",
+                transition: "0.2s",
+
+                "&:hover": {
+                  backgroundColor: "#e2e8f0",
+                  transform: "scale(1.02)",
+                },
               }}
             >
               <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#475569" }} />
+
               <Typography fontSize="0.9rem" fontWeight={700} color="#475569">
                 {lang === "uz" ? "Qolgan vaqt" : "Осталось"}
               </Typography>
 
-              <Typography fontWeight={600} color="#94a3b8">•</Typography>
+              <Typography fontWeight={600} color="#94a3b8">
+                •
+              </Typography>
 
               <Typography
                 fontSize="1.2rem"
@@ -467,6 +483,7 @@ const NearestBookingCountdown = ({ booking, lang, setQrOpen, setQrId }) => {
                 {String(timeLeft.seconds).padStart(2, "0")}
               </Typography>
             </Box>
+
           </Paper>
         </>
 
