@@ -930,7 +930,7 @@ export default function Bookings() {
                 topCategoryId: formData.topCategoryId,
                 categoryId: formData.categoryId,
                 status: 0, // Default status
-                statusPayment: (formData.paymentMethod === 'cash' || formData.paymentMethod === 'card') ? 1 : 0,
+                statusPayment: ((formData.paymentMethod === 'electronic' || formData.paymentMethod === 'mixed') && (formData.priceElectronic || 0) > 0) ? 0 : 1,
                 description: formData.description || '',
                 price: formData.price || 0,
                 priceCash: formData.priceCash || 0,
