@@ -746,6 +746,7 @@ public class UserService implements UserDetailsService {
         if (request.email() != null) user.setEmail(request.email());
         if (request.address() != null) user.setAddress(request.address());
         if (request.gender() != null) user.setGender(convertGenderToDatabase(request.gender()));
+        if (request.birthDate() != null) user.setBirthDate(request.birthDate());
         if (request.phone1() != null) user.setPhone1(request.phone1());
         if (request.phone2() != null) user.setPhone2(request.phone2());
 
@@ -838,6 +839,7 @@ public class UserService implements UserDetailsService {
         responseUser.setTgUserId(savedUser.getTgUserId());
         responseUser.setTgUsername(savedUser.getTgUsername());
         responseUser.setSpeciality(savedUser.getSpeciality());
+        responseUser.setBirthDate(savedUser.getBirthDate());
         
         // Convert photo to base64 for frontend display (only for response)
         if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {

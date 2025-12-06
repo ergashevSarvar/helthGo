@@ -136,6 +136,14 @@ export default function TelegramProfile() {
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
             const user = JSON.parse(storedUserData);
+            // Convert gender from database format (M/F) to frontend format (erkak/ayol)
+            let genderValue = user.gender || '';
+            if (genderValue === 'M' || genderValue === 'm') {
+                genderValue = 'erkak';
+            } else if (genderValue === 'F' || genderValue === 'f') {
+                genderValue = 'ayol';
+            }
+            
             setFormData((prev) => ({
                 ...prev,
                 firstname: user.firstname || '',
@@ -144,8 +152,9 @@ export default function TelegramProfile() {
                 phone: user.phone || '',
                 email: user.email || '',
                 address: user.address || '',
-                gender: user.gender || '',
-                birthDate: user.birthDate || '',
+                gender: genderValue,
+                birthDate: user.birthDate || user.birth_date || '',
+                phone1: user.phone1 || '',
             }));
         }
     }, []);
@@ -170,16 +179,28 @@ export default function TelegramProfile() {
                 return;
             }
 
-            const response = await api.put('/api/users/profile', formData, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
+            // Prepare the request data matching UserUpdateRequest DTO
+            const updateData = {
+                firstname: formData.firstname || null,
+                lastname: formData.lastname || null,
+                middlename: formData.middlename || null,
+                phone: formData.phone || null,
+                email: formData.email || null,
+                address: formData.address || null,
+                gender: formData.gender || null,
+                birthDate: formData.birthDate || null,
+                phone1: formData.phone1 || null,
+                phone2: formData.phone2 || null,
+            };
 
-            localStorage.setItem('userData', JSON.stringify(response.data));
+            const response = await api.put('/api/user/profile', updateData);
+
+            // Update localStorage with updated user data
+            const updatedUser = response.data;
+            localStorage.setItem('userData', JSON.stringify(updatedUser));
             localStorage.setItem(
                 'user',
-                `${formData.firstname || ''} ${formData.lastname || ''}`.trim()
+                `${updatedUser.firstname || ''} ${updatedUser.lastname || ''}`.trim() || 'User'
             );
 
             toast.success(copy.success);
@@ -188,7 +209,18 @@ export default function TelegramProfile() {
             }, 1200);
         } catch (error) {
             console.error('Profile update error:', error);
-            toast.error(error.response?.data?.message || copy.error);
+            console.error('Error response:', error.response);
+            console.error('Error status:', error.response?.status);
+            console.error('Error data:', error.response?.data);
+            
+            if (error.response?.status === 403) {
+                toast.error('Рухсат йўқ / Доступ запрещён. Илтимос, токенни текширинг.');
+            } else if (error.response?.status === 401) {
+                toast.error(copy.tokenError);
+                navigate('/telegram/login');
+            } else {
+                toast.error(error.response?.data?.message || error.message || copy.error);
+            }
         } finally {
             setLoading(false);
         }
@@ -294,8 +326,8 @@ export default function TelegramProfile() {
                             onChange={handleInputChange}
                             disableUnderline
                         >
-                            <MenuItem value="Ayol">{copy.genderOptions.female}</MenuItem>
-                            <MenuItem value="Erkak">{copy.genderOptions.male}</MenuItem>
+                            <MenuItem value="ayol">{copy.genderOptions.female}</MenuItem>
+                            <MenuItem value="erkak">{copy.genderOptions.male}</MenuItem>
                         </Select>
                     </FormControl>
                 </InputShell>
@@ -306,9 +338,64 @@ export default function TelegramProfile() {
                         fullWidth
                         variant="standard"
                         name="birthDate"
-                        placeholder={copy.birthPlaceholder}
-                        value={formData.birthDate}
-                        onChange={handleInputChange}
+                        type="date"
+                        value={(() => {
+                            if (!formData.birthDate) return '';
+                            try {
+                                // Convert DD/MM/YYYY to YYYY-MM-DD for date input
+                                if (formData.birthDate.includes('/')) {
+                                    const parts = formData.birthDate.split('/');
+                                    if (parts.length === 3) {
+                                        const day = parts[0].padStart(2, '0');
+                                        const month = parts[1].padStart(2, '0');
+                                        const year = parts[2];
+                                        // Validate date
+                                        const date = new Date(`${year}-${month}-${day}`);
+                                        if (!isNaN(date.getTime())) {
+                                            return `${year}-${month}-${day}`;
+                                        }
+                                    }
+                                }
+                                // If already in YYYY-MM-DD format, return as is
+                                if (formData.birthDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                                    return formData.birthDate;
+                                }
+                            } catch (e) {
+                                console.error('Date conversion error:', e);
+                            }
+                            return '';
+                        })()}
+                        onChange={(e) => {
+                            const dateValue = e.target.value;
+                            // Convert YYYY-MM-DD to DD/MM/YYYY for storage
+                            if (dateValue) {
+                                try {
+                                    const date = new Date(dateValue + 'T00:00:00');
+                                    if (!isNaN(date.getTime())) {
+                                        const day = String(date.getDate()).padStart(2, '0');
+                                        const month = String(date.getMonth() + 1).padStart(2, '0');
+                                        const year = date.getFullYear();
+                                        setFormData(prev => ({
+                                            ...prev,
+                                            birthDate: `${day}/${month}/${year}`
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error('Date parsing error:', e);
+                                }
+                            } else {
+                                setFormData(prev => ({
+                                    ...prev,
+                                    birthDate: ''
+                                }));
+                            }
+                        }}
+                        InputLabelProps={{
+                            shrink: true,
+                        }}
+                        inputProps={{
+                            max: new Date().toISOString().split('T')[0], // Max date is today
+                        }}
                     />
                 </InputShell>
 

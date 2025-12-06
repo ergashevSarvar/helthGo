@@ -127,6 +127,10 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Builder.Default
     private String smena = "day";
 
+    @Column(name = "birth_date", length = 50)
+    @Builder.Default
+    private String birthDate = "";
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of();
@@ -353,6 +357,14 @@ public class User extends AbstractAuditingEntity implements UserDetails {
 
     public void setPhoto(String photo) {
         this.photo = photo;
+    }
+
+    public String getBirthDate() {
+        return birthDate;
+    }
+
+    public void setBirthDate(String birthDate) {
+        this.birthDate = birthDate;
     }
 }
 

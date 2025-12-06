@@ -92,15 +92,28 @@ public class UserController {
     }
 
     @PutMapping("/profile")
-    public ResponseEntity<User> updateProfile(@Valid @RequestBody UserUpdateRequest request, 
+    public ResponseEntity<?> updateProfile(@Valid @RequestBody UserUpdateRequest request, 
                                             Authentication authentication) {
         try {
+            if (authentication == null || authentication.getPrincipal() == null) {
+                return ResponseEntity.status(401).body(ApiResponse.error(401, "Токен топилмади. Илтимос, қайта кириң."));
+            }
+            
             User currentUser = (User) authentication.getPrincipal();
+            if (currentUser == null || currentUser.getId() == null) {
+                return ResponseEntity.status(401).body(ApiResponse.error(401, "Фойдаланувчи топилмади."));
+            }
+            
             User updatedUser = userService.updateUserProfile(currentUser.getId(), request);
             return ResponseEntity.ok(updatedUser);
+        } catch (RuntimeException e) {
+            System.err.println("Profile update error: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(400).body(ApiResponse.error(400, "Профиль янгиланишида хатолик: " + e.getMessage()));
         } catch (Exception e) {
             System.err.println("Profile update error: " + e.getMessage());
-            return ResponseEntity.badRequest().build();
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(ApiResponse.error(500, "Профиль янгиланишида хатолик: " + e.getMessage()));
         }
     }
 
