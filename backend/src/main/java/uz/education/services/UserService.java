@@ -251,9 +251,9 @@ public class UserService implements UserDetailsService {
                             System.out.println("Category: " + cat.getNameUz() + " / " + cat.getNameRu());
                             if (doctorServicesRepository != null) {
                                 List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
-                                    cat.getTopCategoryId(),
+                                    null, // No specific top category
                                     String.valueOf(cat.getId()),
-                                    null
+                                    null  // No specific low category
                                 );
                                 System.out.println("Found " + ids.size() + " doctors for category");
                                 doctorIds.addAll(ids);
