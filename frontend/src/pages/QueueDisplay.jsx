@@ -1,5 +1,5 @@
 // src/pages/QueueDisplay.jsx
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
     Box,
     AppBar,
@@ -18,6 +18,8 @@ import {
     Paper,
     Chip,
     CircularProgress,
+    Collapse,
+    Grow,
 } from '@mui/material';
 import {
     Fullscreen as FullscreenIcon,
@@ -38,7 +40,16 @@ export default function QueueDisplay() {
     const { t, i18n } = useTranslation();
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [isInitialLoad, setIsInitialLoad] = useState(true);
+    const [newBookingIds, setNewBookingIds] = useState(new Set());
     const [stats, setStats] = useState({
+        total: 0,
+        inQueue: 0,
+        inConsultation: 0,
+        completed: 0,
+        cancelled: 0,
+    });
+    const [displayStats, setDisplayStats] = useState({
         total: 0,
         inQueue: 0,
         inConsultation: 0,
@@ -53,9 +64,47 @@ export default function QueueDisplay() {
     });
     const [doctors, setDoctors] = useState([]);
     const [patients, setPatients] = useState([]);
+    const statsAnimationRef = useRef(null);
 
     // Get current user for filtering
     const userData = JSON.parse(localStorage.getItem('userData') || '{}');
+
+    // Animate stats numbers smoothly
+    const animateStats = (targetStats) => {
+        if (statsAnimationRef.current) {
+            cancelAnimationFrame(statsAnimationRef.current);
+        }
+
+        const startStats = { ...displayStats };
+        const duration = 1000; // 1 second animation
+        const startTime = Date.now();
+
+        const animate = () => {
+            const elapsed = Date.now() - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+
+            // Easing function for smooth animation
+            const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+            const easedProgress = easeOutCubic(progress);
+
+            setDisplayStats({
+                total: Math.round(startStats.total + (targetStats.total - startStats.total) * easedProgress),
+                inQueue: Math.round(startStats.inQueue + (targetStats.inQueue - startStats.inQueue) * easedProgress),
+                inConsultation: Math.round(startStats.inConsultation + (targetStats.inConsultation - startStats.inConsultation) * easedProgress),
+                completed: Math.round(startStats.completed + (targetStats.completed - startStats.completed) * easedProgress),
+                cancelled: Math.round(startStats.cancelled + (targetStats.cancelled - startStats.cancelled) * easedProgress),
+            });
+
+            if (progress < 1) {
+                statsAnimationRef.current = requestAnimationFrame(animate);
+            } else {
+                setDisplayStats(targetStats);
+            }
+        };
+
+        animate();
+    };
 
     const fetchCategories = async () => {
         try {
@@ -94,9 +143,12 @@ export default function QueueDisplay() {
         }
     };
 
-    const fetchBookings = useCallback(async () => {
+    const fetchBookings = useCallback(async (isAutoRefresh = false) => {
         try {
-            setLoading(true);
+            // Only show loading on initial load, not on auto-refresh
+            if (!isAutoRefresh) {
+                setLoading(true);
+            }
 
             // Ensure categories and users are loaded - fetch fresh data
             let currentCategories = categories;
@@ -192,48 +244,84 @@ export default function QueueDisplay() {
             // Filter only bookings with status === 0 (In Queue)
             bookingData = bookingData.filter(booking => booking.status === 0);
 
+            // Detect new bookings for animation
+            const existingIds = new Set(bookings.map(b => b.id));
+            const newIds = new Set();
+            bookingData.forEach(booking => {
+                if (!existingIds.has(booking.id)) {
+                    newIds.add(booking.id);
+                }
+            });
+
+            if (newIds.size > 0) {
+                setNewBookingIds(newIds);
+                // Clear new booking highlight after animation
+                setTimeout(() => setNewBookingIds(new Set()), 3000);
+            }
+
             setBookings(bookingData);
 
             // Calculate statistics - all bookings are now status === 0 (In Queue)
-            const total = bookingData.length;
-            const inQueue = bookingData.length; // All filtered bookings are in queue
-            const inConsultation = 0; // No bookings in consultation (filtered out)
-            const completed = 0; // No completed bookings (filtered out)
-            const cancelled = 0; // No cancelled bookings (filtered out)
+            const newStats = {
+                total: bookingData.length,
+                inQueue: bookingData.length, // All filtered bookings are in queue
+                inConsultation: 0, // No bookings in consultation (filtered out)
+                completed: 0, // No completed bookings (filtered out)
+                cancelled: 0, // No cancelled bookings (filtered out)
+            };
 
-            setStats({
-                total,
-                inQueue,
-                inConsultation,
-                completed,
-                cancelled,
-            });
+            setStats(newStats);
+
+            // Animate stats if not initial load
+            if (!isInitialLoad && isAutoRefresh) {
+                animateStats(newStats);
+            } else {
+                setDisplayStats(newStats);
+                setIsInitialLoad(false);
+            }
 
         } catch (error) {
             console.error('Error fetching bookings:', error);
         } finally {
-            setLoading(false);
+            // Only set loading to false on initial load
+            if (!isAutoRefresh) {
+                setLoading(false);
+            }
         }
-    }, [categories, doctors, patients, userData, i18n.language, t]);
+    }, [categories, doctors, patients, userData, i18n.language, t, isInitialLoad]);
 
     useEffect(() => {
         // Set favicon
         setFavicon('/logo.png');
-        
+
         const loadData = async () => {
             await Promise.all([
                 fetchCategories(),
                 fetchDoctorsAndPatients()
             ]);
             // Fetch bookings after categories and users are loaded
-            fetchBookings();
+            await fetchBookings(false);
         };
-        
+
         loadData();
-        
-        // Auto refresh bookings every 30 seconds
-        const interval = setInterval(fetchBookings, 30000);
-        return () => clearInterval(interval);
+
+        // Auto refresh bookings every 30 seconds without showing loading
+        const interval = setInterval(() => fetchBookings(true), 30000);
+        return () => {
+            clearInterval(interval);
+            if (statsAnimationRef.current) {
+                cancelAnimationFrame(statsAnimationRef.current);
+            }
+        };
+    }, []);
+
+    // Cleanup animation on unmount
+    useEffect(() => {
+        return () => {
+            if (statsAnimationRef.current) {
+                cancelAnimationFrame(statsAnimationRef.current);
+            }
+        };
     }, []);
 
     const toggleFullscreen = () => {
@@ -361,8 +449,14 @@ export default function QueueDisplay() {
                     alignItems: 'flex-start',
                     flex: 1,
                 }}>
-                    <Typography variant="h4" component="div" sx={{ fontWeight: 'bold', mb: 0.5, color: '#333', lineHeight: 1.2 }}>
-                        {loading ? <CircularProgress size={24} /> : `${value} ta`}
+                    <Typography variant="h4" component="div" sx={{
+                        fontWeight: 'bold',
+                        mb: 0.5,
+                        color: '#333',
+                        lineHeight: 1.2,
+                        transition: 'all 0.3s ease-in-out'
+                    }}>
+                        {loading && isInitialLoad ? <CircularProgress size={24} /> : `${value} ta`}
                     </Typography>
                     <Typography variant="body2" sx={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#666', textTransform: 'uppercase' }}>
                         {title.toUpperCase()}
@@ -466,28 +560,28 @@ export default function QueueDisplay() {
                         <Grid item xs={6} sm={3} md={3}>
                             <StatCard
                                 titleKey="queue_all"
-                                value={stats.total}
+                                value={displayStats.total}
                                 color="primary"
                             />
                         </Grid>
                         <Grid item xs={6} sm={3} md={3}>
                             <StatCard
                                 titleKey="queue_in_queue"
-                                value={stats.inQueue}
+                                value={displayStats.inQueue}
                                 color="warning"
                             />
                         </Grid>
                         <Grid item xs={6} sm={3} md={3}>
                             <StatCard
                                 titleKey="queue_in_consultation"
-                                value={stats.inConsultation}
+                                value={displayStats.inConsultation}
                                 color="info"
                             />
                         </Grid>
                         <Grid item xs={6} sm={3} md={3}>
                             <StatCard
                                 titleKey="queue_completed"
-                                value={stats.completed}
+                                value={displayStats.completed}
                                 color="success"
                             />
                         </Grid>
@@ -552,18 +646,32 @@ export default function QueueDisplay() {
                                 </TableRow>
                             ) : (
                                 bookings.map((booking, rowIndex) => (
-                                    <TableRow
+                                    <Grow
                                         key={booking.id}
-                                        sx={{
-                                            '&:nth-of-type(odd)': {
-                                                backgroundColor: '#f8f9fa',
-                                            },
-                                            '&:hover': {
-                                                backgroundColor: '#e9ecef',
-                                            },
-                                            transition: 'background-color 0.2s ease',
-                                        }}
+                                        in={true}
+                                        timeout={500}
+                                        style={{ transformOrigin: '0 0 0' }}
                                     >
+                                        <TableRow
+                                            sx={{
+                                                '&:nth-of-type(odd)': {
+                                                    backgroundColor: '#f8f9fa',
+                                                },
+                                                '&:hover': {
+                                                    backgroundColor: '#e9ecef',
+                                                },
+                                                transition: 'background-color 0.2s ease',
+                                                ...(newBookingIds.has(booking.id) && {
+                                                    backgroundColor: '#e8f5e8 !important',
+                                                    animation: 'newBookingHighlight 3s ease-in-out',
+                                                    '@keyframes newBookingHighlight': {
+                                                        '0%': { backgroundColor: '#e8f5e8' },
+                                                        '50%': { backgroundColor: '#c8e6c9' },
+                                                        '100%': { backgroundColor: '#f8f9fa' },
+                                                    },
+                                                }),
+                                            }}
+                                        >
                                         <TableCell sx={{ fontSize: '1.1rem', py: 2, fontWeight: 'bold', textAlign: 'center' }}>
                                             {rowIndex + 1}
                                         </TableCell>
@@ -594,7 +702,8 @@ export default function QueueDisplay() {
                                         <TableCell sx={{ fontSize: '1rem', py: 2 }}>
                                             {formatDateTime(booking.bookingTime || booking.startTime)}
                                         </TableCell>
-                                    </TableRow>
+                                        </TableRow>
+                                    </Grow>
                                 ))
                             )}
                         </TableBody>

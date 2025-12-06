@@ -942,6 +942,7 @@ export default function Bookings() {
                 lowCategoryId: formData.lowCategoryId,
                 topCategoryId: formData.topCategoryId,
                 categoryId: formData.categoryId,
+                bookType: 'PC', // Always set to PC for frontend-created bookings
                 status: 0, // Default status
                 statusPayment: (() => {
                     // Elektron to'lov har doim to'lanmagan (0)
@@ -1250,13 +1251,19 @@ export default function Bookings() {
                     <IconButton
                         size="small"
                         onClick={() => handleOpenDialog('edit', params.row)}
-                        sx={{ 
-                            color: 'warning.main',
-                            bgcolor: 'rgba(255, 152, 0, 0.1)',
+                        disabled={params.row.bookType === 'TG'}
+                        sx={{
+                            color: params.row.bookType === 'TG' ? 'grey.500' : 'warning.main',
+                            bgcolor: params.row.bookType === 'TG' ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.1)',
                             '&:hover': {
-                                bgcolor: 'rgba(255, 152, 0, 0.2)',
+                                bgcolor: params.row.bookType === 'TG' ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.2)',
+                            },
+                            '&.Mui-disabled': {
+                                color: 'grey.500',
+                                bgcolor: 'rgba(158, 158, 158, 0.1)',
                             },
                         }}
+                        title={params.row.bookType === 'TG' ? 'Telegram orqali yaratilgan bronni tahrirlab bo\'lmaydi' : 'Tahrirlash'}
                     >
                         <EditIcon fontSize="small" />
                     </IconButton>

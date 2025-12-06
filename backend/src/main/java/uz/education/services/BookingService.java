@@ -285,6 +285,7 @@ public class BookingService {
         bookingData.put("lowCategoryId", booking.getLowCategoryId());
         bookingData.put("topCategoryId", booking.getTopCategoryId());
         bookingData.put("categoryId", booking.getCategoryId());
+        bookingData.put("bookType", booking.getBookType());
         bookingData.put("status", booking.getStatus());
         bookingData.put("statusPayment", booking.getStatusPayment());
         bookingData.put("description", booking.getDescription());
@@ -442,6 +443,7 @@ public class BookingService {
             booking.setLowCategoryId(bookingDetails.getLowCategoryId());
             booking.setTopCategoryId(bookingDetails.getTopCategoryId());
             booking.setCategoryId(bookingDetails.getCategoryId());
+            booking.setBookType(bookingDetails.getBookType());
             booking.setStatus(bookingDetails.getStatus());
             booking.setStatusPayment(bookingDetails.getStatusPayment());
             booking.setDescription(bookingDetails.getDescription());
