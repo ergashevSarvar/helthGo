@@ -41,8 +41,22 @@ const TelegramProtectedRoute = ({ children, requireProfileComplete = false, redi
     }
   }
 
-  if (requireProfileComplete && !isTelegramProfileComplete(userData)) {
-    return <Navigate to="/telegram/profile" replace />;
+  // Agar requireProfileComplete true bo'lsa, lekin login va fullname to'liq bo'lsa, ruxsat beramiz
+  if (requireProfileComplete) {
+    const hasLogin = userData?.login && userData.login.trim();
+    const hasFullName = userData?.firstname && userData.firstname.trim() &&
+                        userData?.lastname && userData.lastname.trim() &&
+                        userData?.middlename && userData.middlename.trim();
+    
+    // Agar login va fullname to'liq bo'lsa, dashboard'ga kirishga ruxsat beramiz
+    if (hasLogin && hasFullName) {
+      return children;
+    }
+    
+    // Aks holda, isTelegramProfileComplete ni tekshiramiz
+    if (!isTelegramProfileComplete(userData)) {
+      return <Navigate to="/telegram/profile" replace />;
+    }
   }
 
   return children;
@@ -132,7 +146,7 @@ export default function TelegramRoutes() {
             <Route
               path="/dashboard"
               element={
-                <TelegramProtectedRoute requireProfileComplete>
+                <TelegramProtectedRoute>
                   <TelegramDashboard />
                 </TelegramProtectedRoute>
               }

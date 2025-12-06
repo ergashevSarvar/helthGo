@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState, useMemo, useCallback } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import LocationOnRoundedIcon from "@mui/icons-material/LocationOnRounded";
 import MonetizationOnRoundedIcon from "@mui/icons-material/MonetizationOnRounded";
 import {
@@ -499,6 +499,18 @@ export default function TelegramDashboard() {
   useTelegramViewport();
 
   const lang = getTelegramLang(i18n.language);
+
+  // UserData va token tekshiruvi
+  useEffect(() => {
+    const userData = localStorage.getItem("userData");
+    const token = localStorage.getItem("token");
+    const isTelegramUser = localStorage.getItem("telegramUser");
+    
+    if (!userData || !token || !isTelegramUser) {
+      navigate("/telegram/login");
+      return;
+    }
+  }, [navigate]);
 
   const t = {
     uz: {
