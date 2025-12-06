@@ -1680,11 +1680,16 @@ export default function Bookings() {
                         </Paper>
                     </Box>
 
-                    {/* Floating Action Button - Only show for superadmin */}
-                    {(userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
+                    {/* Floating Action Button - Show for admin and superadmin (create allowed, edit restricted) */}
+                    {(userData?.userType?.toLowerCase() === 'admin' || userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
                         <Fab
                             color="primary"
-                            aria-label="add"
+                            aria-label="add booking"
+                            title={
+                                (userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin')
+                                    ? 'Yangi bron qo\'shish (Super Admin - barcha ruxsatlar)'
+                                    : 'Yangi bron qo\'shish (Admin - faqat yaratish mumkin)'
+                            }
                             sx={{
                                 position: 'fixed',
                                 bottom: 24,
