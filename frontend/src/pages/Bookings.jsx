@@ -2760,6 +2760,8 @@ export default function Bookings() {
                                 '@media print': {
                                     maxWidth: '100%',
                                     margin: 0,
+                                    fontSize: '11px !important',
+                                    lineHeight: '1.3 !important',
                                 }
                             }}
                         >
@@ -2789,6 +2791,10 @@ export default function Bookings() {
                                     sx={{
                                         maxWidth: '120px',
                                         height: 'auto',
+                                        '@media print': {
+                                            maxWidth: '60mm !important',
+                                            width: '60mm !important',
+                                        }
                                     }}
                                 />
                             </Box>
@@ -2954,11 +2960,11 @@ export default function Bookings() {
                 </DialogActions>
             </Dialog>
 
-            {/* Print Styles */}
+            {/* Print Styles - Receipt Format (80mm thermal printer) */}
             <style>{`
                 @media print {
                     @page {
-                        margin: 10mm;
+                        margin: 0;
                         size: A4;
                     }
                     * {
@@ -2997,9 +3003,10 @@ export default function Bookings() {
                     .MuiDialog-paper {
                         position: static !important;
                         box-shadow: none !important;
-                        margin: 0 !important;
-                        max-width: 100% !important;
-                        width: 100% !important;
+                        margin: 0 0 0 0 !important;
+                        max-width: 80mm !important;
+                        width: 80mm !important;
+                        min-width: 80mm !important;
                         height: auto !important;
                         max-height: none !important;
                         border: none !important;
@@ -3007,6 +3014,7 @@ export default function Bookings() {
                         visibility: visible !important;
                         display: block !important;
                         transform: none !important;
+                        padding: 0 !important;
                     }
                     .MuiDialogTitle-root,
                     .MuiDialogActions-root {
@@ -3014,37 +3022,56 @@ export default function Bookings() {
                         visibility: hidden !important;
                     }
                     .MuiDialogContent-root {
-                        padding: 20px !important;
+                        padding: 8mm 5mm !important;
                         overflow: visible !important;
                         height: auto !important;
                         max-height: none !important;
                         visibility: visible !important;
                         display: block !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
                     }
                     #check-content {
                         position: relative !important;
-                        left: auto !important;
-                        top: auto !important;
+                        left: 0 !important;
+                        top: 0 !important;
                         width: 100% !important;
                         max-width: 100% !important;
                         margin: 0 !important;
+                        padding: 0 !important;
                         page-break-inside: avoid;
                         visibility: visible !important;
                         display: block !important;
+                        font-size: 10px !important;
+                        line-height: 1.2 !important;
                     }
                     #check-content * {
                         visibility: visible !important;
-                        display: block !important;
                         color: black !important;
                         background: white !important;
                     }
                     #check-content .MuiBox-root,
                     #check-content .MuiTypography-root {
                         visibility: visible !important;
-                        display: block !important;
+                        font-size: inherit !important;
                     }
                     #check-content .MuiBox-root[style*="display: flex"] {
                         display: flex !important;
+                    }
+                    #check-content img {
+                        max-width: 50mm !important;
+                        width: 50mm !important;
+                        height: auto !important;
+                    }
+                    #check-content .MuiTypography-h6 {
+                        font-size: 12px !important;
+                        font-weight: bold !important;
+                    }
+                    #check-content .MuiTypography-body2 {
+                        font-size: 10px !important;
+                    }
+                    #check-content .MuiBox-root[style*="fontSize"] {
+                        font-size: 10px !important;
                     }
                 }
             `}</style>
