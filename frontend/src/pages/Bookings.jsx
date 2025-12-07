@@ -399,12 +399,14 @@ export default function Bookings() {
             }
             
             const response = await api.post('/api/booking/getAvailableTimeSlotsV2', {
-                doctorId: doctorId,
+                doctorId: doctorId || null,
                 date: currentDate,
                 topCategoryId: lowCat.topCategoryId ? String(lowCat.topCategoryId) : null,
                 categoryId: lowCat.categoryId ? String(lowCat.categoryId) : null,
                 lowCategoryId: String(lowCategoryId),
                 lang: i18n.language || 'uz'
+            }, {
+                timeout: 30000 // 30 seconds timeout
             });
             if (response.data.resultCode === 0) {
                 const data = response.data.data;

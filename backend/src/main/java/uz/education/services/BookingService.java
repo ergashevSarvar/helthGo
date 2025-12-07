@@ -16,6 +16,7 @@ import uz.education.repository.BookingRepository;
 import uz.education.repository.DoctorsWHRepository;
 import uz.education.repository.DoctorServicesRepository;
 import uz.education.repository.UserRepository;
+import uz.education.repository.HolidayRepository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -42,6 +43,9 @@ public class BookingService {
     
     @Autowired
     private HolidayService holidayService;
+    
+    @Autowired
+    private HolidayRepository holidayRepository;
     
     @Autowired
     private DoctorServicesRepository doctorServicesRepository;
@@ -731,6 +735,203 @@ public class BookingService {
     }
     
     /**
+     * Optimized version of getAvailableTimeSlots that accepts pre-loaded data
+     * to avoid multiple database queries
+     */
+    private List<String> getAvailableTimeSlotsOptimized(
+            String doctorId, LocalDate date, String time,
+            DoctorsWH doctorsWH, List<Holiday> holidays, List<Booking> allBookings) {
+        
+        List<String> availableSlots = new ArrayList<>();
+        
+        // 1. Check if doctor has working hours configured
+        if (doctorsWH == null) {
+            return availableSlots; // No working hours configured
+        }
+        
+        // 2. Check if the date is a working day
+        DayOfWeek dayOfWeek = date.getDayOfWeek();
+        boolean isWorkingDay = false;
+        LocalTime startTime = null;
+        LocalTime endTime = null;
+        
+        switch (dayOfWeek) {
+            case MONDAY:
+                isWorkingDay = doctorsWH.getMonday() != null && doctorsWH.getMonday() > 0;
+                startTime = doctorsWH.getMondayStartTime();
+                endTime = doctorsWH.getMondayEndTime();
+                break;
+            case TUESDAY:
+                isWorkingDay = doctorsWH.getTuesday() != null && doctorsWH.getTuesday() > 0;
+                startTime = doctorsWH.getTuesdayStartTime();
+                endTime = doctorsWH.getTuesdayEndTime();
+                break;
+            case WEDNESDAY:
+                isWorkingDay = doctorsWH.getWednesday() != null && doctorsWH.getWednesday() > 0;
+                startTime = doctorsWH.getWednesdayStartTime();
+                endTime = doctorsWH.getWednesdayEndTime();
+                break;
+            case THURSDAY:
+                isWorkingDay = doctorsWH.getThursday() != null && doctorsWH.getThursday() > 0;
+                startTime = doctorsWH.getThursdayStartTime();
+                endTime = doctorsWH.getThursdayEndTime();
+                break;
+            case FRIDAY:
+                isWorkingDay = doctorsWH.getFriday() != null && doctorsWH.getFriday() > 0;
+                startTime = doctorsWH.getFridayStartTime();
+                endTime = doctorsWH.getFridayEndTime();
+                break;
+            case SATURDAY:
+                isWorkingDay = doctorsWH.getSaturday() != null && doctorsWH.getSaturday() > 0;
+                startTime = doctorsWH.getSaturdayStartTime();
+                endTime = doctorsWH.getSaturdayEndTime();
+                break;
+            case SUNDAY:
+                isWorkingDay = doctorsWH.getSunday() != null && doctorsWH.getSunday() > 0;
+                startTime = doctorsWH.getSundayStartTime();
+                endTime = doctorsWH.getSundayEndTime();
+                break;
+        }
+        
+        if (!isWorkingDay || startTime == null || endTime == null) {
+            return availableSlots; // Not a working day
+        }
+        
+        // 3. Check if doctor is on holiday on this date (can be partial day)
+        LocalDateTime dateStart = date.atStartOfDay();
+        LocalDateTime dateEnd = date.atTime(23, 59, 59);
+        
+        // Check for full day holidays
+        for (Holiday holiday : holidays) {
+            if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
+                // Check if the entire date is within holiday
+                if (!dateStart.isBefore(holiday.getStartDateTime()) && 
+                    !dateEnd.isAfter(holiday.getEndDateTime())) {
+                    return availableSlots; // Full day holiday
+                }
+            }
+        }
+        
+        // 4. Check for partial day holidays and adjust working hours
+        LocalTime adjustedStartTime = startTime;
+        LocalTime adjustedEndTime = endTime;
+        
+        for (Holiday holiday : holidays) {
+            if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
+                LocalDate holidayStartDate = holiday.getStartDateTime().toLocalDate();
+                LocalDate holidayEndDate = holiday.getEndDateTime().toLocalDate();
+                
+                // If date is within holiday range, check if it's a partial day
+                if (!date.isBefore(holidayStartDate) && !date.isAfter(holidayEndDate)) {
+                    LocalTime holidayStartTime = holiday.getStartDateTime().toLocalTime();
+                    LocalTime holidayEndTime = holiday.getEndDateTime().toLocalTime();
+                    
+                    // If holiday starts on this date and is after work start
+                    if (date.equals(holidayStartDate) && holidayStartTime.isAfter(startTime)) {
+                        adjustedEndTime = holidayStartTime.isBefore(endTime) ? holidayStartTime : endTime;
+                    }
+                    // If holiday ends on this date and is before work end
+                    if (date.equals(holidayEndDate) && holidayEndTime.isBefore(endTime)) {
+                        adjustedStartTime = holidayEndTime.isAfter(startTime) ? holidayEndTime : startTime;
+                    }
+                }
+            }
+        }
+        
+        // 5. Parse optional time filter
+        LocalTime timeFilter = null;
+        if (time != null && !time.trim().isEmpty()) {
+            try {
+                // Parse 24 hourly format (e.g., "9:30", "15:25")
+                String[] parts = time.trim().split(":");
+                if (parts.length == 2) {
+                    int hour = Integer.parseInt(parts[0]);
+                    int minute = Integer.parseInt(parts[1]);
+                    timeFilter = LocalTime.of(hour, minute);
+                }
+            } catch (Exception e) {
+                // Invalid time format, ignore filter
+            }
+        }
+        
+        // 6. Generate time slots (every 25 minutes: 20 min appointment + 5 min break)
+        LocalTime currentTime = adjustedStartTime;
+        LocalTime lunchStart = LocalTime.of(13, 0);
+        LocalTime lunchEnd = LocalTime.of(14, 0);
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm"); // 24 hourly format
+        
+        while (currentTime.isBefore(adjustedEndTime)) {
+            // Skip lunch break (13:00-14:00) - no appointments during this time
+            if ((currentTime.equals(lunchStart) || currentTime.isAfter(lunchStart)) && 
+                currentTime.isBefore(lunchEnd)) {
+                currentTime = lunchEnd;
+                continue;
+            }
+            
+            // Apply time filter if provided
+            if (timeFilter != null) {
+                // Check if current time matches the filter (within 25 minute window)
+                LocalTime filterStart = timeFilter.minusMinutes(12);
+                LocalTime filterEnd = timeFilter.plusMinutes(12);
+                if (currentTime.isBefore(filterStart) || currentTime.isAfter(filterEnd)) {
+                    currentTime = currentTime.plusMinutes(25);
+                    continue;
+                }
+            }
+            
+            // Check if this time slot is booked
+            boolean isBooked = false;
+            LocalDateTime slotDateTime = date.atTime(currentTime);
+            
+            for (Booking booking : allBookings) {
+                if (booking.getStartTime() != null && booking.getFinishedTime() != null) {
+                    LocalDateTime bookingStart = booking.getStartTime();
+                    LocalDateTime bookingEnd = booking.getFinishedTime();
+                    LocalDateTime slotEnd = slotDateTime.plusMinutes(20);
+                    
+                    // Check if slot overlaps with booking
+                    boolean overlaps = (!slotDateTime.isBefore(bookingStart) && slotDateTime.isBefore(bookingEnd)) ||
+                                      (slotEnd.isAfter(bookingStart) && !slotEnd.isAfter(bookingEnd)) ||
+                                      (!slotDateTime.isAfter(bookingStart) && !slotEnd.isBefore(bookingEnd)) ||
+                                      (!bookingStart.isAfter(slotDateTime) && !bookingEnd.isBefore(slotEnd));
+                    
+                    if (overlaps) {
+                        isBooked = true;
+                        break;
+                    }
+                }
+            }
+            
+            if (!isBooked) {
+                // Filter out past times for today's date
+                boolean isPastTime = false;
+                LocalDate today = LocalDate.now();
+                if (date.equals(today)) {
+                    LocalTime now = LocalTime.now();
+                    if (currentTime.isBefore(now)) {
+                        isPastTime = true;
+                    }
+                }
+
+                if (!isPastTime) {
+                    String formattedTime = currentTime.format(formatter);
+                    availableSlots.add(formattedTime);
+                }
+            }
+            
+            // Move to next slot (25 minutes later)
+            currentTime = currentTime.plusMinutes(25);
+            
+            // If we're about to enter lunch break, skip it
+            if (currentTime.isAfter(lunchStart) && currentTime.isBefore(lunchEnd)) {
+                currentTime = lunchEnd;
+            }
+        }
+        
+        return availableSlots;
+    }
+    
+    /**
      * Get available time slots for multiple doctors by categories
      * @param date Date to check availability
      * @param time Optional time filter (24 hourly format)
@@ -1091,97 +1292,174 @@ public class BookingService {
         List<String> doctorIds = doctorServicesRepository.findDistinctUserIdsByCategories(
             topCatStr, catStr, lowCatStr);
 
-        // Get available times for each doctor
+        // Limit doctor count to prevent timeout (max 50 doctors)
+        if (doctorIds.size() > 50) {
+            doctorIds = doctorIds.subList(0, 50);
+        }
+
+        // Get treatTime and price1 from LowCategory once (outside loop)
+        Integer treatTime = null;
+        Integer price1 = null;
+        if (lowCategoryId != null) {
+            Optional<LowCategory> lowCategoryOpt = lowCategoryService.getLowCategoryById(lowCategoryId);
+            if (lowCategoryOpt.isPresent()) {
+                LowCategory lowCategory = lowCategoryOpt.get();
+                treatTime = lowCategory.getTreatTime();
+                price1 = lowCategory.getPrice1();
+            }
+        }
+
+        // Batch load all doctors at once
+        List<User> allDoctors = new ArrayList<>();
+        if (!doctorIds.isEmpty()) {
+            allDoctors = userRepository.findAllById(doctorIds);
+        }
+        Map<String, User> doctorMap = new HashMap<>();
+        for (User doctor : allDoctors) {
+            doctorMap.put(doctor.getId(), doctor);
+        }
+
+        // Batch load all working hours at once
+        List<DoctorsWH> allWorkingHours = doctorsWHRepository.findByUserIdIn(doctorIds);
+        Map<String, DoctorsWH> workingHoursMap = new HashMap<>();
+        for (DoctorsWH wh : allWorkingHours) {
+            workingHoursMap.put(wh.getUserId(), wh);
+        }
+
+        // Batch load all doctor types
+        Set<Long> specialityIds = new HashSet<>();
+        for (User doctor : allDoctors) {
+            String specialityId = doctor.getSpeciality();
+            if (specialityId != null && !specialityId.trim().isEmpty()) {
+                try {
+                    specialityIds.add(Long.parseLong(specialityId.trim()));
+                } catch (NumberFormatException e) {
+                    // Skip invalid
+                }
+            }
+        }
+        Map<Long, DoctorType> doctorTypeMap = new HashMap<>();
+        for (Long specId : specialityIds) {
+            Optional<DoctorType> doctorTypeOpt = doctorTypeService.getDoctorTypeById(specId);
+            if (doctorTypeOpt.isPresent()) {
+                doctorTypeMap.put(specId, doctorTypeOpt.get());
+            }
+        }
+
+        // Batch load all holidays for all doctors
+        List<Holiday> allHolidays = holidayRepository.findByUserIdIn(doctorIds);
+        Map<String, List<Holiday>> holidaysMap = new HashMap<>();
+        for (Holiday holiday : allHolidays) {
+            String userId = holiday.getUserId();
+            if (userId != null) {
+                holidaysMap.computeIfAbsent(userId, k -> new ArrayList<>()).add(holiday);
+            }
+        }
+
+        // Batch load all bookings for all doctors on this date
+        LocalDateTime startOfDay = date.atStartOfDay();
+        LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
+        List<Booking> allBookings = bookingRepository.findByDoctorIdInAndDate(doctorIds, startOfDay, startOfNextDay);
+        Map<String, List<Booking>> bookingsMap = new HashMap<>();
+        for (Booking booking : allBookings) {
+            String doctorId = booking.getDoctorId();
+            if (doctorId != null) {
+                bookingsMap.computeIfAbsent(doctorId, k -> new ArrayList<>()).add(booking);
+            }
+        }
+
+        DayOfWeek dayOfWeek = date.getDayOfWeek();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm");
+
+        // Get available times for each doctor (using batch-loaded data)
         for (String doctorId : doctorIds) {
-            List<String> availableTimes = getAvailableTimeSlots(doctorId, date, time);
+            try {
+                // Use optimized version with pre-loaded data
+                List<String> availableTimes = getAvailableTimeSlotsOptimized(
+                    doctorId, date, time, 
+                    workingHoursMap.get(doctorId),
+                    holidaysMap.getOrDefault(doctorId, new ArrayList<>()),
+                    bookingsMap.getOrDefault(doctorId, new ArrayList<>())
+                );
 
-            // Add all times to distinct set
-            allTimesSet.addAll(availableTimes);
+                // Add all times to distinct set
+                allTimesSet.addAll(availableTimes);
 
-            // Get doctor name
-            Optional<User> userOpt = userRepository.findById(doctorId);
-            String doctorName = userOpt.map(u ->
-                (u.getFirstname() + " " + u.getLastname()).trim()).orElse("Unknown Doctor");
+                // Get doctor name from map
+                User doctor = doctorMap.get(doctorId);
+                String doctorName = doctor != null 
+                    ? (doctor.getFirstname() + " " + doctor.getLastname()).trim() 
+                    : "Unknown Doctor";
 
-            // Get doctor speciality
-            String doctorSpeciality = "";
-            if (userOpt.isPresent()) {
-                String specialityId = userOpt.get().getSpeciality();
-                if (specialityId != null && !specialityId.trim().isEmpty()) {
-                    try {
-                        Long specId = Long.parseLong(specialityId.trim());
-                        Optional<DoctorType> doctorTypeOpt = doctorTypeService.getDoctorTypeById(specId);
-                        if (doctorTypeOpt.isPresent()) {
-                            doctorSpeciality = doctorTypeOpt.get().getNameUz();
+                // Get doctor speciality from map
+                String doctorSpeciality = "";
+                if (doctor != null) {
+                    String specialityId = doctor.getSpeciality();
+                    if (specialityId != null && !specialityId.trim().isEmpty()) {
+                        try {
+                            Long specId = Long.parseLong(specialityId.trim());
+                            DoctorType doctorType = doctorTypeMap.get(specId);
+                            if (doctorType != null) {
+                                doctorSpeciality = doctorType.getNameUz();
+                            }
+                        } catch (NumberFormatException e) {
+                            // Invalid speciality ID
                         }
-                    } catch (NumberFormatException e) {
-                        // Invalid speciality ID
                     }
                 }
-            }
 
-            // Get doctor working hours for this date
-            String doctorWorkingHours = "";
-            Optional<DoctorsWH> doctorsWHOpt = doctorsWHRepository.findByUserId(doctorId);
-            if (doctorsWHOpt.isPresent()) {
-                DoctorsWH doctorsWH = doctorsWHOpt.get();
-                DayOfWeek dayOfWeek = date.getDayOfWeek();
-                LocalTime startTime = null;
-                LocalTime endTime = null;
+                // Get doctor working hours for this date from map
+                String doctorWorkingHours = "";
+                DoctorsWH doctorsWH = workingHoursMap.get(doctorId);
+                if (doctorsWH != null) {
+                    LocalTime startTime = null;
+                    LocalTime endTime = null;
 
-                switch (dayOfWeek) {
-                    case MONDAY:
-                        startTime = doctorsWH.getMondayStartTime();
-                        endTime = doctorsWH.getMondayEndTime();
-                        break;
-                    case TUESDAY:
-                        startTime = doctorsWH.getTuesdayStartTime();
-                        endTime = doctorsWH.getTuesdayEndTime();
-                        break;
-                    case WEDNESDAY:
-                        startTime = doctorsWH.getWednesdayStartTime();
-                        endTime = doctorsWH.getWednesdayEndTime();
-                        break;
-                    case THURSDAY:
-                        startTime = doctorsWH.getThursdayStartTime();
-                        endTime = doctorsWH.getThursdayEndTime();
-                        break;
-                    case FRIDAY:
-                        startTime = doctorsWH.getFridayStartTime();
-                        endTime = doctorsWH.getFridayEndTime();
-                        break;
-                    case SATURDAY:
-                        startTime = doctorsWH.getSaturdayStartTime();
-                        endTime = doctorsWH.getSaturdayEndTime();
-                        break;
-                    case SUNDAY:
-                        startTime = doctorsWH.getSundayStartTime();
-                        endTime = doctorsWH.getSundayEndTime();
-                        break;
+                    switch (dayOfWeek) {
+                        case MONDAY:
+                            startTime = doctorsWH.getMondayStartTime();
+                            endTime = doctorsWH.getMondayEndTime();
+                            break;
+                        case TUESDAY:
+                            startTime = doctorsWH.getTuesdayStartTime();
+                            endTime = doctorsWH.getTuesdayEndTime();
+                            break;
+                        case WEDNESDAY:
+                            startTime = doctorsWH.getWednesdayStartTime();
+                            endTime = doctorsWH.getWednesdayEndTime();
+                            break;
+                        case THURSDAY:
+                            startTime = doctorsWH.getThursdayStartTime();
+                            endTime = doctorsWH.getThursdayEndTime();
+                            break;
+                        case FRIDAY:
+                            startTime = doctorsWH.getFridayStartTime();
+                            endTime = doctorsWH.getFridayEndTime();
+                            break;
+                        case SATURDAY:
+                            startTime = doctorsWH.getSaturdayStartTime();
+                            endTime = doctorsWH.getSaturdayEndTime();
+                            break;
+                        case SUNDAY:
+                            startTime = doctorsWH.getSundayStartTime();
+                            endTime = doctorsWH.getSundayEndTime();
+                            break;
+                    }
+
+                    if (startTime != null && endTime != null) {
+                        doctorWorkingHours = startTime.format(formatter) + "-" + endTime.format(formatter);
+                    }
                 }
 
-                if (startTime != null && endTime != null) {
-                    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm");
-                    doctorWorkingHours = startTime.format(formatter) + "-" + endTime.format(formatter);
+                if (!availableTimes.isEmpty()) {
+                    doctorsList.add(new DoctorAvailableTimesResponse(
+                        doctorId, doctorName, availableTimes,
+                        doctorSpeciality, doctorWorkingHours, treatTime, price1));
                 }
-            }
-
-            // Get treatTime and price1 from LowCategory (use first matching lowCategoryId if available)
-            Integer treatTime = null;
-            Integer price1 = null;
-            if (lowCategoryId != null) {
-                Optional<LowCategory> lowCategoryOpt = lowCategoryService.getLowCategoryById(lowCategoryId);
-                if (lowCategoryOpt.isPresent()) {
-                    LowCategory lowCategory = lowCategoryOpt.get();
-                    treatTime = lowCategory.getTreatTime();
-                    price1 = lowCategory.getPrice1();
-                }
-            }
-
-            if (!availableTimes.isEmpty()) {
-                doctorsList.add(new DoctorAvailableTimesResponse(
-                    doctorId, doctorName, availableTimes,
-                    doctorSpeciality, doctorWorkingHours, treatTime, price1));
+            } catch (Exception e) {
+                // Log error but continue with other doctors
+                System.err.println("Error processing doctor " + doctorId + ": " + e.getMessage());
+                e.printStackTrace();
             }
         }
 

@@ -70,6 +70,7 @@ const api = axios.create({
     baseURL: baseURL,
     // Do not set a global Content-Type; let axios choose per request
     withCredentials: true,
+    timeout: 60000, // 60 seconds timeout for all requests
 });
 
 // Add JWT token to every request

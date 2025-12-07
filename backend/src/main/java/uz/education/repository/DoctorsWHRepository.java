@@ -19,6 +19,12 @@ public interface DoctorsWHRepository extends JpaRepository<DoctorsWH, String> {
     Optional<DoctorsWH> findByUserId(@Param("userId") String userId);
     
     /**
+     * Find all working hours by multiple user IDs (excluding deleted)
+     */
+    @Query("SELECT d FROM DoctorsWH d WHERE d.userId IN :userIds AND (d.isDeleted IS NULL OR d.isDeleted = 0)")
+    List<DoctorsWH> findByUserIdIn(@Param("userIds") List<String> userIds);
+    
+    /**
      * Find all working doctors for a specific day (excluding deleted)
      * @param dayColumn the day column name (monday, tuesday, etc.)
      * @return list of doctors working on that day
