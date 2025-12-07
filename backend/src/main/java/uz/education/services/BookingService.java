@@ -1240,12 +1240,32 @@ public class BookingService {
                 }
             }
             
-            // Get LowCategories
+            // OPTIMIZATION: Load all categories at once to avoid N+1 query problem
+            List<LowCategory> allLowCategories = lowCategoryService.getAllLowCategories();
+            List<Category> allCategories = categoryService.getAllCategories();
+            List<TopCategory> allTopCategories = topCategoryService.getAllTopCategories();
+            
+            // Create maps for fast lookup
+            Map<Long, LowCategory> lowCategoryMap = new HashMap<>();
+            for (LowCategory lowCat : allLowCategories) {
+                lowCategoryMap.put(lowCat.getId(), lowCat);
+            }
+            
+            Map<Long, Category> categoryMap = new HashMap<>();
+            for (Category cat : allCategories) {
+                categoryMap.put(cat.getId(), cat);
+            }
+            
+            Map<Long, TopCategory> topCategoryMap = new HashMap<>();
+            for (TopCategory topCat : allTopCategories) {
+                topCategoryMap.put(topCat.getId(), topCat);
+            }
+            
+            // Get LowCategories (using pre-loaded data)
             List<Map<String, Object>> lowCategoriesList = new ArrayList<>();
             for (Long lowCatId : lowCategoryIds) {
-                Optional<LowCategory> lowCatOpt = lowCategoryService.getLowCategoryById(lowCatId);
-                if (lowCatOpt.isPresent()) {
-                    LowCategory lowCat = lowCatOpt.get();
+                LowCategory lowCat = lowCategoryMap.get(lowCatId);
+                if (lowCat != null) {
                     Map<String, Object> lowCatMap = new HashMap<>();
                     lowCatMap.put("id", lowCat.getId());
                     lowCatMap.put("nameUz", lowCat.getNameUz());
@@ -1254,12 +1274,11 @@ public class BookingService {
             }
             result.put("lowCategories", lowCategoriesList);
             
-            // Get Categories
+            // Get Categories (using pre-loaded data)
             List<Map<String, Object>> categoriesList = new ArrayList<>();
             for (Long catId : categoryIds) {
-                Optional<Category> catOpt = categoryService.getCategoryById(catId);
-                if (catOpt.isPresent()) {
-                    Category cat = catOpt.get();
+                Category cat = categoryMap.get(catId);
+                if (cat != null) {
                     Map<String, Object> catMap = new HashMap<>();
                     catMap.put("id", cat.getId());
                     catMap.put("nameUz", cat.getNameUz());
@@ -1268,12 +1287,11 @@ public class BookingService {
             }
             result.put("categories", categoriesList);
             
-            // Get TopCategories
+            // Get TopCategories (using pre-loaded data)
             List<Map<String, Object>> topCategoriesList = new ArrayList<>();
             for (Long topCatId : topCategoryIds) {
-                Optional<TopCategory> topCatOpt = topCategoryService.getTopCategoryById(topCatId);
-                if (topCatOpt.isPresent()) {
-                    TopCategory topCat = topCatOpt.get();
+                TopCategory topCat = topCategoryMap.get(topCatId);
+                if (topCat != null) {
                     Map<String, Object> topCatMap = new HashMap<>();
                     topCatMap.put("id", topCat.getId());
                     topCatMap.put("nameUz", topCat.getNameUz());
@@ -1354,7 +1372,7 @@ public class BookingService {
             workingHoursMap.put(wh.getUserId(), wh);
         }
 
-        // Batch load all doctor types
+        // OPTIMIZATION: Batch load all doctor types at once to avoid N+1 query problem
         Set<Long> specialityIds = new HashSet<>();
         for (User doctor : allDoctors) {
             String specialityId = doctor.getSpeciality();
@@ -1366,12 +1384,11 @@ public class BookingService {
                 }
             }
         }
+        // Load all doctor types at once
+        List<DoctorType> allDoctorTypes = doctorTypeService.getAllDoctorTypes();
         Map<Long, DoctorType> doctorTypeMap = new HashMap<>();
-        for (Long specId : specialityIds) {
-            Optional<DoctorType> doctorTypeOpt = doctorTypeService.getDoctorTypeById(specId);
-            if (doctorTypeOpt.isPresent()) {
-                doctorTypeMap.put(specId, doctorTypeOpt.get());
-            }
+        for (DoctorType doctorType : allDoctorTypes) {
+            doctorTypeMap.put(doctorType.getId(), doctorType);
         }
 
         // Batch load all holidays for all doctors
@@ -1632,7 +1649,12 @@ public class BookingService {
         result.put("dates", dates);
 
         // Get all LowCategory records to extract distinct categories
+        // Limit to prevent timeout if there are too many categories
         List<LowCategory> allLowCategories = lowCategoryService.getAllLowCategories();
+        // Safety limit: if more than 1000 categories, take only first 1000
+        if (allLowCategories.size() > 1000) {
+            allLowCategories = allLowCategories.subList(0, 1000);
+        }
 
         // Collect distinct topCategories
         Set<Long> topCategoryIds = new HashSet<>();
@@ -1676,11 +1698,25 @@ public class BookingService {
             }
         }
 
-        // Get distinct categories with their names
+        // OPTIMIZATION: Load all categories and topCategories at once to avoid N+1 query problem
+        List<Category> allCategories = categoryService.getAllCategories();
+        List<TopCategory> allTopCategories = topCategoryService.getAllTopCategories();
+        
+        // Create maps for fast lookup
+        Map<Long, Category> categoryMap = new HashMap<>();
+        for (Category cat : allCategories) {
+            categoryMap.put(cat.getId(), cat);
+        }
+        
+        Map<Long, TopCategory> topCategoryMap = new HashMap<>();
+        for (TopCategory topCat : allTopCategories) {
+            topCategoryMap.put(topCat.getId(), topCat);
+        }
+
+        // Get distinct categories with their names (using pre-loaded data)
         for (Long catId : categoryIds) {
-            Optional<Category> categoryOpt = categoryService.getCategoryById(catId);
-            if (categoryOpt.isPresent()) {
-                Category category = categoryOpt.get();
+            Category category = categoryMap.get(catId);
+            if (category != null) {
                 Map<String, Object> catMap = new HashMap<>();
                 catMap.put("id", category.getId());
                 if ("ru".equals(lang)) {
@@ -1692,11 +1728,10 @@ public class BookingService {
             }
         }
 
-        // Get distinct topCategories with their names
+        // Get distinct topCategories with their names (using pre-loaded data)
         for (Long topCatId : topCategoryIds) {
-            Optional<TopCategory> topCategoryOpt = topCategoryService.getTopCategoryById(topCatId);
-            if (topCategoryOpt.isPresent()) {
-                TopCategory topCategory = topCategoryOpt.get();
+            TopCategory topCategory = topCategoryMap.get(topCatId);
+            if (topCategory != null) {
                 Map<String, Object> topCatMap = new HashMap<>();
                 topCatMap.put("id", topCategory.getId());
                 if ("ru".equals(lang)) {

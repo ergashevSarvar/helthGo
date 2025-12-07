@@ -244,33 +244,48 @@ public class BookingController {
 
             // Check if no category IDs are provided - return distinct categories
             if (request.getTopCategoryId() == null && request.getCategoryId() == null && request.getLowCategoryId() == null) {
-                java.util.Map<String, Object> result = bookingService.getDistinctCategoriesForBooking(request.getLang());
+                try {
+                    java.util.Map<String, Object> result = bookingService.getDistinctCategoriesForBooking(request.getLang());
 
-                return ResponseEntity.ok(ApiResponse.success(
-                    result,
-                    "Kategoriyalar muvaffaqiyatli olindi"
-                ));
+                    return ResponseEntity.ok(ApiResponse.success(
+                        result,
+                        "Kategoriyalar muvaffaqiyatli olindi"
+                    ));
+                } catch (Exception e) {
+                    System.err.println("Error in getDistinctCategoriesForBooking: " + e.getMessage());
+                    e.printStackTrace();
+                    return ResponseEntity.ok(ApiResponse.error(75, "Kategoriyalarni olishda xatolik yuz berdi: " + e.getMessage()));
+                }
             }
 
             // Categories provided - use existing logic
-            java.util.Map<String, Object> result = bookingService.getAvailableTimeSlotsByCategoriesV2(
-                request.getDate(),
-                request.getTime(),
-                request.getTopCategoryId(),
-                request.getCategoryId(),
-                request.getLowCategoryId(),
-                request.getLang()
-            );
+            try {
+                java.util.Map<String, Object> result = bookingService.getAvailableTimeSlotsByCategoriesV2(
+                    request.getDate(),
+                    request.getTime(),
+                    request.getTopCategoryId(),
+                    request.getCategoryId(),
+                    request.getLowCategoryId(),
+                    request.getLang()
+                );
 
-            return ResponseEntity.ok(ApiResponse.success(
-                result,
-                "Shifokorlar bosh vaqtlari muvaffaqiyatli olindi"
-            ));
+                return ResponseEntity.ok(ApiResponse.success(
+                    result,
+                    "Shifokorlar bosh vaqtlari muvaffaqiyatli olindi"
+                ));
+            } catch (Exception e) {
+                System.err.println("Error in getAvailableTimeSlotsByCategoriesV2: " + e.getMessage());
+                e.printStackTrace();
+                return ResponseEntity.ok(ApiResponse.error(75, "Bosh vaqtlarni olishda xatolik yuz berdi: " + e.getMessage()));
+            }
         } catch (Exception e) {
+            System.err.println("Error in getAvailableTimeSlotsV2: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.ok(ApiResponse.error(75, "Bosh vaqtlarni olishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
 
+    
     @PostMapping("/delete")
     public ResponseEntity<ApiResponse<String>> deleteBooking(@RequestBody BookingRequest request) {
         try {
