@@ -2792,8 +2792,9 @@ export default function Bookings() {
                                         maxWidth: '120px',
                                         height: 'auto',
                                         '@media print': {
-                                            maxWidth: '60mm !important',
-                                            width: '60mm !important',
+                                            maxWidth: '35mm !important',
+                                            width: '35mm !important',
+                                            height: 'auto !important',
                                         }
                                     }}
                                 />
@@ -3059,8 +3060,8 @@ export default function Bookings() {
                         display: flex !important;
                     }
                     #check-content img {
-                        max-width: 50mm !important;
-                        width: 50mm !important;
+                        max-width: 35mm !important;
+                        width: 35mm !important;
                         height: auto !important;
                     }
                     #check-content .MuiTypography-h6 {
