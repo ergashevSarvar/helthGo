@@ -2,11 +2,19 @@
 FROM node:20-alpine AS build
 WORKDIR /app
 
+# Set Node.js memory limit for build process
+ENV NODE_OPTIONS=--max-old-space-size=768
+ENV GENERATE_SOURCEMAP=false
+ENV INLINE_RUNTIME_CHUNK=false
+ENV CI=false
+
 COPY package*.json ./
-RUN npm install
+# Use npm ci for faster, reliable, reproducible builds
+RUN npm ci --only=production=false
 
 COPY . .
-RUN npm run build
+# Use production build script with memory optimization
+RUN npm run build:production
 
 # NGINX SERVE
 FROM nginx:alpine

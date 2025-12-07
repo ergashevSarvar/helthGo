@@ -27,6 +27,16 @@ It correctly bundles React in production mode and optimizes the build for the be
 The build is minified and the filenames include the hashes.\
 Your app is ready to be deployed!
 
+**Memory Optimization:** This build script is optimized for low-memory environments (768MB limit). If you encounter "out of memory" errors, use `npm run build:low-memory` instead.
+
+### `npm run build:low-memory`
+
+Builds the app with minimal memory usage (512MB limit). Use this if the standard build fails due to memory constraints.
+
+### `npm run build:production`
+
+Builds the app with production optimizations and reduced memory usage (768MB limit).
+
 See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
 
 ### `npm run eject`
