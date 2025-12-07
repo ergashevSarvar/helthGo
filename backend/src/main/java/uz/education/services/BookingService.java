@@ -12,6 +12,7 @@ import uz.education.entity.DoctorType;
 import uz.education.entity.LowCategory;
 import uz.education.entity.Category;
 import uz.education.entity.TopCategory;
+import uz.education.entity.Partner;
 import uz.education.repository.BookingRepository;
 import uz.education.repository.DoctorsWHRepository;
 import uz.education.repository.DoctorServicesRepository;
@@ -64,6 +65,9 @@ public class BookingService {
     
     @Autowired
     private TopCategoryService topCategoryService;
+
+    @Autowired
+    private PartnerService partnerService;
     
 
     public List<Booking> getAllBookings() {
@@ -337,6 +341,7 @@ public class BookingService {
         bookingData.put("finishedTime", booking.getFinishedTime());
         bookingData.put("realFinishedTime", booking.getRealFinishedTime());
         bookingData.put("notes", booking.getNotes());
+        bookingData.put("partnerId", booking.getPartnerId());
 
         // Audit fields
         bookingData.put("insUser", booking.getInsUser());
@@ -438,6 +443,28 @@ public class BookingService {
             }
         }
 
+        // Partner information
+        if (booking.getPartnerId() != null && !booking.getPartnerId().trim().isEmpty()) {
+            Optional<Partner> partnerOpt = partnerService.getPartnerById(booking.getPartnerId());
+            if (partnerOpt.isPresent()) {
+                Partner partner = partnerOpt.get();
+                Map<String, Object> partnerData = new HashMap<>();
+                partnerData.put("id", partner.getId());
+                partnerData.put("firstname", partner.getFirstname());
+                partnerData.put("lastname", partner.getLastname());
+                partnerData.put("middlename", partner.getMiddlename());
+                
+                // Full name (FISH)
+                String fullName = (partner.getFirstname() + " " + partner.getLastname()).trim();
+                if (partner.getMiddlename() != null && !partner.getMiddlename().trim().isEmpty()) {
+                    fullName += " " + partner.getMiddlename();
+                }
+                partnerData.put("fullName", fullName);
+                
+                bookingData.put("partner", partnerData);
+            }
+        }
+
         // Patient information
         if (booking.getPatientId() != null) {
             Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
@@ -492,6 +519,7 @@ public class BookingService {
             booking.setStartTime(bookingDetails.getStartTime());
             booking.setFinishedTime(bookingDetails.getFinishedTime());
             booking.setNotes(bookingDetails.getNotes());
+            booking.setPartnerId(bookingDetails.getPartnerId());
             Booking updated = bookingRepository.save(booking);
             return createEnhancedBookingResponse(updated);
         }

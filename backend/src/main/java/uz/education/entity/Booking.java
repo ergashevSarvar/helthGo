@@ -9,7 +9,6 @@ import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.time.LocalDateTime;
-import java.util.Date;
 
 @Entity
 @Table(name = "BOOKING", indexes = {@Index(columnList = "id", unique = true)})
@@ -90,6 +89,15 @@ public class Booking extends AbstractAuditingEntity {
 
     @Column(name = "book_type", length = 10)
     private String bookType = ""; // PC - computer, TG - telegram
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "PARTNER_ID", insertable = false, updatable = false)
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    @JsonIgnore
+    private Partner partner;
+
+    @Column(name = "PARTNER_ID", length = 50, nullable = true)
+    private String partnerId;
 
     public Integer getPriceCash() {
         return priceCash;
@@ -265,6 +273,22 @@ public class Booking extends AbstractAuditingEntity {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public Partner getPartner() {
+        return partner;
+    }
+
+    public void setPartner(Partner partner) {
+        this.partner = partner;
+    }
+
+    public String getPartnerId() {
+        return partnerId;
+    }
+
+    public void setPartnerId(String partnerId) {
+        this.partnerId = partnerId;
     }
 }
 

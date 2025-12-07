@@ -14,6 +14,7 @@ public class BookingRequest {
     private String description;
     private Integer price;
     private String notes;
+    private String partnerId;    // Optional partner ID
     private LocalDate startDate; // For date range filtering
     private LocalDate endDate;   // For date range filtering
     private LocalDate date;      // For single date filtering (e.g., available time slots)
@@ -146,6 +147,14 @@ public class BookingRequest {
 
     public void setLang(String lang) {
         this.lang = lang;
+    }
+
+    public String getPartnerId() {
+        return partnerId;
+    }
+
+    public void setPartnerId(String partnerId) {
+        this.partnerId = partnerId;
     }
 }
 

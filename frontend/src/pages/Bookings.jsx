@@ -46,6 +46,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import Sidebar from '../components/Sidebar';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
+import { partnerAPI } from '../api/partners';
 import { setFavicon } from '../utils/favicon';
 import logoImage from '../assets/logo.png';
 
@@ -70,6 +71,7 @@ export default function Bookings() {
     const [filteredBookings, setFilteredBookings] = useState([]);
     const [doctors, setDoctors] = useState([]);
     const [patients, setPatients] = useState([]);
+    const [partners, setPartners] = useState([]);
     const [topCategories, setTopCategories] = useState([]);
     const [categories, setCategories] = useState([]);
     const [lowCategories, setLowCategories] = useState([]);
@@ -107,6 +109,7 @@ export default function Bookings() {
         priceCard: 0,
         priceElectronic: 0,
         paymentMethod: 'cash', // 'cash', 'card', 'electronic', 'mixed'
+        partnerId: '',
         selectedTimeSlot: '',
         startTime: '',
         finishedTime: '',
@@ -147,6 +150,7 @@ export default function Bookings() {
         fetchBookings();
         fetchDoctors();
         fetchPatients();
+        fetchPartners();
         fetchCategories();
     }, []);
 
@@ -280,6 +284,17 @@ export default function Bookings() {
             }
         } catch (error) {
             console.error('Error fetching doctors:', error);
+        }
+    };
+
+    const fetchPartners = async () => {
+        try {
+            const response = await partnerAPI.getAll();
+            if (response.data.resultCode === 0) {
+                setPartners(response.data.data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching partners:', error);
         }
     };
 
@@ -721,6 +736,7 @@ export default function Bookings() {
                 priceCard: 0,
                 priceElectronic: 0,
                 paymentMethod: 'cash',
+                partnerId: '',
                 selectedTimeSlot: '',
                 startTime: '',
                 finishedTime: '',
@@ -753,6 +769,7 @@ export default function Bookings() {
                         description: bookingData.description || '',
                         price: bookingData.price || 0,
                         notes: bookingData.notes || '',
+                        partnerId: bookingData.partnerId || '',
                         startTime: startTime,
                         finishedTime: finishedTime,
                     });
@@ -773,6 +790,7 @@ export default function Bookings() {
                         description: booking.description || '',
                         price: booking.price || 0,
                         notes: booking.notes || '',
+                        partnerId: booking.partnerId || '',
                         startTime: startTime,
                         finishedTime: finishedTime,
                     });
@@ -796,6 +814,7 @@ export default function Bookings() {
                     description: booking.description || '',
                     price: booking.price || 0,
                     notes: booking.notes || '',
+                    partnerId: booking.partnerId || '',
                     startTime: startTime,
                     finishedTime: finishedTime,
                 });
@@ -826,6 +845,7 @@ export default function Bookings() {
             priceCard: 0,
             priceElectronic: 0,
             paymentMethod: 'cash',
+            partnerId: '',
             selectedTimeSlot: '',
             startTime: '',
             finishedTime: '',
@@ -1008,6 +1028,7 @@ export default function Bookings() {
                 priceCard: formData.priceCard || 0,
                 startTime: startTimeValue,
                 finishedTime: formData.finishedTime,
+                partnerId: formData.partnerId || null,
             };
 
             // Set payment type based on payment method
@@ -2256,6 +2277,80 @@ export default function Bookings() {
                                         },
                                     }}
                                     helperText={formData.lowCategoryId ? 'Narx quyi kategoriyadan avtomatik olinadi, lekin tahrirlash mumkin' : ''}
+                                />
+                            </Grid>
+                            
+                            {/* Partner - Optional */}
+                            <Grid item xs={12} sm={6}>
+                                <Autocomplete
+                                    options={partners}
+                                    getOptionLabel={(option) => {
+                                        if (typeof option === 'string') return option;
+                                        const fullName = [option.lastname, option.firstname, option.middlename]
+                                            .filter(Boolean)
+                                            .join(' ') || '';
+                                        return fullName;
+                                    }}
+                                    filterOptions={(options, params) => {
+                                        const { inputValue } = params;
+                                        const searchTerm = (inputValue || '').toLowerCase().trim();
+                                        
+                                        if (!searchTerm) {
+                                            return options;
+                                        }
+                                        
+                                        return options.filter(option => {
+                                            const lastname = (option.lastname || '').toLowerCase();
+                                            const firstname = (option.firstname || '').toLowerCase();
+                                            const middlename = (option.middlename || '').toLowerCase();
+                                            const fullName = [option.lastname, option.firstname, option.middlename]
+                                                .filter(Boolean)
+                                                .join(' ')
+                                                .toLowerCase();
+                                            
+                                            return fullName.includes(searchTerm) ||
+                                                   lastname.includes(searchTerm) ||
+                                                   firstname.includes(searchTerm) ||
+                                                   middlename.includes(searchTerm);
+                                        });
+                                    }}
+                                    value={formData.partnerId ? partners.find(p => p.id === formData.partnerId || String(p.id) === String(formData.partnerId)) : null}
+                                    onChange={(event, newValue) => {
+                                        setFormData(prev => ({
+                                            ...prev,
+                                            partnerId: newValue && newValue.id ? newValue.id : ''
+                                        }));
+                                    }}
+                                    disabled={dialogMode === 'view'}
+                                    renderInput={(params) => (
+                                        <TextField
+                                            {...params}
+                                            label="Hamkor"
+                                            placeholder="Hamkor qidirish"
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: '#f5f5f5',
+                                                    borderRadius: '12px',
+                                                    '&:hover': {
+                                                        backgroundColor: '#eeeeee',
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: '#ffffff',
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    )}
+                                    renderOption={(props, option) => {
+                                        const fullName = [option.lastname, option.firstname, option.middlename]
+                                            .filter(Boolean)
+                                            .join(' ') || '';
+                                        return (
+                                            <li {...props} key={option.id}>
+                                                {fullName}
+                                            </li>
+                                        );
+                                    }}
                                 />
                             </Grid>
                             
