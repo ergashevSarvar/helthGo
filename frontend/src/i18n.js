@@ -231,6 +231,16 @@ const resources = {
             "queue_loading": "Маълумотлар юкланмоқда...",
             "queue_no_data": "Ҳозирча навбатлар йўқ",
 
+            // Low Categories Validation
+            "low_category_name_uz_required": "Кategoriya nomi (UZ) kiritilishi shart",
+            "low_category_name_ru_required": "Кategoriya nomi (RU) kiritilishi shart",
+            "low_category_category_required": "Asosiy kategoriya tanlanishi shart",
+            "low_category_top_category_required": "Yuqori kategoriya tanlanishi shart",
+            "low_category_price1_required": "Narx 1 kiritilishi shart va 0 dan katta bo'lishi kerak",
+            "low_category_price2_required": "Narx 2 kiritilishi shart va 0 dan katta bo'lishi kerak",
+            "low_category_treat_time_required": "O'rtacha muolaja vaqti kiritilishi shart va 0 dan katta bo'lishi kerak",
+            "low_category_break_time_required": "Tanaffus vaqti kiritilishi shart va 0 dan katta bo'lishi kerak",
+
         }
     },
     ru: {
@@ -456,6 +466,16 @@ const resources = {
             "queue_table_booking_time": "Время бронирования",
             "queue_loading": "Загрузка данных...",
             "queue_no_data": "Очередей пока нет",
+
+            // Low Categories Validation
+            "low_category_name_uz_required": "Название категории (UZ) обязательно",
+            "low_category_name_ru_required": "Название категории (RU) обязательно",
+            "low_category_category_required": "Основная категория должна быть выбрана",
+            "low_category_top_category_required": "Верхняя категория должна быть выбрана",
+            "low_category_price1_required": "Цена 1 обязательна и должна быть больше 0",
+            "low_category_price2_required": "Цена 2 обязательна и должна быть больше 0",
+            "low_category_treat_time_required": "Среднее время лечения обязательно и должно быть больше 0",
+            "low_category_break_time_required": "Время перерыва обязательно и должно быть больше 0",
 
         }
     }

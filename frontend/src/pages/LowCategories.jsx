@@ -61,6 +61,16 @@ export default function LowCategories() {
         treatTime: 0,
         breakTime: 0
     });
+    const [errors, setErrors] = useState({
+        nameUz: '',
+        nameRu: '',
+        categoryId: '',
+        topCategoryId: '',
+        price1: '',
+        price2: '',
+        treatTime: '',
+        breakTime: ''
+    });
 
     useEffect(() => {
         // Set favicon
@@ -128,6 +138,18 @@ export default function LowCategories() {
     };
 
     const handleOpenDialog = (category = null) => {
+        // Errors'ni tozalash
+        setErrors({
+            nameUz: '',
+            nameRu: '',
+            categoryId: '',
+            topCategoryId: '',
+            price1: '',
+            price2: '',
+            treatTime: '',
+            breakTime: ''
+        });
+
         if (category) {
             setSelectedCategory(category);
             setFormData({
@@ -169,49 +191,78 @@ export default function LowCategories() {
             treatTime: 0,
             breakTime: 0
         });
+        setErrors({
+            nameUz: '',
+            nameRu: '',
+            categoryId: '',
+            topCategoryId: '',
+            price1: '',
+            price2: '',
+            treatTime: '',
+            breakTime: ''
+        });
     };
 
     const handleSave = async () => {
         // Barcha maydonlarni validatsiya qilish
-        const errors = [];
+        const newErrors = {
+            nameUz: '',
+            nameRu: '',
+            categoryId: '',
+            topCategoryId: '',
+            price1: '',
+            price2: '',
+            treatTime: '',
+            breakTime: ''
+        };
+
+        let hasErrors = false;
 
         if (!formData.nameUz || !formData.nameUz.trim()) {
-            errors.push('Kategoriya nomi (UZ) kiritilishi shart');
+            newErrors.nameUz = t('low_category_name_uz_required');
+            hasErrors = true;
         }
 
         if (!formData.nameRu || !formData.nameRu.trim()) {
-            errors.push('Kategoriya nomi (RU) kiritilishi shart');
+            newErrors.nameRu = t('low_category_name_ru_required');
+            hasErrors = true;
         }
 
         if (!formData.categoryId) {
-            errors.push('Asosiy kategoriya tanlanishi shart');
+            newErrors.categoryId = t('low_category_category_required');
+            hasErrors = true;
         }
 
         if (!formData.topCategoryId) {
-            errors.push('Yuqori kategoriya tanlanishi shart');
+            newErrors.topCategoryId = t('low_category_top_category_required');
+            hasErrors = true;
         }
 
         if (!formData.price1 || formData.price1 <= 0) {
-            errors.push('Narx 1 kiritilishi shart va 0 dan katta bo\'lishi kerak');
+            newErrors.price1 = t('low_category_price1_required');
+            hasErrors = true;
         }
 
         if (!formData.price2 || formData.price2 <= 0) {
-            errors.push('Narx 2 kiritilishi shart va 0 dan katta bo\'lishi kerak');
+            newErrors.price2 = t('low_category_price2_required');
+            hasErrors = true;
         }
 
         if (!formData.treatTime || formData.treatTime <= 0) {
-            errors.push('O\'rtacha muolaja vaqti kiritilishi shart va 0 dan katta bo\'lishi kerak');
+            newErrors.treatTime = t('low_category_treat_time_required');
+            hasErrors = true;
         }
 
         if (!formData.breakTime || formData.breakTime <= 0) {
-            errors.push('Tanaffus vaqti kiritilishi shart va 0 dan katta bo\'lishi kerak');
+            newErrors.breakTime = t('low_category_break_time_required');
+            hasErrors = true;
         }
 
-        // Agar xatoliklar bo'lsa, barchasini ko'rsatish
-        if (errors.length > 0) {
-            errors.forEach(error => {
-                toast.error(error);
-            });
+        // Error state'ni yangilash
+        setErrors(newErrors);
+
+        // Agar xatoliklar bo'lsa, saqlashni to'xtatish
+        if (hasErrors) {
             return;
         }
 
@@ -233,6 +284,17 @@ export default function LowCategories() {
                 toast.success(response.data.resultNote);
                 handleCloseDialog();
                 loadLowCategories();
+                // Errors'ni tozalash
+                setErrors({
+                    nameUz: '',
+                    nameRu: '',
+                    categoryId: '',
+                    topCategoryId: '',
+                    price1: '',
+                    price2: '',
+                    treatTime: '',
+                    breakTime: ''
+                });
             } else {
                 toast.error(response.data.resultNote || 'Xatolik yuz berdi');
             }
@@ -476,22 +538,41 @@ export default function LowCategories() {
                             fullWidth
                             label="Nomi (UZ) *"
                             value={formData.nameUz}
-                            onChange={(e) => setFormData({ ...formData, nameUz: e.target.value })}
+                            onChange={(e) => {
+                                setFormData({ ...formData, nameUz: e.target.value });
+                                if (errors.nameUz) {
+                                    setErrors({ ...errors, nameUz: '' });
+                                }
+                            }}
+                            error={!!errors.nameUz}
+                            helperText={errors.nameUz}
                             required
                         />
                         <TextField
                             fullWidth
                             label="Nomi (RU)"
                             value={formData.nameRu}
-                            onChange={(e) => setFormData({ ...formData, nameRu: e.target.value })}
+                            onChange={(e) => {
+                                setFormData({ ...formData, nameRu: e.target.value });
+                                if (errors.nameRu) {
+                                    setErrors({ ...errors, nameRu: '' });
+                                }
+                            }}
+                            error={!!errors.nameRu}
+                            helperText={errors.nameRu}
                         />
                         <Box sx={{ display: 'flex', gap: 2 }}>
-                            <FormControl fullWidth required>
+                            <FormControl fullWidth required error={!!errors.categoryId}>
                                 <InputLabel>Asosiy kategoriya</InputLabel>
                                 <Select
                                     value={formData.categoryId}
                                     label="Asosiy kategoriya"
-                                    onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                                    onChange={(e) => {
+                                        setFormData({ ...formData, categoryId: e.target.value });
+                                        if (errors.categoryId) {
+                                            setErrors({ ...errors, categoryId: '' });
+                                        }
+                                    }}
                                 >
                                     {categories.map((category) => (
                                         <MenuItem key={category.id} value={category.id.toString()}>
@@ -499,13 +580,23 @@ export default function LowCategories() {
                                         </MenuItem>
                                     ))}
                                 </Select>
+                                {errors.categoryId && (
+                                    <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75 }}>
+                                        {errors.categoryId}
+                                    </Typography>
+                                )}
                             </FormControl>
-                            <FormControl fullWidth>
+                            <FormControl fullWidth error={!!errors.topCategoryId}>
                                 <InputLabel>Yuqori kategoriya</InputLabel>
                                 <Select
                                     value={formData.topCategoryId}
                                     label="Yuqori kategoriya"
-                                    onChange={(e) => setFormData({ ...formData, topCategoryId: e.target.value })}
+                                    onChange={(e) => {
+                                        setFormData({ ...formData, topCategoryId: e.target.value });
+                                        if (errors.topCategoryId) {
+                                            setErrors({ ...errors, topCategoryId: '' });
+                                        }
+                                    }}
                                 >
                                     {topCategories.map((topCategory) => (
                                         <MenuItem key={topCategory.id} value={topCategory.id.toString()}>
@@ -513,6 +604,11 @@ export default function LowCategories() {
                                         </MenuItem>
                                     ))}
                                 </Select>
+                                {errors.topCategoryId && (
+                                    <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75 }}>
+                                        {errors.topCategoryId}
+                                    </Typography>
+                                )}
                             </FormControl>
                         </Box>
                         <Box sx={{ display: 'flex', gap: 2 }}>
@@ -521,16 +617,30 @@ export default function LowCategories() {
                                 label="Narx 1 (UZS)"
                                 type="number"
                                 value={formData.price1}
-                                onChange={(e) => setFormData({ ...formData, price1: parseInt(e.target.value) || 0 })}
+                                onChange={(e) => {
+                                    setFormData({ ...formData, price1: parseInt(e.target.value) || 0 });
+                                    if (errors.price1) {
+                                        setErrors({ ...errors, price1: '' });
+                                    }
+                                }}
                                 inputProps={{ min: 0 }}
+                                error={!!errors.price1}
+                                helperText={errors.price1 || ''}
                             />
                             <TextField
                                 fullWidth
                                 label="Narx 2 (UZS)"
                                 type="number"
                                 value={formData.price2}
-                                onChange={(e) => setFormData({ ...formData, price2: parseInt(e.target.value) || 0 })}
+                                onChange={(e) => {
+                                    setFormData({ ...formData, price2: parseInt(e.target.value) || 0 });
+                                    if (errors.price2) {
+                                        setErrors({ ...errors, price2: '' });
+                                    }
+                                }}
                                 inputProps={{ min: 0 }}
+                                error={!!errors.price2}
+                                helperText={errors.price2 || ''}
                             />
                         </Box>
                         <Box sx={{ display: 'flex', gap: 2 }}>
@@ -539,18 +649,30 @@ export default function LowCategories() {
                                 label="O'rtacha muolaja vaqti (daqiqa)"
                                 type="number"
                                 value={formData.treatTime}
-                                onChange={(e) => setFormData({ ...formData, treatTime: parseInt(e.target.value) || 0 })}
+                                onChange={(e) => {
+                                    setFormData({ ...formData, treatTime: parseInt(e.target.value) || 0 });
+                                    if (errors.treatTime) {
+                                        setErrors({ ...errors, treatTime: '' });
+                                    }
+                                }}
                                 inputProps={{ min: 0 }}
-                                helperText="Muolaja uchun ketadigan o'rtacha vaqt"
+                                error={!!errors.treatTime}
+                                helperText={errors.treatTime || "Muolaja uchun ketadigan o'rtacha vaqt"}
                             />
                             <TextField
                                 fullWidth
                                 label="Tanaffus vaqti (daqiqa)"
                                 type="number"
                                 value={formData.breakTime}
-                                onChange={(e) => setFormData({ ...formData, breakTime: parseInt(e.target.value) || 0 })}
+                                onChange={(e) => {
+                                    setFormData({ ...formData, breakTime: parseInt(e.target.value) || 0 });
+                                    if (errors.breakTime) {
+                                        setErrors({ ...errors, breakTime: '' });
+                                    }
+                                }}
                                 inputProps={{ min: 0 }}
-                                helperText="Keyingi bemor uchun tanaffus vaqti"
+                                error={!!errors.breakTime}
+                                helperText={errors.breakTime || "Keyingi bemor uchun tanaffus vaqti"}
                             />
                         </Box>
                     </Stack>
