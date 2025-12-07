@@ -19,6 +19,7 @@ import {
     TextField,
     Stack,
     CircularProgress,
+    Autocomplete,
 } from '@mui/material';
 import {
     Add as AddIcon,
@@ -32,6 +33,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import Sidebar from '../components/Sidebar';
 import DashboardHeader from '../components/DashboardHeader';
 import { partnerAPI } from '../api/partners';
+import { specializationAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
 
 export default function Partners() {
@@ -40,6 +42,7 @@ export default function Partners() {
     const [activeItem, setActiveItem] = useState('partners');
     const [userData, setUserData] = useState(null);
     const [partners, setPartners] = useState([]);
+    const [doctorTypes, setDoctorTypes] = useState([]);
     const [loading, setLoading] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -51,6 +54,7 @@ export default function Partners() {
         doctorType: '',
         bonusPercent: 0
     });
+    const [selectedDoctorType, setSelectedDoctorType] = useState(null);
     const [errors, setErrors] = useState({
         firstname: '',
         lastname: '',
@@ -69,7 +73,35 @@ export default function Partners() {
             }
         }
         loadPartners();
+        loadDoctorTypes();
     }, []);
+
+    const loadDoctorTypes = async () => {
+        try {
+            const response = await specializationAPI.getAll();
+            if (response.data.resultCode === 0) {
+                setDoctorTypes(response.data.data || []);
+            }
+        } catch (error) {
+            console.error('Error loading doctor types:', error);
+        }
+    };
+
+    const getDoctorTypeName = (doctorType) => {
+        if (!doctorType) return '';
+        const currentLang = i18n.language || 'uz';
+        const name = currentLang === 'ru' ? doctorType.nameRu : doctorType.nameUz;
+        return name || '';
+    };
+
+    const findDoctorTypeByName = (name) => {
+        if (!name) return null;
+        const currentLang = i18n.language || 'uz';
+        return doctorTypes.find(dt => {
+            const dtName = currentLang === 'ru' ? dt.nameRu : dt.nameUz;
+            return dtName === name;
+        }) || null;
+    };
 
     const loadPartners = async () => {
         setLoading(true);
@@ -91,6 +123,8 @@ export default function Partners() {
     const handleOpenDialog = (partner = null) => {
         if (partner) {
             setSelectedPartner(partner);
+            const doctorTypeObj = findDoctorTypeByName(partner.doctorType);
+            setSelectedDoctorType(doctorTypeObj);
             setFormData({
                 firstname: partner.firstname || '',
                 lastname: partner.lastname || '',
@@ -100,6 +134,7 @@ export default function Partners() {
             });
         } else {
             setSelectedPartner(null);
+            setSelectedDoctorType(null);
             setFormData({
                 firstname: '',
                 lastname: '',
@@ -119,6 +154,7 @@ export default function Partners() {
     const handleCloseDialog = () => {
         setDialogOpen(false);
         setSelectedPartner(null);
+        setSelectedDoctorType(null);
         setFormData({
             firstname: '',
             lastname: '',
@@ -278,11 +314,14 @@ export default function Partners() {
                                             </TableCell>
                                         </TableRow>
                                     ) : (
-                                        partners.map((partner) => (
-                                            <TableRow key={partner.id} hover>
-                                                <TableCell>{getFullName(partner)}</TableCell>
-                                                <TableCell>{partner.doctorType || '-'}</TableCell>
-                                                <TableCell>{partner.bonusPercent}%</TableCell>
+                                        partners.map((partner) => {
+                                            const doctorTypeObj = findDoctorTypeByName(partner.doctorType);
+                                            const doctorTypeDisplay = doctorTypeObj ? getDoctorTypeName(doctorTypeObj) : (partner.doctorType || '-');
+                                            return (
+                                                <TableRow key={partner.id} hover>
+                                                    <TableCell>{getFullName(partner)}</TableCell>
+                                                    <TableCell>{doctorTypeDisplay}</TableCell>
+                                                    <TableCell>{partner.bonusPercent}%</TableCell>
                                                 <TableCell>
                                                     <IconButton
                                                         color="primary"
@@ -300,7 +339,8 @@ export default function Partners() {
                                                     </IconButton>
                                                 </TableCell>
                                             </TableRow>
-                                        ))
+                                            );
+                                        })
                                     )}
                                 </TableBody>
                             </Table>
@@ -347,11 +387,36 @@ export default function Partners() {
                                 value={formData.middlename}
                                 onChange={(e) => setFormData({ ...formData, middlename: e.target.value })}
                             />
-                            <TextField
+                            <Autocomplete
                                 fullWidth
-                                label={t('doctor_type')}
-                                value={formData.doctorType}
-                                onChange={(e) => setFormData({ ...formData, doctorType: e.target.value })}
+                                options={doctorTypes}
+                                value={selectedDoctorType}
+                                onChange={(event, newValue) => {
+                                    setSelectedDoctorType(newValue);
+                                    const doctorTypeName = newValue ? getDoctorTypeName(newValue) : '';
+                                    setFormData({ ...formData, doctorType: doctorTypeName });
+                                }}
+                                getOptionLabel={(option) => option ? getDoctorTypeName(option) : ''}
+                                isOptionEqualToValue={(option, value) => {
+                                    if (!value) return false;
+                                    return option.id === value.id;
+                                }}
+                                renderInput={(params) => (
+                                    <TextField
+                                        {...params}
+                                        label={t('doctor_type')}
+                                        placeholder={t('doctor_type')}
+                                    />
+                                )}
+                                noOptionsText={t('no_data')}
+                                filterOptions={(options, { inputValue }) => {
+                                    if (!inputValue) return options;
+                                    const currentLang = i18n.language || 'uz';
+                                    return options.filter(option => {
+                                        const name = currentLang === 'ru' ? option.nameRu : option.nameUz;
+                                        return name && name.toLowerCase().includes(inputValue.toLowerCase());
+                                    });
+                                }}
                             />
                             <TextField
                                 fullWidth
