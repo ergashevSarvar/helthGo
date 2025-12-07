@@ -1,0 +1,401 @@
+// src/pages/Partners.jsx
+import React, { useState, useEffect } from 'react';
+import {
+    Box,
+    Paper,
+    Typography,
+    Button,
+    Table,
+    TableBody,
+    TableCell,
+    TableContainer,
+    TableHead,
+    TableRow,
+    IconButton,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
+    TextField,
+    Stack,
+    CircularProgress,
+} from '@mui/material';
+import {
+    Add as AddIcon,
+    Edit as EditIcon,
+    Delete as DeleteIcon,
+    Handshake as PartnerIcon,
+} from '@mui/icons-material';
+import { useTranslation } from 'react-i18next';
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import Sidebar from '../components/Sidebar';
+import DashboardHeader from '../components/DashboardHeader';
+import { partnerAPI } from '../api/partners';
+import { setFavicon } from '../utils/favicon';
+
+export default function Partners() {
+    const { t, i18n } = useTranslation();
+    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [activeItem, setActiveItem] = useState('partners');
+    const [userData, setUserData] = useState(null);
+    const [partners, setPartners] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [selectedPartner, setSelectedPartner] = useState(null);
+    const [formData, setFormData] = useState({
+        firstname: '',
+        lastname: '',
+        middlename: '',
+        doctorType: '',
+        bonusPercent: 0
+    });
+    const [errors, setErrors] = useState({
+        firstname: '',
+        lastname: '',
+        bonusPercent: ''
+    });
+
+    useEffect(() => {
+        setFavicon('/logo.png');
+        
+        const storedUserData = localStorage.getItem('userData');
+        if (storedUserData) {
+            try {
+                setUserData(JSON.parse(storedUserData));
+            } catch (error) {
+                console.error('Error parsing user data:', error);
+            }
+        }
+        loadPartners();
+    }, []);
+
+    const loadPartners = async () => {
+        setLoading(true);
+        try {
+            const response = await partnerAPI.getAll();
+            if (response.data.resultCode === 0) {
+                setPartners(response.data.data || []);
+            } else {
+                toast.error(response.data.resultNote || 'Xatolik yuz berdi');
+            }
+        } catch (error) {
+            console.error('Error loading partners:', error);
+            toast.error('Hamkorlarni yuklashda xatolik yuz berdi');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleOpenDialog = (partner = null) => {
+        if (partner) {
+            setSelectedPartner(partner);
+            setFormData({
+                firstname: partner.firstname || '',
+                lastname: partner.lastname || '',
+                middlename: partner.middlename || '',
+                doctorType: partner.doctorType || '',
+                bonusPercent: partner.bonusPercent || 0
+            });
+        } else {
+            setSelectedPartner(null);
+            setFormData({
+                firstname: '',
+                lastname: '',
+                middlename: '',
+                doctorType: '',
+                bonusPercent: 0
+            });
+        }
+        setErrors({
+            firstname: '',
+            lastname: '',
+            bonusPercent: ''
+        });
+        setDialogOpen(true);
+    };
+
+    const handleCloseDialog = () => {
+        setDialogOpen(false);
+        setSelectedPartner(null);
+        setFormData({
+            firstname: '',
+            lastname: '',
+            middlename: '',
+            doctorType: '',
+            bonusPercent: 0
+        });
+        setErrors({
+            firstname: '',
+            lastname: '',
+            bonusPercent: ''
+        });
+    };
+
+    const handleSave = async () => {
+        const newErrors = {
+            firstname: '',
+            lastname: '',
+            bonusPercent: ''
+        };
+
+        let hasErrors = false;
+
+        if (!formData.firstname || !formData.firstname.trim()) {
+            newErrors.firstname = t('partner_firstname_required');
+            hasErrors = true;
+        }
+
+        if (!formData.lastname || !formData.lastname.trim()) {
+            newErrors.lastname = t('partner_lastname_required');
+            hasErrors = true;
+        }
+
+        if (formData.bonusPercent === null || formData.bonusPercent < 0) {
+            newErrors.bonusPercent = t('partner_bonus_percent_required');
+            hasErrors = true;
+        }
+
+        setErrors(newErrors);
+
+        if (hasErrors) {
+            return;
+        }
+
+        setLoading(true);
+        try {
+            let response;
+            if (selectedPartner) {
+                response = await partnerAPI.update({
+                    id: selectedPartner.id,
+                    ...formData
+                });
+            } else {
+                response = await partnerAPI.create(formData);
+            }
+
+            if (response.data.resultCode === 0) {
+                toast.success(response.data.resultNote);
+                handleCloseDialog();
+                loadPartners();
+                setErrors({
+                    firstname: '',
+                    lastname: '',
+                    bonusPercent: ''
+                });
+            } else {
+                toast.error(response.data.resultNote || 'Xatolik yuz berdi');
+            }
+        } catch (error) {
+            console.error('Error saving partner:', error);
+            toast.error('Saqlashda xatolik yuz berdi');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!selectedPartner) return;
+
+        setLoading(true);
+        try {
+            const response = await partnerAPI.delete(selectedPartner.id);
+            if (response.data.resultCode === 0) {
+                toast.success(response.data.resultNote);
+                setDeleteDialogOpen(false);
+                setSelectedPartner(null);
+                loadPartners();
+            } else {
+                toast.error(response.data.resultNote || 'Xatolik yuz berdi');
+            }
+        } catch (error) {
+            console.error('Error deleting partner:', error);
+            toast.error('O\'chirishda xatolik yuz berdi');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleOpenDeleteDialog = (partner) => {
+        setSelectedPartner(partner);
+        setDeleteDialogOpen(true);
+    };
+
+    const getFullName = (partner) => {
+        return [partner.lastname, partner.firstname, partner.middlename]
+            .filter(Boolean)
+            .join(' ') || '-';
+    };
+
+    return (
+        <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+            <Sidebar
+                user={userData}
+                onMenuItemClick={setActiveItem}
+                activeItem={activeItem}
+                open={sidebarOpen}
+                onToggle={() => setSidebarOpen(!sidebarOpen)}
+            />
+            <Box sx={{ flexGrow: 1, p: 3 }}>
+                <DashboardHeader />
+                <Paper sx={{ p: 3, mt: 2 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                        <Typography variant="h4" fontWeight="bold">
+                            {t('partners')}
+                        </Typography>
+                        <Button
+                            variant="contained"
+                            startIcon={<AddIcon />}
+                            onClick={() => handleOpenDialog()}
+                        >
+                            {t('add_partner')}
+                        </Button>
+                    </Box>
+
+                    {loading && partners.length === 0 ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+                            <CircularProgress />
+                        </Box>
+                    ) : (
+                        <TableContainer>
+                            <Table>
+                                <TableHead>
+                                    <TableRow>
+                                        <TableCell><strong>{t('full_name')}</strong></TableCell>
+                                        <TableCell><strong>{t('doctor_type')}</strong></TableCell>
+                                        <TableCell><strong>{t('bonus_percent')}</strong></TableCell>
+                                        <TableCell><strong>{t('actions')}</strong></TableCell>
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {partners.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={4} align="center">
+                                                <Typography color="text.secondary" sx={{ py: 4 }}>
+                                                    {t('no_data')}
+                                                </Typography>
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        partners.map((partner) => (
+                                            <TableRow key={partner.id} hover>
+                                                <TableCell>{getFullName(partner)}</TableCell>
+                                                <TableCell>{partner.doctorType || '-'}</TableCell>
+                                                <TableCell>{partner.bonusPercent}%</TableCell>
+                                                <TableCell>
+                                                    <IconButton
+                                                        color="primary"
+                                                        onClick={() => handleOpenDialog(partner)}
+                                                        size="small"
+                                                    >
+                                                        <EditIcon />
+                                                    </IconButton>
+                                                    <IconButton
+                                                        color="error"
+                                                        onClick={() => handleOpenDeleteDialog(partner)}
+                                                        size="small"
+                                                    >
+                                                        <DeleteIcon />
+                                                    </IconButton>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
+                    )}
+                </Paper>
+
+                {/* Create/Edit Dialog */}
+                <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
+                    <DialogTitle>
+                        {selectedPartner ? t('edit_partner') : t('add_partner')}
+                    </DialogTitle>
+                    <DialogContent>
+                        <Stack spacing={2} sx={{ mt: 1 }}>
+                            <TextField
+                                fullWidth
+                                label={t('firstname') + ' *'}
+                                value={formData.firstname}
+                                onChange={(e) => {
+                                    setFormData({ ...formData, firstname: e.target.value });
+                                    if (errors.firstname) {
+                                        setErrors({ ...errors, firstname: '' });
+                                    }
+                                }}
+                                error={!!errors.firstname}
+                                helperText={errors.firstname}
+                            />
+                            <TextField
+                                fullWidth
+                                label={t('lastname') + ' *'}
+                                value={formData.lastname}
+                                onChange={(e) => {
+                                    setFormData({ ...formData, lastname: e.target.value });
+                                    if (errors.lastname) {
+                                        setErrors({ ...errors, lastname: '' });
+                                    }
+                                }}
+                                error={!!errors.lastname}
+                                helperText={errors.lastname}
+                            />
+                            <TextField
+                                fullWidth
+                                label={t('middlename')}
+                                value={formData.middlename}
+                                onChange={(e) => setFormData({ ...formData, middlename: e.target.value })}
+                            />
+                            <TextField
+                                fullWidth
+                                label={t('doctor_type')}
+                                value={formData.doctorType}
+                                onChange={(e) => setFormData({ ...formData, doctorType: e.target.value })}
+                            />
+                            <TextField
+                                fullWidth
+                                type="number"
+                                label={t('bonus_percent') + ' *'}
+                                value={formData.bonusPercent}
+                                onChange={(e) => {
+                                    setFormData({ ...formData, bonusPercent: parseFloat(e.target.value) || 0 });
+                                    if (errors.bonusPercent) {
+                                        setErrors({ ...errors, bonusPercent: '' });
+                                    }
+                                }}
+                                error={!!errors.bonusPercent}
+                                helperText={errors.bonusPercent}
+                                inputProps={{ min: 0, step: 0.1 }}
+                            />
+                        </Stack>
+                    </DialogContent>
+                    <DialogActions>
+                        <Button onClick={handleCloseDialog}>{t('cancel')}</Button>
+                        <Button onClick={handleSave} variant="contained" disabled={loading}>
+                            {loading ? <CircularProgress size={20} /> : t('save')}
+                        </Button>
+                    </DialogActions>
+                </Dialog>
+
+                {/* Delete Confirmation Dialog */}
+                <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
+                    <DialogTitle>{t('delete_partner')}</DialogTitle>
+                    <DialogContent>
+                        <Typography>
+                            {t('delete_partner_confirm', { name: selectedPartner ? getFullName(selectedPartner) : '' })}
+                        </Typography>
+                    </DialogContent>
+                    <DialogActions>
+                        <Button onClick={() => setDeleteDialogOpen(false)}>{t('cancel')}</Button>
+                        <Button onClick={handleDelete} variant="contained" color="error" disabled={loading}>
+                            {loading ? <CircularProgress size={20} /> : t('delete')}
+                        </Button>
+                    </DialogActions>
+                </Dialog>
+
+                <ToastContainer />
+            </Box>
+        </Box>
+    );
+}

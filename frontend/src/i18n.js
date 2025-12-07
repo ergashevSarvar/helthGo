@@ -241,6 +241,22 @@ const resources = {
             "low_category_treat_time_required": "O'rtacha muolaja vaqti kiritilishi shart va 0 dan katta bo'lishi kerak",
             "low_category_break_time_required": "Tanaffus vaqti kiritilishi shart va 0 dan katta bo'lishi kerak",
 
+            // Partners
+            "partners": "Hamkorlar",
+            "add_partner": "Hamkor qo'shish",
+            "edit_partner": "Hamkorni tahrirlash",
+            "delete_partner": "Hamkorni o'chirish",
+            "delete_partner_confirm": "{{name}} hamkorni o'chirishni istaysizmi?",
+            "full_name": "To'liq ism",
+            "firstname": "Ism",
+            "lastname": "Familiya",
+            "middlename": "Otasining ismi",
+            "doctor_type": "Shifokor turi",
+            "bonus_percent": "Bonus foizi (%)",
+            "partner_firstname_required": "Ism kiritilishi shart",
+            "partner_lastname_required": "Familiya kiritilishi shart",
+            "partner_bonus_percent_required": "Bonus foizi kiritilishi shart va 0 dan katta bo'lishi kerak",
+
         }
     },
     ru: {
@@ -476,6 +492,22 @@ const resources = {
             "low_category_price2_required": "Цена 2 обязательна и должна быть больше 0",
             "low_category_treat_time_required": "Среднее время лечения обязательно и должно быть больше 0",
             "low_category_break_time_required": "Время перерыва обязательно и должно быть больше 0",
+
+            // Partners
+            "partners": "Партнеры",
+            "add_partner": "Добавить партнера",
+            "edit_partner": "Редактировать партнера",
+            "delete_partner": "Удалить партнера",
+            "delete_partner_confirm": "Вы уверены, что хотите удалить партнера {{name}}?",
+            "full_name": "Полное имя",
+            "firstname": "Имя",
+            "lastname": "Фамилия",
+            "middlename": "Отчество",
+            "doctor_type": "Тип врача",
+            "bonus_percent": "Бонусный процент (%)",
+            "partner_firstname_required": "Имя обязательно для заполнения",
+            "partner_lastname_required": "Фамилия обязательна для заполнения",
+            "partner_bonus_percent_required": "Бонусный процент обязателен и должен быть больше 0",
 
         }
     }

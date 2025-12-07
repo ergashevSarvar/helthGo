@@ -183,25 +183,25 @@ export default function TelegramLogin() {
                     }, 500);
                 } else {
                     // Profil to'liq emas yoki yangi user - profil sahifasiga yuboramiz
-                    const needsProfile = !isTelegramProfileComplete(normalizedUser);
+                const needsProfile = !isTelegramProfileComplete(normalizedUser);
 
-                    if (needsProfile) {
-                        if (userWasMissing) {
-                            setStatusKey(StatusKeys.PROFILE_NEW);
-                            toast.success(copyForEffect.toasts.profileNew);
-                        } else {
-                            setStatusKey(StatusKeys.PROFILE_INCOMPLETE);
-                            toast.success(copyForEffect.toasts.profileIncomplete);
-                        }
-                        setTimeout(() => {
-                            navigate('/telegram/profile');
-                        }, 1000);
+                if (needsProfile) {
+                    if (userWasMissing) {
+                        setStatusKey(StatusKeys.PROFILE_NEW);
+                        toast.success(copyForEffect.toasts.profileNew);
                     } else {
-                        setStatusKey(StatusKeys.SUCCESS);
-                        toast.success(copyForEffect.toasts.success);
-                        setTimeout(() => {
-                            navigate('/telegram/dashboard');
-                        }, 1000);
+                        setStatusKey(StatusKeys.PROFILE_INCOMPLETE);
+                        toast.success(copyForEffect.toasts.profileIncomplete);
+                    }
+                    setTimeout(() => {
+                        navigate('/telegram/profile');
+                    }, 1000);
+                } else {
+                    setStatusKey(StatusKeys.SUCCESS);
+                    toast.success(copyForEffect.toasts.success);
+                    setTimeout(() => {
+                        navigate('/telegram/dashboard');
+                    }, 1000);
                     }
                 }
 

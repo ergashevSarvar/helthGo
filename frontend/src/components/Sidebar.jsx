@@ -43,6 +43,7 @@ import {
     Work as SpecializationIcon,
     BookOnline as BookingIcon,
     QrCode2 as QrCodeIcon,
+    Handshake as PartnerIcon,
 } from '@mui/icons-material';
 
 
@@ -185,6 +186,7 @@ const getMenuSections = (userType, t) => {
                 { text: t('bookings'), icon: <BookingIcon />, id: 'bookings' },
                 { text: t('qr_scanner_menu'), icon: <QrCodeIcon />, id: 'qr_scanner' },
                 { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
+                { text: t('partners'), icon: <PartnerIcon />, id: 'partners' },
             ]
         },
         {
@@ -510,6 +512,9 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 setLastQrValue('');
                 setQrError('');
                 setQrScannerOpen(true);
+                break;
+            case 'partners':
+                navigate('/partners');
                 break;
             case 'exit':
                 handleExitClick();

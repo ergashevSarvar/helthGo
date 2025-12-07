@@ -761,7 +761,7 @@ export default function Bookings() {
                     // Fallback to using the data from the table
                     const startTime = safeDateToISOString(booking.startTime);
                     const finishedTime = safeDateToISOString(booking.finishedTime);
-
+                    
                     setFormData({
                         patientId: booking.patientId || '',
                         doctorId: booking.doctorId || '',
@@ -784,7 +784,7 @@ export default function Bookings() {
                 // Fallback to using the data from the table
                 const startTime = safeDateToISOString(booking.startTime);
                 const finishedTime = safeDateToISOString(booking.finishedTime);
-
+                
                 setFormData({
                     patientId: booking.patientId || '',
                     doctorId: booking.doctorId || '',
@@ -1348,7 +1348,7 @@ export default function Bookings() {
                                 return params.row.bookType === 'TG' || params.row.statusPayment === 1;
                             })()
                         }
-                        sx={{
+                        sx={{ 
                             color: (() => {
                                 const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
                                                      userData?.user_type?.toLowerCase() === 'superadmin';

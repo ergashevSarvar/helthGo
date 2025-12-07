@@ -14,6 +14,7 @@ import Holidays from '../pages/Holidays';
 import Specializations from '../pages/Specializations';
 import Bookings from '../pages/Bookings';
 import QueueDisplay from '../pages/QueueDisplay';
+import Partners from '../pages/Partners';
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
 
 // Legacy Telegram entry that keeps old /telegram-login links working
@@ -83,6 +84,11 @@ export default function AppRoutes() {
                 <ProtectedRoute>
                     <QueueDisplay />
                 </ProtectedRoute>
+            } />
+            <Route path="/partners" element={
+                <RoleProtectedRoute roles={["admin", "superadmin"]}>
+                    <Partners />
+                </RoleProtectedRoute>
             } />
             <Route path="/telegram-login" element={<TelegramLoginRedirect />} />
             {/* Telegram Bot Routes */}

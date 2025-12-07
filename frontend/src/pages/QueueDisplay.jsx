@@ -147,7 +147,7 @@ export default function QueueDisplay() {
         try {
             // Only show loading on initial load, not on auto-refresh
             if (!isAutoRefresh) {
-                setLoading(true);
+            setLoading(true);
             }
 
             // Ensure categories and users are loaded - fetch fresh data
@@ -285,7 +285,7 @@ export default function QueueDisplay() {
         } finally {
             // Only set loading to false on initial load
             if (!isAutoRefresh) {
-                setLoading(false);
+            setLoading(false);
             }
         }
     }, [categories, doctors, patients, userData, i18n.language, t, isInitialLoad]);
@@ -293,7 +293,7 @@ export default function QueueDisplay() {
     useEffect(() => {
         // Set favicon
         setFavicon('/logo.png');
-
+        
         const loadData = async () => {
             await Promise.all([
                 fetchCategories(),
@@ -302,9 +302,9 @@ export default function QueueDisplay() {
             // Fetch bookings after categories and users are loaded
             await fetchBookings(false);
         };
-
+        
         loadData();
-
+        
         // Auto refresh bookings every 30 seconds without showing loading
         const interval = setInterval(() => fetchBookings(true), 30000);
         return () => {
@@ -653,14 +653,14 @@ export default function QueueDisplay() {
                                         style={{ transformOrigin: '0 0 0' }}
                                     >
                                         <TableRow
-                                            sx={{
-                                                '&:nth-of-type(odd)': {
-                                                    backgroundColor: '#f8f9fa',
-                                                },
-                                                '&:hover': {
-                                                    backgroundColor: '#e9ecef',
-                                                },
-                                                transition: 'background-color 0.2s ease',
+                                        sx={{
+                                            '&:nth-of-type(odd)': {
+                                                backgroundColor: '#f8f9fa',
+                                            },
+                                            '&:hover': {
+                                                backgroundColor: '#e9ecef',
+                                            },
+                                            transition: 'background-color 0.2s ease',
                                                 ...(newBookingIds.has(booking.id) && {
                                                     backgroundColor: '#e8f5e8 !important',
                                                     animation: 'newBookingHighlight 3s ease-in-out',
@@ -670,8 +670,8 @@ export default function QueueDisplay() {
                                                         '100%': { backgroundColor: '#f8f9fa' },
                                                     },
                                                 }),
-                                            }}
-                                        >
+                                        }}
+                                    >
                                         <TableCell sx={{ fontSize: '1.1rem', py: 2, fontWeight: 'bold', textAlign: 'center' }}>
                                             {rowIndex + 1}
                                         </TableCell>
@@ -702,7 +702,7 @@ export default function QueueDisplay() {
                                         <TableCell sx={{ fontSize: '1rem', py: 2 }}>
                                             {formatDateTime(booking.bookingTime || booking.startTime)}
                                         </TableCell>
-                                        </TableRow>
+                                    </TableRow>
                                     </Grow>
                                 ))
                             )}

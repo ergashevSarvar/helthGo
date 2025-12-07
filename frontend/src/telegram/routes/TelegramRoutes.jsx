@@ -55,7 +55,7 @@ const TelegramProtectedRoute = ({ children, requireProfileComplete = false, redi
     
     // Aks holda, isTelegramProfileComplete ni tekshiramiz
     if (!isTelegramProfileComplete(userData)) {
-      return <Navigate to="/telegram/profile" replace />;
+    return <Navigate to="/telegram/profile" replace />;
     }
   }
 

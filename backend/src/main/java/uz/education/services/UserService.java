@@ -168,7 +168,7 @@ public class UserService implements UserDetailsService {
         
         // Search by doctor names
         List<User> nameResults = userRepository.searchDoctorsByName(searchText);
-
+        
         // Also search with converted text (Cyrillic <-> Latin)
         String convertedText = convertCyrillicLatin(searchingText);
         if (!convertedText.equals(searchingText)) {
@@ -187,10 +187,10 @@ public class UserService implements UserDetailsService {
         allResults.addAll(serviceResults);
 
         return allResults.stream()
-            .distinct()
-            .toList();
-    }
-
+                .distinct()
+                .toList();
+        }
+        
     /**
      * Search doctors by services they provide
      * Supports both Cyrillic and Latin text search
@@ -332,7 +332,7 @@ public class UserService implements UserDetailsService {
             e.printStackTrace();
         }
     }
-
+    
     /**
      * Convert text between Cyrillic and Latin scripts for Uzbek language
      */
