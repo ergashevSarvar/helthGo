@@ -172,12 +172,46 @@ export default function LowCategories() {
     };
 
     const handleSave = async () => {
-        if (!formData.nameUz.trim()) {
-            toast.error('Kategoriya nomi (UZ) kiritilishi shart');
-            return;
+        // Barcha maydonlarni validatsiya qilish
+        const errors = [];
+
+        if (!formData.nameUz || !formData.nameUz.trim()) {
+            errors.push('Kategoriya nomi (UZ) kiritilishi shart');
         }
+
+        if (!formData.nameRu || !formData.nameRu.trim()) {
+            errors.push('Kategoriya nomi (RU) kiritilishi shart');
+        }
+
         if (!formData.categoryId) {
-            toast.error('Asosiy kategoriya tanlanishi shart');
+            errors.push('Asosiy kategoriya tanlanishi shart');
+        }
+
+        if (!formData.topCategoryId) {
+            errors.push('Yuqori kategoriya tanlanishi shart');
+        }
+
+        if (!formData.price1 || formData.price1 <= 0) {
+            errors.push('Narx 1 kiritilishi shart va 0 dan katta bo\'lishi kerak');
+        }
+
+        if (!formData.price2 || formData.price2 <= 0) {
+            errors.push('Narx 2 kiritilishi shart va 0 dan katta bo\'lishi kerak');
+        }
+
+        if (!formData.treatTime || formData.treatTime <= 0) {
+            errors.push('O\'rtacha muolaja vaqti kiritilishi shart va 0 dan katta bo\'lishi kerak');
+        }
+
+        if (!formData.breakTime || formData.breakTime <= 0) {
+            errors.push('Tanaffus vaqti kiritilishi shart va 0 dan katta bo\'lishi kerak');
+        }
+
+        // Agar xatoliklar bo'lsa, barchasini ko'rsatish
+        if (errors.length > 0) {
+            errors.forEach(error => {
+                toast.error(error);
+            });
             return;
         }
 
