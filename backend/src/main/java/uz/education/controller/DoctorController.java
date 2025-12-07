@@ -9,6 +9,9 @@ import uz.education.entity.User;
 import uz.education.services.UserService;
 
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
 
 @RestController
 @RequestMapping("/api/doctor")
@@ -73,25 +76,98 @@ public class DoctorController {
     }
 
     @PostMapping("/search")
-    public ResponseEntity<ApiResponse<List<User>>> searchDoctors(@RequestBody SearchRequest request) {
+    public ResponseEntity<ApiResponse<List<Object>>> searchDoctors(@RequestBody SearchRequest request) {
         try {
-            List<User> doctors = userService.searchDoctorsByName(request.searchingText());
+            String searchingText = request.searchingText();
             
-            // Convert photos to base64 for all doctors
-            List<User> responseDoctors = doctors.stream()
-                .map(doctor -> userService.createResponseUserForList(doctor))
-                .toList();
+            // Check if this is primarily a doctor name search
+            boolean isDoctorNameSearch = userService.isDoctorNameSearch(searchingText);
             
-            String message = responseDoctors.isEmpty() 
-                ? "Qidiruv bo'yicha shifokorlar topilmadi" 
-                : responseDoctors.size() + " ta shifokor topildi";
+            if (isDoctorNameSearch) {
+                // Search by doctor name only and return doctors with all their services
+                List<User> doctors = userService.searchDoctorsByNameOnly(searchingText);
                 
-            return ResponseEntity.ok(ApiResponse.success(responseDoctors, message));
+                // Convert to response format with services
+                List<Map<String, Object>> responseDoctors = new ArrayList<>();
+                for (User doctor : doctors) {
+                    User responseDoctor = userService.createResponseUserForList(doctor);
+                    Map<String, Object> doctorMap = convertUserToMap(responseDoctor);
+                    
+                    // Get all services for this doctor
+                    List<Map<String, Object>> services = userService.getDoctorServicesWithNames(doctor.getId());
+                    doctorMap.put("services", services);
+                    
+                    responseDoctors.add(doctorMap);
+                }
+                
+                String message = responseDoctors.isEmpty() 
+                    ? "Qidiruv bo'yicha shifokorlar topilmadi" 
+                    : responseDoctors.size() + " ta shifokor topildi";
+                    
+                return ResponseEntity.ok(ApiResponse.success(new ArrayList<>(responseDoctors), message));
+            } else {
+                // Search by services (current behavior)
+                List<User> doctors = userService.searchDoctorsByName(searchingText);
+                
+                // Convert photos to base64 for all doctors
+                List<User> responseDoctors = doctors.stream()
+                    .map(doctor -> userService.createResponseUserForList(doctor))
+                    .toList();
+                
+                // Convert to List<Object> for consistent return type
+                List<Object> responseDoctorsAsObjects = new ArrayList<>(responseDoctors);
+                
+                String message = responseDoctorsAsObjects.isEmpty() 
+                    ? "Qidiruv bo'yicha shifokorlar topilmadi" 
+                    : responseDoctorsAsObjects.size() + " ta shifokor topildi";
+                    
+                return ResponseEntity.ok(ApiResponse.success(responseDoctorsAsObjects, message));
+            }
         } catch (Exception e) {
             System.err.println("Search doctors error: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.ok(ApiResponse.error(1, "Shifokorlarni qidirishda xatolik yuz berdi: " + e.getMessage()));
         }
+    }
+
+    /**
+     * Convert User object to Map for JSON serialization
+     */
+    private Map<String, Object> convertUserToMap(User user) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("id", user.getId());
+        map.put("login", user.getLogin());
+        map.put("firstname", user.getFirstname());
+        map.put("lastname", user.getLastname());
+        map.put("middlename", user.getMiddlename());
+        map.put("email", user.getEmail());
+        map.put("phone", user.getPhone());
+        map.put("address", user.getAddress());
+        map.put("gender", user.getGender());
+        map.put("passport_no", user.getPassport_no());
+        map.put("pinfl", user.getPinfl());
+        map.put("userType", user.getUserType());
+        map.put("description", user.getDescription());
+        map.put("lang", user.getLang());
+        map.put("passwordOpen", user.getPasswordOpen());
+        map.put("telegramId", user.getTelegramId());
+        map.put("state", user.getState());
+        map.put("emailConfirmed", user.getEmailConfirmed());
+        map.put("phone1", user.getPhone1());
+        map.put("phone2", user.getPhone2());
+        map.put("experience", user.getExperience());
+        map.put("smena", user.getSmena());
+        map.put("tgUserId", user.getTgUserId());
+        map.put("tgUsername", user.getTgUsername());
+        map.put("speciality", user.getSpeciality());
+        map.put("birthDate", user.getBirthDate());
+        map.put("photo", user.getPhoto());
+        map.put("isDeleted", user.isDeleted());
+        map.put("insTime", user.getInsTime());
+        map.put("updTime", user.getUpdTime());
+        map.put("insUser", user.getInsUser());
+        map.put("updUser", user.getUpdUser());
+        return map;
     }
 
     public record SpecialityRequest(String specialityId) {}

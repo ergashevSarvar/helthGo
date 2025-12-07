@@ -53,6 +53,15 @@ public class UserService implements UserDetailsService {
     @Autowired
     private TopCategoryRepository topCategoryRepository;
 
+    @Autowired
+    private LowCategoryService lowCategoryService;
+
+    @Autowired
+    private CategoryService categoryService;
+
+    @Autowired
+    private TopCategoryService topCategoryService;
+
     private static final String UPLOAD_DIR = "src/main/resources/static/photos/"; // Or use application.properties
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
@@ -889,5 +898,199 @@ public class UserService implements UserDetailsService {
                             .build();
                 })
                 .collect(java.util.stream.Collectors.toList());
+    }
+
+    /**
+     * Get all services for a doctor with category names
+     * Returns a list of maps containing service information with category names
+     */
+    public List<java.util.Map<String, Object>> getDoctorServicesWithNames(String userId) {
+        List<java.util.Map<String, Object>> servicesList = new java.util.ArrayList<>();
+        
+        List<DoctorServices> doctorServices = doctorServicesRepository.findByUserId(userId);
+        
+        for (DoctorServices service : doctorServices) {
+            java.util.Map<String, Object> serviceMap = new java.util.HashMap<>();
+            
+            // Add low category information
+            if (service.getLowCategoryId() != null && !service.getLowCategoryId().trim().isEmpty()) {
+                try {
+                    Long lowCatId = Long.parseLong(service.getLowCategoryId().trim());
+                    Optional<uz.education.entity.LowCategory> lowCatOpt = lowCategoryService.getLowCategoryById(lowCatId);
+                    if (lowCatOpt.isPresent()) {
+                        uz.education.entity.LowCategory lowCat = lowCatOpt.get();
+                        java.util.Map<String, Object> lowCatMap = new java.util.HashMap<>();
+                        lowCatMap.put("id", lowCat.getId());
+                        lowCatMap.put("nameUz", lowCat.getNameUz());
+                        lowCatMap.put("nameRu", lowCat.getNameRu());
+                        lowCatMap.put("price1", lowCat.getPrice1());
+                        lowCatMap.put("price2", lowCat.getPrice2());
+                        serviceMap.put("lowCategory", lowCatMap);
+                    }
+                } catch (NumberFormatException e) {
+                    // Invalid ID, skip
+                }
+            }
+            
+            // Add category information
+            if (service.getCategoryId() != null && !service.getCategoryId().trim().isEmpty()) {
+                try {
+                    Long catId = Long.parseLong(service.getCategoryId().trim());
+                    Optional<uz.education.entity.Category> catOpt = categoryService.getCategoryById(catId);
+                    if (catOpt.isPresent()) {
+                        uz.education.entity.Category cat = catOpt.get();
+                        java.util.Map<String, Object> catMap = new java.util.HashMap<>();
+                        catMap.put("id", cat.getId());
+                        catMap.put("nameUz", cat.getNameUz());
+                        catMap.put("nameRu", cat.getNameRu());
+                        serviceMap.put("category", catMap);
+                    }
+                } catch (NumberFormatException e) {
+                    // Invalid ID, skip
+                }
+            }
+            
+            // Add top category information
+            if (service.getTopCategoryId() != null && !service.getTopCategoryId().trim().isEmpty()) {
+                try {
+                    Long topCatId = Long.parseLong(service.getTopCategoryId().trim());
+                    Optional<uz.education.entity.TopCategory> topCatOpt = topCategoryService.getTopCategoryById(topCatId);
+                    if (topCatOpt.isPresent()) {
+                        uz.education.entity.TopCategory topCat = topCatOpt.get();
+                        java.util.Map<String, Object> topCatMap = new java.util.HashMap<>();
+                        topCatMap.put("id", topCat.getId());
+                        topCatMap.put("nameUz", topCat.getNameUz());
+                        topCatMap.put("nameRu", topCat.getNameRu());
+                        serviceMap.put("topCategory", topCatMap);
+                    }
+                } catch (NumberFormatException e) {
+                    // Invalid ID, skip
+                }
+            }
+            
+            if (!serviceMap.isEmpty()) {
+                servicesList.add(serviceMap);
+            }
+        }
+        
+        return servicesList;
+    }
+
+    /**
+     * Check if search text is primarily a doctor name search
+     * Returns true if doctors are found by name and the search text doesn't match service names
+     */
+    public boolean isDoctorNameSearch(String searchingText) {
+        if (searchingText == null || searchingText.trim().isEmpty()) {
+            return false;
+        }
+        
+        String searchText = searchingText.trim();
+        
+        // Search by doctor names
+        List<User> nameResults = userRepository.searchDoctorsByName(searchText);
+        
+        // Also search with converted text (Cyrillic <-> Latin)
+        String convertedText = convertCyrillicLatin(searchingText);
+        if (!convertedText.equals(searchingText)) {
+            List<User> convertedNameResults = userRepository.searchDoctorsByName(convertedText);
+            nameResults.addAll(convertedNameResults);
+        }
+        
+        // Remove duplicates
+        nameResults = nameResults.stream().distinct().toList();
+        
+        // If no doctors found by name, it's not a doctor name search
+        if (nameResults.isEmpty()) {
+            return false;
+        }
+        
+        // Check if search text matches any service names
+        String lowerSearchText = searchText.toLowerCase();
+        String lowerConvertedText = convertedText.toLowerCase();
+        
+        // Check in Low Categories
+        if (lowCategoryRepository != null) {
+            List<uz.education.entity.LowCategory> lowCategories = lowCategoryRepository.findByNameContaining(lowerSearchText);
+            if (!lowCategories.isEmpty()) {
+                // Check if any category name closely matches the search text
+                for (uz.education.entity.LowCategory lowCat : lowCategories) {
+                    String nameUz = lowCat.getNameUz() != null ? lowCat.getNameUz().toLowerCase() : "";
+                    String nameRu = lowCat.getNameRu() != null ? lowCat.getNameRu().toLowerCase() : "";
+                    // If service name matches closely, it's likely a service search
+                    if (nameUz.contains(lowerSearchText) || nameRu.contains(lowerSearchText) ||
+                        nameUz.contains(lowerConvertedText) || nameRu.contains(lowerConvertedText)) {
+                        // Check if the match is strong (service name is the primary match)
+                        // If search text is short and matches service name exactly or closely, it's a service search
+                        if (lowerSearchText.length() <= 10 || 
+                            nameUz.equals(lowerSearchText) || nameRu.equals(lowerSearchText)) {
+                            return false; // It's a service search
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Check in Categories
+        if (categoryRepository != null) {
+            List<uz.education.entity.Category> categories = categoryRepository.findByNameContaining(lowerSearchText);
+            if (!categories.isEmpty()) {
+                for (uz.education.entity.Category cat : categories) {
+                    String nameUz = cat.getNameUz() != null ? cat.getNameUz().toLowerCase() : "";
+                    String nameRu = cat.getNameRu() != null ? cat.getNameRu().toLowerCase() : "";
+                    if (nameUz.contains(lowerSearchText) || nameRu.contains(lowerSearchText) ||
+                        nameUz.contains(lowerConvertedText) || nameRu.contains(lowerConvertedText)) {
+                        if (lowerSearchText.length() <= 10 || 
+                            nameUz.equals(lowerSearchText) || nameRu.equals(lowerSearchText)) {
+                            return false; // It's a service search
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Check in Top Categories
+        if (topCategoryRepository != null) {
+            List<uz.education.entity.TopCategory> topCategories = topCategoryRepository.findByNameContaining(lowerSearchText);
+            if (!topCategories.isEmpty()) {
+                for (uz.education.entity.TopCategory topCat : topCategories) {
+                    String nameUz = topCat.getNameUz() != null ? topCat.getNameUz().toLowerCase() : "";
+                    String nameRu = topCat.getNameRu() != null ? topCat.getNameRu().toLowerCase() : "";
+                    if (nameUz.contains(lowerSearchText) || nameRu.contains(lowerSearchText) ||
+                        nameUz.contains(lowerConvertedText) || nameRu.contains(lowerConvertedText)) {
+                        if (lowerSearchText.length() <= 10 || 
+                            nameUz.equals(lowerSearchText) || nameRu.equals(lowerSearchText)) {
+                            return false; // It's a service search
+                        }
+                    }
+                }
+            }
+        }
+        
+        // If doctors found by name and no strong service match, it's a doctor name search
+        return true;
+    }
+
+    /**
+     * Search doctors by name only (without service search)
+     */
+    public List<User> searchDoctorsByNameOnly(String searchingText) {
+        if (searchingText == null || searchingText.trim().isEmpty()) {
+            return getAllDoctors();
+        }
+        
+        String searchText = searchingText.trim();
+        
+        // Search by doctor names
+        List<User> nameResults = userRepository.searchDoctorsByName(searchText);
+        
+        // Also search with converted text (Cyrillic <-> Latin)
+        String convertedText = convertCyrillicLatin(searchingText);
+        if (!convertedText.equals(searchingText)) {
+            List<User> convertedNameResults = userRepository.searchDoctorsByName(convertedText);
+            nameResults.addAll(convertedNameResults);
+        }
+        
+        return nameResults.stream().distinct().toList();
     }
 }
