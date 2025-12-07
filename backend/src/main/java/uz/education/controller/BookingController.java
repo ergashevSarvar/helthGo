@@ -207,8 +207,13 @@ public class BookingController {
     @PostMapping("/getAvailableTimeSlotsV2")
     public ResponseEntity<ApiResponse<?>> getAvailableTimeSlotsV2(@RequestBody BookingRequest request) {
         try {
-            // Scenario 1: doctorId provided - use existing logic
-            if (request.getDoctorId() != null && !request.getDoctorId().trim().isEmpty()) {
+            // Scenario 1: doctorId provided WITHOUT categories - use existing logic
+            // If categories are also provided, use category-based search instead
+            boolean hasCategories = request.getTopCategoryId() != null || 
+                                   request.getCategoryId() != null || 
+                                   request.getLowCategoryId() != null;
+            
+            if (request.getDoctorId() != null && !request.getDoctorId().trim().isEmpty() && !hasCategories) {
                 if (request.getDate() == null) {
                     return ResponseEntity.ok(ApiResponse.error(74, "Sana kiritilishi shart"));
                 }

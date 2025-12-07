@@ -772,6 +772,15 @@ public class BookingService {
         
         List<String> availableSlots = new ArrayList<>();
         
+        // OPTIMIZATION: Sort bookings by start time for faster lookup
+        List<Booking> sortedBookings = new ArrayList<>(allBookings);
+        sortedBookings.sort((b1, b2) -> {
+            if (b1.getStartTime() == null && b2.getStartTime() == null) return 0;
+            if (b1.getStartTime() == null) return 1;
+            if (b2.getStartTime() == null) return -1;
+            return b1.getStartTime().compareTo(b2.getStartTime());
+        });
+        
         // 1. Check if doctor has working hours configured
         if (doctorsWH == null) {
             return availableSlots; // No working hours configured
@@ -910,23 +919,32 @@ public class BookingService {
             // Check if this time slot is booked
             boolean isBooked = false;
             LocalDateTime slotDateTime = date.atTime(currentTime);
+            LocalDateTime slotEnd = slotDateTime.plusMinutes(20);
             
-            for (Booking booking : allBookings) {
-                if (booking.getStartTime() != null && booking.getFinishedTime() != null) {
-                    LocalDateTime bookingStart = booking.getStartTime();
-                    LocalDateTime bookingEnd = booking.getFinishedTime();
-                    LocalDateTime slotEnd = slotDateTime.plusMinutes(20);
-                    
-                    // Check if slot overlaps with booking
-                    boolean overlaps = (!slotDateTime.isBefore(bookingStart) && slotDateTime.isBefore(bookingEnd)) ||
-                                      (slotEnd.isAfter(bookingStart) && !slotEnd.isAfter(bookingEnd)) ||
-                                      (!slotDateTime.isAfter(bookingStart) && !slotEnd.isBefore(bookingEnd)) ||
-                                      (!bookingStart.isAfter(slotDateTime) && !bookingEnd.isBefore(slotEnd));
-                    
-                    if (overlaps) {
-                        isBooked = true;
-                        break;
-                    }
+            // OPTIMIZATION: Use sorted bookings for faster lookup with early exit
+            for (Booking booking : sortedBookings) {
+                if (booking.getStartTime() == null || booking.getFinishedTime() == null) {
+                    continue;
+                }
+                
+                LocalDateTime bookingStart = booking.getStartTime();
+                LocalDateTime bookingEnd = booking.getFinishedTime();
+                
+                // Early exit: if booking starts after slot ends, no need to check further bookings
+                // (bookings are sorted by start time, so we can break here)
+                if (bookingStart.isAfter(slotEnd)) {
+                    break; // All remaining bookings start after this slot, no overlap possible
+                }
+                
+                // Skip bookings that end before slot starts
+                if (bookingEnd.isBefore(slotDateTime)) {
+                    continue;
+                }
+                
+                // Check if slot overlaps with booking (simplified overlap check)
+                if ((slotDateTime.isBefore(bookingEnd) && slotEnd.isAfter(bookingStart))) {
+                    isBooked = true;
+                    break;
                 }
             }
             
@@ -1335,12 +1353,24 @@ public class BookingService {
         String catStr = categoryId != null ? String.valueOf(categoryId) : null;
         String lowCatStr = lowCategoryId != null ? String.valueOf(lowCategoryId) : null;
 
+        long queryStartTime = System.currentTimeMillis();
         List<String> doctorIds = doctorServicesRepository.findDistinctUserIdsByCategories(
             topCatStr, catStr, lowCatStr);
+        long queryEndTime = System.currentTimeMillis();
+        
+        System.out.println("Found " + doctorIds.size() + " doctors for categories: top=" + topCategoryId + ", cat=" + categoryId + ", low=" + lowCategoryId + " (query took " + (queryEndTime - queryStartTime) + "ms)");
 
-        // Limit doctor count to prevent timeout (max 50 doctors)
-        if (doctorIds.size() > 50) {
-            doctorIds = doctorIds.subList(0, 50);
+        // Limit doctor count to prevent timeout (max 20 doctors for better performance)
+        if (doctorIds.size() > 20) {
+            System.out.println("Limiting doctors from " + doctorIds.size() + " to 20 to prevent timeout");
+            doctorIds = doctorIds.subList(0, 20);
+        }
+        
+        // Early return if no doctors found
+        if (doctorIds.isEmpty()) {
+            result.put("doctors", new ArrayList<>());
+            result.put("times", new ArrayList<>());
+            return result;
         }
 
         // Get treatTime and price1 from LowCategory once (outside loop)
@@ -1402,9 +1432,19 @@ public class BookingService {
         }
 
         // Batch load all bookings for all doctors on this date
-        LocalDateTime startOfDay = date.atStartOfDay();
-        LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
-        List<Booking> allBookings = bookingRepository.findByDoctorIdInAndDate(doctorIds, startOfDay, startOfNextDay);
+        // OPTIMIZATION: Only load bookings if we have doctors to process
+        List<Booking> allBookings = new ArrayList<>();
+        if (!doctorIds.isEmpty()) {
+            LocalDateTime startOfDay = date.atStartOfDay();
+            LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
+            try {
+                allBookings = bookingRepository.findByDoctorIdInAndDate(doctorIds, startOfDay, startOfNextDay);
+            } catch (Exception e) {
+                System.err.println("Error loading bookings: " + e.getMessage());
+                // Continue with empty bookings list
+                allBookings = new ArrayList<>();
+            }
+        }
         Map<String, List<Booking>> bookingsMap = new HashMap<>();
         for (Booking booking : allBookings) {
             String doctorId = booking.getDoctorId();
@@ -1417,15 +1457,30 @@ public class BookingService {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm");
 
         // Get available times for each doctor (using batch-loaded data)
-        for (String doctorId : doctorIds) {
+        // Limit processing time by processing only first 20 doctors
+        int maxDoctorsToProcess = Math.min(doctorIds.size(), 20);
+        System.out.println("Processing " + maxDoctorsToProcess + " doctors for date: " + date);
+        
+        long processingStartTime = System.currentTimeMillis();
+        for (int i = 0; i < maxDoctorsToProcess; i++) {
+            String doctorId = doctorIds.get(i);
             try {
                 // Use optimized version with pre-loaded data
+                // Get bookings for this specific doctor (already filtered by date)
+                List<Booking> doctorBookings = bookingsMap.getOrDefault(doctorId, new ArrayList<>());
+                
+                long doctorStartTime = System.currentTimeMillis();
                 List<String> availableTimes = getAvailableTimeSlotsOptimized(
                     doctorId, date, time, 
                     workingHoursMap.get(doctorId),
                     holidaysMap.getOrDefault(doctorId, new ArrayList<>()),
-                    bookingsMap.getOrDefault(doctorId, new ArrayList<>())
+                    doctorBookings
                 );
+                long doctorEndTime = System.currentTimeMillis();
+                
+                if (doctorEndTime - doctorStartTime > 1000) {
+                    System.out.println("Warning: Doctor " + doctorId + " processing took " + (doctorEndTime - doctorStartTime) + "ms");
+                }
 
                 // Add all times to distinct set
                 allTimesSet.addAll(availableTimes);
@@ -1457,42 +1512,42 @@ public class BookingService {
                 String doctorWorkingHours = "";
                 DoctorsWH doctorsWH = workingHoursMap.get(doctorId);
                 if (doctorsWH != null) {
-                    LocalTime startTime = null;
-                    LocalTime endTime = null;
+                    LocalTime workStartTime = null;
+                    LocalTime workEndTime = null;
 
                     switch (dayOfWeek) {
                         case MONDAY:
-                            startTime = doctorsWH.getMondayStartTime();
-                            endTime = doctorsWH.getMondayEndTime();
+                            workStartTime = doctorsWH.getMondayStartTime();
+                            workEndTime = doctorsWH.getMondayEndTime();
                             break;
                         case TUESDAY:
-                            startTime = doctorsWH.getTuesdayStartTime();
-                            endTime = doctorsWH.getTuesdayEndTime();
+                            workStartTime = doctorsWH.getTuesdayStartTime();
+                            workEndTime = doctorsWH.getTuesdayEndTime();
                             break;
                         case WEDNESDAY:
-                            startTime = doctorsWH.getWednesdayStartTime();
-                            endTime = doctorsWH.getWednesdayEndTime();
+                            workStartTime = doctorsWH.getWednesdayStartTime();
+                            workEndTime = doctorsWH.getWednesdayEndTime();
                             break;
                         case THURSDAY:
-                            startTime = doctorsWH.getThursdayStartTime();
-                            endTime = doctorsWH.getThursdayEndTime();
+                            workStartTime = doctorsWH.getThursdayStartTime();
+                            workEndTime = doctorsWH.getThursdayEndTime();
                             break;
                         case FRIDAY:
-                            startTime = doctorsWH.getFridayStartTime();
-                            endTime = doctorsWH.getFridayEndTime();
+                            workStartTime = doctorsWH.getFridayStartTime();
+                            workEndTime = doctorsWH.getFridayEndTime();
                             break;
                         case SATURDAY:
-                            startTime = doctorsWH.getSaturdayStartTime();
-                            endTime = doctorsWH.getSaturdayEndTime();
+                            workStartTime = doctorsWH.getSaturdayStartTime();
+                            workEndTime = doctorsWH.getSaturdayEndTime();
                             break;
                         case SUNDAY:
-                            startTime = doctorsWH.getSundayStartTime();
-                            endTime = doctorsWH.getSundayEndTime();
+                            workStartTime = doctorsWH.getSundayStartTime();
+                            workEndTime = doctorsWH.getSundayEndTime();
                             break;
                     }
 
-                    if (startTime != null && endTime != null) {
-                        doctorWorkingHours = startTime.format(formatter) + "-" + endTime.format(formatter);
+                    if (workStartTime != null && workEndTime != null) {
+                        doctorWorkingHours = workStartTime.format(formatter) + "-" + workEndTime.format(formatter);
                     }
                 }
 
@@ -1507,6 +1562,9 @@ public class BookingService {
                 e.printStackTrace();
             }
         }
+        
+        long processingEndTime = System.currentTimeMillis();
+        System.out.println("Total time to process " + maxDoctorsToProcess + " doctors: " + (processingEndTime - processingStartTime) + "ms");
 
         // Convert distinct times set to sorted list
         List<String> allTimes = new ArrayList<>(allTimesSet);
