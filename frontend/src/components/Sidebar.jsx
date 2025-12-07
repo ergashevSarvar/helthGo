@@ -149,6 +149,7 @@ const getMenuSections = (userType, t) => {
                 { text: t('qr_scanner_menu'), icon: <QrCodeIcon />, id: 'qr_scanner' },
                 { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
                 { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
+                { text: t('partners'), icon: <PartnerIcon />, id: 'partners' },
             ]
         },
         {
