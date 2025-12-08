@@ -1435,13 +1435,19 @@ export default function Bookings() {
                     <IconButton
                         size="small"
                         onClick={() => handleDeleteClick(params.row)}
-                        sx={{ 
-                            color: 'error.main',
-                            bgcolor: 'rgba(244, 67, 54, 0.1)',
+                        disabled={params.row.statusPayment === 1}
+                        sx={{
+                            color: params.row.statusPayment === 1 ? 'grey.500' : 'error.main',
+                            bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
                             '&:hover': {
-                                bgcolor: 'rgba(244, 67, 54, 0.2)',
+                                bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
+                            },
+                            '&.Mui-disabled': {
+                                color: 'grey.500',
+                                bgcolor: 'rgba(158, 158, 158, 0.1)',
                             },
                         }}
+                        title={params.row.statusPayment === 1 ? 'To\'lov to\'langan, bronni ochirib bo\'lmaydi' : 'Bronni ochirish'}
                     >
                         <DeleteIcon fontSize="small" />
                     </IconButton>

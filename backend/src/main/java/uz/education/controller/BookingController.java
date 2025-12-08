@@ -303,6 +303,9 @@ public class BookingController {
             } else {
                 return ResponseEntity.ok(ApiResponse.error(78, "Booking topilmadi yoki allaqachon o'chirilgan"));
             }
+        } catch (RuntimeException e) {
+            // Handle business rule violations (like paid bookings cannot be deleted)
+            return ResponseEntity.ok(ApiResponse.error(80, e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(79, "Booking o'chirishda xatolik yuz berdi: " + e.getMessage()));
         }

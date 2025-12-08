@@ -530,6 +530,13 @@ public class BookingService {
         Optional<Booking> optionalBooking = bookingRepository.findActiveById(id);
         if (optionalBooking.isPresent()) {
             Booking booking = optionalBooking.get();
+
+            // Check if booking is paid (statusPayment = 1)
+            if (booking.getStatusPayment() != null && booking.getStatusPayment() == 1) {
+                // Cannot delete paid bookings
+                throw new RuntimeException("To'lov to'langan bronlarni o'chirib bo'lmaydi");
+            }
+
             booking.setDeleted(1); // Soft delete
             bookingRepository.save(booking);
             return true;
