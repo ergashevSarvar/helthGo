@@ -135,10 +135,17 @@ public class BookingController {
             }
             return ResponseEntity.ok(ApiResponse.error(84, "Ushbu buyurtma tizimda topilmadi"));
         } catch (IllegalStateException e) {
-            if ("ALREADY_USED".equals(e.getMessage())) {
-                return ResponseEntity.ok(ApiResponse.error(84, "Ushbu buyurtma tizimda topilmadi"));
+            String errorMessage = e.getMessage();
+            if ("PAYMENT_NOT_PAID".equals(errorMessage)) {
+                return ResponseEntity.ok(ApiResponse.error(86, "Buyurtmaga to'lov qilinmagan"));
+            } else if ("ALREADY_COMPLETED".equals(errorMessage)) {
+                return ResponseEntity.ok(ApiResponse.error(87, "Ushbu Buyurtma yakunlangan"));
+            } else if ("ALREADY_CANCELLED".equals(errorMessage)) {
+                return ResponseEntity.ok(ApiResponse.error(88, "Ushbu buyurtma bekor qilingan"));
+            } else if ("ALREADY_USED".equals(errorMessage)) {
+                return ResponseEntity.ok(ApiResponse.error(89, "Ushbu buyurtma allaqachon yetib kelganligi belgilangan"));
             }
-            return ResponseEntity.ok(ApiResponse.error(85, "Booking olishda xatolik yuz berdi: " + e.getMessage()));
+            return ResponseEntity.ok(ApiResponse.error(85, "Booking olishda xatolik yuz berdi: " + errorMessage));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(85, "Booking olishda xatolik yuz berdi: " + e.getMessage()));
         }

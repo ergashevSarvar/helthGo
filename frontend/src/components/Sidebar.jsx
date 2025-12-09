@@ -315,82 +315,14 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
         setQrError("");
 
         try {
-            // 1️⃣ Avval booking ni tekshirish
-            const checkResponse = await api.post("/api/booking/getById", {
-                id: bookingId
-            });
-
-            // Agar booking topilmasa
-            if (checkResponse.data.resultCode !== 0 || !checkResponse.data.data) {
-                toast.error("Ushbu buyurtma topilmadi", {
-                    position: "top-right",
-                    autoClose: 3000,
-                });
-                setQrError("Ushbu buyurtma topilmadi");
-                return;
-            }
-
-            const bookingData = checkResponse.data.data;
-
-            // 2️⃣ To'lov holatini tekshirish
-            if (bookingData.statusPayment !== 1) {
-                toast.error("Ushbu buyurtmas uchun to'lov amalga oshirilmagan", {
-                    position: "top-right",
-                    autoClose: 3000,
-                });
-                setQrError("Ushbu buyurtmas uchun to'lov amalga oshirilmagan");
-                return;
-            }
-
-            // 3️⃣ Status holatini tekshirish (faqat status=0 bo'lsa ishlaydi)
-            const bookingStatus = bookingData.status;
-            if (bookingStatus === 1) {
-                toast.warning("Yakunlangan", {
-                    position: "top-right",
-                    autoClose: 3000,
-                });
-                setQrError("Yakunlangan");
-                return;
-            }
-            if (bookingStatus === 2) {
-                toast.warning("Bekor qilingan", {
-                    position: "top-right",
-                    autoClose: 3000,
-                });
-                setQrError("Bekor qilingan");
-                return;
-            }
-            if (bookingStatus === 3) {
-                toast.warning("Allaqachon yetib kelganligi belgilangan", {
-                    position: "top-right",
-                    autoClose: 3000,
-                });
-                setQrError("Allaqachon yetib kelganligi belgilangan");
-                return;
-            }
-            if (bookingStatus !== 0) {
-                toast.warning(`Buyurtma holati: ${bookingStatus}`, {
-                    position: "top-right",
-                    autoClose: 3000,
-                });
-                setQrError(`Buyurtma holati: ${bookingStatus}`);
-                return;
-            }
-
-            // 4️⃣ Agar hammasi yaxshi bo'lsa (status=0 va to'lov qilingan), status ni 3 ga o'zgartirish
+            // markAsUsed endpointida barcha tekshiruvlar qilinadi
             const response = await api.post("/api/booking/markAsUsed", {
                 id: bookingId
             });
 
-            const data = response.data?.data;
-            if (!data) {
-                toast.error("Ushbu buyurtma topilmadi", {
-                    position: "top-right",
-                    autoClose: 3000,
-                });
-                setQrError("Ushbu buyurtma topilmadi");
-                return;
-            }
+            // Agar muvaffaqiyatli bo'lsa
+            if (response.data.resultCode === 0 && response.data.data) {
+                const data = response.data.data;
 
             // 🔊 SUCCESS SOUND
             if (successAudioRef.current) {
@@ -520,14 +452,44 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
 
         } catch (err) {
             console.error(err);
+            // Backend dan kelgan xatolik xabarlarini olish
             const errorMessage = err.response?.data?.resultNote || err.message || "Xatolik yuz berdi";
+            const errorCode = err.response?.data?.resultCode;
             
-            // Backend dan kelgan xatolik xabarlarini tekshirish
-            if (errorMessage.includes("topilmadi") || errorMessage.includes("Ushbu buyurtma")) {
-                toast.error(errorMessage, {
-                    position: "top-right",
-                    autoClose: 3000,
-                });
+            // Backend dan kelgan maxsus xatolik xabarlarini ko'rsatish
+            if (errorMessage) {
+                // Error code lar: 86 - to'lov qilinmagan, 87 - yakunlangan, 88 - bekor qilingan, 89 - allaqachon yetib kelgan
+                if (errorCode === 86 || errorMessage.includes("to'lov")) {
+                    toast.error(errorMessage, {
+                        position: "top-right",
+                        autoClose: 3000,
+                    });
+                } else if (errorCode === 87 || errorMessage.includes("yakunlangan")) {
+                    toast.warning(errorMessage, {
+                        position: "top-right",
+                        autoClose: 3000,
+                    });
+                } else if (errorCode === 88 || errorMessage.includes("bekor")) {
+                    toast.warning(errorMessage, {
+                        position: "top-right",
+                        autoClose: 3000,
+                    });
+                } else if (errorCode === 89 || errorMessage.includes("yetib kelgan")) {
+                    toast.warning(errorMessage, {
+                        position: "top-right",
+                        autoClose: 3000,
+                    });
+                } else if (errorCode === 84 || errorMessage.includes("topilmadi")) {
+                    toast.error(errorMessage, {
+                        position: "top-right",
+                        autoClose: 3000,
+                    });
+                } else {
+                    toast.error(errorMessage, {
+                        position: "top-right",
+                        autoClose: 3000,
+                    });
+                }
                 setQrError(errorMessage);
             } else {
                 toast.error("Status yangilashda xatolik!", {
