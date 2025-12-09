@@ -22,6 +22,8 @@ import {
     Button,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import logoImage from '../assets/logo.png';
 import api from '../api/axios';
 import { useNavigate } from 'react-router-dom';
@@ -320,7 +322,10 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
 
             // Agar booking topilmasa
             if (checkResponse.data.resultCode !== 0 || !checkResponse.data.data) {
-                alert("Ushbu buyurtma topilmadi");
+                toast.error("Ushbu buyurtma topilmadi", {
+                    position: "top-right",
+                    autoClose: 3000,
+                });
                 setQrError("Ushbu buyurtma topilmadi");
                 return;
             }
@@ -329,7 +334,10 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
 
             // 2️⃣ To'lov holatini tekshirish
             if (bookingData.statusPayment !== 1) {
-                alert("Ushbu buyurtmas uchun to'lov amalga oshirilmagan");
+                toast.error("Ushbu buyurtmas uchun to'lov amalga oshirilmagan", {
+                    position: "top-right",
+                    autoClose: 3000,
+                });
                 setQrError("Ushbu buyurtmas uchun to'lov amalga oshirilmagan");
                 return;
             }
@@ -337,22 +345,34 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             // 3️⃣ Status holatini tekshirish (faqat status=0 bo'lsa ishlaydi)
             const bookingStatus = bookingData.status;
             if (bookingStatus === 1) {
-                alert("Yakunlangan");
+                toast.warning("Yakunlangan", {
+                    position: "top-right",
+                    autoClose: 3000,
+                });
                 setQrError("Yakunlangan");
                 return;
             }
             if (bookingStatus === 2) {
-                alert("Bekor qilingan");
+                toast.warning("Bekor qilingan", {
+                    position: "top-right",
+                    autoClose: 3000,
+                });
                 setQrError("Bekor qilingan");
                 return;
             }
             if (bookingStatus === 3) {
-                alert("Allaqachon yetib kelganligi belgilangan");
+                toast.warning("Allaqachon yetib kelganligi belgilangan", {
+                    position: "top-right",
+                    autoClose: 3000,
+                });
                 setQrError("Allaqachon yetib kelganligi belgilangan");
                 return;
             }
             if (bookingStatus !== 0) {
-                alert(`Buyurtma holati: ${bookingStatus}`);
+                toast.warning(`Buyurtma holati: ${bookingStatus}`, {
+                    position: "top-right",
+                    autoClose: 3000,
+                });
                 setQrError(`Buyurtma holati: ${bookingStatus}`);
                 return;
             }
@@ -364,7 +384,10 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
 
             const data = response.data?.data;
             if (!data) {
-                alert("Ushbu buyurtma topilmadi");
+                toast.error("Ushbu buyurtma topilmadi", {
+                    position: "top-right",
+                    autoClose: 3000,
+                });
                 setQrError("Ushbu buyurtma topilmadi");
                 return;
             }
@@ -374,6 +397,12 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 successAudioRef.current.currentTime = 0;
                 successAudioRef.current.play().catch(() => {});
             }
+
+            // ✅ Muvaffaqiyatli xabar
+            toast.success("Buyurtma muvaffaqiyatli qayta ishlandi!", {
+                position: "top-right",
+                autoClose: 2000,
+            });
 
             // Check uchun kerak bo'ladigan qiymatlar
             const serviceName = data.categories?.lowCategory?.nameUz || data.categories?.lowCategory?.nameRu || "Xizmat";
@@ -495,10 +524,16 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             
             // Backend dan kelgan xatolik xabarlarini tekshirish
             if (errorMessage.includes("topilmadi") || errorMessage.includes("Ushbu buyurtma")) {
-                alert(errorMessage);
+                toast.error(errorMessage, {
+                    position: "top-right",
+                    autoClose: 3000,
+                });
                 setQrError(errorMessage);
             } else {
-                alert("Status yangilashda xatolik!");
+                toast.error("Status yangilashda xatolik!", {
+                    position: "top-right",
+                    autoClose: 3000,
+                });
                 setQrError("Status yangilashda xatolik!");
             }
         }
@@ -1015,6 +1050,18 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
         </Drawer>
         
         <audio ref={successAudioRef} src="/sounds/check.mp3" preload="auto" />
+        <ToastContainer 
+            position="top-right"
+            autoClose={3000}
+            hideProgressBar={false}
+            newestOnTop={false}
+            closeOnClick
+            rtl={false}
+            pauseOnFocusLoss
+            draggable
+            pauseOnHover
+            theme="light"
+        />
         </>
     );
 }
