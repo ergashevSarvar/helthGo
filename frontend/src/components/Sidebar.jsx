@@ -44,6 +44,8 @@ import {
     BookOnline as BookingIcon,
     QrCode2 as QrCodeIcon,
     Handshake as PartnerIcon,
+    CheckCircle as CheckCircleIcon,
+    ContentCopy as ContentCopyIcon,
 } from '@mui/icons-material';
 
 
@@ -605,6 +607,21 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
         setLastQrValue('');
     };
 
+    const handleCopyQrValue = async () => {
+        if (!lastQrValue) return;
+        try {
+            await navigator.clipboard.writeText(lastQrValue);
+            // Show temporary success feedback
+            const originalValue = lastQrValue;
+            setLastQrValue(originalValue + ' ✓'); // Add checkmark temporarily
+            setTimeout(() => {
+                setLastQrValue(originalValue);
+            }, 2000);
+        } catch (err) {
+            console.error('Failed to copy:', err);
+        }
+    };
+
     useEffect(() => {
         if (!qrScannerOpen) return;
 
@@ -943,52 +960,171 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                         <Box
                             sx={{
                                 mt: 3,
-                                p: 2,
-                                borderRadius: 2,
-                                bgcolor: 'success.light',
-                                border: '2px solid',
-                                borderColor: 'success.main',
-                                wordBreak: 'break-word',
+                                borderRadius: '16px',
+                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                boxShadow: '0 8px 24px rgba(102, 126, 234, 0.3)',
+                                overflow: 'hidden',
+                                position: 'relative',
+                                animation: 'slideIn 0.3s ease-out',
+                                '@keyframes slideIn': {
+                                    from: {
+                                        opacity: 0,
+                                        transform: 'translateY(-10px)',
+                                    },
+                                    to: {
+                                        opacity: 1,
+                                        transform: 'translateY(0)',
+                                    },
+                                },
                             }}
                         >
-                            <Typography
-                                variant="caption"
-                                color="text.secondary"
-                                sx={{ fontWeight: 700, display: 'block', mb: 1, fontSize: '0.75rem', textTransform: 'uppercase' }}
-                            >
-                                {t('qr_scanner_last_value') || "Oxirgi o'qilgan qiymat"}
-                            </Typography>
-                            <Typography 
-                                variant="body1" 
-                                sx={{ 
-                                    wordBreak: 'break-all',
-                                    fontFamily: 'monospace',
-                                    fontSize: '0.95rem',
-                                    fontWeight: 600,
-                                    color: 'text.primary',
-                                    backgroundColor: 'rgba(255, 255, 255, 0.7)',
-                                    p: 1.5,
-                                    borderRadius: 1,
+                            {/* Decorative background pattern */}
+                            <Box
+                                sx={{
+                                    position: 'absolute',
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    opacity: 0.1,
+                                    backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)',
+                                    backgroundSize: '20px 20px',
                                 }}
-                            >
-                                {lastQrValue}
-                            </Typography>
+                            />
+                            
+                            <Box sx={{ position: 'relative', p: 3 }}>
+                                {/* Header with icon */}
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
+                                    <Box
+                                        sx={{
+                                            width: 40,
+                                            height: 40,
+                                            borderRadius: '12px',
+                                            background: 'rgba(255, 255, 255, 0.2)',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            backdropFilter: 'blur(10px)',
+                                        }}
+                                    >
+                                        <CheckCircleIcon sx={{ color: 'white', fontSize: 24 }} />
+                                    </Box>
+                                    <Typography
+                                        variant="subtitle2"
+                                        sx={{
+                                            color: 'white',
+                                            fontWeight: 700,
+                                            fontSize: '0.875rem',
+                                            letterSpacing: '0.5px',
+                                            textTransform: 'uppercase',
+                                        }}
+                                    >
+                                        {t('qr_scanner_last_value') || "O'qilgan QR kod"}
+                                    </Typography>
+                                </Box>
+
+                                {/* QR Code Value */}
+                                <Box
+                                    sx={{
+                                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                                        borderRadius: '12px',
+                                        p: 2.5,
+                                        border: '1px solid rgba(255, 255, 255, 0.3)',
+                                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+                                        position: 'relative',
+                                    }}
+                                >
+                                    <Typography
+                                        variant="body1"
+                                        sx={{
+                                            wordBreak: 'break-all',
+                                            fontFamily: 'monospace',
+                                            fontSize: '0.9rem',
+                                            fontWeight: 500,
+                                            color: '#2d3748',
+                                            lineHeight: 1.6,
+                                            pr: 5,
+                                        }}
+                                    >
+                                        {lastQrValue}
+                                    </Typography>
+                                    
+                                    {/* Copy Button */}
+                                    <IconButton
+                                        onClick={handleCopyQrValue}
+                                        size="small"
+                                        sx={{
+                                            position: 'absolute',
+                                            top: 8,
+                                            right: 8,
+                                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                                            color: '#667eea',
+                                            '&:hover': {
+                                                backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                                                transform: 'scale(1.1)',
+                                            },
+                                            transition: 'all 0.2s ease',
+                                        }}
+                                        title="Nusxalash"
+                                    >
+                                        <ContentCopyIcon fontSize="small" />
+                                    </IconButton>
+                                </Box>
+                            </Box>
                         </Box>
                     )}
                     {qrError && (
                         <Box
                             sx={{
                                 mt: 2,
-                                p: 2,
-                                borderRadius: 2,
-                                bgcolor: 'error.light',
-                                border: '2px solid',
-                                borderColor: 'error.main',
+                                borderRadius: '16px',
+                                background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+                                boxShadow: '0 8px 24px rgba(245, 87, 108, 0.3)',
+                                overflow: 'hidden',
+                                position: 'relative',
+                                animation: 'slideIn 0.3s ease-out',
                             }}
                         >
-                            <Typography color="error" variant="body2" sx={{ fontWeight: 600 }}>
-                                {qrError}
-                            </Typography>
+                            <Box
+                                sx={{
+                                    position: 'absolute',
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    opacity: 0.1,
+                                    backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)',
+                                    backgroundSize: '20px 20px',
+                                }}
+                            />
+                            <Box sx={{ position: 'relative', p: 2.5, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                <Box
+                                    sx={{
+                                        width: 36,
+                                        height: 36,
+                                        borderRadius: '10px',
+                                        background: 'rgba(255, 255, 255, 0.2)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        backdropFilter: 'blur(10px)',
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    <Typography sx={{ color: 'white', fontSize: '20px', fontWeight: 'bold' }}>!</Typography>
+                                </Box>
+                                <Typography
+                                    variant="body2"
+                                    sx={{
+                                        color: 'white',
+                                        fontWeight: 600,
+                                        fontSize: '0.9rem',
+                                        lineHeight: 1.5,
+                                    }}
+                                >
+                                    {qrError}
+                                </Typography>
+                            </Box>
                         </Box>
                     )}
                 </DialogContent>
