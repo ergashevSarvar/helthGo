@@ -1436,7 +1436,7 @@ export default function Bookings() {
                         size="small"
                         onClick={() => handleDeleteClick(params.row)}
                         disabled={params.row.statusPayment === 1}
-                        sx={{
+                        sx={{ 
                             color: params.row.statusPayment === 1 ? 'grey.500' : 'error.main',
                             bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
                             '&:hover': {

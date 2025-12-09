@@ -51,10 +51,31 @@ import {
 
 // Alternative implementation using @yudiel/react-qr-scanner (React 18 compatible!)
 const SimpleQrScanner = ({ onDetected, onError, instruction }) => {
+    const lastScannedRef = useRef(null);
+    const scanTimeoutRef = useRef(null);
+
     const handleScan = (detectedCodes) => {
         if (detectedCodes && detectedCodes.length > 0) {
             const data = detectedCodes[0].rawValue;
             if (data) {
+                // Prevent duplicate scans within 2 seconds
+                if (lastScannedRef.current === data && scanTimeoutRef.current) {
+                    return;
+                }
+                
+                lastScannedRef.current = data;
+                
+                // Clear previous timeout
+                if (scanTimeoutRef.current) {
+                    clearTimeout(scanTimeoutRef.current);
+                }
+                
+                // Reset after 2 seconds to allow re-scanning the same code
+                scanTimeoutRef.current = setTimeout(() => {
+                    lastScannedRef.current = null;
+                }, 2000);
+                
+                console.log('QR Code detected:', data);
                 onDetected?.(data);
             }
         }
@@ -65,16 +86,25 @@ const SimpleQrScanner = ({ onDetected, onError, instruction }) => {
         onError?.(err?.message || 'QR scanner error');
     };
 
+    useEffect(() => {
+        return () => {
+            if (scanTimeoutRef.current) {
+                clearTimeout(scanTimeoutRef.current);
+            }
+        };
+    }, []);
+
     return (
         <Box
             sx={{
                 width: '100%',
-                maxWidth: 360,
+                maxWidth: 500,
                 mx: 'auto',
                 borderRadius: 2,
                 overflow: 'hidden',
                 boxShadow: 3,
                 position: 'relative',
+                backgroundColor: '#000',
             }}
         >
             <Typography
@@ -87,27 +117,54 @@ const SimpleQrScanner = ({ onDetected, onError, instruction }) => {
                     right: 8,
                     textAlign: 'center',
                     zIndex: 2,
-                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
                     borderRadius: 1,
-                    p: 1,
+                    p: 1.5,
+                    fontWeight: 600,
                 }}
             >
                 {instruction}
             </Typography>
+            <Box
+                sx={{
+                    position: 'absolute',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    width: '80%',
+                    height: '80%',
+                    border: '2px dashed rgba(76, 175, 80, 0.8)',
+                    borderRadius: 2,
+                    zIndex: 1,
+                    pointerEvents: 'none',
+                }}
+            />
             <Scanner
                 onScan={handleScan}
                 onError={handleError}
                 constraints={{
-                    facingMode: 'environment'
+                    facingMode: 'environment',
+                    video: {
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                    }
                 }}
+                scanDelay={300}
                 styles={{
                     container: {
                         width: '100%',
-                        height: 'auto'
+                        height: 'auto',
+                        minHeight: '400px',
+                        position: 'relative',
                     },
                     video: {
                         width: '100%',
-                        height: 'auto'
+                        height: 'auto',
+                        minHeight: '400px',
+                        objectFit: 'cover',
+                    },
+                    finderBorder: {
+                        borderColor: 'rgba(76, 175, 80, 0.8)',
                     }
                 }}
             />
@@ -327,7 +384,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
 
             const data = response.data?.data;
             if (!data) {
-                alert("Booking topilmadi!");
+                setQrError("Ushbu buyurtma tizimda topilmadi");
                 return;
             }
 
@@ -421,10 +478,10 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
 
         } catch (err) {
             console.error(err);
-            alert("Status yangilashda xatolik!");
+            setQrError(err.response?.data?.resultNote || "Ushbu buyurtma tizimda topilmadi");
         }
 
-        setQrScannerOpen(false);
+        // Don't close the scanner - let user see the scanned content and scan more if needed
 
     }, []);
 
@@ -885,29 +942,54 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                     {lastQrValue && (
                         <Box
                             sx={{
-                                mt: 2,
-                                p: 1.5,
+                                mt: 3,
+                                p: 2,
                                 borderRadius: 2,
-                                bgcolor: 'grey.100',
+                                bgcolor: 'success.light',
+                                border: '2px solid',
+                                borderColor: 'success.main',
                                 wordBreak: 'break-word',
                             }}
                         >
                             <Typography
                                 variant="caption"
                                 color="text.secondary"
-                                sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}
+                                sx={{ fontWeight: 700, display: 'block', mb: 1, fontSize: '0.75rem', textTransform: 'uppercase' }}
                             >
-                                {t('qr_scanner_last_value')}
+                                {t('qr_scanner_last_value') || "Oxirgi o'qilgan qiymat"}
                             </Typography>
-                            <Typography variant="body1" sx={{ wordBreak: 'break-all' }}>
+                            <Typography 
+                                variant="body1" 
+                                sx={{ 
+                                    wordBreak: 'break-all',
+                                    fontFamily: 'monospace',
+                                    fontSize: '0.95rem',
+                                    fontWeight: 600,
+                                    color: 'text.primary',
+                                    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+                                    p: 1.5,
+                                    borderRadius: 1,
+                                }}
+                            >
                                 {lastQrValue}
                             </Typography>
                         </Box>
                     )}
                     {qrError && (
-                        <Typography color="error" variant="body2" sx={{ mt: 2 }}>
-                            {qrError}
-                        </Typography>
+                        <Box
+                            sx={{
+                                mt: 2,
+                                p: 2,
+                                borderRadius: 2,
+                                bgcolor: 'error.light',
+                                border: '2px solid',
+                                borderColor: 'error.main',
+                            }}
+                        >
+                            <Typography color="error" variant="body2" sx={{ fontWeight: 600 }}>
+                                {qrError}
+                            </Typography>
+                        </Box>
                     )}
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>
