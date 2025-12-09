@@ -113,7 +113,9 @@ public class BookingController {
             if (request.getId() == null || request.getId().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(70, "Booking ID kiritilishi shart"));
             }
-            Map<String, Object> booking = bookingService.getEnhancedBookingById(request.getId());
+            // Trim booking ID to handle any whitespace issues
+            String bookingId = request.getId().trim();
+            Map<String, Object> booking = bookingService.getEnhancedBookingById(bookingId);
             if (booking != null) {
                 return ResponseEntity.ok(ApiResponse.success(booking, "Booking muvaffaqiyatli olindi"));
             }
@@ -129,7 +131,9 @@ public class BookingController {
             if (request.getId() == null || request.getId().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(83, "Booking ID kiritilishi shart"));
             }
-            Map<String, Object> booking = bookingService.markBookingAsUsed(request.getId());
+            // Trim booking ID to handle any whitespace issues
+            String bookingId = request.getId().trim();
+            Map<String, Object> booking = bookingService.markBookingAsUsed(bookingId);
             if (booking != null) {
                 return ResponseEntity.ok(ApiResponse.success(booking, "Booking muvaffaqiyatli olindi"));
             }

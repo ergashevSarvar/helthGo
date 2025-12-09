@@ -244,6 +244,15 @@ public class BookingService {
     }
 
     public Map<String, Object> getEnhancedBookingById(String id) {
+        // Trim and validate booking ID
+        if (id == null) {
+            return null;
+        }
+        id = id.trim();
+        if (id.isEmpty()) {
+            return null;
+        }
+        
         // Find booking by ID (including deleted ones for QR code scanning and general access)
         Optional<Booking> bookingOpt = bookingRepository.findById(id);
         if (bookingOpt.isPresent()) {
@@ -263,10 +272,35 @@ public class BookingService {
      *         "ALREADY_USED" - if status = 3
      */
     public Map<String, Object> markBookingAsUsed(String bookingId) {
+        // Trim and validate booking ID
+        if (bookingId == null) {
+            System.out.println("markBookingAsUsed: bookingId is null");
+            return null;
+        }
+        bookingId = bookingId.trim();
+        if (bookingId.isEmpty()) {
+            System.out.println("markBookingAsUsed: bookingId is empty after trim");
+            return null;
+        }
+        
+        System.out.println("markBookingAsUsed: Searching for booking with ID: [" + bookingId + "] (length: " + bookingId.length() + ")");
+        
         // Find booking by ID (including deleted ones for QR code scanning)
         Optional<Booking> bookingOpt = bookingRepository.findById(bookingId);
         if (!bookingOpt.isPresent()) {
-            return null; // Booking not found
+            // Log for debugging - try to find any booking with similar ID
+            System.out.println("Booking not found with ID: [" + bookingId + "]");
+            // Try to find with findActiveById as fallback
+            Optional<Booking> activeBookingOpt = bookingRepository.findActiveById(bookingId);
+            if (activeBookingOpt.isPresent()) {
+                System.out.println("Found booking with findActiveById, but it might be deleted");
+                bookingOpt = activeBookingOpt;
+            } else {
+                // Log total bookings count for debugging
+                long totalBookings = bookingRepository.count();
+                System.out.println("Total bookings in database: " + totalBookings);
+                return null; // Booking not found
+            }
         }
         
         Booking booking = bookingOpt.get();
