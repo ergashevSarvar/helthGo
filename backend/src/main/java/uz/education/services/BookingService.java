@@ -244,7 +244,17 @@ public class BookingService {
     }
 
     public Map<String, Object> getEnhancedBookingById(String id) {
-        Optional<Booking> bookingOpt = bookingRepository.findActiveById(id);
+        // Trim and validate booking ID
+        if (id == null) {
+            return null;
+        }
+        id = id.trim();
+        if (id.isEmpty()) {
+            return null;
+        }
+        
+        // Find booking by ID (including deleted ones for QR code scanning and general access)
+        Optional<Booking> bookingOpt = bookingRepository.findById(id);
         if (bookingOpt.isPresent()) {
             return createEnhancedBookingResponse(bookingOpt.get());
         }
@@ -255,22 +265,77 @@ public class BookingService {
      * Mark booking as used (status = 3) and return enhanced booking data
      * @param bookingId The booking ID
      * @return Enhanced booking data with doctor, patient, and category information, or null if booking not found
-     * @throws IllegalStateException if booking is already used (status = 3)
+     * @throws IllegalStateException with specific error codes:
+     *         "PAYMENT_NOT_PAID" - if statusPayment = 0
+     *         "ALREADY_COMPLETED" - if status = 1
+     *         "ALREADY_CANCELLED" - if status = 2
+     *         "ALREADY_USED" - if status = 3
      */
     public Map<String, Object> markBookingAsUsed(String bookingId) {
-        Optional<Booking> bookingOpt = bookingRepository.findActiveById(bookingId);
-        if (bookingOpt.isPresent()) {
-            Booking booking = bookingOpt.get();
-            // Check if booking is already used (status = 3)
-            if (booking.getStatus() != null && booking.getStatus() == 3) {
-                throw new IllegalStateException("ALREADY_USED"); // Already used
+        // Trim and validate booking ID
+        if (bookingId == null) {
+            System.out.println("markBookingAsUsed: bookingId is null");
+            return null;
+        }
+        bookingId = bookingId.trim();
+        if (bookingId.isEmpty()) {
+            System.out.println("markBookingAsUsed: bookingId is empty after trim");
+            return null;
+        }
+        
+        System.out.println("markBookingAsUsed: Searching for booking with ID: [" + bookingId + "] (length: " + bookingId.length() + ")");
+        
+        // Find booking by ID (including deleted ones for QR code scanning)
+        Optional<Booking> bookingOpt = bookingRepository.findById(bookingId);
+        if (!bookingOpt.isPresent()) {
+            // Log for debugging - try to find any booking with similar ID
+            System.out.println("Booking not found with ID: [" + bookingId + "]");
+            // Try to find with findActiveById as fallback
+            Optional<Booking> activeBookingOpt = bookingRepository.findActiveById(bookingId);
+            if (activeBookingOpt.isPresent()) {
+                System.out.println("Found booking with findActiveById, but it might be deleted");
+                bookingOpt = activeBookingOpt;
+            } else {
+                // Log total bookings count for debugging
+                long totalBookings = bookingRepository.count();
+                System.out.println("Total bookings in database: " + totalBookings);
+                return null; // Booking not found
             }
-            // Update status to 3 (used)
+        }
+        
+        Booking booking = bookingOpt.get();
+        
+        // 1. Check payment status
+        if (booking.getStatusPayment() == null || booking.getStatusPayment() == 0) {
+            throw new IllegalStateException("PAYMENT_NOT_PAID"); // Payment not paid
+        }
+        
+        // 2. Check booking status
+        Integer status = booking.getStatus();
+        if (status == null) {
+            status = 0; // Default to created if null
+        }
+        
+        if (status == 1) {
+            throw new IllegalStateException("ALREADY_COMPLETED"); // Already completed
+        }
+        if (status == 2) {
+            throw new IllegalStateException("ALREADY_CANCELLED"); // Already cancelled
+        }
+        if (status == 3) {
+            throw new IllegalStateException("ALREADY_USED"); // Already used
+        }
+        
+        // 3. Only proceed if status = 0 and statusPayment = 1
+        if (status == 0 && booking.getStatusPayment() == 1) {
+            // Update status to 3 (arrived/used)
             booking.setStatus(3);
             Booking updated = bookingRepository.save(booking);
             return createEnhancedBookingResponse(updated);
         }
-        return null; // Booking not found
+        
+        // Should not reach here, but return null as fallback
+        return null;
     }
 
     /**
@@ -751,9 +816,9 @@ public class BookingService {
                 }
 
                 if (!isPastTime) {
-                    // Format as 24 hourly format (e.g., "9:00", "9:25", "15:30")
-                    String formattedTime = currentTime.format(formatter);
-                    availableSlots.add(formattedTime);
+                // Format as 24 hourly format (e.g., "9:00", "9:25", "15:30")
+                String formattedTime = currentTime.format(formatter);
+                availableSlots.add(formattedTime);
                 }
             }
             
@@ -1489,8 +1554,8 @@ public class BookingService {
                     System.out.println("Warning: Doctor " + doctorId + " processing took " + (doctorEndTime - doctorStartTime) + "ms");
                 }
 
-                // Add all times to distinct set
-                allTimesSet.addAll(availableTimes);
+            // Add all times to distinct set
+            allTimesSet.addAll(availableTimes);
 
                 // Get doctor name from map
                 User doctor = doctorMap.get(doctorId);
@@ -1499,69 +1564,69 @@ public class BookingService {
                     : "Unknown Doctor";
 
                 // Get doctor speciality from map
-                String doctorSpeciality = "";
+            String doctorSpeciality = "";
                 if (doctor != null) {
                     String specialityId = doctor.getSpeciality();
-                    if (specialityId != null && !specialityId.trim().isEmpty()) {
-                        try {
-                            Long specId = Long.parseLong(specialityId.trim());
+                if (specialityId != null && !specialityId.trim().isEmpty()) {
+                    try {
+                        Long specId = Long.parseLong(specialityId.trim());
                             DoctorType doctorType = doctorTypeMap.get(specId);
                             if (doctorType != null) {
                                 doctorSpeciality = doctorType.getNameUz();
-                            }
-                        } catch (NumberFormatException e) {
-                            // Invalid speciality ID
                         }
+                    } catch (NumberFormatException e) {
+                        // Invalid speciality ID
                     }
                 }
+            }
 
                 // Get doctor working hours for this date from map
-                String doctorWorkingHours = "";
+            String doctorWorkingHours = "";
                 DoctorsWH doctorsWH = workingHoursMap.get(doctorId);
                 if (doctorsWH != null) {
                     LocalTime workStartTime = null;
                     LocalTime workEndTime = null;
 
-                    switch (dayOfWeek) {
-                        case MONDAY:
+                switch (dayOfWeek) {
+                    case MONDAY:
                             workStartTime = doctorsWH.getMondayStartTime();
                             workEndTime = doctorsWH.getMondayEndTime();
-                            break;
-                        case TUESDAY:
+                        break;
+                    case TUESDAY:
                             workStartTime = doctorsWH.getTuesdayStartTime();
                             workEndTime = doctorsWH.getTuesdayEndTime();
-                            break;
-                        case WEDNESDAY:
+                        break;
+                    case WEDNESDAY:
                             workStartTime = doctorsWH.getWednesdayStartTime();
                             workEndTime = doctorsWH.getWednesdayEndTime();
-                            break;
-                        case THURSDAY:
+                        break;
+                    case THURSDAY:
                             workStartTime = doctorsWH.getThursdayStartTime();
                             workEndTime = doctorsWH.getThursdayEndTime();
-                            break;
-                        case FRIDAY:
+                        break;
+                    case FRIDAY:
                             workStartTime = doctorsWH.getFridayStartTime();
                             workEndTime = doctorsWH.getFridayEndTime();
-                            break;
-                        case SATURDAY:
+                        break;
+                    case SATURDAY:
                             workStartTime = doctorsWH.getSaturdayStartTime();
                             workEndTime = doctorsWH.getSaturdayEndTime();
-                            break;
-                        case SUNDAY:
+                        break;
+                    case SUNDAY:
                             workStartTime = doctorsWH.getSundayStartTime();
                             workEndTime = doctorsWH.getSundayEndTime();
-                            break;
-                    }
+                        break;
+                }
 
                     if (workStartTime != null && workEndTime != null) {
                         doctorWorkingHours = workStartTime.format(formatter) + "-" + workEndTime.format(formatter);
-                    }
                 }
+            }
 
-                if (!availableTimes.isEmpty()) {
-                    doctorsList.add(new DoctorAvailableTimesResponse(
-                        doctorId, doctorName, availableTimes,
-                        doctorSpeciality, doctorWorkingHours, treatTime, price1));
+            if (!availableTimes.isEmpty()) {
+                doctorsList.add(new DoctorAvailableTimesResponse(
+                    doctorId, doctorName, availableTimes,
+                    doctorSpeciality, doctorWorkingHours, treatTime, price1));
                 }
             } catch (Exception e) {
                 // Log error but continue with other doctors

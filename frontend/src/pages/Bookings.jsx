@@ -612,20 +612,20 @@ export default function Bookings() {
 
     const getStatusText = (status) => {
         switch (status) {
-            case 0: return t('booking_status_pending');
-            case 1: return t('booking_status_confirmed');
-            case 2: return t('booking_status_completed');
-            case 3: return t('booking_status_cancelled');
+            case 0: return t('booking_status_created');
+            case 1: return t('booking_status_completed');
+            case 2: return t('booking_status_cancelled');
+            case 3: return t('booking_status_arrived');
             default: return 'Noma\'lum';
         }
     };
 
     const getStatusColor = (status) => {
         switch (status) {
-            case 0: return 'warning';
-            case 1: return 'info';
-            case 2: return 'success';
-            case 3: return 'error';
+            case 0: return 'warning'; // created - sariq
+            case 1: return 'success'; // completed - yashil
+            case 2: return 'error'; // cancelled - qizil
+            case 3: return 'info'; // arrived - ko'k
             default: return 'default';
         }
     };
@@ -997,7 +997,7 @@ export default function Bookings() {
                 toast.error('Vaqt tanlanishi shart');
                 return;
             }
-            
+
             const bookingData = {
                 patientId: patientId,
                 doctorId: formData.doctorId,
@@ -1205,7 +1205,7 @@ export default function Bookings() {
                             return (
                                 <Typography variant="body2" fontWeight="600" color="text.secondary">
                                     {rowNumber}
-                                </Typography>
+                </Typography>
                             );
                         }
                     } catch (error) {
@@ -1631,10 +1631,10 @@ export default function Bookings() {
                                             }}
                                         >
                                             <MenuItem value="all">{t('booking_all_status')}</MenuItem>
-                                            <MenuItem value="0">{t('booking_status_pending')}</MenuItem>
-                                            <MenuItem value="1">{t('booking_status_confirmed')}</MenuItem>
-                                            <MenuItem value="2">{t('booking_status_completed')}</MenuItem>
-                                            <MenuItem value="3">{t('booking_status_cancelled')}</MenuItem>
+                                            <MenuItem value="0">{t('booking_status_created')}</MenuItem>
+                                            <MenuItem value="1">{t('booking_status_completed')}</MenuItem>
+                                            <MenuItem value="2">{t('booking_status_cancelled')}</MenuItem>
+                                            <MenuItem value="3">{t('booking_status_arrived')}</MenuItem>
                                         </Select>
                                     </FormControl>
                                 </Grid>
@@ -1944,7 +1944,7 @@ export default function Bookings() {
                                             setPatientSearchValue('');
                                         }
                                     }}
-                                    disabled={dialogMode === 'view'}
+                                        disabled={dialogMode === 'view'}
                                     renderInput={(params) => (
                                         <TextField
                                             {...params}
@@ -1952,15 +1952,15 @@ export default function Bookings() {
                                             error={!!validationErrors.patientId}
                                             helperText={validationErrors.patientId || 'Bemor tanlang yoki yangi bemor FISH ni kiriting'}
                                             placeholder="Bemor qidirish yoki FISH kiriting"
-                                            sx={{
+                                        sx={{
                                                 '& .MuiOutlinedInput-root': {
-                                                    backgroundColor: '#f5f5f5',
-                                                    borderRadius: '12px',
-                                                    '&:hover': {
-                                                        backgroundColor: '#eeeeee',
-                                                    },
-                                                    '&.Mui-focused': {
-                                                        backgroundColor: '#ffffff',
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '12px',
+                                            '&:hover': {
+                                                backgroundColor: '#eeeeee',
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: '#ffffff',
                                                     },
                                                 },
                                             }}
@@ -2131,10 +2131,10 @@ export default function Bookings() {
                                                 return doctorCategories.topCategoryIds.has(catIdStr);
                                             })
                                             .map((cat) => (
-                                                <MenuItem key={cat.id} value={cat.id}>
-                                                    {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
-                                                </MenuItem>
-                                            ))}
+                                            <MenuItem key={cat.id} value={cat.id}>
+                                                {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
+                                            </MenuItem>
+                                        ))}
                                         {formData.doctorId && doctorCategories.topCategoryIds.size > 0 && topCategories.filter(cat => doctorCategories.topCategoryIds.has(String(cat.id))).length === 0 && (
                                             <MenuItem disabled>Bu shifokor uchun kategoriyalar topilmadi</MenuItem>
                                         )}
@@ -2333,17 +2333,17 @@ export default function Bookings() {
                                             {...params}
                                             label="Hamkor"
                                             placeholder="Hamkor qidirish"
-                                            sx={{
-                                                '& .MuiOutlinedInput-root': {
-                                                    backgroundColor: '#f5f5f5',
-                                                    borderRadius: '12px',
-                                                    '&:hover': {
-                                                        backgroundColor: '#eeeeee',
-                                                    },
-                                                    '&.Mui-focused': {
-                                                        backgroundColor: '#ffffff',
-                                                    },
-                                                },
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '12px',
+                                            '&:hover': {
+                                                backgroundColor: '#eeeeee',
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: '#ffffff',
+                                            },
+                                        },
                                             }}
                                         />
                                     )}
@@ -2403,7 +2403,7 @@ export default function Bookings() {
                                                                     finishedTime: endDateTime.toISOString().slice(0, 16)
                                                                 }));
                                                             }}
-                                                            sx={{
+                                        sx={{
                                                                 minWidth: '80px',
                                                                 height: '40px',
                                                                 borderRadius: '8px',
@@ -2414,12 +2414,12 @@ export default function Bookings() {
                                                                 color: isSelected ? 'white' : 'text.primary',
                                                                 border: isSelected ? 'none' : '1px solid',
                                                                 borderColor: 'divider',
-                                                                '&:hover': {
+                                            '&:hover': {
                                                                     backgroundColor: isSelected ? 'primary.dark' : 'action.hover',
                                                                     borderColor: isSelected ? 'primary.dark' : 'primary.main',
-                                                                },
-                                                            }}
-                                                        >
+                                            },
+                                        }}
+                                    >
                                                             {time}
                                                         </Button>
                                                     );
@@ -2461,75 +2461,75 @@ export default function Bookings() {
                             {/* Mixed Payment - Show price inputs */}
                             {formData.paymentMethod === 'mixed' && (
                                 <>
-                                    <Grid item xs={12} sm={4}>
+                            <Grid item xs={12} sm={4}>
                                         <TextField
                                             fullWidth
                                             label="Naqd narx"
                                             type="number"
                                             name="priceCash"
                                             value={formData.priceCash}
-                                            onChange={handleInputChange}
-                                            disabled={dialogMode === 'view'}
-                                            sx={{
+                                        onChange={handleInputChange}
+                                        disabled={dialogMode === 'view'}
+                                        sx={{
                                                 '& .MuiOutlinedInput-root': {
-                                                    backgroundColor: '#f5f5f5',
-                                                    borderRadius: '12px',
-                                                    '&:hover': {
-                                                        backgroundColor: '#eeeeee',
-                                                    },
-                                                    '&.Mui-focused': {
-                                                        backgroundColor: '#ffffff',
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '12px',
+                                            '&:hover': {
+                                                backgroundColor: '#eeeeee',
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: '#ffffff',
                                                     },
                                                 },
                                             }}
                                         />
-                                    </Grid>
-                                    <Grid item xs={12} sm={4}>
-                                        <TextField
-                                            fullWidth
+                            </Grid>
+                            <Grid item xs={12} sm={4}>
+                                <TextField
+                                    fullWidth
                                             label="Bank kartasi narx"
-                                            type="number"
+                                    type="number"
                                             name="priceCard"
                                             value={formData.priceCard}
-                                            onChange={handleInputChange}
-                                            disabled={dialogMode === 'view'}
-                                            sx={{
-                                                '& .MuiOutlinedInput-root': {
-                                                    backgroundColor: '#f5f5f5',
-                                                    borderRadius: '12px',
-                                                    '&:hover': {
-                                                        backgroundColor: '#eeeeee',
-                                                    },
-                                                    '&.Mui-focused': {
-                                                        backgroundColor: '#ffffff',
-                                                    },
-                                                },
-                                            }}
-                                        />
-                                    </Grid>
+                                    onChange={handleInputChange}
+                                    disabled={dialogMode === 'view'}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '12px',
+                                            '&:hover': {
+                                                backgroundColor: '#eeeeee',
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: '#ffffff',
+                                            },
+                                        },
+                                    }}
+                                />
+                            </Grid>
                                     <Grid item xs={12} sm={4}>
-                                        <TextField
-                                            fullWidth
+                                <TextField
+                                    fullWidth
                                             label="Elektron narx"
                                             type="number"
                                             name="priceElectronic"
                                             value={formData.priceElectronic}
-                                            onChange={handleInputChange}
-                                            disabled={dialogMode === 'view'}
-                                            sx={{
-                                                '& .MuiOutlinedInput-root': {
-                                                    backgroundColor: '#f5f5f5',
-                                                    borderRadius: '12px',
-                                                    '&:hover': {
-                                                        backgroundColor: '#eeeeee',
-                                                    },
-                                                    '&.Mui-focused': {
-                                                        backgroundColor: '#ffffff',
-                                                    },
-                                                },
-                                            }}
-                                        />
-                                    </Grid>
+                                    onChange={handleInputChange}
+                                    disabled={dialogMode === 'view'}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '12px',
+                                            '&:hover': {
+                                                backgroundColor: '#eeeeee',
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: '#ffffff',
+                                            },
+                                        },
+                                    }}
+                                />
+                            </Grid>
                                 </>
                             )}
                             

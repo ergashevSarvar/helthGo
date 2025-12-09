@@ -113,7 +113,9 @@ public class BookingController {
             if (request.getId() == null || request.getId().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(70, "Booking ID kiritilishi shart"));
             }
-            Map<String, Object> booking = bookingService.getEnhancedBookingById(request.getId());
+            // Trim booking ID to handle any whitespace issues
+            String bookingId = request.getId().trim();
+            Map<String, Object> booking = bookingService.getEnhancedBookingById(bookingId);
             if (booking != null) {
                 return ResponseEntity.ok(ApiResponse.success(booking, "Booking muvaffaqiyatli olindi"));
             }
@@ -129,16 +131,25 @@ public class BookingController {
             if (request.getId() == null || request.getId().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(83, "Booking ID kiritilishi shart"));
             }
-            Map<String, Object> booking = bookingService.markBookingAsUsed(request.getId());
+            // Trim booking ID to handle any whitespace issues
+            String bookingId = request.getId().trim();
+            Map<String, Object> booking = bookingService.markBookingAsUsed(bookingId);
             if (booking != null) {
                 return ResponseEntity.ok(ApiResponse.success(booking, "Booking muvaffaqiyatli olindi"));
             }
             return ResponseEntity.ok(ApiResponse.error(84, "Ushbu buyurtma tizimda topilmadi"));
         } catch (IllegalStateException e) {
-            if ("ALREADY_USED".equals(e.getMessage())) {
-                return ResponseEntity.ok(ApiResponse.error(84, "Ushbu buyurtma tizimda topilmadi"));
+            String errorMessage = e.getMessage();
+            if ("PAYMENT_NOT_PAID".equals(errorMessage)) {
+                return ResponseEntity.ok(ApiResponse.error(86, "Buyurtmaga to'lov qilinmagan"));
+            } else if ("ALREADY_COMPLETED".equals(errorMessage)) {
+                return ResponseEntity.ok(ApiResponse.error(87, "Ushbu Buyurtma yakunlangan"));
+            } else if ("ALREADY_CANCELLED".equals(errorMessage)) {
+                return ResponseEntity.ok(ApiResponse.error(88, "Ushbu buyurtma bekor qilingan"));
+            } else if ("ALREADY_USED".equals(errorMessage)) {
+                return ResponseEntity.ok(ApiResponse.error(89, "Ushbu buyurtma allaqachon yetib kelganligi belgilangan"));
             }
-            return ResponseEntity.ok(ApiResponse.error(85, "Booking olishda xatolik yuz berdi: " + e.getMessage()));
+            return ResponseEntity.ok(ApiResponse.error(85, "Booking olishda xatolik yuz berdi: " + errorMessage));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(85, "Booking olishda xatolik yuz berdi: " + e.getMessage()));
         }
