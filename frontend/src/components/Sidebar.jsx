@@ -307,39 +307,106 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
     const handleQrDetected = useCallback(async (value) => {
         if (!value) return;
 
-        const bookingId =value.trim();
+        const bookingId = value.trim();
         
-
         setLastQrValue(value);
         setQrError("");
 
-        // 🔊 SUCCESS SOUND
-        if (successAudioRef.current) {
-            successAudioRef.current.currentTime = 0;
-            successAudioRef.current.play().catch(() => {});
-        }
-
         try {
-            // 1️⃣ Backendga status=2 qilish
+            // 1️⃣ Avval booking ni tekshirish
+            const checkResponse = await api.post("/api/booking/getById", {
+                id: bookingId
+            });
+
+            // Agar booking topilmasa
+            if (checkResponse.data.resultCode !== 0 || !checkResponse.data.data) {
+                alert("Ushbu buyurtma topilmadi");
+                setQrError("Ushbu buyurtma topilmadi");
+                return;
+            }
+
+            const bookingData = checkResponse.data.data;
+
+            // 2️⃣ To'lov holatini tekshirish
+            if (bookingData.statusPayment !== 1) {
+                alert("Ushbu buyurtmas uchun to'lov amalga oshirilmagan");
+                setQrError("Ushbu buyurtmas uchun to'lov amalga oshirilmagan");
+                return;
+            }
+
+            // 3️⃣ Status holatini tekshirish (faqat status=0 bo'lsa ishlaydi)
+            const bookingStatus = bookingData.status;
+            if (bookingStatus === 1) {
+                alert("Yakunlangan");
+                setQrError("Yakunlangan");
+                return;
+            }
+            if (bookingStatus === 2) {
+                alert("Bekor qilingan");
+                setQrError("Bekor qilingan");
+                return;
+            }
+            if (bookingStatus === 3) {
+                alert("Allaqachon yetib kelganligi belgilangan");
+                setQrError("Allaqachon yetib kelganligi belgilangan");
+                return;
+            }
+            if (bookingStatus !== 0) {
+                alert(`Buyurtma holati: ${bookingStatus}`);
+                setQrError(`Buyurtma holati: ${bookingStatus}`);
+                return;
+            }
+
+            // 4️⃣ Agar hammasi yaxshi bo'lsa (status=0 va to'lov qilingan), status ni 3 ga o'zgartirish
             const response = await api.post("/api/booking/markAsUsed", {
                 id: bookingId
             });
 
             const data = response.data?.data;
             if (!data) {
-                alert("Booking topilmadi!");
+                alert("Ushbu buyurtma topilmadi");
+                setQrError("Ushbu buyurtma topilmadi");
                 return;
             }
 
-            // Check uchun kerak bo‘ladigan qiymatlar
-            const serviceName = data.categories?.lowCategory?.nameUz || "Xizmat";
-            const price = data.categories?.lowCategory?.price1 || data.price || 0;
+            // 🔊 SUCCESS SOUND
+            if (successAudioRef.current) {
+                successAudioRef.current.currentTime = 0;
+                successAudioRef.current.play().catch(() => {});
+            }
+
+            // Check uchun kerak bo'ladigan qiymatlar
+            const serviceName = data.categories?.lowCategory?.nameUz || data.categories?.lowCategory?.nameRu || "Xizmat";
+            const price = data.price || data.categories?.lowCategory?.price1 || 0;
+
+            // Patient va Doctor ma'lumotlari
+            const patientName = data.patient?.fullName || 
+                              (data.patient?.lastname && data.patient?.firstname 
+                                ? `${data.patient.lastname} ${data.patient.firstname} ${data.patient.middlename || ''}`.trim()
+                                : 'Noma\'lum');
+            const doctorName = data.doctor?.fullName || 
+                             (data.doctor?.lastname && data.doctor?.firstname 
+                                ? `${data.doctor.lastname} ${data.doctor.firstname} ${data.doctor.middlename || ''}`.trim()
+                                : 'Noma\'lum');
+            const patientPhone = data.patient?.phone || '-';
 
             // Sanani formatlash
-            const visitDate = data.visitDate ? data.visitDate : "-";
-            const visitTime = data.visitTime ? data.visitTime : "-";
+            let visitDate = "-";
+            let visitTime = "-";
+            if (data.startTime) {
+                const startDate = new Date(data.startTime);
+                visitDate = startDate.toLocaleDateString('ru-RU', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                });
+                visitTime = startDate.toLocaleTimeString('ru-RU', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            }
 
-            // 2️⃣ PRINT WINDOW
+            // 5️⃣ PRINT WINDOW
             const printWindow = window.open("", "_blank", "width=300,height=800");
 
             if (printWindow) {
@@ -376,10 +443,11 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
 
                         <div class="center bold" style="font-size:16px;">СЧЁТ</div>
 
-                        <div class="bold">Пациент: ${data.phone}</div>
-                        <div><b>ФИО:</b> ${data.doctor.fullName}</div>
+                        <div class="bold">Пациент: ${patientPhone}</div>
+                        <div><b>ФИО:</b> ${patientName}</div>
 
                         <div><b>Дата приёма:</b> ${visitDate} ${visitTime}</div>
+                        <div><b>Доктор:</b> ${doctorName}</div>
 
                         <div class="line"></div>
 
@@ -419,12 +487,21 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 printWindow.document.close();
             }
 
+            setQrScannerOpen(false);
+
         } catch (err) {
             console.error(err);
-            alert("Status yangilashda xatolik!");
+            const errorMessage = err.response?.data?.resultNote || err.message || "Xatolik yuz berdi";
+            
+            // Backend dan kelgan xatolik xabarlarini tekshirish
+            if (errorMessage.includes("topilmadi") || errorMessage.includes("Ushbu buyurtma")) {
+                alert(errorMessage);
+                setQrError(errorMessage);
+            } else {
+                alert("Status yangilashda xatolik!");
+                setQrError("Status yangilashda xatolik!");
+            }
         }
-
-        setQrScannerOpen(false);
 
     }, []);
 
