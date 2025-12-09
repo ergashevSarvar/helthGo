@@ -324,131 +324,140 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             if (response.data.resultCode === 0 && response.data.data) {
                 const data = response.data.data;
 
-            // 🔊 SUCCESS SOUND
-            if (successAudioRef.current) {
-                successAudioRef.current.currentTime = 0;
-                successAudioRef.current.play().catch(() => {});
-            }
+                // 🔊 SUCCESS SOUND
+                if (successAudioRef.current) {
+                    successAudioRef.current.currentTime = 0;
+                    successAudioRef.current.play().catch(() => {});
+                }
 
-            // ✅ Muvaffaqiyatli xabar
-            toast.success("Buyurtma muvaffaqiyatli qayta ishlandi!", {
-                position: "top-right",
-                autoClose: 2000,
-            });
-
-            // Check uchun kerak bo'ladigan qiymatlar
-            const serviceName = data.categories?.lowCategory?.nameUz || data.categories?.lowCategory?.nameRu || "Xizmat";
-            const price = data.price || data.categories?.lowCategory?.price1 || 0;
-
-            // Patient va Doctor ma'lumotlari
-            const patientName = data.patient?.fullName || 
-                              (data.patient?.lastname && data.patient?.firstname 
-                                ? `${data.patient.lastname} ${data.patient.firstname} ${data.patient.middlename || ''}`.trim()
-                                : 'Noma\'lum');
-            const doctorName = data.doctor?.fullName || 
-                             (data.doctor?.lastname && data.doctor?.firstname 
-                                ? `${data.doctor.lastname} ${data.doctor.firstname} ${data.doctor.middlename || ''}`.trim()
-                                : 'Noma\'lum');
-            const patientPhone = data.patient?.phone || '-';
-
-            // Sanani formatlash
-            let visitDate = "-";
-            let visitTime = "-";
-            if (data.startTime) {
-                const startDate = new Date(data.startTime);
-                visitDate = startDate.toLocaleDateString('ru-RU', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric'
+                // ✅ Muvaffaqiyatli xabar
+                toast.success("Buyurtma muvaffaqiyatli qayta ishlandi!", {
+                    position: "top-right",
+                    autoClose: 2000,
                 });
-                visitTime = startDate.toLocaleTimeString('ru-RU', {
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
-            }
 
-            // 5️⃣ PRINT WINDOW
-            const printWindow = window.open("", "_blank", "width=300,height=800");
+                // Check uchun kerak bo'ladigan qiymatlar
+                const serviceName = data.categories?.lowCategory?.nameUz || data.categories?.lowCategory?.nameRu || "Xizmat";
+                const price = data.price || data.categories?.lowCategory?.price1 || 0;
 
-            if (printWindow) {
-                printWindow.document.write(`
-                    <html>
-                    <head>
-                        <meta charset="UTF-8" />
-                        <title>Check</title>
-                        <style>
-                            body {
-                                font-family: monospace;
-                                width: 260px;
-                                padding: 10px;
-                            }
-                            .center { text-align:center; }
-                            .bold { font-weight:bold; }
-                            .line { border-bottom:1px dashed #000; margin:10px 0; }
-                            table { width:100%; font-size:13px; }
-                            td { padding:4px 0; }
-                        </style>
-                    </head>
-                    <body>
+                // Patient va Doctor ma'lumotlari
+                const patientName = data.patient?.fullName || 
+                                  (data.patient?.lastname && data.patient?.firstname 
+                                    ? `${data.patient.lastname} ${data.patient.firstname} ${data.patient.middlename || ''}`.trim()
+                                    : 'Noma\'lum');
+                const doctorName = data.doctor?.fullName || 
+                                 (data.doctor?.lastname && data.doctor?.firstname 
+                                    ? `${data.doctor.lastname} ${data.doctor.firstname} ${data.doctor.middlename || ''}`.trim()
+                                    : 'Noma\'lum');
+                const patientPhone = data.patient?.phone || '-';
 
-                        <div class="center">
-                            <img src="/logo.png" width="60"><br/>
-                            <div style="font-size:11px; margin-top:4px">
-                                Манзил: Яшнабад тумани, Андижон 1-тор 33/2<br/>
-                                Саодат тиш клиникаси ва паспорт столы<br/>
-                                Тел: +998(95)870-57-33
+                // Sanani formatlash
+                let visitDate = "-";
+                let visitTime = "-";
+                if (data.startTime) {
+                    const startDate = new Date(data.startTime);
+                    visitDate = startDate.toLocaleDateString('ru-RU', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric'
+                    });
+                    visitTime = startDate.toLocaleTimeString('ru-RU', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                }
+
+                // 5️⃣ PRINT WINDOW
+                const printWindow = window.open("", "_blank", "width=300,height=800");
+
+                if (printWindow) {
+                    printWindow.document.write(`
+                        <html>
+                        <head>
+                            <meta charset="UTF-8" />
+                            <title>Check</title>
+                            <style>
+                                body {
+                                    font-family: monospace;
+                                    width: 260px;
+                                    padding: 10px;
+                                }
+                                .center { text-align:center; }
+                                .bold { font-weight:bold; }
+                                .line { border-bottom:1px dashed #000; margin:10px 0; }
+                                table { width:100%; font-size:13px; }
+                                td { padding:4px 0; }
+                            </style>
+                        </head>
+                        <body>
+
+                            <div class="center">
+                                <img src="/logo.png" width="60"><br/>
+                                <div style="font-size:11px; margin-top:4px">
+                                    Манзил: Яшнабад тумани, Андижон 1-тор 33/2<br/>
+                                    Саодат тиш клиникаси ва паспорт столы<br/>
+                                    Тел: +998(95)870-57-33
+                                </div>
                             </div>
-                        </div>
 
-                        <div class="line"></div>
+                            <div class="line"></div>
 
-                        <div class="center bold" style="font-size:16px;">СЧЁТ</div>
+                            <div class="center bold" style="font-size:16px;">СЧЁТ</div>
 
-                        <div class="bold">Пациент: ${patientPhone}</div>
-                        <div><b>ФИО:</b> ${patientName}</div>
+                            <div class="bold">Пациент: ${patientPhone}</div>
+                            <div><b>ФИО:</b> ${patientName}</div>
 
-                        <div><b>Дата приёма:</b> ${visitDate} ${visitTime}</div>
-                        <div><b>Доктор:</b> ${doctorName}</div>
+                            <div><b>Дата приёма:</b> ${visitDate} ${visitTime}</div>
+                            <div><b>Доктор:</b> ${doctorName}</div>
 
-                        <div class="line"></div>
+                            <div class="line"></div>
 
-                        <table>
-                            <tr class="bold">
-                                <td>№</td>
-                                <td>Услуга</td>
-                                <td style="text-align:right">Цена</td>
-                            </tr>
+                            <table>
+                                <tr class="bold">
+                                    <td>№</td>
+                                    <td>Услуга</td>
+                                    <td style="text-align:right">Цена</td>
+                                </tr>
 
-                            <tr>
-                                <td>1</td>
-                                <td>${serviceName}</td>
-                                <td style="text-align:right">${price.toLocaleString()}</td>
-                            </tr>
-                        </table>
+                                <tr>
+                                    <td>1</td>
+                                    <td>${serviceName}</td>
+                                    <td style="text-align:right">${price.toLocaleString()}</td>
+                                </tr>
+                            </table>
 
-                        <div class="line"></div>
+                            <div class="line"></div>
 
-                        <div class="bold" style="text-align:right; font-size:15px;">
-                            ИТОГО: ${price.toLocaleString()} сум
-                        </div>
+                            <div class="bold" style="text-align:right; font-size:15px;">
+                                ИТОГО: ${price.toLocaleString()} сум
+                            </div>
 
-                        <script>
-                            window.onload = function() {
-                                window.print();
-                                window.onafterprint = function() {
-                                    window.close();
+                            <script>
+                                window.onload = function() {
+                                    window.print();
+                                    window.onafterprint = function() {
+                                        window.close();
+                                    };
                                 };
-                            };
-                        </script>
+                            </script>
 
-                    </body>
-                    </html>
-                `);
+                        </body>
+                        </html>
+                    `);
 
-                printWindow.document.close();
+                    printWindow.document.close();
+                }
+
+                setQrScannerOpen(false);
+            } else {
+                // Agar muvaffaqiyatsiz bo'lsa
+                const errorMessage = response.data?.resultNote || "Xatolik yuz berdi";
+                toast.error(errorMessage, {
+                    position: "top-right",
+                    autoClose: 3000,
+                });
+                setQrError(errorMessage);
             }
-
-            setQrScannerOpen(false);
 
         } catch (err) {
             console.error(err);
