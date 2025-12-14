@@ -97,6 +97,8 @@ export default function Bookings() {
         patientId: '',
         patientName: '',
         patientPhone: '',
+        patientGender: '',
+        patientBirthDate: '',
         doctorId: '',
         lowCategoryId: null,
         topCategoryId: null,
@@ -474,7 +476,7 @@ export default function Bookings() {
         }
     };
 
-    const createPatientIfNotExists = async (name, phone) => {
+    const createPatientIfNotExists = async (name, phone, gender = '', birthDate = '') => {
         if (!name || !name.trim()) {
             return null;
         }
@@ -495,6 +497,8 @@ export default function Bookings() {
                 lastname: nameParts.lastname,
                 middlename: nameParts.middlename,
                 phone: finalPhone,
+                gender: gender || '',
+                birthDate: birthDate || '',
                 userType: 'patient',
                 state: 1,
                 emailConfirmed: 0,
@@ -724,6 +728,8 @@ export default function Bookings() {
                 patientId: '',
                 patientName: '',
                 patientPhone: '',
+                patientGender: '',
+                patientBirthDate: '',
                 doctorId: '',
                 lowCategoryId: null,
                 topCategoryId: null,
@@ -758,8 +764,21 @@ export default function Bookings() {
                     const startTime = safeDateToISOString(bookingData.startTime);
                     const finishedTime = safeDateToISOString(bookingData.finishedTime);
                     
+                    // Get patient details from bookingData or patients list
+                    const patient = bookingData.patient || patients.find(p => p.id === bookingData.patientId);
+                    const patientName = patient 
+                        ? [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ')
+                        : '';
+                    const patientPhone = patient ? (patient.phone || patient.phone1 || patient.login || '') : '';
+                    const patientGender = patient ? (patient.gender || '') : '';
+                    const patientBirthDate = patient ? (patient.birthDate || '') : '';
+
                     setFormData({
                         patientId: bookingData.patientId || '',
+                        patientName: patientName,
+                        patientPhone: patientPhone,
+                        patientGender: patientGender,
+                        patientBirthDate: patientBirthDate,
                         doctorId: bookingData.doctorId || '',
                         lowCategoryId: bookingData.lowCategoryId || null,
                         topCategoryId: bookingData.topCategoryId || null,
@@ -803,8 +822,21 @@ export default function Bookings() {
                 const startTime = safeDateToISOString(booking.startTime);
                 const finishedTime = safeDateToISOString(booking.finishedTime);
                 
+                // Get patient details from patients list
+                const patient = patients.find(p => p.id === booking.patientId);
+                const patientName = patient 
+                    ? [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ')
+                    : '';
+                const patientPhone = patient ? (patient.phone || patient.phone1 || patient.login || '') : '';
+                const patientGender = patient ? (patient.gender || '') : '';
+                const patientBirthDate = patient ? (patient.birthDate || '') : '';
+                
                 setFormData({
                     patientId: booking.patientId || '',
+                    patientName: patientName,
+                    patientPhone: patientPhone,
+                    patientGender: patientGender,
+                    patientBirthDate: patientBirthDate,
                     doctorId: booking.doctorId || '',
                     lowCategoryId: booking.lowCategoryId || null,
                     topCategoryId: booking.topCategoryId || null,
@@ -833,6 +865,8 @@ export default function Bookings() {
             patientId: '',
             patientName: '',
             patientPhone: '',
+            patientGender: '',
+            patientBirthDate: '',
             doctorId: '',
             lowCategoryId: null,
             topCategoryId: null,
@@ -974,7 +1008,12 @@ export default function Bookings() {
             let patientId = formData.patientId;
             if (!patientId && formData.patientName && formData.patientName.trim()) {
                 // Patient not found, create new one (phone is optional, will be generated if not provided)
-                const newPatientId = await createPatientIfNotExists(formData.patientName, formData.patientPhone);
+                const newPatientId = await createPatientIfNotExists(
+                    formData.patientName, 
+                    formData.patientPhone,
+                    formData.patientGender,
+                    formData.patientBirthDate
+                );
                 if (newPatientId) {
                     patientId = newPatientId;
                     // Refresh patients list
@@ -1912,15 +1951,19 @@ export default function Bookings() {
                                     }}
                                     onChange={(event, newValue, reason) => {
                                         if (newValue && typeof newValue === 'object' && newValue.id) {
-                                            // Patient selected from list - fill phone automatically
+                                            // Patient selected from list - fill phone, gender, and birthDate automatically
                                             const patientPhone = newValue.phone || newValue.phone1 || newValue.login || '';
                                             const patientName = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
+                                            const patientGender = newValue.gender || '';
+                                            const patientBirthDate = newValue.birthDate || '';
 
                                             setFormData(prev => ({
                                                 ...prev,
                                                 patientId: newValue.id,
                                                 patientName: patientName,
-                                                patientPhone: patientPhone
+                                                patientPhone: patientPhone,
+                                                patientGender: patientGender,
+                                                patientBirthDate: patientBirthDate
                                             }));
                                             setPatientSearchValue(patientName || '');
                                         } else if (typeof newValue === 'string') {
@@ -1930,7 +1973,10 @@ export default function Bookings() {
                                                 patientId: '',
                                                 patientName: newValue,
                                                 // Keep phone if already entered, otherwise leave empty
-                                                patientPhone: prev.patientPhone || ''
+                                                patientPhone: prev.patientPhone || '',
+                                                // Clear gender and birthDate for new patient
+                                                patientGender: '',
+                                                patientBirthDate: ''
                                             }));
                                             setPatientSearchValue(newValue);
                                         } else {
@@ -1939,7 +1985,9 @@ export default function Bookings() {
                                                 ...prev,
                                                 patientId: '',
                                                 patientName: '',
-                                                patientPhone: ''
+                                                patientPhone: '',
+                                                patientGender: '',
+                                                patientBirthDate: ''
                                             }));
                                             setPatientSearchValue('');
                                         }
@@ -2051,6 +2099,59 @@ export default function Bookings() {
                                         (formData.patientId ? 'Telefon raqami avtomatik to\'ldirildi' : 'Yangi bemor uchun telefon raqami (login sifatida ishlatiladi)')
                                     }
                                     placeholder="+998901234567"
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: formData.patientId ? '#e8f5e9' : '#f5f5f5',
+                                            borderRadius: '12px',
+                                            '&:hover': {
+                                                backgroundColor: formData.patientId ? '#e8f5e9' : '#eeeeee',
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: '#ffffff',
+                                            },
+                                        },
+                                    }}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={4}>
+                                <FormControl fullWidth>
+                                    <InputLabel>Bemor jinsi</InputLabel>
+                                    <Select
+                                        name="patientGender"
+                                        value={formData.patientGender}
+                                        onChange={handleInputChange}
+                                        disabled={dialogMode === 'view'}
+                                        label="Bemor jinsi"
+                                        sx={{
+                                            backgroundColor: formData.patientId ? '#e8f5e9' : '#f5f5f5',
+                                            borderRadius: '12px',
+                                            '&:hover': {
+                                                backgroundColor: formData.patientId ? '#e8f5e9' : '#eeeeee',
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: '#ffffff',
+                                            },
+                                        }}
+                                    >
+                                        <MenuItem value="">Tanlang</MenuItem>
+                                        <MenuItem value="Erkak">Erkak</MenuItem>
+                                        <MenuItem value="Ayol">Ayol</MenuItem>
+                                    </Select>
+                                </FormControl>
+                            </Grid>
+                            <Grid item xs={12} sm={4}>
+                                <TextField
+                                    fullWidth
+                                    label="Tug'ilgan kuni"
+                                    name="patientBirthDate"
+                                    type="date"
+                                    value={formData.patientBirthDate}
+                                    onChange={handleInputChange}
+                                    disabled={dialogMode === 'view'}
+                                    InputLabelProps={{
+                                        shrink: true,
+                                    }}
+                                    helperText={formData.patientId ? 'Tug\'ilgan kuni avtomatik to\'ldirildi' : 'Yangi bemor uchun tug\'ilgan kuni'}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
                                             backgroundColor: formData.patientId ? '#e8f5e9' : '#f5f5f5',

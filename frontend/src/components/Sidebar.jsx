@@ -640,7 +640,6 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 width: open ? drawerWidth : 70,
                 flexShrink: 0,
                 transition: 'width 0.3s',
-                alignSelf: 'flex-start',
                 '& .MuiDrawer-paper': {
                     width: open ? drawerWidth : 70,
                     boxSizing: 'border-box',
@@ -650,10 +649,10 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                     overflowX: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
-                    height: 'fit-content',
-                    maxHeight: '100vh',
-                    position: 'relative',
-                    alignSelf: 'flex-start',
+                    height: '100vh',
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
                 },
             }}
         >
@@ -747,12 +746,11 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             <List sx={{ 
                 px: 1, 
                 pt: 2, 
-                flexGrow: 0,
+                flexGrow: 1,
                 flexShrink: 1,
-                overflowY: { xs: 'auto', md: 'auto' },
+                overflowY: 'auto',
                 overflowX: 'hidden',
                 minHeight: 0,
-                maxHeight: { xs: 'none', md: 'calc(100vh - 300px)' },
                 WebkitOverflowScrolling: 'touch',
             }}>
                 {menuSections.map((section, sectionIndex) => (
@@ -1112,9 +1110,11 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             {open && (
                 <Box
                     sx={{
+                        mt: 'auto',
                         mb: 2,
                         px: 2,
                         textAlign: 'center',
+                        flexShrink: 0,
                     }}
                 >
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
