@@ -31,6 +31,13 @@ public class DoctorReportController {
         System.out.println("=== Test Endpoint Called ===");
         return ResponseEntity.ok("Doctor Report Controller is working!");
     }
+    
+    @PostMapping("/test-post")
+    public ResponseEntity<String> testPostEndpoint(@RequestBody(required = false) Object body) {
+        System.out.println("=== Test POST Endpoint Called ===");
+        System.out.println("Request body: " + body);
+        return ResponseEntity.ok("Doctor Report POST Controller is working!");
+    }
 
     @GetMapping("/all")
     public ResponseEntity<ApiResponse<List<DoctorReport>>> getAllDoctorReports() {
