@@ -754,8 +754,10 @@ export default function Doctors() {
         try {
             // Fetch doctor hisobotlar
             console.log('Fetching reports for doctor ID:', doctor.id);
+            console.log('JWT Token:', localStorage.getItem('token'));
             const startDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
             const endDate = new Date().toISOString().split('T')[0];
+            console.log('API URL:', `/api/doctor-report/by-doctor/${doctor.id}?startDate=${startDate}&endDate=${endDate}`);
             const response = await api.get(`/api/doctor-report/by-doctor/${doctor.id}?startDate=${startDate}&endDate=${endDate}`);
             console.log('API Response:', response);
             if (response.data.resultCode === 0) {
