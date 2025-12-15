@@ -69,7 +69,7 @@ console.log('Environment:', process.env.NODE_ENV);
 const api = axios.create({
     baseURL: baseURL,
     // Do not set a global Content-Type; let axios choose per request
-    withCredentials: true,
+    withCredentials: false, // Set to false to match backend CORS config
     timeout: 60000, // 60 seconds timeout for all requests
 });
 
