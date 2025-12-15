@@ -362,7 +362,6 @@ export default function Dashboard() {
                         title: 'Jami tushum (0.5%)',
                         value: dailyStatistics.totalRevenue ? `${(dailyStatistics.totalRevenue * 0.005).toLocaleString('uz-UZ')} so'm` : '0 so\'m',
                         subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
-                        trend: '+0.2%',
                         icon: <MoneyIcon />,
                         iconBg: '#f3e5f5',
                     },
