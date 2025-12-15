@@ -5,7 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import uz.education.entity.DoctorReport;
-import uz.education.response.ApiResponse;
+import uz.education.dto.ApiResponse;
 import uz.education.services.DoctorReportService;
 
 import java.util.List;
