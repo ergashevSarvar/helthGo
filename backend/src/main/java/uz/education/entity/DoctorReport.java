@@ -30,9 +30,6 @@ public class DoctorReport extends AbstractAuditingEntity {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
-    @Column(name = "deleted", nullable = false, columnDefinition = "int default 0")
-    private Integer deleted = 0;
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "doctor_id", insertable = false, updatable = false)
     private User doctor;

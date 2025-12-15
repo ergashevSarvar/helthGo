@@ -38,7 +38,21 @@ public class DoctorReportService {
     }
 
     public List<DoctorReport> getDoctorReportsByDoctorIdAndDateRange(String doctorId, Date startDate, Date endDate) {
-        return doctorReportRepository.findByDoctorIdAndDateRange(doctorId, startDate, endDate);
+        System.out.println("=== DoctorReportService.getDoctorReportsByDoctorIdAndDateRange ===");
+        System.out.println("Doctor ID: " + doctorId);
+        System.out.println("Start Date: " + startDate);
+        System.out.println("End Date: " + endDate);
+        
+        try {
+            System.out.println("Calling repository...");
+            List<DoctorReport> result = doctorReportRepository.findByDoctorIdAndDateRange(doctorId, startDate, endDate);
+            System.out.println("Repository returned " + result.size() + " results");
+            return result;
+        } catch (Exception e) {
+            System.err.println("Error in service: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
     }
 
     public Page<DoctorReport> getDoctorReportsByDoctorId(String doctorId, int page, int size, String sortBy, String sortDir) {
@@ -48,9 +62,7 @@ public class DoctorReportService {
     }
 
     public DoctorReport saveDoctorReport(DoctorReport doctorReport) {
-        if (doctorReport.getDeleted() == null) {
-            doctorReport.setDeleted(0);
-        }
+        // isDeleted default 0 bo'ladi AbstractAuditingEntity da
         return doctorReportRepository.save(doctorReport);
     }
 

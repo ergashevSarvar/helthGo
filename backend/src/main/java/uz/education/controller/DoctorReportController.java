@@ -80,12 +80,15 @@ public class DoctorReportController {
         System.out.println("Start Date: " + startDate);
         System.out.println("End Date: " + endDate);
         try {
+            System.out.println("=== Processing Request ===");
             List<DoctorReport> reports;
             SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
             
             if (startDate != null && endDate != null) {
+                System.out.println("Using provided dates");
                 try {
                     Date start = dateFormat.parse(startDate);
+                    System.out.println("Parsed start date: " + start);
                     
                     // End date should be end of day (23:59:59)
                     Date end = dateFormat.parse(endDate);
@@ -96,23 +99,37 @@ public class DoctorReportController {
                     calendar.set(Calendar.SECOND, 59);
                     calendar.set(Calendar.MILLISECOND, 999);
                     end = calendar.getTime();
+                    System.out.println("Parsed end date: " + end);
                     
+                    System.out.println("Calling service with date range");
                     reports = doctorReportService.getDoctorReportsByDoctorIdAndDateRange(doctorId, start, end);
+                    System.out.println("Service returned " + reports.size() + " reports");
                 } catch (ParseException pe) {
+                    System.err.println("Date parse error: " + pe.getMessage());
                     return ResponseEntity.ok(ApiResponse.error(400, "Noto'g'ri sana formati: " + pe.getMessage()));
                 }
             } else {
+                System.out.println("Using default date range (last 10 days)");
                 // Default: last 10 days
                 Calendar calendar = Calendar.getInstance();
                 Date end = calendar.getTime(); // Today
                 calendar.add(Calendar.DAY_OF_MONTH, -10);
                 Date start = calendar.getTime(); // 10 days ago
+                System.out.println("Default start date: " + start);
+                System.out.println("Default end date: " + end);
                 
+                System.out.println("Calling service with default date range");
                 reports = doctorReportService.getDoctorReportsByDoctorIdAndDateRange(doctorId, start, end);
+                System.out.println("Service returned " + reports.size() + " reports");
             }
             
+            System.out.println("=== Request Successful ===");
             return ResponseEntity.ok(ApiResponse.success(reports, "Doctor hisobotlar muvaffaqiyatli olindi"));
         } catch (Exception e) {
+            System.err.println("=== ERROR in DoctorReportController ===");
+            System.err.println("Error message: " + e.getMessage());
+            System.err.println("Error class: " + e.getClass().getName());
+            e.printStackTrace();
             return ResponseEntity.ok(ApiResponse.error(500, "Doctor hisobotlarni olishda xatolik: " + e.getMessage()));
         }
     }
