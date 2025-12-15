@@ -32,10 +32,18 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())  // ← CRITICAL: Disable CSRF for API
                 .cors(cors -> cors.configurationSource(request -> {
                     CorsConfiguration config = new CorsConfiguration();
-                    config.setAllowedOriginPatterns(List.of("*"));
+                    config.setAllowedOriginPatterns(List.of(
+                            "http://localhost:*",
+                            "http://127.0.0.1:*",
+                            "https://mermaid.uz",
+                            "https://*.mermaid.uz",
+                            "https://mctac.uz",
+                            "https://www.mctac.uz",
+                            "http://www.mctac.uz"
+                    ));
                     config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "PATCH"));
                     config.setAllowedHeaders(List.of("*"));
-                    config.setAllowCredentials(false); // Set to false when using "*" origins
+                    config.setAllowCredentials(true); // Allow credentials for login
                     config.setMaxAge(3600L); // Cache preflight for 1 hour
                     return config;
                 }))
