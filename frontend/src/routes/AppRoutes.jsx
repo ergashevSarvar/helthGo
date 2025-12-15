@@ -36,7 +36,7 @@ export default function AppRoutes() {
                 <ProtectedRoute><Profile /></ProtectedRoute>
             } />
             <Route path="/courses" element={
-                <RoleProtectedRoute roles={["admin", "manager"]}>
+                <RoleProtectedRoute roles={["superadmin", "admin", "manager"]}>
                     <Courses />
                 </RoleProtectedRoute>
             } />
@@ -56,12 +56,12 @@ export default function AppRoutes() {
                 </RoleProtectedRoute>
             } />
             <Route path="/doctors" element={
-                <RoleProtectedRoute roles={["admin", "manager"]}>
+                <RoleProtectedRoute roles={["superadmin", "admin", "manager"]}>
                     <Doctors />
                 </RoleProtectedRoute>
             } />
             <Route path="/doctor-working-hours" element={
-                <RoleProtectedRoute roles={["admin", "manager"]}>
+                <RoleProtectedRoute roles={["superadmin", "admin", "manager"]}>
                     <DoctorWorkingHours />
                 </RoleProtectedRoute>
             } />
@@ -88,6 +88,30 @@ export default function AppRoutes() {
             <Route path="/partners" element={
                 <RoleProtectedRoute roles={["admin", "superadmin"]}>
                     <Partners />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/patients" element={
+                <RoleProtectedRoute roles={["superadmin", "admin"]}>
+                    <div style={{ padding: '20px' }}>
+                        <h2>Bemorlar sahifasi</h2>
+                        <p>Bu sahifa hozircha ishlab chiqilmoqda...</p>
+                    </div>
+                </RoleProtectedRoute>
+            } />
+            <Route path="/settings" element={
+                <RoleProtectedRoute roles={["superadmin", "admin"]}>
+                    <div style={{ padding: '20px' }}>
+                        <h2>Sozlamalar sahifasi</h2>
+                        <p>Bu sahifa hozircha ishlab chiqilmoqda...</p>
+                    </div>
+                </RoleProtectedRoute>
+            } />
+            <Route path="/queues" element={
+                <RoleProtectedRoute roles={["superadmin", "admin"]}>
+                    <div style={{ padding: '20px' }}>
+                        <h2>Navbatlar sahifasi</h2>
+                        <p>Bu sahifa hozircha ishlab chiqilmoqda...</p>
+                    </div>
                 </RoleProtectedRoute>
             } />
             <Route path="/telegram-login" element={<TelegramLoginRedirect />} />
