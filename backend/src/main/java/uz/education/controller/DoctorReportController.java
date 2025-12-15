@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestMethod;
 import uz.education.entity.DoctorReport;
 import uz.education.dto.ApiResponse;
+import uz.education.dto.DoctorReportRequest;
 import uz.education.services.DoctorReportService;
 
 import java.util.List;
@@ -69,16 +70,18 @@ public class DoctorReportController {
         }
     }
 
-    @GetMapping("/by-doctor/{doctorId}")
+    @PostMapping("/by-doctor")
     public ResponseEntity<ApiResponse<List<DoctorReport>>> getDoctorReportsByDoctorId(
-            @PathVariable String doctorId,
-            @RequestParam(required = false) String startDate,
-            @RequestParam(required = false) String endDate) {
+            @RequestBody DoctorReportRequest request) {
         
         System.out.println("=== DoctorReport API Call ===");
-        System.out.println("Doctor ID: " + doctorId);
-        System.out.println("Start Date: " + startDate);
-        System.out.println("End Date: " + endDate);
+        System.out.println("Doctor ID: " + request.getDoctorId());
+        System.out.println("Start Date: " + request.getStartDate());
+        System.out.println("End Date: " + request.getEndDate());
+        
+        String doctorId = request.getDoctorId();
+        String startDate = request.getStartDate();
+        String endDate = request.getEndDate();
         try {
             System.out.println("=== Processing Request ===");
             List<DoctorReport> reports;

@@ -757,8 +757,12 @@ export default function Doctors() {
             console.log('JWT Token:', localStorage.getItem('token'));
             const startDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
             const endDate = new Date().toISOString().split('T')[0];
-            console.log('API URL:', `/api/doctor-report/by-doctor/${doctor.id}?startDate=${startDate}&endDate=${endDate}`);
-            const response = await api.get(`/api/doctor-report/by-doctor/${doctor.id}?startDate=${startDate}&endDate=${endDate}`);
+            console.log('API URL:', `/api/doctor-report/by-doctor`);
+            const response = await api.post(`/api/doctor-report/by-doctor`, {
+                doctorId: doctor.id,
+                startDate: startDate,
+                endDate: endDate
+            });
             console.log('API Response:', response);
             if (response.data.resultCode === 0) {
                 setDoctorReports(response.data.data || []);
@@ -815,7 +819,11 @@ export default function Doctors() {
         if (selectedDoctorForStats && newFilter.startDate && newFilter.endDate) {
             setReportDialogLoading(true);
             try {
-                const response = await api.get(`/api/doctor-report/by-doctor/${selectedDoctorForStats.id}?startDate=${newFilter.startDate}&endDate=${newFilter.endDate}`);
+                const response = await api.post(`/api/doctor-report/by-doctor`, {
+                    doctorId: selectedDoctorForStats.id,
+                    startDate: newFilter.startDate,
+                    endDate: newFilter.endDate
+                });
                 if (response.data.resultCode === 0) {
                     setDoctorReports(response.data.data || []);
                 }
@@ -849,7 +857,11 @@ export default function Doctors() {
             if (response.data.resultCode === 0) {
                 toast.success('Hisobot muvaffaqiyatli qo\'shildi');
                 // Refresh hisobotlar list with current date filter
-                const reportsResponse = await api.get(`/api/doctor-report/by-doctor/${selectedDoctorForStats.id}?startDate=${dateFilter.startDate}&endDate=${dateFilter.endDate}`);
+                const reportsResponse = await api.post(`/api/doctor-report/by-doctor`, {
+                    doctorId: selectedDoctorForStats.id,
+                    startDate: dateFilter.startDate,
+                    endDate: dateFilter.endDate
+                });
                 if (reportsResponse.data.resultCode === 0) {
                     setDoctorReports(reportsResponse.data.data || []);
                 }
@@ -3033,7 +3045,11 @@ export default function Doctors() {
                                             if (selectedDoctorForStats) {
                                                 setReportDialogLoading(true);
                                                 try {
-                                                    const response = await api.get(`/api/doctor-report/by-doctor/${selectedDoctorForStats.id}?startDate=${startDate}&endDate=${endDate}`);
+                                                    const response = await api.post(`/api/doctor-report/by-doctor`, {
+                                                        doctorId: selectedDoctorForStats.id,
+                                                        startDate: startDate,
+                                                        endDate: endDate
+                                                    });
                                                     if (response.data.resultCode === 0) {
                                                         setDoctorReports(response.data.data || []);
                                                     }
