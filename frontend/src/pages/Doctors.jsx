@@ -69,6 +69,10 @@ export default function Doctors() {
         description: ''
     });
     const [reportDialogLoading, setReportDialogLoading] = useState(false);
+    const [dateFilter, setDateFilter] = useState({
+        startDate: '',
+        endDate: ''
+    });
     const { t, i18n } = useTranslation();
     const [formData, setFormData] = useState({
         login: '',
@@ -774,6 +778,10 @@ export default function Doctors() {
             paidType: 'naqd',
             description: ''
         });
+        setDateFilter({
+            startDate: '',
+            endDate: ''
+        });
     };
 
     const handleReportFormChange = (event) => {
@@ -783,6 +791,27 @@ export default function Doctors() {
             [name]: value
         }));
     };
+
+    const handleDateFilterChange = (event) => {
+        const { name, value } = event.target;
+        setDateFilter(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const filteredReports = doctorReports.filter(report => {
+        if (!dateFilter.startDate && !dateFilter.endDate) return true;
+        
+        const reportDate = new Date(report.createdDate);
+        const startDate = dateFilter.startDate ? new Date(dateFilter.startDate) : null;
+        const endDate = dateFilter.endDate ? new Date(dateFilter.endDate + 'T23:59:59') : null;
+        
+        if (startDate && reportDate < startDate) return false;
+        if (endDate && reportDate > endDate) return false;
+        
+        return true;
+    }).sort((a, b) => new Date(b.createdDate) - new Date(a.createdDate));
 
     const handleAddReport = async () => {
         if (!selectedDoctorForStats || !reportFormData.summa) {
@@ -2900,28 +2929,26 @@ export default function Doctors() {
                                 />
                             </Grid>
                             <Grid item xs={12} sm={3}>
-                                <FormControl component="fieldset">
-                                    <FormLabel component="legend">{t('tolov_turi')}</FormLabel>
-                                    <RadioGroup
-                                        row
-                                        name="paidType"
-                                        value={reportFormData.paidType}
-                                        onChange={handleReportFormChange}
-                                    >
-                                        <FormControlLabel 
-                                            value="naqd" 
-                                            control={<Radio size="small" />} 
-                                            label={t('naqd')}
-                                            disabled={reportDialogLoading}
-                                        />
-                                        <FormControlLabel 
-                                            value="electron" 
-                                            control={<Radio size="small" />} 
-                                            label={t('elektron')}
-                                            disabled={reportDialogLoading}
-                                        />
-                                    </RadioGroup>
-                                </FormControl>
+                                <RadioGroup
+                                    row
+                                    name="paidType"
+                                    value={reportFormData.paidType}
+                                    onChange={handleReportFormChange}
+                                    sx={{ mt: 1 }}
+                                >
+                                    <FormControlLabel 
+                                        value="naqd" 
+                                        control={<Radio size="small" />} 
+                                        label={t('naqd')}
+                                        disabled={reportDialogLoading}
+                                    />
+                                    <FormControlLabel 
+                                        value="electron" 
+                                        control={<Radio size="small" />} 
+                                        label={t('elektron')}
+                                        disabled={reportDialogLoading}
+                                    />
+                                </RadioGroup>
                             </Grid>
                             <Grid item xs={12} sm={2}>
                                 <Button
@@ -2953,9 +2980,41 @@ export default function Doctors() {
                                 <CircularProgress />
                             </Box>
                         ) : (
-                            <Box sx={{ height: 400, width: '100%' }}>
-                                <DataGrid
-                                    rows={doctorReports}
+                            <>
+                                {/* Date Filter */}
+                                <Box sx={{ mb: 2, display: 'flex', gap: 2, alignItems: 'center' }}>
+                                    <TextField
+                                        size="small"
+                                        label="Дан"
+                                        type="date"
+                                        name="startDate"
+                                        value={dateFilter.startDate}
+                                        onChange={handleDateFilterChange}
+                                        InputLabelProps={{ shrink: true }}
+                                        sx={{ width: 150 }}
+                                    />
+                                    <TextField
+                                        size="small"
+                                        label="Гача"
+                                        type="date"
+                                        name="endDate"
+                                        value={dateFilter.endDate}
+                                        onChange={handleDateFilterChange}
+                                        InputLabelProps={{ shrink: true }}
+                                        sx={{ width: 150 }}
+                                    />
+                                    <Button
+                                        size="small"
+                                        variant="outlined"
+                                        onClick={() => setDateFilter({ startDate: '', endDate: '' })}
+                                        sx={{ height: '40px' }}
+                                    >
+                                        Тозалаш
+                                    </Button>
+                                </Box>
+                                <Box sx={{ height: 400, width: '100%' }}>
+                                    <DataGrid
+                                        rows={filteredReports}
                                     columns={[
                                         {
                                             field: 'summa',
@@ -2970,7 +3029,7 @@ export default function Doctors() {
                                         {
                                             field: 'paidType',
                                             headerName: t('tolov_turi'),
-                                            width: 150,
+                                            width: 120,
                                             renderCell: (params) => (
                                                 <Chip
                                                     label={params.value === 'naqd' ? t('naqd') : t('elektron')}
@@ -2978,6 +3037,22 @@ export default function Doctors() {
                                                     size="small"
                                                 />
                                             ),
+                                        },
+                                        {
+                                            field: 'createdDate',
+                                            headerName: t('yaratilgan_sana'),
+                                            width: 200,
+                                            renderCell: (params) => {
+                                                if (!params.value) return '-';
+                                                const date = new Date(params.value);
+                                                const day = date.getDate().toString().padStart(2, '0');
+                                                const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                                                const year = date.getFullYear();
+                                                const hours = date.getHours().toString().padStart(2, '0');
+                                                const minutes = date.getMinutes().toString().padStart(2, '0');
+                                                const seconds = date.getSeconds().toString().padStart(2, '0');
+                                                return `${day}.${month}.${year} ${hours}:${minutes}:${seconds}`;
+                                            },
                                         },
                                         {
                                             field: 'description',
@@ -2992,16 +3067,6 @@ export default function Doctors() {
                                                     {params.value || '-'}
                                                 </Typography>
                                             ),
-                                        },
-                                        {
-                                            field: 'createdDate',
-                                            headerName: t('yaratilgan_sana'),
-                                            width: 180,
-                                            renderCell: (params) => {
-                                                if (!params.value) return '-';
-                                                const date = new Date(params.value);
-                                                return date.toLocaleDateString('uz-UZ');
-                                            },
                                         },
                                     ]}
                                     pageSize={5}
@@ -3055,11 +3120,12 @@ export default function Doctors() {
                                         },
                                     }}
                                 />
-                            </Box>
+                                </Box>
+                            </>
                         )}
                         
                         {/* Statistics Summary */}
-                        {doctorReports.length > 0 && (
+                        {filteredReports.length > 0 && (
                             <Box sx={{ mt: 2, p: 2, backgroundColor: '#f8f9fa', borderRadius: 1 }}>
                                 <Typography variant="h6" sx={{ mb: 1 }}>
                                     Jami Statistika:
@@ -3069,7 +3135,7 @@ export default function Doctors() {
                                         <Paper sx={{ p: 2, textAlign: 'center', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' }}>
                                             <Typography variant="body2">Jami Summa</Typography>
                                             <Typography variant="h6">
-                                                {doctorReports.reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
+                                                {filteredReports.reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
                                             </Typography>
                                         </Paper>
                                     </Grid>
@@ -3077,7 +3143,7 @@ export default function Doctors() {
                                         <Paper sx={{ p: 2, textAlign: 'center', background: 'linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%)', color: 'white' }}>
                                             <Typography variant="body2">Naqd To'lovlar</Typography>
                                             <Typography variant="h6">
-                                                {doctorReports.filter(r => r.paidType === 'naqd').reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
+                                                {filteredReports.filter(r => r.paidType === 'naqd').reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
                                             </Typography>
                                         </Paper>
                                     </Grid>
@@ -3085,7 +3151,7 @@ export default function Doctors() {
                                         <Paper sx={{ p: 2, textAlign: 'center', background: 'linear-gradient(135deg, #3498db 0%, #85c1e9 100%)', color: 'white' }}>
                                             <Typography variant="body2">Elektron To'lovlar</Typography>
                                             <Typography variant="h6">
-                                                {doctorReports.filter(r => r.paidType === 'electron').reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
+                                                {filteredReports.filter(r => r.paidType === 'electron').reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
                                             </Typography>
                                         </Paper>
                                     </Grid>
