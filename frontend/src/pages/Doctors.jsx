@@ -2869,11 +2869,12 @@ export default function Doctors() {
                 </DialogTitle>
                 <DialogContent sx={{ p: 3 }}>
                     {/* Add Report Form */}
-                    <Box sx={{ mb: 3 }}>
+                    <Box sx={{ mb: 3, mt: 2 }}>
                         <Grid container spacing={2} alignItems="center">
                             <Grid item xs={12} sm={3}>
                                 <TextField
                                     fullWidth
+                                    size="small"
                                     label={t('summa')}
                                     name="summa"
                                     type="number"
@@ -2888,6 +2889,7 @@ export default function Doctors() {
                             <Grid item xs={12} sm={4}>
                                 <TextField
                                     fullWidth
+                                    size="small"
                                     label={t('tavsif')}
                                     name="description"
                                     value={reportFormData.description}
@@ -2908,13 +2910,13 @@ export default function Doctors() {
                                     >
                                         <FormControlLabel 
                                             value="naqd" 
-                                            control={<Radio />} 
+                                            control={<Radio size="small" />} 
                                             label={t('naqd')}
                                             disabled={reportDialogLoading}
                                         />
                                         <FormControlLabel 
                                             value="electron" 
-                                            control={<Radio />} 
+                                            control={<Radio size="small" />} 
                                             label={t('elektron')}
                                             disabled={reportDialogLoading}
                                         />
@@ -2924,13 +2926,21 @@ export default function Doctors() {
                             <Grid item xs={12} sm={2}>
                                 <Button
                                     fullWidth
+                                    size="small"
                                     variant="outlined"
-                                    color="info"
                                     onClick={handleAddReport}
                                     disabled={reportDialogLoading || !reportFormData.summa}
-                                    sx={{ height: '56px' }}
+                                    sx={{ 
+                                        height: '40px',
+                                        borderColor: '#1976d2',
+                                        color: '#1976d2',
+                                        '&:hover': {
+                                            borderColor: '#115293',
+                                            backgroundColor: 'rgba(25, 118, 210, 0.04)'
+                                        }
+                                    }}
                                 >
-                                    {reportDialogLoading ? <CircularProgress size={24} color="inherit" /> : t('qoshish')}
+                                    {reportDialogLoading ? <CircularProgress size={20} color="inherit" /> : t('qoshish')}
                                 </Button>
                             </Grid>
                         </Grid>
@@ -2948,14 +2958,9 @@ export default function Doctors() {
                                     rows={doctorReports}
                                     columns={[
                                         {
-                                            field: 'id',
-                                            headerName: 'ID',
-                                            width: 70,
-                                        },
-                                        {
                                             field: 'summa',
                                             headerName: t('summa'),
-                                            width: 120,
+                                            width: 150,
                                             renderCell: (params) => (
                                                 <Typography>
                                                     {params.value ? `${params.value.toLocaleString('uz-UZ')} so'm` : '0 so\'m'}
@@ -2965,7 +2970,7 @@ export default function Doctors() {
                                         {
                                             field: 'paidType',
                                             headerName: t('tolov_turi'),
-                                            width: 120,
+                                            width: 150,
                                             renderCell: (params) => (
                                                 <Chip
                                                     label={params.value === 'naqd' ? t('naqd') : t('elektron')}
@@ -2977,7 +2982,7 @@ export default function Doctors() {
                                         {
                                             field: 'description',
                                             headerName: t('tavsif'),
-                                            width: 200,
+                                            width: 250,
                                             renderCell: (params) => (
                                                 <Typography sx={{ 
                                                     overflow: 'hidden', 
@@ -2990,8 +2995,8 @@ export default function Doctors() {
                                         },
                                         {
                                             field: 'createdDate',
-                                            headerName: 'Yaratilgan sana',
-                                            width: 150,
+                                            headerName: t('yaratilgan_sana'),
+                                            width: 180,
                                             renderCell: (params) => {
                                                 if (!params.value) return '-';
                                                 const date = new Date(params.value);
@@ -3002,6 +3007,44 @@ export default function Doctors() {
                                     pageSize={5}
                                     rowsPerPageOptions={[5, 10, 20]}
                                     disableSelectionOnClick
+                                    localeText={{
+                                        noRowsLabel: t('no_rows'),
+                                        footerRowSelected: (count) => `${count} та қатор танланди`,
+                                        footerTotalRows: 'Жами қаторлар:',
+                                        footerPaginationRowsPerPage: t('rows_per_page'),
+                                        columnMenuLabel: 'Меню',
+                                        columnMenuShowColumns: 'Устунларни кўрсатиш',
+                                        columnMenuFilter: 'Филтр',
+                                        columnMenuHideColumn: 'Яшириш',
+                                        columnMenuUnsort: 'Сортни бекор қилиш',
+                                        columnMenuSortAsc: 'Ўсиш бўйича сортлаш',
+                                        columnMenuSortDesc: 'Камайиш бўйича сортлаш',
+                                        filterPanelAddFilter: 'Филтр қўшиш',
+                                        filterPanelDeleteIconLabel: 'Ўчириш',
+                                        filterPanelOperators: 'Операторлар',
+                                        filterOperatorContains: 'ўз ичига олади',
+                                        filterOperatorEquals: 'тенг',
+                                        filterOperatorStartsWith: 'билан бошланади',
+                                        filterOperatorEndsWith: 'билан тугайди',
+                                        filterOperatorIsEmpty: 'бўш',
+                                        filterOperatorIsNotEmpty: 'бўш эмас',
+                                        filterValuePlaceholder: 'Қиймат',
+                                        toolbarDensity: 'Зичлик',
+                                        toolbarDensityLabel: 'Зичлик',
+                                        toolbarDensityCompact: 'Ихчам',
+                                        toolbarDensityStandard: 'Стандарт',
+                                        toolbarDensityComfortable: 'Қулай',
+                                        toolbarColumns: 'Устунлар',
+                                        toolbarColumnsLabel: 'Устунларни танлаш',
+                                        toolbarFilters: 'Филтрлар',
+                                        toolbarFiltersLabel: 'Филтрларни кўрсатиш',
+                                        toolbarFiltersTooltipHide: 'Филтрларни яшириш',
+                                        toolbarFiltersTooltipShow: 'Филтрларни кўрсатиш',
+                                        toolbarExport: 'Экспорт',
+                                        toolbarExportLabel: 'Экспорт',
+                                        toolbarExportCSV: 'CSV юклаб олиш',
+                                        toolbarExportPrint: 'Босиб чиқариш'
+                                    }}
                                     sx={{
                                         '& .MuiDataGrid-cell': {
                                             borderColor: '#e0e0e0',
