@@ -31,6 +31,7 @@ import {
     Person as PersonIcon,
     Search as SearchIcon,
     Close as CloseIcon,
+    BarChart as StatisticsIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -55,6 +56,15 @@ export default function Doctors() {
     const [selectedDoctor, setSelectedDoctor] = useState(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [doctorToDelete, setDoctorToDelete] = useState(null);
+    const [statisticsDialogOpen, setStatisticsDialogOpen] = useState(false);
+    const [selectedDoctorForStats, setSelectedDoctorForStats] = useState(null);
+    const [doctorReports, setDoctorReports] = useState([]);
+    const [reportFormData, setReportFormData] = useState({
+        summa: '',
+        paidType: 'naqd',
+        description: ''
+    });
+    const [reportDialogLoading, setReportDialogLoading] = useState(false);
     const { t, i18n } = useTranslation();
     const [formData, setFormData] = useState({
         login: '',
@@ -728,6 +738,88 @@ export default function Doctors() {
         setDeleteDialogOpen(true);
     };
 
+    const handleOpenStatisticsDialog = async (doctor) => {
+        setSelectedDoctorForStats(doctor);
+        setStatisticsDialogOpen(true);
+        setReportDialogLoading(true);
+        
+        try {
+            // Fetch doctor reports
+            const response = await api.get(`/api/doctor-report/by-doctor/${doctor.id}`);
+            if (response.data.resultCode === 0) {
+                setDoctorReports(response.data.data || []);
+            } else {
+                setDoctorReports([]);
+                toast.error('Doctor reportlarni olishda xatolik');
+            }
+        } catch (error) {
+            console.error('Error fetching doctor reports:', error);
+            setDoctorReports([]);
+            toast.error('Doctor reportlarni olishda xatolik');
+        } finally {
+            setReportDialogLoading(false);
+        }
+    };
+
+    const handleCloseStatisticsDialog = () => {
+        setStatisticsDialogOpen(false);
+        setSelectedDoctorForStats(null);
+        setDoctorReports([]);
+        setReportFormData({
+            summa: '',
+            paidType: 'naqd',
+            description: ''
+        });
+    };
+
+    const handleReportFormChange = (event) => {
+        const { name, value } = event.target;
+        setReportFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handleAddReport = async () => {
+        if (!selectedDoctorForStats || !reportFormData.summa) {
+            toast.error('Summa majburiy');
+            return;
+        }
+
+        setReportDialogLoading(true);
+        try {
+            const reportData = {
+                doctorId: selectedDoctorForStats.id,
+                summa: parseFloat(reportFormData.summa),
+                paidType: reportFormData.paidType,
+                description: reportFormData.description
+            };
+
+            const response = await api.post('/api/doctor-report/create', reportData);
+            if (response.data.resultCode === 0) {
+                toast.success('Report muvaffaqiyatli qo\'shildi');
+                // Refresh reports list
+                const reportsResponse = await api.get(`/api/doctor-report/by-doctor/${selectedDoctorForStats.id}`);
+                if (reportsResponse.data.resultCode === 0) {
+                    setDoctorReports(reportsResponse.data.data || []);
+                }
+                // Reset form
+                setReportFormData({
+                    summa: '',
+                    paidType: 'naqd',
+                    description: ''
+                });
+            } else {
+                toast.error(response.data.resultNote || 'Report qo\'shishda xatolik');
+            }
+        } catch (error) {
+            console.error('Error adding report:', error);
+            toast.error('Report qo\'shishda xatolik');
+        } finally {
+            setReportDialogLoading(false);
+        }
+    };
+
     const handleDeleteConfirm = async () => {
         if (!doctorToDelete) return;
         
@@ -1064,7 +1156,7 @@ export default function Doctors() {
         {
             field: 'actions',
             headerName: 'Amallar',
-            width: 140,
+            width: 180,
             flex: 0,
             renderCell: (params) => (
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
@@ -1088,6 +1180,14 @@ export default function Doctors() {
                         sx={{ color: 'error.main' }}
                     >
                         <DeleteIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                        size="small"
+                        onClick={() => handleOpenStatisticsDialog(params.row)}
+                        sx={{ color: 'success.main' }}
+                        title="Statistika"
+                    >
+                        <StatisticsIcon fontSize="small" />
                     </IconButton>
                 </Box>
             ),
@@ -2730,6 +2830,224 @@ export default function Doctors() {
                             onClick={handleCloseLightbox}
                         />
                     )}
+                </DialogContent>
+            </Dialog>
+
+            {/* Statistics Dialog */}
+            <Dialog 
+                open={statisticsDialogOpen} 
+                onClose={handleCloseStatisticsDialog}
+                maxWidth="lg"
+                fullWidth
+            >
+                <DialogTitle sx={{
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between'
+                }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <StatisticsIcon />
+                        <Typography variant="h6">
+                            {selectedDoctorForStats ? 
+                                `${selectedDoctorForStats.firstname} ${selectedDoctorForStats.lastname} - Statistika` 
+                                : 'Doctor Statistika'
+                            }
+                        </Typography>
+                    </Box>
+                    <IconButton
+                        onClick={handleCloseStatisticsDialog}
+                        sx={{ color: 'white' }}
+                    >
+                        <CloseIcon />
+                    </IconButton>
+                </DialogTitle>
+                <DialogContent sx={{ p: 3 }}>
+                    {/* Add Report Form */}
+                    <Paper sx={{ p: 2, mb: 3, background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)' }}>
+                        <Typography variant="h6" sx={{ mb: 2, color: '#333' }}>
+                            Yangi Report Qo'shish
+                        </Typography>
+                        <Grid container spacing={2}>
+                            <Grid item xs={12} sm={4}>
+                                <TextField
+                                    fullWidth
+                                    label="Summa"
+                                    name="summa"
+                                    type="number"
+                                    value={reportFormData.summa}
+                                    onChange={handleReportFormChange}
+                                    disabled={reportDialogLoading}
+                                    InputProps={{
+                                        endAdornment: <InputAdornment position="end">so'm</InputAdornment>,
+                                    }}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={3}>
+                                <FormControl fullWidth>
+                                    <InputLabel>To'lov turi</InputLabel>
+                                    <Select
+                                        name="paidType"
+                                        value={reportFormData.paidType}
+                                        onChange={handleReportFormChange}
+                                        disabled={reportDialogLoading}
+                                        label="To'lov turi"
+                                    >
+                                        <MenuItem value="naqd">Naqd</MenuItem>
+                                        <MenuItem value="electron">Elektron</MenuItem>
+                                    </Select>
+                                </FormControl>
+                            </Grid>
+                            <Grid item xs={12} sm={3}>
+                                <TextField
+                                    fullWidth
+                                    label="Tavsif"
+                                    name="description"
+                                    value={reportFormData.description}
+                                    onChange={handleReportFormChange}
+                                    disabled={reportDialogLoading}
+                                    multiline
+                                    rows={1}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={2}>
+                                <Button
+                                    fullWidth
+                                    variant="contained"
+                                    onClick={handleAddReport}
+                                    disabled={reportDialogLoading || !reportFormData.summa}
+                                    sx={{
+                                        height: '56px',
+                                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                        '&:hover': {
+                                            background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
+                                        }
+                                    }}
+                                >
+                                    {reportDialogLoading ? <CircularProgress size={24} color="inherit" /> : 'Qo\'shish'}
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </Paper>
+
+                    {/* Reports Table */}
+                    <Paper sx={{ p: 2 }}>
+                        <Typography variant="h6" sx={{ mb: 2, color: '#333' }}>
+                            Doctor Reportlari
+                        </Typography>
+                        {reportDialogLoading ? (
+                            <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+                                <CircularProgress />
+                            </Box>
+                        ) : (
+                            <Box sx={{ height: 400, width: '100%' }}>
+                                <DataGrid
+                                    rows={doctorReports}
+                                    columns={[
+                                        {
+                                            field: 'id',
+                                            headerName: 'ID',
+                                            width: 70,
+                                        },
+                                        {
+                                            field: 'summa',
+                                            headerName: 'Summa',
+                                            width: 120,
+                                            renderCell: (params) => (
+                                                <Typography>
+                                                    {params.value ? `${params.value.toLocaleString('uz-UZ')} so'm` : '0 so\'m'}
+                                                </Typography>
+                                            ),
+                                        },
+                                        {
+                                            field: 'paidType',
+                                            headerName: 'To\'lov turi',
+                                            width: 120,
+                                            renderCell: (params) => (
+                                                <Chip
+                                                    label={params.value === 'naqd' ? 'Naqd' : 'Elektron'}
+                                                    color={params.value === 'naqd' ? 'success' : 'primary'}
+                                                    size="small"
+                                                />
+                                            ),
+                                        },
+                                        {
+                                            field: 'description',
+                                            headerName: 'Tavsif',
+                                            width: 200,
+                                            renderCell: (params) => (
+                                                <Typography sx={{ 
+                                                    overflow: 'hidden', 
+                                                    textOverflow: 'ellipsis',
+                                                    whiteSpace: 'nowrap'
+                                                }}>
+                                                    {params.value || '-'}
+                                                </Typography>
+                                            ),
+                                        },
+                                        {
+                                            field: 'createdDate',
+                                            headerName: 'Yaratilgan sana',
+                                            width: 150,
+                                            renderCell: (params) => {
+                                                if (!params.value) return '-';
+                                                const date = new Date(params.value);
+                                                return date.toLocaleDateString('uz-UZ');
+                                            },
+                                        },
+                                    ]}
+                                    pageSize={5}
+                                    rowsPerPageOptions={[5, 10, 20]}
+                                    disableSelectionOnClick
+                                    sx={{
+                                        '& .MuiDataGrid-cell': {
+                                            borderColor: '#e0e0e0',
+                                        },
+                                        '& .MuiDataGrid-columnHeaders': {
+                                            backgroundColor: '#f5f5f5',
+                                            borderColor: '#e0e0e0',
+                                        },
+                                    }}
+                                />
+                            </Box>
+                        )}
+                        
+                        {/* Statistics Summary */}
+                        {doctorReports.length > 0 && (
+                            <Box sx={{ mt: 2, p: 2, backgroundColor: '#f8f9fa', borderRadius: 1 }}>
+                                <Typography variant="h6" sx={{ mb: 1 }}>
+                                    Jami Statistika:
+                                </Typography>
+                                <Grid container spacing={2}>
+                                    <Grid item xs={12} sm={4}>
+                                        <Paper sx={{ p: 2, textAlign: 'center', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' }}>
+                                            <Typography variant="body2">Jami Summa</Typography>
+                                            <Typography variant="h6">
+                                                {doctorReports.reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
+                                            </Typography>
+                                        </Paper>
+                                    </Grid>
+                                    <Grid item xs={12} sm={4}>
+                                        <Paper sx={{ p: 2, textAlign: 'center', background: 'linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%)', color: 'white' }}>
+                                            <Typography variant="body2">Naqd To'lovlar</Typography>
+                                            <Typography variant="h6">
+                                                {doctorReports.filter(r => r.paidType === 'naqd').reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
+                                            </Typography>
+                                        </Paper>
+                                    </Grid>
+                                    <Grid item xs={12} sm={4}>
+                                        <Paper sx={{ p: 2, textAlign: 'center', background: 'linear-gradient(135deg, #3498db 0%, #85c1e9 100%)', color: 'white' }}>
+                                            <Typography variant="body2">Elektron To'lovlar</Typography>
+                                            <Typography variant="h6">
+                                                {doctorReports.filter(r => r.paidType === 'electron').reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
+                                            </Typography>
+                                        </Paper>
+                                    </Grid>
+                                </Grid>
+                            </Box>
+                        )}
+                    </Paper>
                 </DialogContent>
             </Dialog>
 
