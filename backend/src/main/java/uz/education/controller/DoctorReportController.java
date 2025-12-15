@@ -22,7 +22,7 @@ public class DoctorReportController {
     public ResponseEntity<ApiResponse<List<DoctorReport>>> getAllDoctorReports() {
         try {
             List<DoctorReport> reports = doctorReportService.getAllDoctorReports();
-            return ResponseEntity.ok(ApiResponse.success(reports));
+            return ResponseEntity.ok(ApiResponse.success(reports, "Doctor reportlar muvaffaqiyatli olindi"));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(500, "Doctor reportlarni olishda xatolik: " + e.getMessage()));
         }
@@ -36,7 +36,7 @@ public class DoctorReportController {
             @RequestParam(defaultValue = "desc") String sortDir) {
         try {
             Page<DoctorReport> reports = doctorReportService.getAllDoctorReports(page, size, sortBy, sortDir);
-            return ResponseEntity.ok(ApiResponse.success(reports));
+            return ResponseEntity.ok(ApiResponse.success(reports, "Doctor reportlar muvaffaqiyatli olindi"));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(500, "Doctor reportlarni olishda xatolik: " + e.getMessage()));
         }
@@ -47,7 +47,7 @@ public class DoctorReportController {
         try {
             Optional<DoctorReport> report = doctorReportService.getDoctorReportById(id);
             if (report.isPresent()) {
-                return ResponseEntity.ok(ApiResponse.success(report.get()));
+                return ResponseEntity.ok(ApiResponse.success(report.get(), "Doctor report muvaffaqiyatli olindi"));
             } else {
                 return ResponseEntity.ok(ApiResponse.error(404, "Doctor report topilmadi"));
             }
@@ -60,7 +60,7 @@ public class DoctorReportController {
     public ResponseEntity<ApiResponse<List<DoctorReport>>> getDoctorReportsByDoctorId(@PathVariable String doctorId) {
         try {
             List<DoctorReport> reports = doctorReportService.getDoctorReportsByDoctorId(doctorId);
-            return ResponseEntity.ok(ApiResponse.success(reports));
+            return ResponseEntity.ok(ApiResponse.success(reports, "Doctor reportlar muvaffaqiyatli olindi"));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(500, "Doctor reportlarni olishda xatolik: " + e.getMessage()));
         }
@@ -75,7 +75,7 @@ public class DoctorReportController {
             @RequestParam(defaultValue = "desc") String sortDir) {
         try {
             Page<DoctorReport> reports = doctorReportService.getDoctorReportsByDoctorId(doctorId, page, size, sortBy, sortDir);
-            return ResponseEntity.ok(ApiResponse.success(reports));
+            return ResponseEntity.ok(ApiResponse.success(reports, "Doctor reportlar muvaffaqiyatli olindi"));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(500, "Doctor reportlarni olishda xatolik: " + e.getMessage()));
         }
@@ -98,7 +98,7 @@ public class DoctorReportController {
             }
 
             DoctorReport savedReport = doctorReportService.saveDoctorReport(doctorReport);
-            return ResponseEntity.ok(ApiResponse.success(savedReport));
+            return ResponseEntity.ok(ApiResponse.success(savedReport, "Doctor report muvaffaqiyatli yaratildi"));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(500, "Doctor report yaratishda xatolik: " + e.getMessage()));
         }
@@ -122,7 +122,7 @@ public class DoctorReportController {
 
             DoctorReport updatedReport = doctorReportService.updateDoctorReport(id, doctorReport);
             if (updatedReport != null) {
-                return ResponseEntity.ok(ApiResponse.success(updatedReport));
+                return ResponseEntity.ok(ApiResponse.success(updatedReport, "Doctor report muvaffaqiyatli yangilandi"));
             } else {
                 return ResponseEntity.ok(ApiResponse.error(404, "Doctor report topilmadi"));
             }
@@ -146,19 +146,18 @@ public class DoctorReportController {
     }
 
     @GetMapping("/statistics/{doctorId}")
-    public ResponseEntity<ApiResponse<Object>> getDoctorStatistics(@PathVariable String doctorId) {
+    public ResponseEntity<ApiResponse<java.util.Map<String, Double>>> getDoctorStatistics(@PathVariable String doctorId) {
         try {
             Double totalSumma = doctorReportService.getTotalSummaByDoctorId(doctorId);
             Double naqdSumma = doctorReportService.getTotalSummaByDoctorIdAndPaidType(doctorId, "naqd");
             Double electronSumma = doctorReportService.getTotalSummaByDoctorIdAndPaidType(doctorId, "electron");
 
-            Object statistics = new Object() {
-                public final Double totalSumma = totalSumma;
-                public final Double naqdSumma = naqdSumma;
-                public final Double electronSumma = electronSumma;
-            };
+            java.util.Map<String, Double> statistics = new java.util.HashMap<>();
+            statistics.put("totalSumma", totalSumma);
+            statistics.put("naqdSumma", naqdSumma);
+            statistics.put("electronSumma", electronSumma);
 
-            return ResponseEntity.ok(ApiResponse.success(statistics));
+            return ResponseEntity.ok(ApiResponse.success(statistics, "Statistika muvaffaqiyatli olindi"));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(500, "Statistikani olishda xatolik: " + e.getMessage()));
         }
