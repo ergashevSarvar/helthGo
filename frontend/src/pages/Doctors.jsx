@@ -752,18 +752,25 @@ export default function Doctors() {
         setReportDialogLoading(true);
         
         try {
-            // Fetch doctor reports
+            // Fetch doctor hisobotlar
+            console.log('Fetching reports for doctor ID:', doctor.id);
             const response = await api.get(`/api/doctor-report/by-doctor/${doctor.id}`);
+            console.log('API Response:', response);
             if (response.data.resultCode === 0) {
                 setDoctorReports(response.data.data || []);
             } else {
                 setDoctorReports([]);
-                toast.error('Doctor reportlarni olishda xatolik');
+                toast.error('Doctor hisobotlarni olishda xatolik: ' + (response.data.resultNote || ''));
             }
         } catch (error) {
-            console.error('Error fetching doctor reports:', error);
+            console.error('Error fetching doctor hisobotlar:', error);
+            console.error('Error response:', error.response);
             setDoctorReports([]);
-            toast.error('Doctor reportlarni olishda xatolik');
+            if (error.response?.status === 403) {
+                toast.error('Ruxsat berilmagan! Tizimga qayta kiring.');
+            } else {
+                toast.error('Doctor hisobotlarni olishda xatolik: ' + (error.response?.data?.resultNote || error.message));
+            }
         } finally {
             setReportDialogLoading(false);
         }
@@ -830,8 +837,8 @@ export default function Doctors() {
 
             const response = await api.post('/api/doctor-report/create', reportData);
             if (response.data.resultCode === 0) {
-                toast.success('Report muvaffaqiyatli qo\'shildi');
-                // Refresh reports list
+                toast.success('Hisobot muvaffaqiyatli qo\'shildi');
+                // Refresh hisobotlar list
                 const reportsResponse = await api.get(`/api/doctor-report/by-doctor/${selectedDoctorForStats.id}`);
                 if (reportsResponse.data.resultCode === 0) {
                     setDoctorReports(reportsResponse.data.data || []);
@@ -843,11 +850,11 @@ export default function Doctors() {
                     description: ''
                 });
             } else {
-                toast.error(response.data.resultNote || 'Report qo\'shishda xatolik');
+                toast.error(response.data.resultNote || 'Hisobot qo\'shishda xatolik');
             }
         } catch (error) {
-            console.error('Error adding report:', error);
-            toast.error('Report qo\'shishda xatolik');
+            console.error('Error adding hisobot:', error);
+            toast.error('Hisobot qo\'shishda xatolik');
         } finally {
             setReportDialogLoading(false);
         }
@@ -2897,7 +2904,7 @@ export default function Doctors() {
                     </IconButton>
                 </DialogTitle>
                 <DialogContent sx={{ p: 3 }}>
-                    {/* Add Report Form */}
+                    {/* Add Hisobot Form */}
                     <Box sx={{ mb: 3, mt: 2 }}>
                         <Grid container spacing={2} alignItems="center">
                             <Grid item xs={12} sm={3}>
@@ -2973,7 +2980,7 @@ export default function Doctors() {
                         </Grid>
                     </Box>
 
-                    {/* Reports Table */}
+                    {/* Hisobotlar Table */}
                     <Paper sx={{ p: 2 }}>
                         {reportDialogLoading ? (
                             <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
