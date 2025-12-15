@@ -335,6 +335,14 @@ export default function Dashboard() {
                         icon: <BookIcon />,
                         iconBg: '#fff3e0',
                     },
+                    {
+                        title: 'Bugungi tushum',
+                        value: '0.5%',
+                        subtitle: 'Bugungi jami tushum ulushi',
+                        trend: '+0.2%',
+                        icon: <MoneyIcon />,
+                        iconBg: '#f3e5f5',
+                    },
                 ];
             case 'admin':
                 if (!dailyStatistics) {
@@ -522,7 +530,7 @@ export default function Dashboard() {
                     </Box>
                 </Paper>
 
-                {/* Stats Cards - 4 boxes in one row */}
+                {/* Stats Cards - responsive boxes in one row */}
                 <Box sx={{ display: 'flex', gap: 2, mb: 3, width: '100%', flexWrap: 'wrap' }}>
                     {stats.map((stat, index) => (
                         <Box key={index} sx={{ flex: 1, minWidth: 0 }}>
