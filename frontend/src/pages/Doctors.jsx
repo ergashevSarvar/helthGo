@@ -3072,7 +3072,7 @@ export default function Doctors() {
                                             ),
                                         },
                                         {
-                                            field: 'createdDate',
+                                            field: 'insTime',
                                             headerName: t('yaratilgan_sana'),
                                             width: 200,
                                             renderCell: (params) => {

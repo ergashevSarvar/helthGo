@@ -11,7 +11,7 @@ import uz.education.repository.DoctorReportRepository;
 
 import java.util.List;
 import java.util.Optional;
-import java.time.LocalDateTime;
+import java.util.Date;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +37,7 @@ public class DoctorReportService {
         return doctorReportRepository.findByDoctorIdAndDeletedFalse(doctorId);
     }
 
-    public List<DoctorReport> getDoctorReportsByDoctorIdAndDateRange(String doctorId, LocalDateTime startDate, LocalDateTime endDate) {
+    public List<DoctorReport> getDoctorReportsByDoctorIdAndDateRange(String doctorId, Date startDate, Date endDate) {
         return doctorReportRepository.findByDoctorIdAndDateRange(doctorId, startDate, endDate);
     }
 

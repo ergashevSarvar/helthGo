@@ -11,8 +11,10 @@ import uz.education.services.DoctorReportService;
 
 import java.util.List;
 import java.util.Optional;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.util.Date;
+import java.util.Calendar;
+import java.text.SimpleDateFormat;
+import java.text.ParseException;
 
 @RestController
 @RequestMapping("/api/doctor-report")
@@ -67,15 +69,33 @@ public class DoctorReportController {
             @RequestParam(required = false) String endDate) {
         try {
             List<DoctorReport> reports;
+            SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
             
             if (startDate != null && endDate != null) {
-                LocalDateTime start = LocalDateTime.parse(startDate + "T00:00:00");
-                LocalDateTime end = LocalDateTime.parse(endDate + "T23:59:59");
-                reports = doctorReportService.getDoctorReportsByDoctorIdAndDateRange(doctorId, start, end);
+                try {
+                    Date start = dateFormat.parse(startDate);
+                    
+                    // End date should be end of day (23:59:59)
+                    Date end = dateFormat.parse(endDate);
+                    Calendar calendar = Calendar.getInstance();
+                    calendar.setTime(end);
+                    calendar.set(Calendar.HOUR_OF_DAY, 23);
+                    calendar.set(Calendar.MINUTE, 59);
+                    calendar.set(Calendar.SECOND, 59);
+                    calendar.set(Calendar.MILLISECOND, 999);
+                    end = calendar.getTime();
+                    
+                    reports = doctorReportService.getDoctorReportsByDoctorIdAndDateRange(doctorId, start, end);
+                } catch (ParseException pe) {
+                    return ResponseEntity.ok(ApiResponse.error(400, "Noto'g'ri sana formati: " + pe.getMessage()));
+                }
             } else {
                 // Default: last 10 days
-                LocalDateTime end = LocalDateTime.now();
-                LocalDateTime start = end.minusDays(10);
+                Calendar calendar = Calendar.getInstance();
+                Date end = calendar.getTime(); // Today
+                calendar.add(Calendar.DAY_OF_MONTH, -10);
+                Date start = calendar.getTime(); // 10 days ago
+                
                 reports = doctorReportService.getDoctorReportsByDoctorIdAndDateRange(doctorId, start, end);
             }
             
