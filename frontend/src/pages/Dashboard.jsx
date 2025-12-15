@@ -304,41 +304,64 @@ export default function Dashboard() {
     const getStatsForUserType = (userType) => {
         switch (userType?.toLowerCase()) {
             case 'superadmin':
+                if (!dailyStatistics) {
+                    return [
+                        {
+                            title: 'Jami shifokorlar',
+                            value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
+                            icon: <LocalHospitalIcon />,
+                            iconBg: '#e3f2fd',
+                        },
+                        {
+                            title: 'Jami bronlar',
+                            value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
+                            icon: <BookIcon />,
+                            iconBg: '#f3e5f5',
+                        },
+                        {
+                            title: 'Jami tushum',
+                            value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
+                            icon: <MoneyIcon />,
+                            iconBg: '#e8f5e9',
+                        },
+                        {
+                            title: 'Bugungi tushum',
+                            value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
+                            icon: <MoneyIcon />,
+                            iconBg: '#f3e5f5',
+                        },
+                    ];
+                }
                 return [
                     {
-                        title: t('doctors'),
-                        value: '24',
-                        subtitle: t('active'),
-                        trend: '+3',
-                        icon: <SchoolIcon />,
+                        title: 'Jami shifokorlar',
+                        value: `${dailyStatistics.totalDoctors || 0} nafar`,
+                        subtitle: `Jami shifokorlar: ${dailyStatistics.totalDoctors || 0} nafar | Faol shifokorlar: ${dailyStatistics.activeDoctors || 0} nafar | Ta'tildagi shifokorlar: ${dailyStatistics.doctorsOnHoliday || 0} nafar`,
+                        icon: <LocalHospitalIcon />,
                         iconBg: '#e3f2fd',
                     },
                     {
-                        title: t('patients'),
-                        value: '1,247',
-                        subtitle: t('since_last_week'),
-                        trend: '+156',
-                        icon: <PersonIcon />,
+                        title: 'Jami bronlar',
+                        value: `${dailyStatistics.totalBookings || 0} ta`,
+                        subtitle: `Jami bronlar: ${dailyStatistics.totalBookings || 0} ta | Yakunlangan bronlar: ${dailyStatistics.completedBookings || 0} ta | Kutilayotgan bronlar: ${dailyStatistics.pendingBookings || 0} ta`,
+                        icon: <BookIcon />,
                         iconBg: '#f3e5f5',
                     },
                     {
-                        title: t('queues'),
-                        value: '89',
-                        subtitle: t('active'),
-                        icon: <TrendingUpIcon />,
+                        title: 'Jami tushum',
+                        value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString('uz-UZ')} so'm` : '0 so\'m',
+                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
+                        icon: <MoneyIcon />,
                         iconBg: '#e8f5e9',
                     },
                     {
-                        title: t('categories'),
-                        value: '12',
-                        subtitle: t('medical_services'),
-                        icon: <BookIcon />,
-                        iconBg: '#fff3e0',
-                    },
-                    {
                         title: 'Bugungi tushum',
-                        value: '0.5%',
-                        subtitle: 'Bugungi jami tushum ulushi',
+                        value: dailyStatistics.totalRevenue ? `${(dailyStatistics.totalRevenue * 0.005).toLocaleString('uz-UZ')} so'm` : '0 so\'m',
+                        subtitle: `Bugungi jami tushum ulushi (0.5%): ${dailyStatistics.totalRevenue ? (dailyStatistics.totalRevenue * 0.005).toLocaleString('uz-UZ') : '0'} so'm`,
                         trend: '+0.2%',
                         icon: <MoneyIcon />,
                         iconBg: '#f3e5f5',
