@@ -26,7 +26,7 @@ public interface DoctorReportRepository extends JpaRepository<DoctorReport, Long
     @Query("SELECT dr FROM DoctorReport dr WHERE dr.doctorId = :doctorId AND dr.isDeleted = 0 ORDER BY dr.insTime DESC")
     List<DoctorReport> findByDoctorIdAndDeletedFalse(@Param("doctorId") String doctorId);
 
-    @Query("SELECT dr FROM DoctorReport dr WHERE dr.doctorId = :doctorId AND dr.isDeleted = 0 ORDER BY dr.insTime DESC")
+    @Query("SELECT dr FROM DoctorReport dr WHERE dr.doctorId = :doctorId AND dr.insTime BETWEEN :startDate AND :endDate AND dr.isDeleted = 0 ORDER BY dr.insTime DESC")
     List<DoctorReport> findByDoctorIdAndDateRange(@Param("doctorId") String doctorId, @Param("startDate") java.util.Date startDate, @Param("endDate") java.util.Date endDate);
 
     @Query("SELECT dr FROM DoctorReport dr WHERE dr.doctorId = :doctorId AND dr.isDeleted = 0")
