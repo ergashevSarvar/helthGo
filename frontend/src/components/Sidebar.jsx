@@ -199,7 +199,7 @@ const getMenuSections = (userType, t) => {
         }
     ];
 
-    const superAdminSections = [
+    const adminSections = [
         {
             title: t('menu_main'),
             items: [
@@ -238,37 +238,7 @@ const getMenuSections = (userType, t) => {
         }
     ];
 
-    const adminSections = [
-        {
-            title: t('menu_main'),
-            items: [
-                { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-                { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
-                { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
-                { text: t('holidays'), icon: <HolidayIcon />, id: 'holidays' },
-                { text: t('bookings'), icon: <BookingIcon />, id: 'bookings' },
-                { text: t('qr_scanner_menu'), icon: <QrCodeIcon />, id: 'qr_scanner' },
-                { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
-                { text: t('partners'), icon: <PartnerIcon />, id: 'partners' },
-            ]
-        },
-        {
-            title: t('menu_categories'),
-            items: [
-                { text: t('top_categories'), icon: <TopCategoryIcon />, id: 'top_categories' },
-                { text: t('categories'), icon: <CategoryIcon />, id: 'categories' },
-                { text: t('low_categories'), icon: <LowCategoryIcon />, id: 'low_categories' },
-                { text: t('specializations'), icon: <SpecializationIcon />, id: 'specializations' },
-            ]
-        },
-        {
-            title: t('menu_profile'),
-            items: [
-                { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
-                { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit' },
-            ]
-        }
-    ];
+    const superAdminSections = adminSections;
 
     const doctorSections = [
         {
