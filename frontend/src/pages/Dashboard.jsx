@@ -328,8 +328,8 @@ export default function Dashboard() {
                             iconBg: '#e8f5e9',
                         },
                         {
-                            title: 'Bugungi tushum',
-                            value: loadingStatistics ? '...' : '0',
+                            title: 'Jami tushum (0.5%)',
+                            value: loadingStatistics ? '...' : '0 so\'m',
                             subtitle: 'Yuklanmoqda...',
                             icon: <MoneyIcon />,
                             iconBg: '#f3e5f5',
@@ -359,9 +359,9 @@ export default function Dashboard() {
                         iconBg: '#e8f5e9',
                     },
                     {
-                        title: 'Bugungi tushum',
+                        title: 'Jami tushum (0.5%)',
                         value: dailyStatistics.totalRevenue ? `${(dailyStatistics.totalRevenue * 0.005).toLocaleString('uz-UZ')} so'm` : '0 so\'m',
-                        subtitle: `Bugungi jami tushum ulushi (0.5%): ${dailyStatistics.totalRevenue ? (dailyStatistics.totalRevenue * 0.005).toLocaleString('uz-UZ') : '0'} so'm`,
+                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
                         trend: '+0.2%',
                         icon: <MoneyIcon />,
                         iconBg: '#f3e5f5',
