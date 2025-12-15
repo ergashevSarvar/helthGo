@@ -21,6 +21,10 @@ import {
     Grid,
     Fab,
     InputAdornment,
+    Radio,
+    RadioGroup,
+    FormControlLabel,
+    FormLabel,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -1162,6 +1166,14 @@ export default function Doctors() {
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
                     <IconButton
                         size="small"
+                        onClick={() => handleOpenStatisticsDialog(params.row)}
+                        sx={{ color: 'success.main' }}
+                        title="Statistika"
+                    >
+                        <StatisticsIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                        size="small"
                         onClick={() => handleOpenDialog('view', params.row)}
                         sx={{ color: 'info.main' }}
                     >
@@ -1180,14 +1192,6 @@ export default function Doctors() {
                         sx={{ color: 'error.main' }}
                     >
                         <DeleteIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                        size="small"
-                        onClick={() => handleOpenStatisticsDialog(params.row)}
-                        sx={{ color: 'success.main' }}
-                        title="Statistika"
-                    >
-                        <StatisticsIcon fontSize="small" />
                     </IconButton>
                 </Box>
             ),
@@ -2851,8 +2855,8 @@ export default function Doctors() {
                         <StatisticsIcon />
                         <Typography variant="h6">
                             {selectedDoctorForStats ? 
-                                `${selectedDoctorForStats.firstname} ${selectedDoctorForStats.lastname} - Statistika` 
-                                : 'Doctor Statistika'
+                                `${selectedDoctorForStats.firstname} ${selectedDoctorForStats.lastname} - ${t('hisobot')}` 
+                                : t('hisobotlar')
                             }
                         </Typography>
                     </Box>
@@ -2865,15 +2869,12 @@ export default function Doctors() {
                 </DialogTitle>
                 <DialogContent sx={{ p: 3 }}>
                     {/* Add Report Form */}
-                    <Paper sx={{ p: 2, mb: 3, background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)' }}>
-                        <Typography variant="h6" sx={{ mb: 2, color: '#333' }}>
-                            Yangi Report Qo'shish
-                        </Typography>
-                        <Grid container spacing={2}>
-                            <Grid item xs={12} sm={4}>
+                    <Box sx={{ mb: 3 }}>
+                        <Grid container spacing={2} alignItems="center">
+                            <Grid item xs={12} sm={3}>
                                 <TextField
                                     fullWidth
-                                    label="Summa"
+                                    label={t('summa')}
                                     name="summa"
                                     type="number"
                                     value={reportFormData.summa}
@@ -2884,25 +2885,10 @@ export default function Doctors() {
                                     }}
                                 />
                             </Grid>
-                            <Grid item xs={12} sm={3}>
-                                <FormControl fullWidth>
-                                    <InputLabel>To'lov turi</InputLabel>
-                                    <Select
-                                        name="paidType"
-                                        value={reportFormData.paidType}
-                                        onChange={handleReportFormChange}
-                                        disabled={reportDialogLoading}
-                                        label="To'lov turi"
-                                    >
-                                        <MenuItem value="naqd">Naqd</MenuItem>
-                                        <MenuItem value="electron">Elektron</MenuItem>
-                                    </Select>
-                                </FormControl>
-                            </Grid>
-                            <Grid item xs={12} sm={3}>
+                            <Grid item xs={12} sm={4}>
                                 <TextField
                                     fullWidth
-                                    label="Tavsif"
+                                    label={t('tavsif')}
                                     name="description"
                                     value={reportFormData.description}
                                     onChange={handleReportFormChange}
@@ -2911,31 +2897,47 @@ export default function Doctors() {
                                     rows={1}
                                 />
                             </Grid>
+                            <Grid item xs={12} sm={3}>
+                                <FormControl component="fieldset">
+                                    <FormLabel component="legend">{t('tolov_turi')}</FormLabel>
+                                    <RadioGroup
+                                        row
+                                        name="paidType"
+                                        value={reportFormData.paidType}
+                                        onChange={handleReportFormChange}
+                                    >
+                                        <FormControlLabel 
+                                            value="naqd" 
+                                            control={<Radio />} 
+                                            label={t('naqd')}
+                                            disabled={reportDialogLoading}
+                                        />
+                                        <FormControlLabel 
+                                            value="electron" 
+                                            control={<Radio />} 
+                                            label={t('elektron')}
+                                            disabled={reportDialogLoading}
+                                        />
+                                    </RadioGroup>
+                                </FormControl>
+                            </Grid>
                             <Grid item xs={12} sm={2}>
                                 <Button
                                     fullWidth
-                                    variant="contained"
+                                    variant="outlined"
+                                    color="info"
                                     onClick={handleAddReport}
                                     disabled={reportDialogLoading || !reportFormData.summa}
-                                    sx={{
-                                        height: '56px',
-                                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                                        '&:hover': {
-                                            background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
-                                        }
-                                    }}
+                                    sx={{ height: '56px' }}
                                 >
-                                    {reportDialogLoading ? <CircularProgress size={24} color="inherit" /> : 'Qo\'shish'}
+                                    {reportDialogLoading ? <CircularProgress size={24} color="inherit" /> : t('qoshish')}
                                 </Button>
                             </Grid>
                         </Grid>
-                    </Paper>
+                    </Box>
 
                     {/* Reports Table */}
                     <Paper sx={{ p: 2 }}>
-                        <Typography variant="h6" sx={{ mb: 2, color: '#333' }}>
-                            Doctor Reportlari
-                        </Typography>
                         {reportDialogLoading ? (
                             <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
                                 <CircularProgress />
@@ -2952,7 +2954,7 @@ export default function Doctors() {
                                         },
                                         {
                                             field: 'summa',
-                                            headerName: 'Summa',
+                                            headerName: t('summa'),
                                             width: 120,
                                             renderCell: (params) => (
                                                 <Typography>
@@ -2962,11 +2964,11 @@ export default function Doctors() {
                                         },
                                         {
                                             field: 'paidType',
-                                            headerName: 'To\'lov turi',
+                                            headerName: t('tolov_turi'),
                                             width: 120,
                                             renderCell: (params) => (
                                                 <Chip
-                                                    label={params.value === 'naqd' ? 'Naqd' : 'Elektron'}
+                                                    label={params.value === 'naqd' ? t('naqd') : t('elektron')}
                                                     color={params.value === 'naqd' ? 'success' : 'primary'}
                                                     size="small"
                                                 />
@@ -2974,7 +2976,7 @@ export default function Doctors() {
                                         },
                                         {
                                             field: 'description',
-                                            headerName: 'Tavsif',
+                                            headerName: t('tavsif'),
                                             width: 200,
                                             renderCell: (params) => (
                                                 <Typography sx={{ 
