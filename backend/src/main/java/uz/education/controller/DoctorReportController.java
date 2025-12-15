@@ -25,6 +25,12 @@ public class DoctorReportController {
 
     private final DoctorReportService doctorReportService;
 
+    @GetMapping("/test")
+    public ResponseEntity<String> testEndpoint() {
+        System.out.println("=== Test Endpoint Called ===");
+        return ResponseEntity.ok("Doctor Report Controller is working!");
+    }
+
     @GetMapping("/all")
     public ResponseEntity<ApiResponse<List<DoctorReport>>> getAllDoctorReports() {
         try {

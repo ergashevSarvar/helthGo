@@ -29,32 +29,12 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.disable())  // ← CRITICAL: Disable CSRF for API
-                .cors(cors -> cors.configurationSource(request -> {
-                    CorsConfiguration config = new CorsConfiguration();
-                    config.setAllowedOriginPatterns(List.of(
-                            "http://localhost:*",
-                            "http://127.0.0.1:*",
-                            "https://mermaid.uz",
-                            "https://*.mermaid.uz",
-                            "https://mctac.uz",
-                            "https://www.mctac.uz",
-                            "http://www.mctac.uz"
-                    ));
-                    config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "PATCH"));
-                    config.setAllowedHeaders(List.of("*"));
-                    config.setAllowCredentials(true); // Allow credentials for login
-                    config.setMaxAge(3600L); // Cache preflight for 1 hour
-                    return config;
-                }))
-                .authenticationProvider(authenticationProvider())
+                .csrf(csrf -> csrf.disable())  // Disable CSRF for API
+                .cors(cors -> cors.disable())   // Disable CORS for debugging
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/**").permitAll() // Temporarily allow all API endpoints for debugging
-                        .requestMatchers("/photos/**").permitAll() // Allow access to photos
-                        .anyRequest().authenticated()
-                )
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+                        .anyRequest().permitAll() // Allow everything
+                );
 
         return http.build();
     }
