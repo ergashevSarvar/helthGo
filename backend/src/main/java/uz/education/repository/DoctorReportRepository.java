@@ -23,8 +23,11 @@ public interface DoctorReportRepository extends JpaRepository<DoctorReport, Long
     @Query("SELECT dr FROM DoctorReport dr WHERE dr.id = :id AND dr.deleted = 0")
     Optional<DoctorReport> findActiveById(@Param("id") Long id);
 
-    @Query("SELECT dr FROM DoctorReport dr WHERE dr.doctorId = :doctorId AND dr.deleted = 0")
+    @Query("SELECT dr FROM DoctorReport dr WHERE dr.doctorId = :doctorId AND dr.deleted = 0 ORDER BY dr.createdDate DESC")
     List<DoctorReport> findByDoctorIdAndDeletedFalse(@Param("doctorId") String doctorId);
+
+    @Query("SELECT dr FROM DoctorReport dr WHERE dr.doctorId = :doctorId AND dr.deleted = 0 AND dr.createdDate >= :startDate AND dr.createdDate <= :endDate ORDER BY dr.createdDate DESC")
+    List<DoctorReport> findByDoctorIdAndDateRange(@Param("doctorId") String doctorId, @Param("startDate") java.time.LocalDateTime startDate, @Param("endDate") java.time.LocalDateTime endDate);
 
     @Query("SELECT dr FROM DoctorReport dr WHERE dr.doctorId = :doctorId AND dr.deleted = 0")
     Page<DoctorReport> findByDoctorIdAndDeletedFalse(@Param("doctorId") String doctorId, Pageable pageable);

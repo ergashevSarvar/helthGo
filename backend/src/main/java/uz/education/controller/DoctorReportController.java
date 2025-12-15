@@ -11,6 +11,8 @@ import uz.education.services.DoctorReportService;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 @RestController
 @RequestMapping("/api/doctor-report")
@@ -59,12 +61,27 @@ public class DoctorReportController {
     }
 
     @GetMapping("/by-doctor/{doctorId}")
-    public ResponseEntity<ApiResponse<List<DoctorReport>>> getDoctorReportsByDoctorId(@PathVariable String doctorId) {
+    public ResponseEntity<ApiResponse<List<DoctorReport>>> getDoctorReportsByDoctorId(
+            @PathVariable String doctorId,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
         try {
-            List<DoctorReport> reports = doctorReportService.getDoctorReportsByDoctorId(doctorId);
-            return ResponseEntity.ok(ApiResponse.success(reports, "Doctor reportlar muvaffaqiyatli olindi"));
+            List<DoctorReport> reports;
+            
+            if (startDate != null && endDate != null) {
+                LocalDateTime start = LocalDateTime.parse(startDate + "T00:00:00");
+                LocalDateTime end = LocalDateTime.parse(endDate + "T23:59:59");
+                reports = doctorReportService.getDoctorReportsByDoctorIdAndDateRange(doctorId, start, end);
+            } else {
+                // Default: last 10 days
+                LocalDateTime end = LocalDateTime.now();
+                LocalDateTime start = end.minusDays(10);
+                reports = doctorReportService.getDoctorReportsByDoctorIdAndDateRange(doctorId, start, end);
+            }
+            
+            return ResponseEntity.ok(ApiResponse.success(reports, "Doctor hisobotlar muvaffaqiyatli olindi"));
         } catch (Exception e) {
-            return ResponseEntity.ok(ApiResponse.error(500, "Doctor reportlarni olishda xatolik: " + e.getMessage()));
+            return ResponseEntity.ok(ApiResponse.error(500, "Doctor hisobotlarni olishda xatolik: " + e.getMessage()));
         }
     }
 

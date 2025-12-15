@@ -70,8 +70,8 @@ export default function Doctors() {
     });
     const [reportDialogLoading, setReportDialogLoading] = useState(false);
     const [dateFilter, setDateFilter] = useState({
-        startDate: '',
-        endDate: ''
+        startDate: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 10 days ago
+        endDate: new Date().toISOString().split('T')[0] // today
     });
     const { t, i18n } = useTranslation();
     const [formData, setFormData] = useState({
@@ -754,7 +754,9 @@ export default function Doctors() {
         try {
             // Fetch doctor hisobotlar
             console.log('Fetching reports for doctor ID:', doctor.id);
-            const response = await api.get(`/api/doctor-report/by-doctor/${doctor.id}`);
+            const startDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+            const endDate = new Date().toISOString().split('T')[0];
+            const response = await api.get(`/api/doctor-report/by-doctor/${doctor.id}?startDate=${startDate}&endDate=${endDate}`);
             console.log('API Response:', response);
             if (response.data.resultCode === 0) {
                 setDoctorReports(response.data.data || []);
@@ -799,26 +801,32 @@ export default function Doctors() {
         }));
     };
 
-    const handleDateFilterChange = (event) => {
+    const handleDateFilterChange = async (event) => {
         const { name, value } = event.target;
-        setDateFilter(prev => ({
-            ...prev,
+        const newFilter = {
+            ...dateFilter,
             [name]: value
-        }));
+        };
+        setDateFilter(newFilter);
+        
+        // Refresh data when both dates are set
+        if (selectedDoctorForStats && newFilter.startDate && newFilter.endDate) {
+            setReportDialogLoading(true);
+            try {
+                const response = await api.get(`/api/doctor-report/by-doctor/${selectedDoctorForStats.id}?startDate=${newFilter.startDate}&endDate=${newFilter.endDate}`);
+                if (response.data.resultCode === 0) {
+                    setDoctorReports(response.data.data || []);
+                }
+            } catch (error) {
+                console.error('Error refreshing reports:', error);
+            } finally {
+                setReportDialogLoading(false);
+            }
+        }
     };
 
-    const filteredReports = doctorReports.filter(report => {
-        if (!dateFilter.startDate && !dateFilter.endDate) return true;
-        
-        const reportDate = new Date(report.createdDate);
-        const startDate = dateFilter.startDate ? new Date(dateFilter.startDate) : null;
-        const endDate = dateFilter.endDate ? new Date(dateFilter.endDate + 'T23:59:59') : null;
-        
-        if (startDate && reportDate < startDate) return false;
-        if (endDate && reportDate > endDate) return false;
-        
-        return true;
-    }).sort((a, b) => new Date(b.createdDate) - new Date(a.createdDate));
+    // Backend dan allaqachon filtrlangan va sorted ma'lumot keladi
+    const filteredReports = doctorReports;
 
     const handleAddReport = async () => {
         if (!selectedDoctorForStats || !reportFormData.summa) {
@@ -838,8 +846,8 @@ export default function Doctors() {
             const response = await api.post('/api/doctor-report/create', reportData);
             if (response.data.resultCode === 0) {
                 toast.success('Hisobot muvaffaqiyatli qo\'shildi');
-                // Refresh hisobotlar list
-                const reportsResponse = await api.get(`/api/doctor-report/by-doctor/${selectedDoctorForStats.id}`);
+                // Refresh hisobotlar list with current date filter
+                const reportsResponse = await api.get(`/api/doctor-report/by-doctor/${selectedDoctorForStats.id}?startDate=${dateFilter.startDate}&endDate=${dateFilter.endDate}`);
                 if (reportsResponse.data.resultCode === 0) {
                     setDoctorReports(reportsResponse.data.data || []);
                 }
@@ -3013,7 +3021,25 @@ export default function Doctors() {
                                     <Button
                                         size="small"
                                         variant="outlined"
-                                        onClick={() => setDateFilter({ startDate: '', endDate: '' })}
+                                        onClick={async () => {
+                                            const startDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+                                            const endDate = new Date().toISOString().split('T')[0];
+                                            setDateFilter({ startDate, endDate });
+                                            
+                                            if (selectedDoctorForStats) {
+                                                setReportDialogLoading(true);
+                                                try {
+                                                    const response = await api.get(`/api/doctor-report/by-doctor/${selectedDoctorForStats.id}?startDate=${startDate}&endDate=${endDate}`);
+                                                    if (response.data.resultCode === 0) {
+                                                        setDoctorReports(response.data.data || []);
+                                                    }
+                                                } catch (error) {
+                                                    console.error('Error refreshing reports:', error);
+                                                } finally {
+                                                    setReportDialogLoading(false);
+                                                }
+                                            }
+                                        }}
                                         sx={{ height: '40px' }}
                                     >
                                         Тозалаш
