@@ -1210,14 +1210,16 @@ export default function Doctors() {
             flex: 0,
             renderCell: (params) => (
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
-                    <IconButton
-                        size="small"
-                        onClick={() => handleOpenStatisticsDialog(params.row)}
-                        sx={{ color: 'success.main' }}
-                        title="Statistika"
-                    >
-                        <StatisticsIcon fontSize="small" />
-                    </IconButton>
+                    {userData?.userType === 'superadmin' && (
+                        <IconButton
+                            size="small"
+                            onClick={() => handleOpenStatisticsDialog(params.row)}
+                            sx={{ color: 'success.main' }}
+                            title="Statistika"
+                        >
+                            <StatisticsIcon fontSize="small" />
+                        </IconButton>
+                    )}
                     <IconButton
                         size="small"
                         onClick={() => handleOpenDialog('view', params.row)}
