@@ -784,13 +784,19 @@ export default function DoctorPatients() {
                                                     sx={{
                                                         '& .MuiOutlinedInput-root': {
                                                             borderRadius: '8px',
-                                                            backgroundColor: '#f8f9fa',
+                                                            backgroundColor: '#f5f5f5',
+                                                            border: '1px solid #e0e0e0',
                                                             '&:hover': {
-                                                                backgroundColor: '#f0f0f0',
+                                                                backgroundColor: '#eeeeee',
+                                                                border: '1px solid #bdbdbd',
                                                             },
                                                             '&.Mui-focused': {
                                                                 backgroundColor: '#fff',
+                                                                border: '2px solid #1976d2',
                                                             },
+                                                        },
+                                                        '& .MuiOutlinedInput-input': {
+                                                            padding: '12px 14px',
                                                         },
                                                     }}
                                                 />
@@ -820,13 +826,19 @@ export default function DoctorPatients() {
                                                     sx={{
                                                         '& .MuiOutlinedInput-root': {
                                                             borderRadius: '8px',
-                                                            backgroundColor: '#f8f9fa',
+                                                            backgroundColor: '#f5f5f5',
+                                                            border: '1px solid #e0e0e0',
                                                             '&:hover': {
-                                                                backgroundColor: '#f0f0f0',
+                                                                backgroundColor: '#eeeeee',
+                                                                border: '1px solid #bdbdbd',
                                                             },
                                                             '&.Mui-focused': {
                                                                 backgroundColor: '#fff',
+                                                                border: '2px solid #1976d2',
                                                             },
+                                                        },
+                                                        '& .MuiOutlinedInput-input': {
+                                                            padding: '12px 14px',
                                                         },
                                                     }}
                                                 />
@@ -856,13 +868,19 @@ export default function DoctorPatients() {
                                                     sx={{
                                                         '& .MuiOutlinedInput-root': {
                                                             borderRadius: '8px',
-                                                            backgroundColor: '#f8f9fa',
+                                                            backgroundColor: '#f5f5f5',
+                                                            border: '1px solid #e0e0e0',
                                                             '&:hover': {
-                                                                backgroundColor: '#f0f0f0',
+                                                                backgroundColor: '#eeeeee',
+                                                                border: '1px solid #bdbdbd',
                                                             },
                                                             '&.Mui-focused': {
                                                                 backgroundColor: '#fff',
+                                                                border: '2px solid #1976d2',
                                                             },
+                                                        },
+                                                        '& .MuiOutlinedInput-input': {
+                                                            padding: '12px 14px',
                                                         },
                                                     }}
                                                 />
