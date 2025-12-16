@@ -39,6 +39,10 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
+import jsPDF from 'jspdf';
+import QRCode from 'qrcode.react';
+import QRCodeLib from 'qrcode';
+import logoImage from '../assets/logo.png';
 import Sidebar from '../components/Sidebar';
 import DashboardHeader from '../components/DashboardHeader';
 import api from '../api/axios';
@@ -509,6 +513,194 @@ export default function DoctorPatients() {
 
     const handleBackStep = () => {
         setActiveStep((prevStep) => prevStep - 1);
+    };
+
+    const generatePDF = async () => {
+        try {
+            const pdf = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4'
+            });
+
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            const margin = 15;
+            const contentWidth = pageWidth - (margin * 2);
+
+            // Helper function to add text with word wrap
+            const addText = (text, x, y, maxWidth, fontSize = 10, fontStyle = 'normal') => {
+                pdf.setFontSize(fontSize);
+                pdf.setFont('helvetica', fontStyle);
+                const lines = pdf.splitTextToSize(text, maxWidth);
+                pdf.text(lines, x, y);
+                return y + (lines.length * (fontSize * 0.4));
+            };
+
+            let yPos = margin;
+
+            // Load logo image
+            const loadImage = (src) => {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.onload = () => resolve(img);
+                    img.onerror = reject;
+                    img.src = src;
+                });
+            };
+
+            const img = await loadImage(logoImage);
+
+            // Left side - Address and Phone
+            pdf.setFontSize(9);
+            pdf.setTextColor(50, 50, 50);
+            pdf.text('Адрес: г. Ташкент, Учтепинский район,', margin, yPos);
+            yPos += 5;
+            pdf.text('ул. Ковунчи, 31 квартал', margin, yPos);
+            yPos += 5;
+            pdf.text('Телефоны:', margin, yPos);
+            yPos += 5;
+            pdf.text('(55)506 03 03', margin, yPos);
+            yPos += 4;
+            pdf.text('(99)050 03 03', margin, yPos);
+            yPos += 4;
+            pdf.text('(55)510 03 03', margin, yPos);
+
+            // Center - Logo and Clinic Name
+            const logoSize = 20;
+            const logoX = (pageWidth - logoSize) / 2;
+            const logoY = margin;
+            
+            pdf.addImage(img, 'PNG', logoX, logoY, logoSize, logoSize);
+            
+            yPos = logoY + logoSize + 5;
+            pdf.setFontSize(16);
+            pdf.setFont('helvetica', 'bold');
+            pdf.setTextColor(0, 51, 102);
+            const clinicName = 'Hadicha Medical';
+            const clinicNameWidth = pdf.getTextWidth(clinicName);
+            pdf.text(clinicName, (pageWidth - clinicNameWidth) / 2, yPos);
+
+            // Right side - QR Code
+            const qrSize = 30;
+            const qrX = pageWidth - margin - qrSize;
+            const qrY = margin;
+
+            // Generate QR code
+            const qrText = 'https://t.me/mermaid_clinics_bot';
+            const qrCanvas = document.createElement('canvas');
+            await QRCodeLib.toCanvas(qrCanvas, qrText, {
+                width: 200,
+                margin: 1
+            });
+            
+            const qrDataUrl = qrCanvas.toDataURL('image/png');
+            pdf.addImage(qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
+
+            // Patient Information
+            yPos = margin + 40;
+            pdf.setFontSize(10);
+            pdf.setFont('helvetica', 'normal');
+            pdf.setTextColor(0, 0, 0);
+
+            const patient = reportBooking?.patient || {};
+            const patientName = [
+                patient.lastname || '',
+                patient.firstname || '',
+                patient.middlename || ''
+            ].filter(Boolean).join(' ') || 'Noma\'lum';
+
+            const patientCode = reportBooking?.patientId || 'N/A';
+            const patientPhone = patient.phone || patient.phone1 || 'N/A';
+            
+            // Patient Code
+            pdf.setFont('helvetica', 'bold');
+            pdf.text(`Код пациента: ${patientCode}`, margin, yPos);
+            yPos += 8;
+
+            // Patient Name
+            pdf.setFont('helvetica', 'normal');
+            pdf.text(`1. Ф.И.О: ${patientName}`, margin, yPos);
+            yPos += 6;
+
+            // Date of Birth (if available)
+            if (patient.birthday) {
+                const birthDate = new Date(patient.birthday);
+                const formattedBirthday = birthDate.toLocaleDateString('ru-RU', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                });
+                pdf.text(`2. Дата рождения: ${formattedBirthday}`, margin, yPos);
+                yPos += 6;
+            }
+
+            // Phone
+            pdf.text(`3. Телефон: ${patientPhone}`, margin, yPos);
+            yPos += 10;
+
+            // Diagnosis Section
+            pdf.setFont('helvetica', 'bold');
+            pdf.setFontSize(12);
+            pdf.text('Диагноз:', margin, yPos);
+            yPos += 8;
+
+            pdf.setFont('helvetica', 'normal');
+            pdf.setFontSize(10);
+            const diagnosisText = diagnosisData || 'Диагноз не указан';
+            const diagnosisLines = pdf.splitTextToSize(diagnosisText, contentWidth);
+            diagnosisLines.forEach(line => {
+                pdf.text(line, margin, yPos);
+                yPos += 5;
+            });
+
+            yPos += 5;
+
+            // Date and Doctor Signature
+            const currentDate = new Date();
+            const formattedDate = currentDate.toLocaleDateString('ru-RU', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            yPos = pageHeight - 30;
+            pdf.setFontSize(10);
+            pdf.text(`Дата: ${formattedDate}`, margin, yPos);
+            yPos += 8;
+
+            // Doctor signature line
+            pdf.text('Врач: _________________', margin, yPos);
+            yPos += 5;
+            
+            const doctorName = userData ? [
+                userData.lastname || '',
+                userData.firstname || '',
+                userData.middlename || ''
+            ].filter(Boolean).join(' ') : '';
+
+            if (doctorName) {
+                pdf.text(doctorName, margin + 30, yPos - 5);
+            }
+
+            // Save PDF
+            const fileName = `Tashxis_${patientName.replace(/\s+/g, '_')}_${Date.now()}.pdf`;
+            pdf.save(fileName);
+
+            toast.success(t('pdf_generated_success') || 'PDF muvaffaqiyatli yaratildi', {
+                position: 'top-right',
+                autoClose: 3000,
+            });
+        } catch (error) {
+            console.error('Error generating PDF:', error);
+            toast.error(t('pdf_generation_error') || 'PDF yaratishda xatolik', {
+                position: 'top-right',
+                autoClose: 3000,
+            });
+        }
     };
 
     const steps = [
@@ -1279,12 +1471,55 @@ export default function DoctorPatients() {
                             )}
                             {activeStep === 4 && (
                                 <Box>
-                                    <Typography variant="h6" gutterBottom>
+                                    <Typography variant="h6" gutterBottom sx={{ mb: 3, fontWeight: 'bold' }}>
                                         {t('wizard_step_generation') || 'Generatsiya'}
                                     </Typography>
-                                    <Typography variant="body2" color="text.secondary">
-                                        {t('wizard_generation_content') || 'Generatsiya ma\'lumotlari...'}
-                                    </Typography>
+                                    
+                                    <Paper 
+                                        elevation={0}
+                                        sx={{
+                                            p: 3,
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '8px',
+                                        }}
+                                    >
+                                        <Box sx={{ 
+                                            backgroundColor: '#fff', 
+                                            borderRadius: '8px',
+                                            p: 3,
+                                            minHeight: '500px',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 3
+                                        }}>
+                                            <Typography variant="h6" sx={{ mb: 2, textAlign: 'center' }}>
+                                                {t('generate_pdf_report') || 'PDF hisobot yaratish'}
+                                            </Typography>
+                                            
+                                            <Typography variant="body2" color="text.secondary" sx={{ mb: 3, textAlign: 'center' }}>
+                                                {t('generate_pdf_description') || 'Bemor tashxis hisobotini PDF formatida yuklab olish uchun quyidagi tugmani bosing.'}
+                                            </Typography>
+                                            
+                                            <Button
+                                                variant="contained"
+                                                color="primary"
+                                                size="large"
+                                                onClick={generatePDF}
+                                                sx={{
+                                                    px: 4,
+                                                    py: 1.5,
+                                                    borderRadius: '8px',
+                                                    textTransform: 'none',
+                                                    fontSize: '16px',
+                                                    fontWeight: 'bold',
+                                                }}
+                                            >
+                                                {t('generate_pdf') || 'PDF yaratish'}
+                                            </Button>
+                                        </Box>
+                                    </Paper>
                                 </Box>
                             )}
                         </Box>

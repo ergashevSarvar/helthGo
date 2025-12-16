@@ -256,6 +256,11 @@ const resources = {
             "status_praesens_objectivus": "Status praesens objectivus",
             "status_localls": "Status localls",
             "examination": "Кўрик",
+            "generate_pdf_report": "PDF ҳисобот яратиш",
+            "generate_pdf_description": "Бемор ташхис ҳисоботини PDF форматида юклаб олиш учун қуйидаги тугмани босинг.",
+            "generate_pdf": "PDF яратиш",
+            "pdf_generated_success": "PDF муваффақиятли яратилди",
+            "pdf_generation_error": "PDF яратишда хатолик",
 
             // Queue Display
             "queue_management": "Навбатлар бошқаруви",
@@ -541,6 +546,11 @@ const resources = {
             "status_praesens_objectivus": "Status praesens objectivus",
             "status_localls": "Status localls",
             "examination": "Осмотр",
+            "generate_pdf_report": "Создать PDF отчет",
+            "generate_pdf_description": "Нажмите кнопку ниже, чтобы скачать отчет о диагнозе пациента в формате PDF.",
+            "generate_pdf": "Создать PDF",
+            "pdf_generated_success": "PDF успешно создан",
+            "pdf_generation_error": "Ошибка при создании PDF",
 
             // Queue Display
             "queue_management": "Управление очередями",
