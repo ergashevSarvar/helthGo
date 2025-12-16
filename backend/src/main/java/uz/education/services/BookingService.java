@@ -239,6 +239,18 @@ public class BookingService {
         return enhancedBookings;
     }
 
+    public List<Map<String, Object>> getEnhancedBookingsByDoctorId(String doctorId) {
+        List<Booking> bookings = bookingRepository.findByDoctorId(doctorId);
+        List<Map<String, Object>> enhancedBookings = new ArrayList<>();
+
+        for (Booking booking : bookings) {
+            Map<String, Object> bookingData = createEnhancedBookingResponse(booking);
+            enhancedBookings.add(bookingData);
+        }
+
+        return enhancedBookings;
+    }
+
     public Optional<Booking> getBookingById(String id) {
         return bookingRepository.findActiveById(id);
     }

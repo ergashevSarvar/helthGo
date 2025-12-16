@@ -245,6 +245,7 @@ const getMenuSections = (userType, t) => {
             title: t('menu_main'),
             items: [
                 { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
+                { text: t('patients'), icon: <PatientsIcon />, id: 'doctor_patients' },
                 { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
             ]
         },
@@ -469,6 +470,9 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 break;
             case 'bookings':
                 navigate('/bookings');
+                break;
+            case 'doctor_patients':
+                navigate('/doctor-patients');
                 break;
             case 'navbatlar':
                 // Open in new tab

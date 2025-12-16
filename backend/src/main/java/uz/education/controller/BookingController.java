@@ -94,6 +94,19 @@ public class BookingController {
         }
     }
 
+    @PostMapping("/getAllByDoctorIdEnhanced")
+    public ResponseEntity<ApiResponse<?>> getAllByDoctorIdEnhanced(@RequestBody BookingRequest request) {
+        try {
+            if (request.getDoctorId() == null || request.getDoctorId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(68, "Shifokor ID kiritilishi shart"));
+            }
+            java.util.List<java.util.Map<String, Object>> bookings = bookingService.getEnhancedBookingsByDoctorId(request.getDoctorId());
+            return ResponseEntity.ok(ApiResponse.success(bookings, "Shifokor bemorlari muvaffaqiyatli olindi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(69, "Shifokor bemorlarini olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/getAllByPatientId")
     public ResponseEntity<ApiResponse<?>> getAllByPatientId(@RequestBody BookingRequest request) {
         try {
