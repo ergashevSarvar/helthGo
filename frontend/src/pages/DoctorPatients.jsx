@@ -37,6 +37,8 @@ import {
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
+import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
 import Sidebar from '../components/Sidebar';
 import DashboardHeader from '../components/DashboardHeader';
 import api from '../api/axios';
@@ -58,6 +60,16 @@ export default function DoctorPatients() {
     const [reportDrawerOpen, setReportDrawerOpen] = useState(false);
     const [reportBooking, setReportBooking] = useState(null);
     const [activeStep, setActiveStep] = useState(0);
+    const [questionnaireData, setQuestionnaireData] = useState({
+        complaints: '',
+        anamnesisMorbi: '',
+        anamnesisVitae: ''
+    });
+    const [statusPraesensData, setStatusPraesensData] = useState({
+        statusPraesensObjectivus: '',
+        statusLocalls: ''
+    });
+    const [examinationData, setExaminationData] = useState('');
     const { t, i18n } = useTranslation();
 
     useEffect(() => {
@@ -474,6 +486,17 @@ export default function DoctorPatients() {
         setReportDrawerOpen(false);
         setReportBooking(null);
         setActiveStep(0);
+        // Reset form data
+        setQuestionnaireData({
+            complaints: '',
+            anamnesisMorbi: '',
+            anamnesisVitae: ''
+        });
+        setStatusPraesensData({
+            statusPraesensObjectivus: '',
+            statusLocalls: ''
+        });
+        setExaminationData('');
     };
 
     const handleNextStep = () => {
@@ -486,7 +509,8 @@ export default function DoctorPatients() {
 
     const steps = [
         t('wizard_step_questionnaire') || 'So\'rovnoma',
-        t('wizard_step_examination') || 'Ko\'rik',
+        t('status_praesens_objectivus') || 'Status praesens objectivus',
+        t('examination') || 'Ko\'rik',
         t('wizard_step_diagnosis') || 'Tashxis',
         t('wizard_step_recommendation') || 'Recommendation',
         t('wizard_step_generation') || 'Generatsiya'
@@ -801,6 +825,11 @@ export default function DoctorPatients() {
                                                         rows={4}
                                                         variant="outlined"
                                                         fullWidth
+                                                        value={questionnaireData.complaints}
+                                                        onChange={(e) => setQuestionnaireData({
+                                                            ...questionnaireData,
+                                                            complaints: e.target.value
+                                                        })}
                                                         sx={{
                                                             '& .MuiOutlinedInput-root': {
                                                                 borderRadius: '8px',
@@ -849,6 +878,11 @@ export default function DoctorPatients() {
                                                         rows={4}
                                                         variant="outlined"
                                                         fullWidth
+                                                        value={questionnaireData.anamnesisMorbi}
+                                                        onChange={(e) => setQuestionnaireData({
+                                                            ...questionnaireData,
+                                                            anamnesisMorbi: e.target.value
+                                                        })}
                                                         sx={{
                                                             '& .MuiOutlinedInput-root': {
                                                                 borderRadius: '8px',
@@ -897,6 +931,11 @@ export default function DoctorPatients() {
                                                         rows={4}
                                                         variant="outlined"
                                                         fullWidth
+                                                        value={questionnaireData.anamnesisVitae}
+                                                        onChange={(e) => setQuestionnaireData({
+                                                            ...questionnaireData,
+                                                            anamnesisVitae: e.target.value
+                                                        })}
                                                         sx={{
                                                             '& .MuiOutlinedInput-root': {
                                                                 borderRadius: '8px',
@@ -921,15 +960,178 @@ export default function DoctorPatients() {
                             )}
                             {activeStep === 1 && (
                                 <Box>
-                                    <Typography variant="h6" gutterBottom>
-                                        {t('wizard_step_examination') || 'Ko\'rik'}
+                                    <Typography variant="h6" gutterBottom sx={{ mb: 3, fontWeight: 'bold' }}>
+                                        {t('status_praesens_objectivus') || 'Status praesens objectivus'}
                                     </Typography>
-                                    <Typography variant="body2" color="text.secondary">
-                                        {t('wizard_examination_content') || 'Ko\'rik ma\'lumotlari...'}
-                                    </Typography>
+                                    
+                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                        {/* Status praesens objectivus */}
+                                        <Paper 
+                                            elevation={0}
+                                            sx={{
+                                                p: 2,
+                                                backgroundColor: '#f5f5f5',
+                                                borderRadius: '8px',
+                                            }}
+                                        >
+                                            <Grid container spacing={2} alignItems="flex-start">
+                                                <Grid item xs={12} sm={3}>
+                                                    <Typography 
+                                                        variant="body1" 
+                                                        sx={{ 
+                                                            fontWeight: 500,
+                                                            pt: 1.5,
+                                                            color: 'text.primary'
+                                                        }}
+                                                    >
+                                                        {t('status_praesens_objectivus') || 'Status praesens objectivus'}
+                                                    </Typography>
+                                                </Grid>
+                                                <Grid item xs={12} sm={9}>
+                                                    <TextField
+                                                        multiline
+                                                        rows={4}
+                                                        variant="outlined"
+                                                        fullWidth
+                                                        value={statusPraesensData.statusPraesensObjectivus}
+                                                        onChange={(e) => setStatusPraesensData({
+                                                            ...statusPraesensData,
+                                                            statusPraesensObjectivus: e.target.value
+                                                        })}
+                                                        sx={{
+                                                            '& .MuiOutlinedInput-root': {
+                                                                borderRadius: '8px',
+                                                                backgroundColor: '#fff',
+                                                                '&:hover': {
+                                                                    backgroundColor: '#fff',
+                                                                },
+                                                                '&.Mui-focused': {
+                                                                    backgroundColor: '#fff',
+                                                                },
+                                                            },
+                                                            '& .MuiOutlinedInput-input': {
+                                                                padding: '12px 14px',
+                                                            },
+                                                        }}
+                                                    />
+                                                </Grid>
+                                            </Grid>
+                                        </Paper>
+                                        
+                                        {/* Status localls */}
+                                        <Paper 
+                                            elevation={0}
+                                            sx={{
+                                                p: 2,
+                                                backgroundColor: '#f5f5f5',
+                                                borderRadius: '8px',
+                                            }}
+                                        >
+                                            <Grid container spacing={2} alignItems="flex-start">
+                                                <Grid item xs={12} sm={3}>
+                                                    <Typography 
+                                                        variant="body1" 
+                                                        sx={{ 
+                                                            fontWeight: 500,
+                                                            pt: 1.5,
+                                                            color: 'text.primary'
+                                                        }}
+                                                    >
+                                                        {t('status_localls') || 'Status localls'}
+                                                    </Typography>
+                                                </Grid>
+                                                <Grid item xs={12} sm={9}>
+                                                    <TextField
+                                                        multiline
+                                                        rows={4}
+                                                        variant="outlined"
+                                                        fullWidth
+                                                        value={statusPraesensData.statusLocalls}
+                                                        onChange={(e) => setStatusPraesensData({
+                                                            ...statusPraesensData,
+                                                            statusLocalls: e.target.value
+                                                        })}
+                                                        sx={{
+                                                            '& .MuiOutlinedInput-root': {
+                                                                borderRadius: '8px',
+                                                                backgroundColor: '#fff',
+                                                                '&:hover': {
+                                                                    backgroundColor: '#fff',
+                                                                },
+                                                                '&.Mui-focused': {
+                                                                    backgroundColor: '#fff',
+                                                                },
+                                                            },
+                                                            '& .MuiOutlinedInput-input': {
+                                                                padding: '12px 14px',
+                                                            },
+                                                        }}
+                                                    />
+                                                </Grid>
+                                            </Grid>
+                                        </Paper>
+                                    </Box>
                                 </Box>
                             )}
                             {activeStep === 2 && (
+                                <Box>
+                                    <Typography variant="h6" gutterBottom sx={{ mb: 3, fontWeight: 'bold' }}>
+                                        {t('examination') || 'Ko\'rik'}
+                                    </Typography>
+                                    
+                                    <Paper 
+                                        elevation={0}
+                                        sx={{
+                                            p: 2,
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '8px',
+                                        }}
+                                    >
+                                        <Box sx={{ 
+                                            backgroundColor: '#fff', 
+                                            borderRadius: '8px',
+                                            minHeight: '400px',
+                                            '& .ql-container': {
+                                                minHeight: '400px',
+                                                fontSize: '14px',
+                                            },
+                                            '& .ql-editor': {
+                                                minHeight: '400px',
+                                            }
+                                        }}>
+                                            <ReactQuill
+                                                theme="snow"
+                                                value={examinationData}
+                                                onChange={setExaminationData}
+                                                modules={{
+                                                    toolbar: [
+                                                        [{ 'header': [1, 2, 3, false] }],
+                                                        ['bold', 'italic', 'underline', 'strike'],
+                                                        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                                                        [{ 'script': 'sub'}, { 'script': 'super' }],
+                                                        [{ 'indent': '-1'}, { 'indent': '+1' }],
+                                                        [{ 'color': [] }, { 'background': [] }],
+                                                        [{ 'align': [] }],
+                                                        ['link', 'image'],
+                                                        ['clean']
+                                                    ],
+                                                }}
+                                                formats={[
+                                                    'header',
+                                                    'bold', 'italic', 'underline', 'strike',
+                                                    'list', 'bullet',
+                                                    'script',
+                                                    'indent',
+                                                    'color', 'background',
+                                                    'align',
+                                                    'link', 'image'
+                                                ]}
+                                            />
+                                        </Box>
+                                    </Paper>
+                                </Box>
+                            )}
+                            {activeStep === 3 && (
                                 <Box>
                                     <Typography variant="h6" gutterBottom>
                                         {t('wizard_step_diagnosis') || 'Tashxis'}
@@ -939,7 +1141,7 @@ export default function DoctorPatients() {
                                     </Typography>
                                 </Box>
                             )}
-                            {activeStep === 3 && (
+                            {activeStep === 4 && (
                                 <Box>
                                     <Typography variant="h6" gutterBottom>
                                         {t('wizard_step_recommendation') || 'Recommendation'}
@@ -949,7 +1151,7 @@ export default function DoctorPatients() {
                                     </Typography>
                                 </Box>
                             )}
-                            {activeStep === 4 && (
+                            {activeStep === 5 && (
                                 <Box>
                                     <Typography variant="h6" gutterBottom>
                                         {t('wizard_step_generation') || 'Generatsiya'}
@@ -989,7 +1191,13 @@ export default function DoctorPatients() {
                                     </Button>
                                 ) : (
                                     <Button
-                                        onClick={handleCloseReport}
+                                        onClick={() => {
+                                            // Here you can save all the data
+                                            console.log('Questionnaire Data:', questionnaireData);
+                                            console.log('Status Praesens Data:', statusPraesensData);
+                                            console.log('Examination Data:', examinationData);
+                                            handleCloseReport();
+                                        }}
                                         variant="contained"
                                         color="success"
                                     >

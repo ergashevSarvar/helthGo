@@ -253,6 +253,9 @@ const resources = {
             "complaints": "Шикоятлар",
             "back": "Орқага",
             "next": "Кейинги",
+            "status_praesens_objectivus": "Status praesens objectivus",
+            "status_localls": "Status localls",
+            "examination": "Кўрик",
 
             // Queue Display
             "queue_management": "Навбатлар бошқаруви",
@@ -535,6 +538,9 @@ const resources = {
             "complaints": "Жалобы",
             "back": "Назад",
             "next": "Далее",
+            "status_praesens_objectivus": "Status praesens objectivus",
+            "status_localls": "Status localls",
+            "examination": "Осмотр",
 
             // Queue Display
             "queue_management": "Управление очередями",
