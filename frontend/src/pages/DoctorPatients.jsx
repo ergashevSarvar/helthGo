@@ -453,10 +453,10 @@ export default function DoctorPatients() {
     };
 
     const handleOpenReport = (booking) => {
-        // Check if patient has arrived (status = 3)
+        // Check if patient has arrived (status = 3) - Switch unchecked means status !== 3
         if (booking.status !== 3) {
             const patientName = getPatientFullNameForDialog(booking);
-            const message = `Bemor (${patientName}) ${t('patient_arrival_not_confirmed') || 'yetib kelganligi tasdiqlanmagan'}`;
+            const message = `${patientName} ${t('patient_arrival_not_confirmed') || 'yetib kelganligi tasdiqlanmagan'}`;
             toast.error(message, {
                 position: 'top-right',
                 autoClose: 3000,
@@ -464,6 +464,7 @@ export default function DoctorPatients() {
             return;
         }
         
+        // Status is 3 (arrived), open the report drawer
         setReportBooking(booking);
         setActiveStep(0);
         setReportDrawerOpen(true);
