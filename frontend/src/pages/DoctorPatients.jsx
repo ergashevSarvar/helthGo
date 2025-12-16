@@ -649,8 +649,8 @@ export default function DoctorPatients() {
                     onClose={handleCloseReport}
                     sx={{
                         '& .MuiDrawer-paper': {
-                            width: '80%',
-                            maxWidth: '1400px',
+                            width: '90%',
+                            maxWidth: '1600px',
                         },
                     }}
                 >
@@ -675,8 +675,8 @@ export default function DoctorPatients() {
                         </Box>
 
                         {/* Stepper */}
-                        <Box sx={{ p: 4, borderBottom: '1px solid #e0e0e0' }}>
-                            <Stepper activeStep={activeStep} alternativeLabel sx={{ transform: 'scale(2)', transformOrigin: 'top center' }}>
+                        <Box sx={{ p: 3, borderBottom: '1px solid #e0e0e0' }}>
+                            <Stepper activeStep={activeStep} alternativeLabel sx={{ transform: 'scale(1.3)', transformOrigin: 'top center' }}>
                                 {steps.map((label, index) => {
                                     const isCompleted = index < activeStep;
                                     const isClickable = index <= activeStep; // Faqat o'tilgan yoki joriy qadamga bosish mumkin
