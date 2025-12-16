@@ -680,18 +680,20 @@ export default function DoctorPatients() {
                             <Stepper activeStep={activeStep} alternativeLabel>
                                 {steps.map((label, index) => {
                                     const isCompleted = index < activeStep;
-                                    const isClickable = index <= activeStep; // Faqat o'tilgan yoki joriy qadamga bosish mumkin
+                                    const isNextStep = index === activeStep + 1; // Faqat keyingi qadamga bosish mumkin
+                                    const isPreviousStep = index < activeStep; // Orqaga qaytish uchun
                                     
                                     return (
                                         <Step key={label} completed={isCompleted}>
                                             <StepButton
                                                 onClick={() => {
-                                                    // Faqat ketma-ket o'tish mumkin (oldinga), orqaga xohlagan qadamga qaytish mumkin
-                                                    if (index <= activeStep) {
+                                                    // Oldinga: faqat bitta keyingi qadamga o'tish mumkin
+                                                    // Orqaga: har qanday o'tilgan qadamga qaytish mumkin
+                                                    if (isNextStep || isPreviousStep) {
                                                         setActiveStep(index);
                                                     }
                                                 }}
-                                                disabled={!isClickable}
+                                                disabled={!isNextStep && !isPreviousStep}
                                                 sx={{
                                                     '& .MuiStepLabel-root': {
                                                         fontSize: '1.2rem',
