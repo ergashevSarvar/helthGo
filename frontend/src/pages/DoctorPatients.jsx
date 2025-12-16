@@ -760,132 +760,150 @@ export default function DoctorPatients() {
                                         {t('wizard_step_questionnaire') || 'So\'rovnoma'}
                                     </Typography>
                                     
-                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                                         {/* Shikoyalar */}
-                                        <Grid container spacing={2} alignItems="flex-start">
-                                            <Grid item xs={12} sm={3}>
-                                                <Typography 
-                                                    variant="body1" 
-                                                    sx={{ 
-                                                        fontWeight: 500,
-                                                        pt: 1.5,
-                                                        color: 'text.primary'
-                                                    }}
-                                                >
-                                                    {t('complaints') || 'Shikoyalar'}
-                                                </Typography>
-                                            </Grid>
-                                            <Grid item xs={12} sm={9}>
-                                                <TextField
-                                                    multiline
-                                                    rows={4}
-                                                    variant="outlined"
-                                                    fullWidth
-                                                    sx={{
-                                                        '& .MuiOutlinedInput-root': {
-                                                            borderRadius: '8px',
-                                                            backgroundColor: '#f5f5f5',
-                                                            border: '1px solid #e0e0e0',
-                                                            '&:hover': {
-                                                                backgroundColor: '#eeeeee',
-                                                                border: '1px solid #bdbdbd',
-                                                            },
-                                                            '&.Mui-focused': {
+                                        <Paper 
+                                            elevation={0}
+                                            sx={{
+                                                p: 2,
+                                                backgroundColor: '#f5f5f5',
+                                                borderRadius: '8px',
+                                            }}
+                                        >
+                                            <Grid container spacing={2} alignItems="flex-start">
+                                                <Grid item xs={12} sm={3}>
+                                                    <Typography 
+                                                        variant="body1" 
+                                                        sx={{ 
+                                                            fontWeight: 500,
+                                                            pt: 1.5,
+                                                            color: 'text.primary'
+                                                        }}
+                                                    >
+                                                        {t('complaints') || 'Shikoyalar'}
+                                                    </Typography>
+                                                </Grid>
+                                                <Grid item xs={12} sm={9}>
+                                                    <TextField
+                                                        multiline
+                                                        rows={4}
+                                                        variant="outlined"
+                                                        fullWidth
+                                                        sx={{
+                                                            '& .MuiOutlinedInput-root': {
+                                                                borderRadius: '8px',
                                                                 backgroundColor: '#fff',
-                                                                border: '2px solid #1976d2',
+                                                                '&:hover': {
+                                                                    backgroundColor: '#fff',
+                                                                },
+                                                                '&.Mui-focused': {
+                                                                    backgroundColor: '#fff',
+                                                                },
                                                             },
-                                                        },
-                                                        '& .MuiOutlinedInput-input': {
-                                                            padding: '12px 14px',
-                                                        },
-                                                    }}
-                                                />
+                                                            '& .MuiOutlinedInput-input': {
+                                                                padding: '12px 14px',
+                                                            },
+                                                        }}
+                                                    />
+                                                </Grid>
                                             </Grid>
-                                        </Grid>
+                                        </Paper>
                                         
                                         {/* Anamnesis Morbi */}
-                                        <Grid container spacing={2} alignItems="flex-start">
-                                            <Grid item xs={12} sm={3}>
-                                                <Typography 
-                                                    variant="body1" 
-                                                    sx={{ 
-                                                        fontWeight: 500,
-                                                        pt: 1.5,
-                                                        color: 'text.primary'
-                                                    }}
-                                                >
-                                                    Anamnesis Morbi
-                                                </Typography>
-                                            </Grid>
-                                            <Grid item xs={12} sm={9}>
-                                                <TextField
-                                                    multiline
-                                                    rows={4}
-                                                    variant="outlined"
-                                                    fullWidth
-                                                    sx={{
-                                                        '& .MuiOutlinedInput-root': {
-                                                            borderRadius: '8px',
-                                                            backgroundColor: '#f5f5f5',
-                                                            border: '1px solid #e0e0e0',
-                                                            '&:hover': {
-                                                                backgroundColor: '#eeeeee',
-                                                                border: '1px solid #bdbdbd',
-                                                            },
-                                                            '&.Mui-focused': {
+                                        <Paper 
+                                            elevation={0}
+                                            sx={{
+                                                p: 2,
+                                                backgroundColor: '#f5f5f5',
+                                                borderRadius: '8px',
+                                            }}
+                                        >
+                                            <Grid container spacing={2} alignItems="flex-start">
+                                                <Grid item xs={12} sm={3}>
+                                                    <Typography 
+                                                        variant="body1" 
+                                                        sx={{ 
+                                                            fontWeight: 500,
+                                                            pt: 1.5,
+                                                            color: 'text.primary'
+                                                        }}
+                                                    >
+                                                        Anamnesis Morbi
+                                                    </Typography>
+                                                </Grid>
+                                                <Grid item xs={12} sm={9}>
+                                                    <TextField
+                                                        multiline
+                                                        rows={4}
+                                                        variant="outlined"
+                                                        fullWidth
+                                                        sx={{
+                                                            '& .MuiOutlinedInput-root': {
+                                                                borderRadius: '8px',
                                                                 backgroundColor: '#fff',
-                                                                border: '2px solid #1976d2',
+                                                                '&:hover': {
+                                                                    backgroundColor: '#fff',
+                                                                },
+                                                                '&.Mui-focused': {
+                                                                    backgroundColor: '#fff',
+                                                                },
                                                             },
-                                                        },
-                                                        '& .MuiOutlinedInput-input': {
-                                                            padding: '12px 14px',
-                                                        },
-                                                    }}
-                                                />
+                                                            '& .MuiOutlinedInput-input': {
+                                                                padding: '12px 14px',
+                                                            },
+                                                        }}
+                                                    />
+                                                </Grid>
                                             </Grid>
-                                        </Grid>
+                                        </Paper>
                                         
                                         {/* Anamnesis Vitae */}
-                                        <Grid container spacing={2} alignItems="flex-start">
-                                            <Grid item xs={12} sm={3}>
-                                                <Typography 
-                                                    variant="body1" 
-                                                    sx={{ 
-                                                        fontWeight: 500,
-                                                        pt: 1.5,
-                                                        color: 'text.primary'
-                                                    }}
-                                                >
-                                                    Anamnesis Vitae
-                                                </Typography>
-                                            </Grid>
-                                            <Grid item xs={12} sm={9}>
-                                                <TextField
-                                                    multiline
-                                                    rows={4}
-                                                    variant="outlined"
-                                                    fullWidth
-                                                    sx={{
-                                                        '& .MuiOutlinedInput-root': {
-                                                            borderRadius: '8px',
-                                                            backgroundColor: '#f5f5f5',
-                                                            border: '1px solid #e0e0e0',
-                                                            '&:hover': {
-                                                                backgroundColor: '#eeeeee',
-                                                                border: '1px solid #bdbdbd',
-                                                            },
-                                                            '&.Mui-focused': {
+                                        <Paper 
+                                            elevation={0}
+                                            sx={{
+                                                p: 2,
+                                                backgroundColor: '#f5f5f5',
+                                                borderRadius: '8px',
+                                            }}
+                                        >
+                                            <Grid container spacing={2} alignItems="flex-start">
+                                                <Grid item xs={12} sm={3}>
+                                                    <Typography 
+                                                        variant="body1" 
+                                                        sx={{ 
+                                                            fontWeight: 500,
+                                                            pt: 1.5,
+                                                            color: 'text.primary'
+                                                        }}
+                                                    >
+                                                        Anamnesis Vitae
+                                                    </Typography>
+                                                </Grid>
+                                                <Grid item xs={12} sm={9}>
+                                                    <TextField
+                                                        multiline
+                                                        rows={4}
+                                                        variant="outlined"
+                                                        fullWidth
+                                                        sx={{
+                                                            '& .MuiOutlinedInput-root': {
+                                                                borderRadius: '8px',
                                                                 backgroundColor: '#fff',
-                                                                border: '2px solid #1976d2',
+                                                                '&:hover': {
+                                                                    backgroundColor: '#fff',
+                                                                },
+                                                                '&.Mui-focused': {
+                                                                    backgroundColor: '#fff',
+                                                                },
                                                             },
-                                                        },
-                                                        '& .MuiOutlinedInput-input': {
-                                                            padding: '12px 14px',
-                                                        },
-                                                    }}
-                                                />
+                                                            '& .MuiOutlinedInput-input': {
+                                                                padding: '12px 14px',
+                                                            },
+                                                        }}
+                                                    />
+                                                </Grid>
                                             </Grid>
-                                        </Grid>
+                                        </Paper>
                                     </Box>
                                 </Box>
                             )}
