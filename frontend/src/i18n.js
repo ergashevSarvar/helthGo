@@ -238,6 +238,16 @@ const resources = {
             "patient_arrival_confirmed": "Бемор етиб келганлиги тасдиқланди",
             "error_occurred": "Хатолик юз берди",
             "yes": "Ҳа",
+            "wizard_step_questionnaire": "Сўровнома",
+            "wizard_step_examination": "Кўрик",
+            "wizard_step_diagnosis": "Ташхис",
+            "wizard_step_recommendation": "Тавсия",
+            "wizard_questionnaire_content": "Сўровнома маълумотлари...",
+            "wizard_examination_content": "Кўрик маълумотлари...",
+            "wizard_diagnosis_content": "Ташхис маълумотлари...",
+            "wizard_recommendation_content": "Тавсия маълумотлари...",
+            "back": "Орқага",
+            "next": "Кейинги",
 
             // Queue Display
             "queue_management": "Навбатлар бошқаруви",
@@ -505,6 +515,16 @@ const resources = {
             "patient_arrival_confirmed": "Прибытие пациента подтверждено",
             "error_occurred": "Произошла ошибка",
             "yes": "Да",
+            "wizard_step_questionnaire": "Анкета",
+            "wizard_step_examination": "Осмотр",
+            "wizard_step_diagnosis": "Диагноз",
+            "wizard_step_recommendation": "Рекомендация",
+            "wizard_questionnaire_content": "Данные анкеты...",
+            "wizard_examination_content": "Данные осмотра...",
+            "wizard_diagnosis_content": "Данные диагноза...",
+            "wizard_recommendation_content": "Данные рекомендации...",
+            "back": "Назад",
+            "next": "Далее",
 
             // Queue Display
             "queue_management": "Управление очередями",

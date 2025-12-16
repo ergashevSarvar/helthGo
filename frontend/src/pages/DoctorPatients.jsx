@@ -19,12 +19,19 @@ import {
     DialogContentText,
     DialogActions,
     Button,
+    Drawer,
+    IconButton,
+    Stepper,
+    Step,
+    StepLabel,
+    Divider,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
     Search as SearchIcon,
     People as PeopleIcon,
-    CheckCircle as CheckCircleIcon,
+    Description as ReportIcon,
+    Close as CloseIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -46,6 +53,9 @@ export default function DoctorPatients() {
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
     const [selectedBooking, setSelectedBooking] = useState(null);
     const [updatingStatus, setUpdatingStatus] = useState(false);
+    const [reportDrawerOpen, setReportDrawerOpen] = useState(false);
+    const [reportBooking, setReportBooking] = useState(null);
+    const [activeStep, setActiveStep] = useState(0);
     const { t, i18n } = useTranslation();
 
     useEffect(() => {
@@ -332,23 +342,29 @@ export default function DoctorPatients() {
         {
             field: 'actions',
             headerName: t('actions') || 'Amallar',
-            width: 150,
+            width: 200,
             sortable: false,
             renderCell: (params) => {
                 const isArrived = params.row.status === 3;
+                const canEdit = params.row.status === 0 || params.row.status === 3;
+                
                 return (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <CheckCircleIcon 
+                        <IconButton
+                            size="small"
+                            onClick={() => handleOpenReport(params.row)}
+                            color="primary"
                             sx={{ 
-                                color: isArrived ? 'success.main' : 'text.secondary',
-                                fontSize: 20 
-                            }} 
-                        />
+                                '&:hover': { backgroundColor: 'primary.light', color: 'white' }
+                            }}
+                        >
+                            <ReportIcon fontSize="small" />
+                        </IconButton>
                         <Switch
                             checked={isArrived}
                             onChange={() => handleToggleArrival(params.row)}
                             size="small"
-                            disabled={updatingStatus}
+                            disabled={updatingStatus || !canEdit}
                         />
                     </Box>
                 );
@@ -433,6 +449,33 @@ export default function DoctorPatients() {
         ].filter(Boolean);
         return parts.join(' ') || 'Noma\'lum';
     };
+
+    const handleOpenReport = (booking) => {
+        setReportBooking(booking);
+        setActiveStep(0);
+        setReportDrawerOpen(true);
+    };
+
+    const handleCloseReport = () => {
+        setReportDrawerOpen(false);
+        setReportBooking(null);
+        setActiveStep(0);
+    };
+
+    const handleNextStep = () => {
+        setActiveStep((prevStep) => prevStep + 1);
+    };
+
+    const handleBackStep = () => {
+        setActiveStep((prevStep) => prevStep - 1);
+    };
+
+    const steps = [
+        t('wizard_step_questionnaire') || 'So\'rovnoma',
+        t('wizard_step_examination') || 'Ko\'rik',
+        t('wizard_step_diagnosis') || 'Tashxis',
+        t('wizard_step_recommendation') || 'Recommendation'
+    ];
 
     return (
         <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
@@ -597,6 +640,133 @@ export default function DoctorPatients() {
                         </Button>
                     </DialogActions>
                 </Dialog>
+
+                {/* Report OffCanvas Drawer */}
+                <Drawer
+                    anchor="right"
+                    open={reportDrawerOpen}
+                    onClose={handleCloseReport}
+                    sx={{
+                        '& .MuiDrawer-paper': {
+                            width: '80vw',
+                            maxWidth: '1200px',
+                        },
+                    }}
+                >
+                    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                        {/* Header */}
+                        <Box
+                            sx={{
+                                p: 3,
+                                borderBottom: '1px solid #e0e0e0',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                backgroundColor: '#f5f5f5',
+                            }}
+                        >
+                            <Typography variant="h6" fontWeight="bold">
+                                {reportBooking ? getPatientFullNameForDialog(reportBooking) : t('patient') || 'Bemor'}
+                            </Typography>
+                            <IconButton onClick={handleCloseReport} size="small">
+                                <CloseIcon />
+                            </IconButton>
+                        </Box>
+
+                        {/* Stepper */}
+                        <Box sx={{ p: 3, borderBottom: '1px solid #e0e0e0' }}>
+                            <Stepper activeStep={activeStep} alternativeLabel>
+                                {steps.map((label, index) => (
+                                    <Step key={label}>
+                                        <StepLabel>{label}</StepLabel>
+                                    </Step>
+                                ))}
+                            </Stepper>
+                        </Box>
+
+                        {/* Content */}
+                        <Box sx={{ flex: 1, p: 3, overflow: 'auto' }}>
+                            {activeStep === 0 && (
+                                <Box>
+                                    <Typography variant="h6" gutterBottom>
+                                        {t('wizard_step_questionnaire') || 'So\'rovnoma'}
+                                    </Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                        {t('wizard_questionnaire_content') || 'So\'rovnoma ma\'lumotlari...'}
+                                    </Typography>
+                                </Box>
+                            )}
+                            {activeStep === 1 && (
+                                <Box>
+                                    <Typography variant="h6" gutterBottom>
+                                        {t('wizard_step_examination') || 'Ko\'rik'}
+                                    </Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                        {t('wizard_examination_content') || 'Ko\'rik ma\'lumotlari...'}
+                                    </Typography>
+                                </Box>
+                            )}
+                            {activeStep === 2 && (
+                                <Box>
+                                    <Typography variant="h6" gutterBottom>
+                                        {t('wizard_step_diagnosis') || 'Tashxis'}
+                                    </Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                        {t('wizard_diagnosis_content') || 'Tashxis ma\'lumotlari...'}
+                                    </Typography>
+                                </Box>
+                            )}
+                            {activeStep === 3 && (
+                                <Box>
+                                    <Typography variant="h6" gutterBottom>
+                                        {t('wizard_step_recommendation') || 'Recommendation'}
+                                    </Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                        {t('wizard_recommendation_content') || 'Recommendation ma\'lumotlari...'}
+                                    </Typography>
+                                </Box>
+                            )}
+                        </Box>
+
+                        {/* Footer Actions */}
+                        <Box
+                            sx={{
+                                p: 3,
+                                borderTop: '1px solid #e0e0e0',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                backgroundColor: '#f5f5f5',
+                            }}
+                        >
+                            <Button
+                                onClick={handleBackStep}
+                                disabled={activeStep === 0}
+                                variant="outlined"
+                            >
+                                {t('back') || 'Orqaga'}
+                            </Button>
+                            <Box sx={{ display: 'flex', gap: 2 }}>
+                                {activeStep < steps.length - 1 ? (
+                                    <Button
+                                        onClick={handleNextStep}
+                                        variant="contained"
+                                        color="primary"
+                                    >
+                                        {t('next') || 'Keyingi'}
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        onClick={handleCloseReport}
+                                        variant="contained"
+                                        color="success"
+                                    >
+                                        {t('save') || 'Saqlash'}
+                                    </Button>
+                                )}
+                            </Box>
+                        </Box>
+                    </Box>
+                </Drawer>
             </Box>
         </Box>
     );
