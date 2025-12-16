@@ -12,12 +12,21 @@ import {
     MenuItem,
     FormControl,
     InputLabel,
+    Switch,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogContentText,
+    DialogActions,
+    Button,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
     Search as SearchIcon,
     People as PeopleIcon,
+    CheckCircle as CheckCircleIcon,
 } from '@mui/icons-material';
+import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import DashboardHeader from '../components/DashboardHeader';
@@ -34,6 +43,9 @@ export default function DoctorPatients() {
     const [searchText, setSearchText] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [paymentFilter, setPaymentFilter] = useState('all');
+    const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+    const [selectedBooking, setSelectedBooking] = useState(null);
+    const [updatingStatus, setUpdatingStatus] = useState(false);
     const { t, i18n } = useTranslation();
 
     useEffect(() => {
@@ -317,6 +329,31 @@ export default function DoctorPatients() {
                 );
             }
         },
+        {
+            field: 'actions',
+            headerName: t('actions') || 'Amallar',
+            width: 150,
+            sortable: false,
+            renderCell: (params) => {
+                const isArrived = params.row.status === 3;
+                return (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <CheckCircleIcon 
+                            sx={{ 
+                                color: isArrived ? 'success.main' : 'text.secondary',
+                                fontSize: 20 
+                            }} 
+                        />
+                        <Switch
+                            checked={isArrived}
+                            onChange={() => handleToggleArrival(params.row)}
+                            size="small"
+                            disabled={updatingStatus}
+                        />
+                    </Box>
+                );
+            }
+        },
     ];
 
     const handleMenuItemClick = (itemId) => {
@@ -325,6 +362,76 @@ export default function DoctorPatients() {
 
     const handleSidebarToggle = () => {
         setSidebarOpen(!sidebarOpen);
+    };
+
+    const handleToggleArrival = (booking) => {
+        // If status is 3 (arrived), toggle to 0 without confirmation
+        if (booking.status === 3) {
+            toggleArrivalStatus(booking.id, false);
+        } else {
+            // If status is 0, show confirmation dialog
+            setSelectedBooking(booking);
+            setConfirmDialogOpen(true);
+        }
+    };
+
+    const handleConfirmArrival = () => {
+        if (selectedBooking) {
+            toggleArrivalStatus(selectedBooking.id, true);
+            setConfirmDialogOpen(false);
+            setSelectedBooking(null);
+        }
+    };
+
+    const handleCancelConfirm = () => {
+        setConfirmDialogOpen(false);
+        setSelectedBooking(null);
+    };
+
+    const toggleArrivalStatus = async (bookingId, showSuccessMessage = true) => {
+        try {
+            setUpdatingStatus(true);
+            const response = await api.post('/api/booking/toggleArrivalStatus', {
+                id: bookingId
+            });
+
+            if (response.data.resultCode === 0) {
+                // Refresh bookings list
+                await fetchBookings();
+                
+                if (showSuccessMessage) {
+                    toast.success(t('patient_arrival_confirmed') || 'Bemor yetib kelganligi tasdiqlandi', {
+                        position: 'top-right',
+                        autoClose: 3000,
+                    });
+                }
+            } else {
+                toast.error(response.data.resultNote || t('error_occurred') || 'Xatolik yuz berdi', {
+                    position: 'top-right',
+                    autoClose: 3000,
+                });
+            }
+        } catch (error) {
+            console.error('Error toggling arrival status:', error);
+            const errorMessage = error.response?.data?.resultNote || error.message || t('error_occurred') || 'Xatolik yuz berdi';
+            toast.error(errorMessage, {
+                position: 'top-right',
+                autoClose: 3000,
+            });
+        } finally {
+            setUpdatingStatus(false);
+        }
+    };
+
+    const getPatientFullNameForDialog = (booking) => {
+        const patient = booking?.patient;
+        if (!patient) return 'Noma\'lum';
+        const parts = [
+            patient.lastname || '',
+            patient.firstname || '',
+            patient.middlename || ''
+        ].filter(Boolean);
+        return parts.join(' ') || 'Noma\'lum';
     };
 
     return (
@@ -440,6 +547,56 @@ export default function DoctorPatients() {
                         </Box>
                     )}
                 </Paper>
+
+                {/* Confirmation Dialog */}
+                <Dialog
+                    open={confirmDialogOpen}
+                    onClose={handleCancelConfirm}
+                    PaperProps={{
+                        sx: { borderRadius: '12px' }
+                    }}
+                >
+                    <DialogTitle sx={{ fontWeight: 'bold' }}>
+                        {t('confirm_arrival') || 'Tasdiqlash'}
+                    </DialogTitle>
+                    <DialogContent>
+                        <DialogContentText>
+                            {selectedBooking && (
+                                <>
+                                    <strong>{getPatientFullNameForDialog(selectedBooking)}</strong> {t('patient_arrival_confirm_text') || 'bemor yetib kelganligini tasdiqlaysizmi?'}
+                                </>
+                            )}
+                        </DialogContentText>
+                    </DialogContent>
+                    <DialogActions sx={{ p: 3, gap: 2 }}>
+                        <Button
+                            onClick={handleCancelConfirm}
+                            variant="outlined"
+                            sx={{
+                                borderRadius: '8px',
+                                textTransform: 'none',
+                                fontWeight: 'bold',
+                                px: 3,
+                            }}
+                        >
+                            {t('cancel') || 'Bekor qilish'}
+                        </Button>
+                        <Button
+                            onClick={handleConfirmArrival}
+                            variant="contained"
+                            color="primary"
+                            disabled={updatingStatus}
+                            sx={{
+                                borderRadius: '8px',
+                                textTransform: 'none',
+                                fontWeight: 'bold',
+                                px: 3,
+                            }}
+                        >
+                            {t('yes') || 'Ha'}
+                        </Button>
+                    </DialogActions>
+                </Dialog>
             </Box>
         </Box>
     );

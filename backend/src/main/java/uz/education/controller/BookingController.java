@@ -168,6 +168,31 @@ public class BookingController {
         }
     }
 
+    @PostMapping("/toggleArrivalStatus")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> toggleArrivalStatus(@RequestBody BookingRequest request) {
+        try {
+            if (request.getId() == null || request.getId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(90, "Booking ID kiritilishi shart"));
+            }
+            String bookingId = request.getId().trim();
+            Map<String, Object> booking = bookingService.toggleBookingArrivalStatus(bookingId);
+            if (booking != null) {
+                return ResponseEntity.ok(ApiResponse.success(booking, "Booking status muvaffaqiyatli yangilandi"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(91, "Ushbu buyurtma tizimda topilmadi"));
+        } catch (IllegalStateException e) {
+            String errorMessage = e.getMessage();
+            if ("PAYMENT_NOT_PAID".equals(errorMessage)) {
+                return ResponseEntity.ok(ApiResponse.error(86, "Buyurtmaga to'lov qilinmagan"));
+            } else if ("INVALID_STATUS_FOR_TOGGLE".equals(errorMessage)) {
+                return ResponseEntity.ok(ApiResponse.error(92, "Ushbu holat uchun status o'zgartirib bo'lmaydi"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(93, "Status o'zgartirishda xatolik yuz berdi: " + errorMessage));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(93, "Status o'zgartirishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/getAvailableTimeSlots")
     public ResponseEntity<ApiResponse<?>> getAvailableTimeSlots(@RequestBody BookingRequest request) {
         try {

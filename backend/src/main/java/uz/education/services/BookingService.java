@@ -351,6 +351,54 @@ public class BookingService {
     }
 
     /**
+     * Toggle booking arrival status (status = 3 <-> status = 0)
+     * @param bookingId The booking ID
+     * @return Enhanced booking data with updated status, or null if booking not found
+     */
+    public Map<String, Object> toggleBookingArrivalStatus(String bookingId) {
+        // Trim and validate booking ID
+        if (bookingId == null) {
+            return null;
+        }
+        bookingId = bookingId.trim();
+        if (bookingId.isEmpty()) {
+            return null;
+        }
+        
+        // Find booking by ID
+        Optional<Booking> bookingOpt = bookingRepository.findById(bookingId);
+        if (!bookingOpt.isPresent()) {
+            return null;
+        }
+        
+        Booking booking = bookingOpt.get();
+        
+        // Toggle status: if status = 3, set to 0; if status = 0, set to 3
+        Integer currentStatus = booking.getStatus();
+        if (currentStatus == null) {
+            currentStatus = 0;
+        }
+        
+        if (currentStatus == 3) {
+            // Change from arrived (3) to created (0)
+            booking.setStatus(0);
+        } else if (currentStatus == 0) {
+            // Change from created (0) to arrived (3)
+            // Only if payment is paid
+            if (booking.getStatusPayment() == null || booking.getStatusPayment() == 0) {
+                throw new IllegalStateException("PAYMENT_NOT_PAID");
+            }
+            booking.setStatus(3);
+        } else {
+            // Other statuses cannot be toggled
+            throw new IllegalStateException("INVALID_STATUS_FOR_TOGGLE");
+        }
+        
+        Booking updated = bookingRepository.save(booking);
+        return createEnhancedBookingResponse(updated);
+    }
+
+    /**
      * Check if patient already has a booking on the same day and time
      * @param patientId The patient ID
      * @param startTime The booking start time
