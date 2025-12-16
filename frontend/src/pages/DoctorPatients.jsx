@@ -71,6 +71,7 @@ export default function DoctorPatients() {
         examination: ''
     });
     const [diagnosisData, setDiagnosisData] = useState('');
+    const [recommendationData, setRecommendationData] = useState('');
     const { t, i18n } = useTranslation();
 
     useEffect(() => {
@@ -499,6 +500,7 @@ export default function DoctorPatients() {
             examination: ''
         });
         setDiagnosisData('');
+        setRecommendationData('');
     };
 
     const handleNextStep = () => {
@@ -1203,12 +1205,76 @@ export default function DoctorPatients() {
                             )}
                             {activeStep === 3 && (
                                 <Box>
-                                    <Typography variant="h6" gutterBottom>
-                                        {t('wizard_step_recommendation') || 'Recommendation'}
+                                    <Typography variant="h6" gutterBottom sx={{ mb: 3, fontWeight: 'bold' }}>
+                                        {t('wizard_step_recommendation') || 'Tavsiya'}
                                     </Typography>
-                                    <Typography variant="body2" color="text.secondary">
-                                        {t('wizard_recommendation_content') || 'Recommendation ma\'lumotlari...'}
-                                    </Typography>
+                                    
+                                    <Paper 
+                                        elevation={0}
+                                        sx={{
+                                            p: 2,
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '8px',
+                                        }}
+                                    >
+                                        <Grid container spacing={2} alignItems="flex-start">
+                                            <Grid item xs={12} sm={3}>
+                                                <Typography 
+                                                    variant="body1" 
+                                                    sx={{ 
+                                                        fontWeight: 500,
+                                                        pt: 1.5,
+                                                        color: 'text.primary'
+                                                    }}
+                                                >
+                                                    {t('wizard_step_recommendation') || 'Tavsiya'}
+                                                </Typography>
+                                            </Grid>
+                                            <Grid item xs={12} sm={9}>
+                                                <Box sx={{ 
+                                                    backgroundColor: '#fff', 
+                                                    borderRadius: '8px',
+                                                    minHeight: '500px',
+                                                    '& .ql-container': {
+                                                        minHeight: '500px',
+                                                        fontSize: '14px',
+                                                    },
+                                                    '& .ql-editor': {
+                                                        minHeight: '500px',
+                                                    }
+                                                }}>
+                                                    <ReactQuill
+                                                        theme="snow"
+                                                        value={recommendationData}
+                                                        onChange={setRecommendationData}
+                                                        modules={{
+                                                            toolbar: [
+                                                                [{ 'header': [1, 2, 3, false] }],
+                                                                ['bold', 'italic', 'underline', 'strike'],
+                                                                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                                                                [{ 'script': 'sub'}, { 'script': 'super' }],
+                                                                [{ 'indent': '-1'}, { 'indent': '+1' }],
+                                                                [{ 'color': [] }, { 'background': [] }],
+                                                                [{ 'align': [] }],
+                                                                ['link', 'image'],
+                                                                ['clean']
+                                                            ],
+                                                        }}
+                                                        formats={[
+                                                            'header',
+                                                            'bold', 'italic', 'underline', 'strike',
+                                                            'list', 'bullet',
+                                                            'script',
+                                                            'indent',
+                                                            'color', 'background',
+                                                            'align',
+                                                            'link', 'image'
+                                                        ]}
+                                                    />
+                                                </Box>
+                                            </Grid>
+                                        </Grid>
+                                    </Paper>
                                 </Box>
                             )}
                             {activeStep === 4 && (
@@ -1256,6 +1322,7 @@ export default function DoctorPatients() {
                                             console.log('Questionnaire Data:', questionnaireData);
                                             console.log('Examination Data:', examinationData);
                                             console.log('Diagnosis Data:', diagnosisData);
+                                            console.log('Recommendation Data:', recommendationData);
                                             handleCloseReport();
                                         }}
                                         variant="contained"
