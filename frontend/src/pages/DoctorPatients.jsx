@@ -24,6 +24,7 @@ import {
     Stepper,
     Step,
     StepLabel,
+    StepButton,
     Divider,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
@@ -648,8 +649,8 @@ export default function DoctorPatients() {
                     onClose={handleCloseReport}
                     sx={{
                         '& .MuiDrawer-paper': {
-                            width: '80vw',
-                            maxWidth: '1200px',
+                            width: '80%',
+                            maxWidth: '1400px',
                         },
                     }}
                 >
@@ -674,13 +675,76 @@ export default function DoctorPatients() {
                         </Box>
 
                         {/* Stepper */}
-                        <Box sx={{ p: 3, borderBottom: '1px solid #e0e0e0' }}>
-                            <Stepper activeStep={activeStep} alternativeLabel>
-                                {steps.map((label, index) => (
-                                    <Step key={label}>
-                                        <StepLabel>{label}</StepLabel>
-                                    </Step>
-                                ))}
+                        <Box sx={{ p: 4, borderBottom: '1px solid #e0e0e0' }}>
+                            <Stepper activeStep={activeStep} alternativeLabel sx={{ transform: 'scale(2)', transformOrigin: 'top center' }}>
+                                {steps.map((label, index) => {
+                                    const isCompleted = index < activeStep;
+                                    const isClickable = index <= activeStep; // Faqat o'tilgan yoki joriy qadamga bosish mumkin
+                                    
+                                    return (
+                                        <Step key={label} completed={isCompleted}>
+                                            <StepButton
+                                                onClick={() => {
+                                                    // Faqat ketma-ket o'tish mumkin (oldinga), orqaga xohlagan qadamga qaytish mumkin
+                                                    if (index <= activeStep) {
+                                                        setActiveStep(index);
+                                                    }
+                                                }}
+                                                disabled={!isClickable}
+                                                sx={{
+                                                    '& .MuiStepLabel-root': {
+                                                        fontSize: '1.2rem',
+                                                    },
+                                                }}
+                                            >
+                                                <StepLabel
+                                                    StepIconComponent={({ active, completed }) => {
+                                                        if (completed) {
+                                                            return (
+                                                                <Box
+                                                                    sx={{
+                                                                        width: 40,
+                                                                        height: 40,
+                                                                        borderRadius: '50%',
+                                                                        backgroundColor: 'success.main',
+                                                                        color: 'white',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                        fontSize: '1.2rem',
+                                                                        fontWeight: 'bold',
+                                                                    }}
+                                                                >
+                                                                    ✓
+                                                                </Box>
+                                                            );
+                                                        }
+                                                        return (
+                                                            <Box
+                                                                sx={{
+                                                                    width: 40,
+                                                                    height: 40,
+                                                                    borderRadius: '50%',
+                                                                    backgroundColor: active ? 'primary.main' : 'grey.300',
+                                                                    color: active ? 'white' : 'grey.600',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    fontSize: '1.2rem',
+                                                                    fontWeight: 'bold',
+                                                                }}
+                                                            >
+                                                                {index + 1}
+                                                            </Box>
+                                                        );
+                                                    }}
+                                                >
+                                                    {label}
+                                                </StepLabel>
+                                            </StepButton>
+                                        </Step>
+                                    );
+                                })}
                             </Stepper>
                         </Box>
 
