@@ -515,6 +515,66 @@ export default function DoctorPatients() {
         setActiveStep((prevStep) => prevStep - 1);
     };
 
+    // Helper function to get random sample data
+    const getRandomSampleData = () => {
+        const sampleComplaints = [
+            "Головная боль, слабость, повышение температуры тела до 37.5°C. Боли в области поясницы.",
+            "Боли в животе, тошнота, нарушение аппетита. Общая слабость.",
+            "Кашель, насморк, боль в горле. Повышение температуры тела."
+        ];
+        
+        const sampleAnamnesisMorbi = [
+            "Заболевание началось 3 дня назад с появления головной боли. Самостоятельно принимал обезболивающие препараты без эффекта.",
+            "Симптомы появились 5 дней назад. Обратился к врачу после ухудшения состояния.",
+            "Заболевание началось остро, с повышения температуры. Лечился симптоматически."
+        ];
+        
+        const sampleAnamnesisVitae = [
+            "Хронические заболевания отрицает. Аллергические реакции отрицает. Операции отрицает.",
+            "В анамнезе гипертоническая болезнь. Аллергия на пенициллин. Операции не переносил.",
+            "Хронические заболевания: сахарный диабет 2 типа. Аллергии отрицает."
+        ];
+        
+        const sampleStatusPraesens = [
+            "Состояние удовлетворительное. Сознание ясное. Кожные покровы бледные, чистые. Периферические лимфоузлы не увеличены.",
+            "Состояние средней тяжести. Сознание ясное. Кожные покровы обычной окраски. Дыхание везикулярное.",
+            "Состояние удовлетворительное. Сознание ясное. Кожные покровы розовые, чистые."
+        ];
+        
+        const sampleStatusLocalls = [
+            "При осмотре: язык обложен белым налетом. Зев гиперемирован. Миндалины не увеличены.",
+            "При осмотре: живот мягкий, безболезненный при пальпации. Печень не увеличена.",
+            "При осмотре: в легких дыхание везикулярное, хрипов нет. Тоны сердца ясные."
+        ];
+        
+        const sampleExamination = [
+            "<p>При объективном осмотре: состояние удовлетворительное. Кожные покровы бледные. Дыхание везикулярное, хрипов нет. Тоны сердца ясные, ритмичные. Живот мягкий, безболезненный.</p>",
+            "<p>Объективно: состояние средней тяжести. Кожные покровы обычной окраски. В легких дыхание жесткое, хрипов нет. Сердечные тоны приглушены.</p>"
+        ];
+        
+        const sampleDiagnosis = [
+            "Острый респираторный вирус. Острый фарингит.",
+            "Острый гастрит. Функциональное расстройство желудка.",
+            "Острый бронхит. Острая респираторная вирусная инфекция."
+        ];
+        
+        const sampleRecommendation = [
+            "<p><strong>Рекомендации:</strong></p><ul><li>Постельный режим на 3-5 дней</li><li>Обильное питье</li><li>Прием жаропонижающих препаратов при температуре выше 38°C</li><li>Повторный осмотр через 3 дня</li></ul>",
+            "<p><strong>Лечение:</strong></p><ul><li>Диета: стол №1</li><li>Прием антацидных препаратов</li><li>Исключить острую, жирную пищу</li><li>Контрольный осмотр через неделю</li></ul>"
+        ];
+        
+        return {
+            complaints: sampleComplaints[Math.floor(Math.random() * sampleComplaints.length)],
+            anamnesisMorbi: sampleAnamnesisMorbi[Math.floor(Math.random() * sampleAnamnesisMorbi.length)],
+            anamnesisVitae: sampleAnamnesisVitae[Math.floor(Math.random() * sampleAnamnesisVitae.length)],
+            statusPraesensObjectivus: sampleStatusPraesens[Math.floor(Math.random() * sampleStatusPraesens.length)],
+            statusLocalls: sampleStatusLocalls[Math.floor(Math.random() * sampleStatusLocalls.length)],
+            examination: sampleExamination[Math.floor(Math.random() * sampleExamination.length)],
+            diagnosis: sampleDiagnosis[Math.floor(Math.random() * sampleDiagnosis.length)],
+            recommendation: sampleRecommendation[Math.floor(Math.random() * sampleRecommendation.length)]
+        };
+    };
+
     const generatePDF = async () => {
         try {
             const pdf = new jsPDF({
@@ -1471,53 +1531,422 @@ export default function DoctorPatients() {
                             )}
                             {activeStep === 4 && (
                                 <Box>
-                                    <Typography variant="h6" gutterBottom sx={{ mb: 3, fontWeight: 'bold' }}>
-                                        {t('wizard_step_generation') || 'Generatsiya'}
-                                    </Typography>
-                                    
-                                    <Paper 
-                                        elevation={0}
-                                        sx={{
-                                            p: 3,
-                                            backgroundColor: '#f5f5f5',
-                                            borderRadius: '8px',
-                                        }}
-                                    >
-                                        <Box sx={{ 
-                                            backgroundColor: '#fff', 
-                                            borderRadius: '8px',
-                                            p: 3,
-                                            minHeight: '500px',
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 3
-                                        }}>
-                                            <Typography variant="h6" sx={{ mb: 2, textAlign: 'center' }}>
-                                                {t('generate_pdf_report') || 'PDF hisobot yaratish'}
-                                            </Typography>
-                                            
-                                            <Typography variant="body2" color="text.secondary" sx={{ mb: 3, textAlign: 'center' }}>
-                                                {t('generate_pdf_description') || 'Bemor tashxis hisobotini PDF formatida yuklab olish uchun quyidagi tugmani bosing.'}
-                                            </Typography>
-                                            
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                                        <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+                                            {t('wizard_step_generation') || 'Generatsiya'}
+                                        </Typography>
+                                        <Box sx={{ display: 'flex', gap: 2 }}>
                                             <Button
-                                                variant="contained"
+                                                variant="outlined"
                                                 color="primary"
-                                                size="large"
                                                 onClick={generatePDF}
                                                 sx={{
-                                                    px: 4,
-                                                    py: 1.5,
                                                     borderRadius: '8px',
                                                     textTransform: 'none',
-                                                    fontSize: '16px',
-                                                    fontWeight: 'bold',
                                                 }}
                                             >
-                                                {t('generate_pdf') || 'PDF yaratish'}
+                                                {t('download_pdf') || 'PDF yuklab olish'}
                                             </Button>
+                                        </Box>
+                                    </Box>
+                                    
+                                    {/* Tashxis Fayli */}
+                                    <Paper 
+                                        elevation={3}
+                                        sx={{
+                                            p: 4,
+                                            backgroundColor: '#fff',
+                                            borderRadius: '12px',
+                                            maxWidth: '210mm',
+                                            margin: '0 auto',
+                                            minHeight: '297mm',
+                                            boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                                        }}
+                                    >
+                                        {/* Header Section */}
+                                        <Box sx={{ 
+                                            display: 'flex', 
+                                            justifyContent: 'space-between', 
+                                            alignItems: 'flex-start',
+                                            mb: 3,
+                                            pb: 2,
+                                            borderBottom: '2px solid #e0e0e0'
+                                        }}>
+                                            {/* Left - Address and Phone */}
+                                            <Box sx={{ flex: 1, pr: 2 }}>
+                                                <Typography variant="body2" sx={{ fontSize: '10px', color: '#666', mb: 0.5 }}>
+                                                    Адрес: г. Ташкент, Учтепинский район,
+                                                </Typography>
+                                                <Typography variant="body2" sx={{ fontSize: '10px', color: '#666', mb: 1 }}>
+                                                    ул. Ковунчи, 31 квартал
+                                                </Typography>
+                                                <Typography variant="body2" sx={{ fontSize: '10px', color: '#666', mb: 0.5 }}>
+                                                    Телефоны:
+                                                </Typography>
+                                                <Typography variant="body2" sx={{ fontSize: '10px', color: '#666' }}>
+                                                    (55)506 03 03
+                                                </Typography>
+                                                <Typography variant="body2" sx={{ fontSize: '10px', color: '#666' }}>
+                                                    (99)050 03 03
+                                                </Typography>
+                                                <Typography variant="body2" sx={{ fontSize: '10px', color: '#666' }}>
+                                                    (55)510 03 03
+                                                </Typography>
+                                            </Box>
+
+                                            {/* Center - Logo and Clinic Name */}
+                                            <Box sx={{ 
+                                                display: 'flex', 
+                                                flexDirection: 'column', 
+                                                alignItems: 'center',
+                                                flex: 1
+                                            }}>
+                                                <Box
+                                                    component="img"
+                                                    src={logoImage}
+                                                    alt="Hadicha Medical Logo"
+                                                    sx={{
+                                                        width: 60,
+                                                        height: 60,
+                                                        objectFit: 'contain',
+                                                        mb: 1
+                                                    }}
+                                                />
+                                                <Typography 
+                                                    variant="h5" 
+                                                    sx={{ 
+                                                        fontWeight: 'bold',
+                                                        color: '#003366',
+                                                        fontSize: '18px',
+                                                        textAlign: 'center'
+                                                    }}
+                                                >
+                                                    Hadicha Medical
+                                                </Typography>
+                                            </Box>
+
+                                            {/* Right - QR Code */}
+                                            <Box sx={{ 
+                                                display: 'flex', 
+                                                flexDirection: 'column', 
+                                                alignItems: 'center',
+                                                flex: 1,
+                                                pl: 2
+                                            }}>
+                                                <Box sx={{ 
+                                                    p: 1, 
+                                                    backgroundColor: '#fff',
+                                                    borderRadius: '4px',
+                                                    border: '1px solid #e0e0e0'
+                                                }}>
+                                                    <QRCode 
+                                                        value="https://t.me/mermaid_clinics_bot"
+                                                        size={80}
+                                                        level="H"
+                                                    />
+                                                </Box>
+                                            </Box>
+                                        </Box>
+
+                                        {/* Patient Information */}
+                                        <Box sx={{ mb: 3 }}>
+                                            <Typography 
+                                                variant="h6" 
+                                                sx={{ 
+                                                    fontSize: '14px',
+                                                    fontWeight: 'bold',
+                                                    mb: 2,
+                                                    color: '#003366'
+                                                }}
+                                            >
+                                                {reportBooking?.patientId ? `Код пациента: ${reportBooking.patientId}` : 'Код пациента: N/A'}
+                                            </Typography>
+                                            
+                                            <Box sx={{ mb: 2 }}>
+                                                <Typography variant="body2" sx={{ fontSize: '11px', mb: 1 }}>
+                                                    <strong>1. Ф.И.О:</strong> {reportBooking?.patient ? [
+                                                        reportBooking.patient.lastname || '',
+                                                        reportBooking.patient.firstname || '',
+                                                        reportBooking.patient.middlename || ''
+                                                    ].filter(Boolean).join(' ') : 'Noma\'lum'}
+                                                </Typography>
+                                                
+                                                {reportBooking?.patient?.birthday && (
+                                                    <Typography variant="body2" sx={{ fontSize: '11px', mb: 1 }}>
+                                                        <strong>2. Дата рождения:</strong> {new Date(reportBooking.patient.birthday).toLocaleDateString('ru-RU', {
+                                                            day: '2-digit',
+                                                            month: '2-digit',
+                                                            year: 'numeric'
+                                                        })}
+                                                    </Typography>
+                                                )}
+                                                
+                                                <Typography variant="body2" sx={{ fontSize: '11px', mb: 1 }}>
+                                                    <strong>3. Телефон:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || 'N/A'}
+                                                </Typography>
+                                            </Box>
+                                        </Box>
+
+                                        {/* Questionnaire Section */}
+                                        {(() => {
+                                            const sampleData = getRandomSampleData();
+                                            const displayData = {
+                                                complaints: questionnaireData.complaints || sampleData.complaints,
+                                                anamnesisMorbi: questionnaireData.anamnesisMorbi || sampleData.anamnesisMorbi,
+                                                anamnesisVitae: questionnaireData.anamnesisVitae || sampleData.anamnesisVitae,
+                                                statusPraesensObjectivus: examinationData.statusPraesensObjectivus || sampleData.statusPraesensObjectivus,
+                                                statusLocalls: examinationData.statusLocalls || sampleData.statusLocalls,
+                                                examination: examinationData.examination || sampleData.examination,
+                                                diagnosis: diagnosisData || sampleData.diagnosis,
+                                                recommendation: recommendationData || sampleData.recommendation
+                                            };
+                                            
+                                            return (
+                                                <>
+                                                    {displayData.complaints && (
+                                                        <Box sx={{ mb: 3 }}>
+                                                            <Typography 
+                                                                variant="subtitle2" 
+                                                                sx={{ 
+                                                                    fontSize: '12px',
+                                                                    fontWeight: 'bold',
+                                                                    mb: 1,
+                                                                    color: '#003366'
+                                                                }}
+                                                            >
+                                                                {t('complaints') || 'Shikoyalar'}
+                                                            </Typography>
+                                                            <Typography 
+                                                                variant="body2" 
+                                                                sx={{ 
+                                                                    fontSize: '11px',
+                                                                    lineHeight: 1.6,
+                                                                    whiteSpace: 'pre-wrap',
+                                                                    pl: 2
+                                                                }}
+                                                            >
+                                                                {displayData.complaints}
+                                                            </Typography>
+                                                        </Box>
+                                                    )}
+
+                                                    {displayData.anamnesisMorbi && (
+                                                        <Box sx={{ mb: 3 }}>
+                                                            <Typography 
+                                                                variant="subtitle2" 
+                                                                sx={{ 
+                                                                    fontSize: '12px',
+                                                                    fontWeight: 'bold',
+                                                                    mb: 1,
+                                                                    color: '#003366'
+                                                                }}
+                                                            >
+                                                                Anamnesis Morbi
+                                                            </Typography>
+                                                            <Typography 
+                                                                variant="body2" 
+                                                                sx={{ 
+                                                                    fontSize: '11px',
+                                                                    lineHeight: 1.6,
+                                                                    whiteSpace: 'pre-wrap',
+                                                                    pl: 2
+                                                                }}
+                                                            >
+                                                                {displayData.anamnesisMorbi}
+                                                            </Typography>
+                                                        </Box>
+                                                    )}
+
+                                                    {displayData.anamnesisVitae && (
+                                                        <Box sx={{ mb: 3 }}>
+                                                            <Typography 
+                                                                variant="subtitle2" 
+                                                                sx={{ 
+                                                                    fontSize: '12px',
+                                                                    fontWeight: 'bold',
+                                                                    mb: 1,
+                                                                    color: '#003366'
+                                                                }}
+                                                            >
+                                                                Anamnesis Vitae
+                                                            </Typography>
+                                                            <Typography 
+                                                                variant="body2" 
+                                                                sx={{ 
+                                                                    fontSize: '11px',
+                                                                    lineHeight: 1.6,
+                                                                    whiteSpace: 'pre-wrap',
+                                                                    pl: 2
+                                                                }}
+                                                            >
+                                                                {displayData.anamnesisVitae}
+                                                            </Typography>
+                                                        </Box>
+                                                    )}
+
+                                                    {/* Examination Section */}
+                                                    {(displayData.statusPraesensObjectivus || displayData.statusLocalls || displayData.examination) && (
+                                                        <Box sx={{ mb: 3 }}>
+                                                            <Typography 
+                                                                variant="subtitle2" 
+                                                                sx={{ 
+                                                                    fontSize: '12px',
+                                                                    fontWeight: 'bold',
+                                                                    mb: 1,
+                                                                    color: '#003366'
+                                                                }}
+                                                            >
+                                                                {t('examination') || 'Ko\'rik'}
+                                                            </Typography>
+                                                            
+                                                            {displayData.statusPraesensObjectivus && (
+                                                                <Box sx={{ mb: 2 }}>
+                                                                    <Typography variant="body2" sx={{ fontSize: '11px', fontWeight: 'bold', mb: 0.5 }}>
+                                                                        Status praesens objectivus:
+                                                                    </Typography>
+                                                                    <Typography 
+                                                                        variant="body2" 
+                                                                        sx={{ 
+                                                                            fontSize: '11px',
+                                                                            lineHeight: 1.6,
+                                                                            whiteSpace: 'pre-wrap',
+                                                                            pl: 2
+                                                                        }}
+                                                                    >
+                                                                        {displayData.statusPraesensObjectivus}
+                                                                    </Typography>
+                                                                </Box>
+                                                            )}
+
+                                                            {displayData.statusLocalls && (
+                                                                <Box sx={{ mb: 2 }}>
+                                                                    <Typography variant="body2" sx={{ fontSize: '11px', fontWeight: 'bold', mb: 0.5 }}>
+                                                                        Status localls:
+                                                                    </Typography>
+                                                                    <Typography 
+                                                                        variant="body2" 
+                                                                        sx={{ 
+                                                                            fontSize: '11px',
+                                                                            lineHeight: 1.6,
+                                                                            whiteSpace: 'pre-wrap',
+                                                                            pl: 2
+                                                                        }}
+                                                                    >
+                                                                        {displayData.statusLocalls}
+                                                                    </Typography>
+                                                                </Box>
+                                                            )}
+
+                                                            {displayData.examination && (
+                                                                <Box sx={{ mb: 2 }}>
+                                                                    <Typography variant="body2" sx={{ fontSize: '11px', fontWeight: 'bold', mb: 0.5 }}>
+                                                                        {t('examination') || 'Ko\'rik'}:
+                                                                    </Typography>
+                                                                    <Box 
+                                                                        sx={{ 
+                                                                            fontSize: '11px',
+                                                                            lineHeight: 1.6,
+                                                                            pl: 2,
+                                                                            '& p': { margin: 0, marginBottom: '8px' },
+                                                                            '& ul, & ol': { marginLeft: '20px', marginBottom: '8px' }
+                                                                        }}
+                                                                        dangerouslySetInnerHTML={{ __html: displayData.examination }}
+                                                                    />
+                                                                </Box>
+                                                            )}
+                                                        </Box>
+                                                    )}
+
+                                                    {/* Diagnosis Section */}
+                                                    {displayData.diagnosis && (
+                                                        <Box sx={{ mb: 3 }}>
+                                                            <Typography 
+                                                                variant="subtitle2" 
+                                                                sx={{ 
+                                                                    fontSize: '12px',
+                                                                    fontWeight: 'bold',
+                                                                    mb: 1,
+                                                                    color: '#003366'
+                                                                }}
+                                                            >
+                                                                {t('wizard_step_diagnosis') || 'Tashxis'}
+                                                            </Typography>
+                                                            <Typography 
+                                                                variant="body2" 
+                                                                sx={{ 
+                                                                    fontSize: '11px',
+                                                                    lineHeight: 1.6,
+                                                                    whiteSpace: 'pre-wrap',
+                                                                    pl: 2
+                                                                }}
+                                                            >
+                                                                {displayData.diagnosis}
+                                                            </Typography>
+                                                        </Box>
+                                                    )}
+
+                                                    {/* Recommendation Section */}
+                                                    {displayData.recommendation && (
+                                                        <Box sx={{ mb: 3 }}>
+                                                            <Typography 
+                                                                variant="subtitle2" 
+                                                                sx={{ 
+                                                                    fontSize: '12px',
+                                                                    fontWeight: 'bold',
+                                                                    mb: 1,
+                                                                    color: '#003366'
+                                                                }}
+                                                            >
+                                                                {t('wizard_step_recommendation') || 'Tavsiya'}
+                                                            </Typography>
+                                                            <Box 
+                                                                sx={{ 
+                                                                    fontSize: '11px',
+                                                                    lineHeight: 1.6,
+                                                                    pl: 2,
+                                                                    '& p': { margin: 0, marginBottom: '8px' },
+                                                                    '& ul, & ol': { marginLeft: '20px', marginBottom: '8px' }
+                                                                }}
+                                                                dangerouslySetInnerHTML={{ __html: displayData.recommendation }}
+                                                            />
+                                                        </Box>
+                                                    )}
+                                                </>
+                                            );
+                                        })()}
+
+                                        {/* Footer - Date and Signature */}
+                                        <Box sx={{ 
+                                            mt: 4,
+                                            pt: 3,
+                                            borderTop: '2px solid #e0e0e0',
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            alignItems: 'flex-end'
+                                        }}>
+                                            <Box>
+                                                <Typography variant="body2" sx={{ fontSize: '11px', mb: 2 }}>
+                                                    <strong>Дата:</strong> {new Date().toLocaleDateString('ru-RU', {
+                                                        day: '2-digit',
+                                                        month: '2-digit',
+                                                        year: 'numeric',
+                                                        hour: '2-digit',
+                                                        minute: '2-digit'
+                                                    })}
+                                                </Typography>
+                                                <Typography variant="body2" sx={{ fontSize: '11px' }}>
+                                                    <strong>Врач:</strong> _________________
+                                                </Typography>
+                                                {userData && (
+                                                    <Typography variant="body2" sx={{ fontSize: '11px', mt: 1, ml: 5 }}>
+                                                        {[
+                                                            userData.lastname || '',
+                                                            userData.firstname || '',
+                                                            userData.middlename || ''
+                                                        ].filter(Boolean).join(' ')}
+                                                    </Typography>
+                                                )}
+                                            </Box>
                                         </Box>
                                     </Paper>
                                 </Box>

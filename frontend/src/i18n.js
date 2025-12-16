@@ -261,6 +261,7 @@ const resources = {
             "generate_pdf": "PDF яратиш",
             "pdf_generated_success": "PDF муваффақиятли яратилди",
             "pdf_generation_error": "PDF яратишда хатолик",
+            "download_pdf": "PDF юклаб олиш",
 
             // Queue Display
             "queue_management": "Навбатлар бошқаруви",
@@ -551,6 +552,7 @@ const resources = {
             "generate_pdf": "Создать PDF",
             "pdf_generated_success": "PDF успешно создан",
             "pdf_generation_error": "Ошибка при создании PDF",
+            "download_pdf": "Скачать PDF",
 
             // Queue Display
             "queue_management": "Управление очередями",
