@@ -675,8 +675,8 @@ export default function DoctorPatients() {
                         </Box>
 
                         {/* Stepper */}
-                        <Box sx={{ p: 3, borderBottom: '1px solid #e0e0e0' }}>
-                            <Stepper activeStep={activeStep} alternativeLabel sx={{ transform: 'scale(1.3)', transformOrigin: 'top center' }}>
+                        <Box sx={{ p: 2, borderBottom: '1px solid #e0e0e0' }}>
+                            <Stepper activeStep={activeStep} alternativeLabel>
                                 {steps.map((label, index) => {
                                     const isCompleted = index < activeStep;
                                     const isClickable = index <= activeStep; // Faqat o'tilgan yoki joriy qadamga bosish mumkin
@@ -703,15 +703,15 @@ export default function DoctorPatients() {
                                                             return (
                                                                 <Box
                                                                     sx={{
-                                                                        width: 40,
-                                                                        height: 40,
+                                                                        width: 32,
+                                                                        height: 32,
                                                                         borderRadius: '50%',
                                                                         backgroundColor: 'success.main',
                                                                         color: 'white',
                                                                         display: 'flex',
                                                                         alignItems: 'center',
                                                                         justifyContent: 'center',
-                                                                        fontSize: '1.2rem',
+                                                                        fontSize: '1rem',
                                                                         fontWeight: 'bold',
                                                                     }}
                                                                 >
@@ -722,15 +722,15 @@ export default function DoctorPatients() {
                                                         return (
                                                             <Box
                                                                 sx={{
-                                                                    width: 40,
-                                                                    height: 40,
+                                                                    width: 32,
+                                                                    height: 32,
                                                                     borderRadius: '50%',
                                                                     backgroundColor: active ? 'primary.main' : 'grey.300',
                                                                     color: active ? 'white' : 'grey.600',
                                                                     display: 'flex',
                                                                     alignItems: 'center',
                                                                     justifyContent: 'center',
-                                                                    fontSize: '1.2rem',
+                                                                    fontSize: '1rem',
                                                                     fontWeight: 'bold',
                                                                 }}
                                                             >
