@@ -70,6 +70,7 @@ export default function DoctorPatients() {
         statusLocalls: '',
         examination: ''
     });
+    const [diagnosisData, setDiagnosisData] = useState('');
     const { t, i18n } = useTranslation();
 
     useEffect(() => {
@@ -497,6 +498,7 @@ export default function DoctorPatients() {
             statusLocalls: '',
             examination: ''
         });
+        setDiagnosisData('');
     };
 
     const handleNextStep = () => {
@@ -1145,12 +1147,58 @@ export default function DoctorPatients() {
                             )}
                             {activeStep === 2 && (
                                 <Box>
-                                    <Typography variant="h6" gutterBottom>
+                                    <Typography variant="h6" gutterBottom sx={{ mb: 3, fontWeight: 'bold' }}>
                                         {t('wizard_step_diagnosis') || 'Tashxis'}
                                     </Typography>
-                                    <Typography variant="body2" color="text.secondary">
-                                        {t('wizard_diagnosis_content') || 'Tashxis ma\'lumotlari...'}
-                                    </Typography>
+                                    
+                                    <Paper 
+                                        elevation={0}
+                                        sx={{
+                                            p: 2,
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '8px',
+                                        }}
+                                    >
+                                        <Grid container spacing={2} alignItems="flex-start">
+                                            <Grid item xs={12} sm={3}>
+                                                <Typography 
+                                                    variant="body1" 
+                                                    sx={{ 
+                                                        fontWeight: 500,
+                                                        pt: 1.5,
+                                                        color: 'text.primary'
+                                                    }}
+                                                >
+                                                    {t('wizard_step_diagnosis') || 'Tashxis'}
+                                                </Typography>
+                                            </Grid>
+                                            <Grid item xs={12} sm={9}>
+                                                <TextField
+                                                    multiline
+                                                    rows={4}
+                                                    variant="outlined"
+                                                    fullWidth
+                                                    value={diagnosisData}
+                                                    onChange={(e) => setDiagnosisData(e.target.value)}
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            borderRadius: '8px',
+                                                            backgroundColor: '#fff',
+                                                            '&:hover': {
+                                                                backgroundColor: '#fff',
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: '#fff',
+                                                            },
+                                                        },
+                                                        '& .MuiOutlinedInput-input': {
+                                                            padding: '12px 14px',
+                                                        },
+                                                    }}
+                                                />
+                                            </Grid>
+                                        </Grid>
+                                    </Paper>
                                 </Box>
                             )}
                             {activeStep === 3 && (
@@ -1207,6 +1255,7 @@ export default function DoctorPatients() {
                                             // Here you can save all the data
                                             console.log('Questionnaire Data:', questionnaireData);
                                             console.log('Examination Data:', examinationData);
+                                            console.log('Diagnosis Data:', diagnosisData);
                                             handleCloseReport();
                                         }}
                                         variant="contained"
