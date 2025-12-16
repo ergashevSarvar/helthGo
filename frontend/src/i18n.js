@@ -248,6 +248,7 @@ const resources = {
             "wizard_diagnosis_content": "Ташхис маълумотлари...",
             "wizard_recommendation_content": "Тавсия маълумотлари...",
             "wizard_generation_content": "Генерация маълумотлари...",
+            "complaints": "Шикоятлар",
             "back": "Орқага",
             "next": "Кейинги",
 
@@ -527,6 +528,7 @@ const resources = {
             "wizard_diagnosis_content": "Данные диагноза...",
             "wizard_recommendation_content": "Данные рекомендации...",
             "wizard_generation_content": "Данные генерации...",
+            "complaints": "Жалобы",
             "back": "Назад",
             "next": "Далее",
 

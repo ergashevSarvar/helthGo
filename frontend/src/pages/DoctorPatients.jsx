@@ -755,12 +755,53 @@ export default function DoctorPatients() {
                         <Box sx={{ flex: 1, p: 3, overflow: 'auto' }}>
                             {activeStep === 0 && (
                                 <Box>
-                                    <Typography variant="h6" gutterBottom>
+                                    <Typography variant="h6" gutterBottom sx={{ mb: 3, fontWeight: 'bold' }}>
                                         {t('wizard_step_questionnaire') || 'So\'rovnoma'}
                                     </Typography>
-                                    <Typography variant="body2" color="text.secondary">
-                                        {t('wizard_questionnaire_content') || 'So\'rovnoma ma\'lumotlari...'}
-                                    </Typography>
+                                    
+                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                                        {/* Shikoyalar */}
+                                        <TextField
+                                            label={t('complaints') || 'Shikoyalar'}
+                                            multiline
+                                            rows={4}
+                                            variant="outlined"
+                                            fullWidth
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    borderRadius: '8px',
+                                                },
+                                            }}
+                                        />
+                                        
+                                        {/* Anamnesis Morbi */}
+                                        <TextField
+                                            label="Anamnesis Morbi"
+                                            multiline
+                                            rows={4}
+                                            variant="outlined"
+                                            fullWidth
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    borderRadius: '8px',
+                                                },
+                                            }}
+                                        />
+                                        
+                                        {/* Anamnesis Vittsae */}
+                                        <TextField
+                                            label="Anamnesis Vittsae"
+                                            multiline
+                                            rows={4}
+                                            variant="outlined"
+                                            fullWidth
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    borderRadius: '8px',
+                                                },
+                                            }}
+                                        />
+                                    </Box>
                                 </Box>
                             )}
                             {activeStep === 1 && (
