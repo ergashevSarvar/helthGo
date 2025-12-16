@@ -20,6 +20,7 @@ import {
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
+import DashboardHeader from '../components/DashboardHeader';
 import api from '../api/axios';
 import { setFavicon } from '../utils/favicon';
 
@@ -39,10 +40,10 @@ export default function DoctorPatients() {
         setFavicon('/logo.png');
         
         // Get user data from localStorage
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
+        const storedUserData = localStorage.getItem('userData');
+        if (storedUserData) {
             try {
-                const user = JSON.parse(storedUser);
+                const user = JSON.parse(storedUserData);
                 setUserData(user);
             } catch (e) {
                 console.error('Error parsing user data:', e);
@@ -327,7 +328,7 @@ export default function DoctorPatients() {
     };
 
     return (
-        <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f5f5f5' }}>
+        <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
             <Sidebar
                 user={userData}
                 onMenuItemClick={handleMenuItemClick}
@@ -339,31 +340,28 @@ export default function DoctorPatients() {
                 component="main"
                 sx={{
                     flexGrow: 1,
-                    p: 3,
-                    transition: 'margin 0.3s',
-                    ml: sidebarOpen ? '260px' : '70px',
+                    p: { xs: 2, md: 3 },
+                    transition: 'all 0.3s',
+                    width: '100%',
+                    maxWidth: '100%',
                     overflow: { xs: 'auto', md: 'auto' },
                     overflowX: 'hidden',
                 }}
             >
+                <DashboardHeader user={userData} title={t('patients') || 'Bemorlar'} />
+                
                 <Paper
-                    elevation={3}
+                    elevation={0}
                     sx={{
                         p: 3,
-                        borderRadius: 2,
+                        borderRadius: '12px',
+                        border: '1px solid #e0e0e0',
                         backgroundColor: '#fff',
                     }}
                 >
-                    {/* Header */}
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 2 }}>
-                        <PeopleIcon sx={{ fontSize: 32, color: 'primary.main' }} />
-                        <Typography variant="h4" fontWeight="bold" color="primary">
-                            {t('patients') || 'Bemorlar'}
-                        </Typography>
-                    </Box>
 
                     {/* Filters */}
-                    <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap' }}>
+                    <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap', alignItems: 'center' }}>
                         <TextField
                             placeholder={t('search') || 'Qidirish...'}
                             variant="outlined"
@@ -409,8 +407,14 @@ export default function DoctorPatients() {
 
                     {/* Data Grid */}
                     {loading ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-                            <CircularProgress />
+                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+                            <CircularProgress size={40} />
+                        </Box>
+                    ) : filteredBookings.length === 0 ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+                            <Typography variant="body2" color="text.secondary">
+                                {t('booking_no_data') || 'Ma\'lumot topilmadi'}
+                            </Typography>
                         </Box>
                     ) : (
                         <Box sx={{ height: 600, width: '100%' }}>
@@ -427,6 +431,9 @@ export default function DoctorPatients() {
                                     '& .MuiDataGrid-columnHeaders': {
                                         backgroundColor: '#f5f5f5',
                                         fontWeight: 'bold',
+                                    },
+                                    '& .MuiDataGrid-row:hover': {
+                                        backgroundColor: '#f5f5f5',
                                     },
                                 }}
                             />
