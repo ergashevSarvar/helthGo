@@ -456,13 +456,11 @@ export default function DoctorPatients() {
         // Check if patient has arrived (status = 3)
         if (booking.status !== 3) {
             const patientName = getPatientFullNameForDialog(booking);
-            toast.error(
-                `${patientName} ${t('patient_arrival_not_confirmed') || 'yetib kelganligi belgilanmagan'}`,
-                {
-                    position: 'top-right',
-                    autoClose: 3000,
-                }
-            );
+            const message = `Bemor (${patientName}) ${t('patient_arrival_not_confirmed') || 'yetib kelganligi tasdiqlanmagan'}`;
+            toast.error(message, {
+                position: 'top-right',
+                autoClose: 3000,
+            });
             return;
         }
         
