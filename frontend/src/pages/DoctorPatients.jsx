@@ -475,7 +475,8 @@ export default function DoctorPatients() {
         t('wizard_step_questionnaire') || 'So\'rovnoma',
         t('wizard_step_examination') || 'Ko\'rik',
         t('wizard_step_diagnosis') || 'Tashxis',
-        t('wizard_step_recommendation') || 'Recommendation'
+        t('wizard_step_recommendation') || 'Recommendation',
+        t('wizard_step_generation') || 'Generatsiya'
     ];
 
     return (
@@ -787,6 +788,16 @@ export default function DoctorPatients() {
                                     </Typography>
                                     <Typography variant="body2" color="text.secondary">
                                         {t('wizard_recommendation_content') || 'Recommendation ma\'lumotlari...'}
+                                    </Typography>
+                                </Box>
+                            )}
+                            {activeStep === 4 && (
+                                <Box>
+                                    <Typography variant="h6" gutterBottom>
+                                        {t('wizard_step_generation') || 'Generatsiya'}
+                                    </Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                        {t('wizard_generation_content') || 'Generatsiya ma\'lumotlari...'}
                                     </Typography>
                                 </Box>
                             )}
