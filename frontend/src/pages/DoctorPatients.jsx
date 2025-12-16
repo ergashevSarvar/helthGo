@@ -26,6 +26,7 @@ import {
     StepLabel,
     StepButton,
     Divider,
+    Grid,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -761,46 +762,112 @@ export default function DoctorPatients() {
                                     
                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                                         {/* Shikoyalar */}
-                                        <TextField
-                                            label={t('complaints') || 'Shikoyalar'}
-                                            multiline
-                                            rows={4}
-                                            variant="outlined"
-                                            fullWidth
-                                            sx={{
-                                                '& .MuiOutlinedInput-root': {
-                                                    borderRadius: '8px',
-                                                },
-                                            }}
-                                        />
+                                        <Grid container spacing={2} alignItems="flex-start">
+                                            <Grid item xs={12} sm={3}>
+                                                <Typography 
+                                                    variant="body1" 
+                                                    sx={{ 
+                                                        fontWeight: 500,
+                                                        pt: 1.5,
+                                                        color: 'text.primary'
+                                                    }}
+                                                >
+                                                    {t('complaints') || 'Shikoyalar'}
+                                                </Typography>
+                                            </Grid>
+                                            <Grid item xs={12} sm={9}>
+                                                <TextField
+                                                    multiline
+                                                    rows={4}
+                                                    variant="outlined"
+                                                    fullWidth
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            borderRadius: '8px',
+                                                            backgroundColor: '#f8f9fa',
+                                                            '&:hover': {
+                                                                backgroundColor: '#f0f0f0',
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: '#fff',
+                                                            },
+                                                        },
+                                                    }}
+                                                />
+                                            </Grid>
+                                        </Grid>
                                         
                                         {/* Anamnesis Morbi */}
-                                        <TextField
-                                            label="Anamnesis Morbi"
-                                            multiline
-                                            rows={4}
-                                            variant="outlined"
-                                            fullWidth
-                                            sx={{
-                                                '& .MuiOutlinedInput-root': {
-                                                    borderRadius: '8px',
-                                                },
-                                            }}
-                                        />
+                                        <Grid container spacing={2} alignItems="flex-start">
+                                            <Grid item xs={12} sm={3}>
+                                                <Typography 
+                                                    variant="body1" 
+                                                    sx={{ 
+                                                        fontWeight: 500,
+                                                        pt: 1.5,
+                                                        color: 'text.primary'
+                                                    }}
+                                                >
+                                                    Anamnesis Morbi
+                                                </Typography>
+                                            </Grid>
+                                            <Grid item xs={12} sm={9}>
+                                                <TextField
+                                                    multiline
+                                                    rows={4}
+                                                    variant="outlined"
+                                                    fullWidth
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            borderRadius: '8px',
+                                                            backgroundColor: '#f8f9fa',
+                                                            '&:hover': {
+                                                                backgroundColor: '#f0f0f0',
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: '#fff',
+                                                            },
+                                                        },
+                                                    }}
+                                                />
+                                            </Grid>
+                                        </Grid>
                                         
-                                        {/* Anamnesis Vittsae */}
-                                        <TextField
-                                            label="Anamnesis Vittsae"
-                                            multiline
-                                            rows={4}
-                                            variant="outlined"
-                                            fullWidth
-                                            sx={{
-                                                '& .MuiOutlinedInput-root': {
-                                                    borderRadius: '8px',
-                                                },
-                                            }}
-                                        />
+                                        {/* Anamnesis Vitae */}
+                                        <Grid container spacing={2} alignItems="flex-start">
+                                            <Grid item xs={12} sm={3}>
+                                                <Typography 
+                                                    variant="body1" 
+                                                    sx={{ 
+                                                        fontWeight: 500,
+                                                        pt: 1.5,
+                                                        color: 'text.primary'
+                                                    }}
+                                                >
+                                                    Anamnesis Vitae
+                                                </Typography>
+                                            </Grid>
+                                            <Grid item xs={12} sm={9}>
+                                                <TextField
+                                                    multiline
+                                                    rows={4}
+                                                    variant="outlined"
+                                                    fullWidth
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            borderRadius: '8px',
+                                                            backgroundColor: '#f8f9fa',
+                                                            '&:hover': {
+                                                                backgroundColor: '#f0f0f0',
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: '#fff',
+                                                            },
+                                                        },
+                                                    }}
+                                                />
+                                            </Grid>
+                                        </Grid>
                                     </Box>
                                 </Box>
                             )}
