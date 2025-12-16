@@ -40,7 +40,6 @@ import { useTranslation } from 'react-i18next';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import jsPDF from 'jspdf';
-import QRCode from 'qrcode.react';
 import QRCodeLib from 'qrcode';
 import logoImage from '../assets/logo.png';
 import Sidebar from '../components/Sidebar';
@@ -76,7 +75,25 @@ export default function DoctorPatients() {
     });
     const [diagnosisData, setDiagnosisData] = useState('');
     const [recommendationData, setRecommendationData] = useState('');
+    const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
     const { t, i18n } = useTranslation();
+
+    // Generate QR code on mount
+    useEffect(() => {
+        const generateQRCode = async () => {
+            try {
+                const canvas = document.createElement('canvas');
+                await QRCodeLib.toCanvas(canvas, 'https://t.me/mermaid_clinics_bot', {
+                    width: 200,
+                    margin: 1
+                });
+                setQrCodeDataUrl(canvas.toDataURL('image/png'));
+            } catch (error) {
+                console.error('Error generating QR code:', error);
+            }
+        };
+        generateQRCode();
+    }, []);
 
     useEffect(() => {
         setFavicon('/logo.png');
@@ -1637,13 +1654,25 @@ export default function DoctorPatients() {
                                                     p: 1, 
                                                     backgroundColor: '#fff',
                                                     borderRadius: '4px',
-                                                    border: '1px solid #e0e0e0'
+                                                    border: '1px solid #e0e0e0',
+                                                    display: 'flex',
+                                                    justifyContent: 'center',
+                                                    alignItems: 'center'
                                                 }}>
-                                                    <QRCode 
-                                                        value="https://t.me/mermaid_clinics_bot"
-                                                        size={80}
-                                                        level="H"
-                                                    />
+                                                    {qrCodeDataUrl ? (
+                                                        <Box
+                                                            component="img"
+                                                            src={qrCodeDataUrl}
+                                                            alt="QR Code"
+                                                            sx={{
+                                                                width: 80,
+                                                                height: 80,
+                                                                objectFit: 'contain'
+                                                            }}
+                                                        />
+                                                    ) : (
+                                                        <CircularProgress size={40} />
+                                                    )}
                                                 </Box>
                                             </Box>
                                         </Box>
