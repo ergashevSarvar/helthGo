@@ -37,8 +37,8 @@
     "yup": "^1.7.1"
   },
   "scripts": {
-    "start": "cross-env REACT_APP_DEV_API_URL=https://api.mctac.uz BROWSER=none HOST=localhost DANGEROUSLY_DISABLE_HOST_CHECK=true react-scripts start",
-    "start:prod": "cross-env HOST=127.0.0.1 PORT=3000 BROWSER=none DANGEROUSLY_DISABLE_HOST_CHECK=true react-scripts start",
+    "start": "cross-env REACT_APP_DEV_API_URL=https://api.mctac.uz BROWSER=none HOST=localhost DANGEROUSLY_DISABLE_HOST_CHECK=true GENERATE_SOURCEMAP=false react-scripts start",
+    "start:prod": "cross-env HOST=127.0.0.1 PORT=3000 BROWSER=none DANGEROUSLY_DISABLE_HOST_CHECK=true GENERATE_SOURCEMAP=false react-scripts start",
     "build": "cross-env CI=false NODE_OPTIONS=--max-old-space-size=768 GENERATE_SOURCEMAP=false react-scripts build",
     "build:low-memory": "cross-env CI=false NODE_OPTIONS=--max-old-space-size=512 GENERATE_SOURCEMAP=false INLINE_RUNTIME_CHUNK=false react-scripts build",
     "build:production": "cross-env CI=false NODE_OPTIONS=--max-old-space-size=768 GENERATE_SOURCEMAP=false INLINE_RUNTIME_CHUNK=false react-scripts build",
