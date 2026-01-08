@@ -248,7 +248,7 @@ export default function Login() {
                     </Box>
                     <Typography variant="caption"
                                 sx={{ mt: 'auto', pt: { xs: 6, md: 10 }, fontSize: { xs: '0.75rem', md: '0.875rem' } }}>
-                        © 2025 Hadicha Medical
+                        © {new Date().getFullYear()} Hadicha Medical
                     </Typography>
                 </BackgroundBox>
 

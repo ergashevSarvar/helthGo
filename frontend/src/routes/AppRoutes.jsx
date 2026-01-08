@@ -14,6 +14,7 @@ import Holidays from '../pages/Holidays';
 import Specializations from '../pages/Specializations';
 import Bookings from '../pages/Bookings';
 import DoctorPatients from '../pages/DoctorPatients';
+import DoctorReports from '../pages/DoctorReports';
 import QueueDisplay from '../pages/QueueDisplay';
 import Partners from '../pages/Partners';
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
@@ -84,6 +85,11 @@ export default function AppRoutes() {
             <Route path="/doctor-patients" element={
                 <RoleProtectedRoute roles={["doctor"]}>
                     <DoctorPatients />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/doctor-reports" element={
+                <RoleProtectedRoute roles={["doctor"]}>
+                    <DoctorReports />
                 </RoleProtectedRoute>
             } />
             <Route path="/navbatlar-display" element={

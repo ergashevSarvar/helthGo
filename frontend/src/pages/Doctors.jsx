@@ -753,13 +753,15 @@ export default function Doctors() {
         
         try {
             // Fetch doctor hisobotlar
-            console.log('Fetching reports for doctor ID:', doctor.id);
+            // Convert doctorId to string as backend expects String type
+            const doctorIdStr = String(doctor.id);
+            console.log('Fetching reports for doctor ID:', doctorIdStr);
             console.log('JWT Token:', localStorage.getItem('token'));
             const startDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
             const endDate = new Date().toISOString().split('T')[0];
             console.log('API URL:', `/api/doctor-report/by-doctor`);
             const response = await api.post(`/api/doctor-report/by-doctor`, {
-                doctorId: doctor.id,
+                doctorId: doctorIdStr,
                 startDate: startDate,
                 endDate: endDate
             });
@@ -819,8 +821,10 @@ export default function Doctors() {
         if (selectedDoctorForStats && newFilter.startDate && newFilter.endDate) {
             setReportDialogLoading(true);
             try {
+                // Convert doctorId to string as backend expects String type
+                const doctorIdStr = String(selectedDoctorForStats.id);
                 const response = await api.post(`/api/doctor-report/by-doctor`, {
-                    doctorId: selectedDoctorForStats.id,
+                    doctorId: doctorIdStr,
                     startDate: newFilter.startDate,
                     endDate: newFilter.endDate
                 });
@@ -836,7 +840,13 @@ export default function Doctors() {
     };
 
     // Backend dan allaqachon filtrlangan va sorted ma'lumot keladi
-    const filteredReports = doctorReports;
+    // Sort by insTime descending (newest first)
+    const filteredReports = [...doctorReports].sort((a, b) => {
+        if (!a.insTime && !b.insTime) return 0;
+        if (!a.insTime) return 1;
+        if (!b.insTime) return -1;
+        return new Date(b.insTime) - new Date(a.insTime);
+    });
 
     const handleAddReport = async () => {
         if (!selectedDoctorForStats || !reportFormData.summa) {
@@ -846,25 +856,54 @@ export default function Doctors() {
 
         setReportDialogLoading(true);
         try {
+            // Convert doctorId to string as backend expects String type
+            const doctorIdStr = String(selectedDoctorForStats.id);
             const reportData = {
-                doctorId: selectedDoctorForStats.id,
+                doctorId: doctorIdStr,
                 summa: parseFloat(reportFormData.summa),
                 paidType: reportFormData.paidType,
-                description: reportFormData.description
+                description: reportFormData.description || ''
             };
 
             const response = await api.post('/api/doctor-report/create', reportData);
             if (response.data.resultCode === 0) {
                 toast.success('Hisobot muvaffaqiyatli qo\'shildi');
-                // Refresh hisobotlar list with current date filter
-                const reportsResponse = await api.post(`/api/doctor-report/by-doctor`, {
-                    doctorId: selectedDoctorForStats.id,
-                    startDate: dateFilter.startDate,
-                    endDate: dateFilter.endDate
-                });
-                if (reportsResponse.data.resultCode === 0) {
-                    setDoctorReports(reportsResponse.data.data || []);
+                
+                // Determine date range for refresh - use current filter or default to last 10 days
+                let startDate = dateFilter.startDate;
+                let endDate = dateFilter.endDate;
+                
+                // If date filter is empty, use default 10 days range
+                if (!startDate || !endDate) {
+                    startDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+                    endDate = new Date().toISOString().split('T')[0];
+                    // Update dateFilter state to match
+                    setDateFilter({ startDate, endDate });
                 }
+                
+                // Refresh hisobotlar list with current date filter
+                try {
+                    const reportsResponse = await api.post(`/api/doctor-report/by-doctor`, {
+                        doctorId: doctorIdStr,
+                        startDate: startDate,
+                        endDate: endDate
+                    });
+                    if (reportsResponse.data.resultCode === 0) {
+                        setDoctorReports(reportsResponse.data.data || []);
+                    }
+                } catch (refreshError) {
+                    console.error('Error refreshing reports after add:', refreshError);
+                    // Even if refresh fails, try to add the new report optimistically
+                    if (response.data.data) {
+                        const newReport = response.data.data;
+                        // Check if new report is within current date range
+                        const reportDate = newReport.insTime ? new Date(newReport.insTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+                        if (reportDate >= startDate && reportDate <= endDate) {
+                            setDoctorReports(prev => [newReport, ...prev]);
+                        }
+                    }
+                }
+                
                 // Reset form
                 setReportFormData({
                     summa: '',
@@ -876,7 +915,11 @@ export default function Doctors() {
             }
         } catch (error) {
             console.error('Error adding hisobot:', error);
-            toast.error('Hisobot qo\'shishda xatolik');
+            const errorMessage = error.response?.data?.resultNote || 
+                               error.response?.data?.message || 
+                               error.message || 
+                               'Hisobot qo\'shishda xatolik';
+            toast.error(errorMessage);
         } finally {
             setReportDialogLoading(false);
         }
@@ -3045,8 +3088,10 @@ export default function Doctors() {
                                             if (selectedDoctorForStats) {
                                                 setReportDialogLoading(true);
                                                 try {
+                                                    // Convert doctorId to string as backend expects String type
+                                                    const doctorIdStr = String(selectedDoctorForStats.id);
                                                     const response = await api.post(`/api/doctor-report/by-doctor`, {
-                                                        doctorId: selectedDoctorForStats.id,
+                                                        doctorId: doctorIdStr,
                                                         startDate: startDate,
                                                         endDate: endDate
                                                     });

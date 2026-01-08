@@ -3,15 +3,28 @@ import i18n from '../i18n';
 
 // Determine base URL based on environment
 const getBaseURL = () => {
+    // Check if running on localhost (local development)
+    if (typeof window !== 'undefined') {
+        const hostname = window.location.hostname;
+        // If on localhost, 127.0.0.1, or local IP, always use local backend
+        if (hostname === 'localhost' || 
+            hostname === '127.0.0.1' || 
+            hostname.startsWith('192.168.') || 
+            hostname.startsWith('10.') ||
+            hostname.startsWith('172.')) {
+            return process.env.REACT_APP_DEV_API_URL || 'http://localhost:8080';
+        }
+    }
+
     // Explicit API URL via env takes precedence
     if (process.env.REACT_APP_API_URL) {
         return process.env.REACT_APP_API_URL;
     }
 
-    // In development, use the proxy defined in package.json
+    // In development mode, use local backend
     if (process.env.NODE_ENV === 'development') {
-        // Production API URL - HTTPS orqali
-        return process.env.REACT_APP_DEV_API_URL || 'https://api.mctac.uz';
+        // Local development: use localhost:8080
+        return process.env.REACT_APP_DEV_API_URL || 'http://localhost:8080';
     }
 
     // Production: Use API subdomain
@@ -62,9 +75,13 @@ clearExpiredToken();
 
 // Debug: Log the API URL being used
 const baseURL = getBaseURL();
+console.log('=== API Configuration ===');
 console.log('API Base URL:', baseURL);
-console.log('Current hostname:', window.location.hostname);
+console.log('Current hostname:', typeof window !== 'undefined' ? window.location.hostname : 'N/A');
 console.log('Environment:', process.env.NODE_ENV);
+console.log('REACT_APP_DEV_API_URL:', process.env.REACT_APP_DEV_API_URL);
+console.log('REACT_APP_API_URL:', process.env.REACT_APP_API_URL);
+console.log('========================');
 
 const api = axios.create({
     baseURL: baseURL,
