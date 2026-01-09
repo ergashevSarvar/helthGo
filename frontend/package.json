@@ -42,6 +42,7 @@
     "start:remote": "cross-env HOST=0.0.0.0 PORT=3000 BROWSER=none DANGEROUSLY_DISABLE_HOST_CHECK=true WDS_SOCKET_HOST=0.0.0.0 GENERATE_SOURCEMAP=false react-scripts start",
     "build": "cross-env CI=false NODE_OPTIONS=--max-old-space-size=768 GENERATE_SOURCEMAP=false react-scripts build",
     "build:low-memory": "cross-env CI=false NODE_OPTIONS=--max-old-space-size=512 GENERATE_SOURCEMAP=false INLINE_RUNTIME_CHUNK=false react-scripts build",
+    "build:ultra-low": "cross-env CI=false NODE_OPTIONS=--max-old-space-size=384 GENERATE_SOURCEMAP=false INLINE_RUNTIME_CHUNK=false IMAGE_INLINE_SIZE_LIMIT=0 react-scripts build",
     "build:production": "cross-env CI=false NODE_OPTIONS=--max-old-space-size=768 GENERATE_SOURCEMAP=false INLINE_RUNTIME_CHUNK=false react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
