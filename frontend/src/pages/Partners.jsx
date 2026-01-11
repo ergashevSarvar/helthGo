@@ -27,6 +27,7 @@ import {
     Delete as DeleteIcon,
     Handshake as PartnerIcon,
 } from '@mui/icons-material';
+import { Fab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -280,13 +281,6 @@ export default function Partners() {
                         <Typography variant="h4" fontWeight="bold">
                             {t('partners')}
                         </Typography>
-                        <Button
-                            variant="contained"
-                            startIcon={<AddIcon />}
-                            onClick={() => handleOpenDialog()}
-                        >
-                            {t('add_partner')}
-                        </Button>
                     </Box>
 
                     {loading && partners.length === 0 ? (
@@ -460,6 +454,31 @@ export default function Partners() {
                 </Dialog>
 
                 <ToastContainer />
+                
+                {/* Floating Action Button */}
+                <Fab
+                    color="primary"
+                    aria-label="add"
+                    sx={{
+                        position: 'fixed',
+                        bottom: 24,
+                        right: 24,
+                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        boxShadow: '0 8px 24px rgba(102, 126, 234, 0.4)',
+                        width: 64,
+                        height: 64,
+                        zIndex: 1000,
+                        '&:hover': {
+                            background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
+                            boxShadow: '0 12px 32px rgba(102, 126, 234, 0.6)',
+                            transform: 'scale(1.1)',
+                        },
+                        transition: 'all 0.3s ease'
+                    }}
+                    onClick={() => handleOpenDialog()}
+                >
+                    <AddIcon sx={{ fontSize: 28 }} />
+                </Fab>
             </Box>
         </Box>
     );

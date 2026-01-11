@@ -1250,12 +1250,22 @@ export default function Doctors() {
         },
         {
             field: 'experience',
-            headerName: 'Tajriba yili',
+            headerName: 'Tajriba',
             flex: 0.8,
             minWidth: 120,
             renderCell: (params) => {
                 const experience = params.value;
-                return experience && experience.trim() !== '' ? experience : '-';
+                if (!experience || experience.trim() === '') return '-';
+                
+                // Agar yil kiritilgan bo'lsa, hozirgi yildan ayirib hisoblash
+                const yearStarted = parseInt(experience);
+                if (!isNaN(yearStarted) && yearStarted > 1900 && yearStarted <= new Date().getFullYear()) {
+                    const currentYear = new Date().getFullYear();
+                    const yearsOfExperience = currentYear - yearStarted;
+                    return `${yearsOfExperience} yil`;
+                }
+                
+                return experience;
             },
         },
         {
@@ -1865,45 +1875,79 @@ export default function Doctors() {
                             )}
                         </Grid>
                         <Grid item xs={12} sm={6}>
-                            <TextField
-                                fullWidth
-                                label="Ish tajribasi (yil)"
-                                name="experience"
-                                value={formData.experience}
-                                onChange={handleInputChange}
-                                disabled={dialogMode === 'view'}
-                                placeholder={dialogMode === 'view' && !formData.experience ? 'Ma\'lumot kiritilmagan' : 'Masalan: 5'}
-                                type="number"
-                                inputProps={{ min: 0, max: 100 }}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: '#f5f5f5',
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: '#eeeeee',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: '#667eea',
+                            {dialogMode === 'view' ? (
+                                <TextField
+                                    fullWidth
+                                    label="Ish tajribasi"
+                                    value={(() => {
+                                        const experience = formData.experience;
+                                        if (!experience || experience.trim() === '') return 'Ma\'lumot kiritilmagan';
+                                        
+                                        // Agar yil kiritilgan bo'lsa, hozirgi yildan ayirib hisoblash
+                                        const yearStarted = parseInt(experience);
+                                        if (!isNaN(yearStarted) && yearStarted > 1900 && yearStarted <= new Date().getFullYear()) {
+                                            const currentYear = new Date().getFullYear();
+                                            const yearsOfExperience = currentYear - yearStarted;
+                                            return `${yearsOfExperience} yil (${yearStarted} yildan boshlab)`;
+                                        }
+                                        
+                                        return experience;
+                                    })()}
+                                    disabled={true}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '12px',
+                                            '&.Mui-disabled': {
+                                                backgroundColor: '#fafafa',
                                             },
                                         },
-                                        '&.Mui-focused': {
-                                            backgroundColor: '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: '#667eea',
-                                                borderWidth: '2px',
+                                    }}
+                                />
+                            ) : (
+                                <TextField
+                                    fullWidth
+                                    label="Ish boshlangan yil"
+                                    name="experience"
+                                    value={formData.experience}
+                                    onChange={handleInputChange}
+                                    disabled={dialogMode === 'view'}
+                                    placeholder="Masalan: 2010"
+                                    type="number"
+                                    inputProps={{ min: 1950, max: new Date().getFullYear() }}
+                                    helperText={formData.experience && !isNaN(parseInt(formData.experience)) && parseInt(formData.experience) > 1900 && parseInt(formData.experience) <= new Date().getFullYear() 
+                                        ? `Ish tajribasi: ${new Date().getFullYear() - parseInt(formData.experience)} yil`
+                                        : 'Ish faoliyati boshlangan yilni kiriting'}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: '#eeeeee',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: '#667eea',
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: '#667eea',
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                            '&.Mui-disabled': {
+                                                backgroundColor: '#fafafa',
                                             },
                                         },
-                                        '&.Mui-disabled': {
-                                            backgroundColor: '#fafafa',
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: '#667eea',
+                                            },
                                         },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: '#667eea',
-                                        },
-                                    },
-                                }}
-                            />
+                                    }}
+                                />
+                            )}
                         </Grid>
                         <Grid item xs={12} sm={6}>
                             <FormControl fullWidth sx={{
