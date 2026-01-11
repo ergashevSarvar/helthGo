@@ -213,22 +213,6 @@ export default function Login() {
                         alignItems: 'center',
                         mb: 4
                     }}>
-                        <Box
-                            component="img"
-                            src={logoImage}
-                            alt="Hadicha Medical Logo"
-                            sx={{
-                                width: { xs: '120px', sm: '150px', md: '180px' },
-                                height: 'auto',
-                                mb: 3,
-                                filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.2))',
-                                animation: 'fadeIn 0.8s ease-in',
-                                '@keyframes fadeIn': {
-                                    '0%': { opacity: 0, transform: 'translateY(-20px)' },
-                                    '100%': { opacity: 1, transform: 'translateY(0)' }
-                                }
-                            }}
-                        />
                         <Typography variant="h1" fontWeight="bold"
                                     sx={{ 
                                         fontSize: { xs: '2.2rem', sm: '3rem', md: '4rem' }, 

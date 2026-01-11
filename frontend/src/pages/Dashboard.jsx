@@ -533,15 +533,28 @@ export default function Dashboard() {
                     }}
                 >
                     <Box
-                        component="img"
-                        src={logoImage}
-                        alt="Hadicha Medical Logo"
                         sx={{
-                            width: { xs: '60px', sm: '70px', md: '80px' },
-                            height: 'auto',
-                            filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.2))',
+                            width: { xs: '70px', sm: '80px', md: '90px' },
+                            height: { xs: '70px', sm: '80px', md: '90px' },
+                            borderRadius: '50%',
+                            backgroundColor: 'white',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                            flexShrink: 0,
                         }}
-                    />
+                    >
+                        <Box
+                            component="img"
+                            src={logoImage}
+                            alt="Hadicha Medical Logo"
+                            sx={{
+                                width: { xs: '50px', sm: '58px', md: '65px' },
+                                height: 'auto',
+                            }}
+                        />
+                    </Box>
                     <Box sx={{ flex: 1 }}>
                         <Typography variant="h5" fontWeight="bold" gutterBottom>
                             {t('welcome')}, {[userData?.lastname, userData?.firstname, userData?.middlename].filter(Boolean).join(' ') || 'User'}!
