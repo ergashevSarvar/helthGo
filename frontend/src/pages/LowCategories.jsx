@@ -615,30 +615,36 @@ export default function LowCategories() {
                             <TextField
                                 fullWidth
                                 label="Narx 1 (UZS)"
-                                type="number"
+                                type="text"
                                 value={formData.price1}
                                 onChange={(e) => {
-                                    setFormData({ ...formData, price1: parseInt(e.target.value) || 0 });
-                                    if (errors.price1) {
-                                        setErrors({ ...errors, price1: '' });
+                                    const value = e.target.value;
+                                    // Faqat raqamlar va bo'sh qator qabul qilinadi
+                                    if (value === '' || /^\d+$/.test(value)) {
+                                        setFormData({ ...formData, price1: value === '' ? 0 : parseInt(value) });
+                                        if (errors.price1) {
+                                            setErrors({ ...errors, price1: '' });
+                                        }
                                     }
                                 }}
-                                inputProps={{ min: 0 }}
                                 error={!!errors.price1}
                                 helperText={errors.price1 || ''}
                             />
                             <TextField
                                 fullWidth
                                 label="Narx 2 (UZS)"
-                                type="number"
+                                type="text"
                                 value={formData.price2}
                                 onChange={(e) => {
-                                    setFormData({ ...formData, price2: parseInt(e.target.value) || 0 });
-                                    if (errors.price2) {
-                                        setErrors({ ...errors, price2: '' });
+                                    const value = e.target.value;
+                                    // Faqat raqamlar va bo'sh qator qabul qilinadi
+                                    if (value === '' || /^\d+$/.test(value)) {
+                                        setFormData({ ...formData, price2: value === '' ? 0 : parseInt(value) });
+                                        if (errors.price2) {
+                                            setErrors({ ...errors, price2: '' });
+                                        }
                                     }
                                 }}
-                                inputProps={{ min: 0 }}
                                 error={!!errors.price2}
                                 helperText={errors.price2 || ''}
                             />
@@ -647,30 +653,36 @@ export default function LowCategories() {
                             <TextField
                                 fullWidth
                                 label="O'rtacha muolaja vaqti (daqiqa)"
-                                type="number"
+                                type="text"
                                 value={formData.treatTime}
                                 onChange={(e) => {
-                                    setFormData({ ...formData, treatTime: parseInt(e.target.value) || 0 });
-                                    if (errors.treatTime) {
-                                        setErrors({ ...errors, treatTime: '' });
+                                    const value = e.target.value;
+                                    // Faqat raqamlar va bo'sh qator qabul qilinadi
+                                    if (value === '' || /^\d+$/.test(value)) {
+                                        setFormData({ ...formData, treatTime: value === '' ? 0 : parseInt(value) });
+                                        if (errors.treatTime) {
+                                            setErrors({ ...errors, treatTime: '' });
+                                        }
                                     }
                                 }}
-                                inputProps={{ min: 0 }}
                                 error={!!errors.treatTime}
                                 helperText={errors.treatTime || "Muolaja uchun ketadigan o'rtacha vaqt"}
                             />
                             <TextField
                                 fullWidth
                                 label="Tanaffus vaqti (daqiqa)"
-                                type="number"
+                                type="text"
                                 value={formData.breakTime}
                                 onChange={(e) => {
-                                    setFormData({ ...formData, breakTime: parseInt(e.target.value) || 0 });
-                                    if (errors.breakTime) {
-                                        setErrors({ ...errors, breakTime: '' });
+                                    const value = e.target.value;
+                                    // Faqat raqamlar va bo'sh qator qabul qilinadi
+                                    if (value === '' || /^\d+$/.test(value)) {
+                                        setFormData({ ...formData, breakTime: value === '' ? 0 : parseInt(value) });
+                                        if (errors.breakTime) {
+                                            setErrors({ ...errors, breakTime: '' });
+                                        }
                                     }
                                 }}
-                                inputProps={{ min: 0 }}
                                 error={!!errors.breakTime}
                                 helperText={errors.breakTime || "Keyingi bemor uchun tanaffus vaqti"}
                             />
