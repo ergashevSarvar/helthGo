@@ -582,43 +582,36 @@ export default function DoctorPatients() {
             const img = await loadImage(logoImage);
 
             // Left side - Address and Phone (italic style)
-            pdf.setFontSize(10);
-            pdf.setTextColor(26, 95, 122); // #1a5f7a
+            pdf.setFontSize(9);
+            pdf.setTextColor(13, 148, 136); // #0d9488 - teal color
             pdf.setFont('helvetica', 'bolditalic');
             pdf.text('Адрес: г.Ташкент', margin, yPos);
             yPos += 4;
             pdf.text('Учтепинский район,', margin, yPos);
             yPos += 4;
             pdf.text('ул.Ковунчи, 31 квартал.', margin, yPos);
-            yPos += 6;
-            pdf.text('Телефоны : (55)506 03 03', margin, yPos);
+            yPos += 5;
+            pdf.text('Тел: (55)506 03 03', margin, yPos);
             yPos += 4;
             pdf.text('(99)050 03 03 (55)510 03 03', margin, yPos);
 
-            // Center - Logo and Clinic Name
-            const logoSize = 22;
+            // Center - Logo Only (bigger, no text)
+            const logoSize = 30;
             const logoX = (pageWidth - logoSize) / 2;
             const logoY = margin;
             
             pdf.addImage(img, 'PNG', logoX, logoY, logoSize, logoSize);
-            
-            pdf.setFontSize(16);
-            pdf.setFont('helvetica', 'bold');
-            pdf.setTextColor(26, 95, 122);
-            const clinicName = 'HADICHA MEDICAL';
-            const clinicNameWidth = pdf.getTextWidth(clinicName);
-            pdf.text(clinicName, (pageWidth - clinicNameWidth) / 2, logoY + logoSize + 6);
 
-            // Right side - QR Code
-            const qrSize = 28;
+            // Right side - QR Code (smaller)
+            const qrSize = 22;
             const qrX = pageWidth - margin - qrSize;
-            const qrY = margin;
+            const qrY = margin + 3;
 
             // Generate QR code
             const qrText = 'https://t.me/mermaid_clinics_bot';
             const qrCanvas = document.createElement('canvas');
             await QRCodeLib.toCanvas(qrCanvas, qrText, {
-                width: 200,
+                width: 150,
                 margin: 1
             });
             
@@ -626,7 +619,7 @@ export default function DoctorPatients() {
             pdf.addImage(qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
 
             // Speciality and Date (centered)
-            yPos = margin + 38;
+            yPos = margin + 35;
             pdf.setFontSize(11);
             pdf.setFont('helvetica', 'bold');
             pdf.setTextColor(26, 95, 122);
@@ -1557,27 +1550,6 @@ export default function DoctorPatients() {
                             )}
                             {activeStep === 4 && (
                                 <Box>
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                                        <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                                            {t('wizard_step_generation') || 'Generatsiya'}
-                                        </Typography>
-                                        <Box sx={{ display: 'flex', gap: 2 }}>
-                                            <Button
-                                                variant="contained"
-                                                color="primary"
-                                                onClick={generatePDF}
-                                                sx={{
-                                                    borderRadius: '8px',
-                                                    textTransform: 'none',
-                                                    fontWeight: 'bold',
-                                                    px: 4,
-                                                }}
-                                            >
-                                                {t('download_pdf') || 'PDF yuklab olish'}
-                                            </Button>
-                                        </Box>
-                                    </Box>
-                                    
                                     {/* Xulosa Fayli - A4 format */}
                                     <Paper 
                                         elevation={3}
@@ -1585,123 +1557,122 @@ export default function DoctorPatients() {
                                         sx={{
                                             p: 5,
                                             backgroundColor: '#fff',
-                                            borderRadius: '4px',
+                                            borderRadius: '8px',
                                             maxWidth: '210mm',
                                             margin: '0 auto',
                                             minHeight: '297mm',
-                                            boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+                                            boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
                                             fontFamily: 'Times New Roman, serif',
                                         }}
                                     >
-                                        {/* Header Section */}
+                                        {/* Header Section - Modern Design */}
                                         <Box sx={{ 
                                             display: 'flex', 
                                             justifyContent: 'space-between', 
-                                            alignItems: 'flex-start',
-                                            mb: 2,
+                                            alignItems: 'center',
+                                            mb: 3,
+                                            pb: 2,
+                                            borderBottom: '2px solid #e8f4f8',
                                         }}>
                                             {/* Left - Address and Phone */}
-                                            <Box sx={{ flex: 1, maxWidth: '35%' }}>
+                                            <Box sx={{ flex: 1, maxWidth: '30%' }}>
                                                 <Typography sx={{ 
-                                                    fontSize: '12px', 
+                                                    fontSize: '11px', 
                                                     fontStyle: 'italic',
-                                                    color: '#1a5f7a',
-                                                    fontWeight: 'bold',
-                                                    lineHeight: 1.4
+                                                    color: '#0d9488',
+                                                    fontWeight: 600,
+                                                    lineHeight: 1.5
                                                 }}>
                                                     Адрес: г.Ташкент
                                                 </Typography>
                                                 <Typography sx={{ 
-                                                    fontSize: '12px', 
+                                                    fontSize: '11px', 
                                                     fontStyle: 'italic',
-                                                    color: '#1a5f7a',
-                                                    fontWeight: 'bold',
-                                                    lineHeight: 1.4
+                                                    color: '#0d9488',
+                                                    fontWeight: 600,
+                                                    lineHeight: 1.5
                                                 }}>
                                                     Учтепинский район,
                                                 </Typography>
                                                 <Typography sx={{ 
-                                                    fontSize: '12px', 
+                                                    fontSize: '11px', 
                                                     fontStyle: 'italic',
-                                                    color: '#1a5f7a',
-                                                    fontWeight: 'bold',
-                                                    lineHeight: 1.4
+                                                    color: '#0d9488',
+                                                    fontWeight: 600,
+                                                    lineHeight: 1.5
                                                 }}>
                                                     ул.Ковунчи, 31 квартал.
                                                 </Typography>
                                                 <Typography sx={{ 
-                                                    fontSize: '12px', 
+                                                    fontSize: '11px', 
                                                     fontStyle: 'italic',
-                                                    color: '#1a5f7a',
-                                                    fontWeight: 'bold',
-                                                    lineHeight: 1.4,
-                                                    mt: 1
+                                                    color: '#0d9488',
+                                                    fontWeight: 600,
+                                                    lineHeight: 1.5,
+                                                    mt: 0.5
                                                 }}>
-                                                    Телефоны : (55)506 03 03
+                                                    Тел: (55)506 03 03
                                                 </Typography>
                                                 <Typography sx={{ 
-                                                    fontSize: '12px', 
+                                                    fontSize: '11px', 
                                                     fontStyle: 'italic',
-                                                    color: '#1a5f7a',
-                                                    fontWeight: 'bold',
-                                                    lineHeight: 1.4
+                                                    color: '#0d9488',
+                                                    fontWeight: 600,
+                                                    lineHeight: 1.5
                                                 }}>
                                                     (99)050 03 03 (55)510 03 03
                                                 </Typography>
                                             </Box>
 
-                                            {/* Center - Logo and Clinic Name */}
+                                            {/* Center - Logo Only (bigger) */}
                                             <Box sx={{ 
                                                 display: 'flex', 
                                                 flexDirection: 'column', 
                                                 alignItems: 'center',
-                                                flex: 1
+                                                flex: 1.2
                                             }}>
                                                 <Box
                                                     component="img"
                                                     src={logoImage}
                                                     alt="Hadicha Medical Logo"
                                                     sx={{
-                                                        width: 70,
-                                                        height: 70,
+                                                        width: 100,
+                                                        height: 100,
                                                         objectFit: 'contain',
-                                                        mb: 1
+                                                        filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.1))'
                                                     }}
                                                 />
-                                                <Typography 
-                                                    sx={{ 
-                                                        fontWeight: 'bold',
-                                                        color: '#1a5f7a',
-                                                        fontSize: '22px',
-                                                        textAlign: 'center',
-                                                        letterSpacing: '1px'
-                                                    }}
-                                                >
-                                                    HADICHA MEDICAL
-                                                </Typography>
                                             </Box>
 
-                                            {/* Right - QR Code */}
+                                            {/* Right - QR Code (smaller, modern style) */}
                                             <Box sx={{ 
                                                 display: 'flex', 
                                                 flexDirection: 'column', 
                                                 alignItems: 'flex-end',
                                                 flex: 1,
-                                                maxWidth: '25%'
+                                                maxWidth: '20%'
                                             }}>
                                                 {qrCodeDataUrl ? (
-                                                    <Box
-                                                        component="img"
-                                                        src={qrCodeDataUrl}
-                                                        alt="QR Code"
-                                                        sx={{
-                                                            width: 90,
-                                                            height: 90,
-                                                            objectFit: 'contain'
-                                                        }}
-                                                    />
+                                                    <Box sx={{
+                                                        p: 1,
+                                                        borderRadius: '12px',
+                                                        background: 'linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%)',
+                                                        boxShadow: '0 2px 8px rgba(13, 148, 136, 0.15)',
+                                                    }}>
+                                                        <Box
+                                                            component="img"
+                                                            src={qrCodeDataUrl}
+                                                            alt="QR Code"
+                                                            sx={{
+                                                                width: 65,
+                                                                height: 65,
+                                                                objectFit: 'contain',
+                                                                borderRadius: '8px'
+                                                            }}
+                                                        />
+                                                    </Box>
                                                 ) : (
-                                                    <CircularProgress size={40} />
+                                                    <CircularProgress size={30} sx={{ color: '#0d9488' }} />
                                                 )}
                                             </Box>
                                         </Box>
@@ -1903,6 +1874,37 @@ export default function DoctorPatients() {
                                             </Typography>
                                         </Box>
                                     )}
+
+                                    {/* PDF yuklab olish tugmasi - pastda */}
+                                    <Box sx={{ 
+                                        display: 'flex', 
+                                        justifyContent: 'center', 
+                                        mt: 3,
+                                        mb: 2
+                                    }}>
+                                        <Button
+                                            variant="contained"
+                                            onClick={generatePDF}
+                                            sx={{
+                                                borderRadius: '12px',
+                                                textTransform: 'none',
+                                                fontWeight: 'bold',
+                                                px: 6,
+                                                py: 1.5,
+                                                fontSize: '16px',
+                                                background: 'linear-gradient(135deg, #0d9488 0%, #0891b2 100%)',
+                                                boxShadow: '0 4px 16px rgba(13, 148, 136, 0.35)',
+                                                '&:hover': {
+                                                    background: 'linear-gradient(135deg, #0f766e 0%, #0e7490 100%)',
+                                                    boxShadow: '0 6px 20px rgba(13, 148, 136, 0.45)',
+                                                    transform: 'translateY(-2px)',
+                                                },
+                                                transition: 'all 0.3s ease'
+                                            }}
+                                        >
+                                            📄 {t('download_pdf') || 'PDF yuklab olish'}
+                                        </Button>
+                                    </Box>
                                 </Box>
                             )}
                         </Box>
