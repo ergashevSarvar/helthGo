@@ -27,18 +27,30 @@ const getBaseURL = () => {
         return process.env.REACT_APP_DEV_API_URL || 'http://localhost:8080';
     }
 
-    // Production: Use API subdomain
+    // Production: Use same origin (Nginx will proxy /api/ to backend)
     if (typeof window !== 'undefined') {
         const hostname = window.location.hostname;
-        // If on mermaid.uz domain, use api.mermaid.uz for API calls
-        if (hostname === 'mermaid.uz' || hostname === 'www.mermaid.uz') {
-            return 'https://api.mermaid.uz';
+        
+        // If accessing via external IP address, use same origin (Nginx will handle /api/ proxy)
+        if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) && 
+            !hostname.startsWith('192.168.') && 
+            !hostname.startsWith('10.') && 
+            !hostname.startsWith('172.')) {
+            // External IP address - use Nginx proxy at same origin
+            return window.location.origin;
         }
-        // If on mctac.uz domain, use api.mctac.uz for API calls
+        
+        // If on mctac.uz domain, use same origin (Nginx will handle /api/ proxy)
         if (hostname === 'mctac.uz' || hostname === 'www.mctac.uz') {
-            return 'https://api.mctac.uz';
+            return window.location.origin;
         }
-        // Fallback to same origin
+        
+        // If on mermaid.uz domain, use same origin (Nginx will handle /api/ proxy)
+        if (hostname === 'mermaid.uz' || hostname === 'www.mermaid.uz') {
+            return window.location.origin;
+        }
+        
+        // Fallback to same origin for any other domain/hostname
         return window.location.origin;
     }
 
