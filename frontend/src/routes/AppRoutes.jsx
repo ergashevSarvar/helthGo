@@ -18,6 +18,7 @@ import DoctorReports from '../pages/DoctorReports';
 import QueueDisplay from '../pages/QueueDisplay';
 import Partners from '../pages/Partners';
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
+import PublicMedicalReport from '../pages/PublicMedicalReport';
 
 // Legacy Telegram entry that keeps old /telegram-login links working
 const TelegramLoginRedirect = () => {
@@ -129,6 +130,8 @@ export default function AppRoutes() {
             <Route path="/telegram-login" element={<TelegramLoginRedirect />} />
             {/* Telegram Bot Routes */}
             <Route path="/telegram/*" element={<TelegramRoutes />} />
+            {/* Public Medical Report - QR code orqali */}
+            <Route path="/xulosa/:id" element={<PublicMedicalReport />} />
             <Route path="/" element={<Login />} />
         </Routes>
     );

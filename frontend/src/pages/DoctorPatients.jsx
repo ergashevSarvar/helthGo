@@ -78,6 +78,8 @@ export default function DoctorPatients() {
     const [diagnosisData, setDiagnosisData] = useState('');
     const [recommendationData, setRecommendationData] = useState('');
     const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
+    const [medicalReportId, setMedicalReportId] = useState(null);
+    const [savingReport, setSavingReport] = useState(false);
     const { t, i18n } = useTranslation();
 
     // Generate QR code on mount
@@ -376,33 +378,9 @@ export default function DoctorPatients() {
             }
         },
         {
-            field: 'price',
-            headerName: t('price') || 'Narx',
-            width: 120,
-            renderCell: (params) => {
-                return (
-                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                        {params.row.price ? params.row.price.toLocaleString() : '0'} {t('sum') || 'sum'}
-                    </Typography>
-                );
-            }
-        },
-        {
-            field: 'insTime',
-            headerName: t('created_date') || 'Yaratilgan sana',
-            width: 150,
-            renderCell: (params) => {
-                return (
-                    <Typography variant="body2">
-                        {formatDate(params.row.insTime)}
-                    </Typography>
-                );
-            }
-        },
-        {
             field: 'actions',
             headerName: t('actions') || 'Amallar',
-            width: 200,
+            width: 120,
             sortable: false,
             renderCell: (params) => {
                 const isArrived = params.row.status === 3;
@@ -427,6 +405,30 @@ export default function DoctorPatients() {
                             disabled={updatingStatus || !canEdit}
                         />
                     </Box>
+                );
+            }
+        },
+        {
+            field: 'price',
+            headerName: t('price') || 'Narx',
+            width: 120,
+            renderCell: (params) => {
+                return (
+                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                        {params.row.price ? params.row.price.toLocaleString() : '0'} {t('sum') || 'sum'}
+                    </Typography>
+                );
+            }
+        },
+        {
+            field: 'insTime',
+            headerName: t('created_date') || 'Yaratilgan sana',
+            width: 150,
+            renderCell: (params) => {
+                return (
+                    <Typography variant="body2">
+                        {formatDate(params.row.insTime)}
+                    </Typography>
                 );
             }
         },
@@ -510,7 +512,7 @@ export default function DoctorPatients() {
         return parts.join(' ') || 'Noma\'lum';
     };
 
-    const handleOpenReport = (booking) => {
+    const handleOpenReport = async (booking) => {
         // Check if patient has arrived (status = 3) - Switch unchecked means status !== 3
         if (booking.status !== 3) {
             const patientName = getPatientFullNameForDialog(booking);
@@ -525,6 +527,32 @@ export default function DoctorPatients() {
         // Status is 3 (arrived), open the report drawer
         setReportBooking(booking);
         setActiveStep(0);
+        setMedicalReportId(null);
+        
+        // Mavjud xulosa ni tekshirish
+        try {
+            const response = await api.get(`/api/medical-report/by-booking/${booking.id}`);
+            if (response.data.resultCode === 0 && response.data.data) {
+                const existingReport = response.data.data;
+                setMedicalReportId(existingReport.id);
+                setQuestionnaireData({
+                    complaints: existingReport.complaints || '',
+                    anamnesisMorbi: existingReport.anamnesisMorbi || '',
+                    anamnesisVitae: existingReport.anamnesisVitae || ''
+                });
+                setExaminationData({
+                    statusPraesensObjectivus: existingReport.statusPraesensObjectivus || '',
+                    statusLocalls: existingReport.statusLocalis || '',
+                    examination: existingReport.examination || ''
+                });
+                setDiagnosisData(existingReport.diagnosis || '');
+                setRecommendationData(existingReport.recommendation || '');
+                setActiveStep(existingReport.currentStep || 0);
+            }
+        } catch (error) {
+            console.log('No existing medical report found, starting fresh');
+        }
+        
         setReportDrawerOpen(true);
     };
 
@@ -532,6 +560,7 @@ export default function DoctorPatients() {
         setReportDrawerOpen(false);
         setReportBooking(null);
         setActiveStep(0);
+        setMedicalReportId(null);
         // Reset form data
         setQuestionnaireData({
             complaints: '',
@@ -547,8 +576,57 @@ export default function DoctorPatients() {
         setRecommendationData('');
     };
 
-    const handleNextStep = () => {
-        setActiveStep((prevStep) => prevStep + 1);
+    const saveMedicalReport = async (nextStep, isCompleted = false) => {
+        if (!reportBooking) return;
+        
+        setSavingReport(true);
+        try {
+            const requestData = {
+                id: medicalReportId,
+                patientId: reportBooking.patient?.id || reportBooking.patientId,
+                doctorId: userData?.id,
+                bookingId: reportBooking.id,
+                complaints: questionnaireData.complaints,
+                anamnesisMorbi: questionnaireData.anamnesisMorbi,
+                anamnesisVitae: questionnaireData.anamnesisVitae,
+                statusPraesensObjectivus: examinationData.statusPraesensObjectivus,
+                statusLocalis: examinationData.statusLocalls,
+                examination: examinationData.examination,
+                diagnosis: diagnosisData,
+                recommendation: recommendationData,
+                currentStep: nextStep,
+                isCompleted: isCompleted
+            };
+
+            const response = await api.post('/api/medical-report/save', requestData);
+            
+            if (response.data.resultCode === 0) {
+                const savedData = response.data.data;
+                if (savedData?.id) {
+                    setMedicalReportId(savedData.id);
+                }
+                console.log('Medical report saved:', savedData);
+            } else {
+                toast.error(response.data.resultNote || 'Xatolik yuz berdi', {
+                    position: 'top-right',
+                    autoClose: 3000,
+                });
+            }
+        } catch (error) {
+            console.error('Error saving medical report:', error);
+            toast.error('Xulosa saqlashda xatolik', {
+                position: 'top-right',
+                autoClose: 3000,
+            });
+        } finally {
+            setSavingReport(false);
+        }
+    };
+
+    const handleNextStep = async () => {
+        const nextStep = activeStep + 1;
+        await saveMedicalReport(nextStep, false);
+        setActiveStep(nextStep);
     };
 
     const handleBackStep = () => {
@@ -1394,37 +1472,7 @@ export default function DoctorPatients() {
                                 </Box>
                             )}
                             {activeStep === 4 && (
-                                <Box>
-                                    {/* PDF yuklab olish tugmasi - yuqori o'ngda */}
-                                    <Box sx={{ 
-                                        display: 'flex', 
-                                        justifyContent: 'flex-end', 
-                                        mb: 2
-                                    }}>
-                                        <Button
-                                            variant="contained"
-                                            onClick={generatePDF}
-                                            sx={{
-                                                borderRadius: '12px',
-                                                textTransform: 'none',
-                                                fontWeight: 'bold',
-                                                px: 4,
-                                                py: 1.5,
-                                                fontSize: '15px',
-                                                background: 'linear-gradient(135deg, #195569 0%, #0891b2 100%)',
-                                                boxShadow: '0 4px 16px rgba(25, 85, 105, 0.35)',
-                                                '&:hover': {
-                                                    background: 'linear-gradient(135deg, #0f3d4d 0%, #0e7490 100%)',
-                                                    boxShadow: '0 6px 20px rgba(25, 85, 105, 0.45)',
-                                                    transform: 'translateY(-2px)',
-                                                },
-                                                transition: 'all 0.3s ease'
-                                            }}
-                                        >
-                                            📄 {t('download_pdf') || 'PDF yuklab olish'}
-                                        </Button>
-                                    </Box>
-
+                                <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
                                     {/* Xulosa Fayli - A4 format */}
                                     <Paper 
                                         elevation={3}
@@ -1433,8 +1481,8 @@ export default function DoctorPatients() {
                                             p: 5,
                                             backgroundColor: '#fff',
                                             borderRadius: '8px',
-                                            maxWidth: '210mm',
-                                            margin: '0 auto',
+                                            width: '210mm',
+                                            minWidth: '210mm',
                                             minHeight: '297mm',
                                             boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
                                             fontFamily: 'Times New Roman, serif',
@@ -1539,7 +1587,7 @@ export default function DoctorPatients() {
                                                     border: '2px solid #5ec5d4',
                                                 }}>
                                                     <QRCodeSVG
-                                                        value="https://t.me/mermaid_clinics_bot"
+                                                        value={medicalReportId ? `https://mctac.uz/xulosa/${medicalReportId}` : 'https://mctac.uz'}
                                                         size={100}
                                                         bgColor="transparent"
                                                         fgColor="#195569"
@@ -1735,25 +1783,57 @@ export default function DoctorPatients() {
                                         </Box>
                                     </Paper>
 
-                                    {/* Agar hech qanday ma'lumot kiritilmagan bo'lsa - ogohlantirish */}
-                                    {!questionnaireData.complaints && !questionnaireData.anamnesisMorbi && 
-                                     !questionnaireData.anamnesisVitae && !examinationData.statusPraesensObjectivus && 
-                                     !examinationData.statusLocalls && !examinationData.examination && 
-                                     !diagnosisData && !recommendationData && (
-                                        <Box sx={{ 
-                                            mt: 2, 
-                                            p: 2, 
-                                            backgroundColor: '#fff3cd', 
-                                            borderRadius: '8px',
-                                            border: '1px solid #ffc107',
-                                            textAlign: 'center'
-                                        }}>
-                                            <Typography variant="body2" sx={{ color: '#856404' }}>
-                                                ⚠️ Hech qanday ma'lumot kiritilmagan. PDF yuklab olishdan oldin barcha qadamlarda ma'lumotlarni to'ldiring.
-                                            </Typography>
-                                        </Box>
-                                    )}
+                                    {/* PDF yuklab olish tugmasi - A4 qog'oz yonida */}
+                                    <Box sx={{ 
+                                        display: 'flex', 
+                                        flexDirection: 'column',
+                                        gap: 2,
+                                        position: 'sticky',
+                                        top: 20,
+                                    }}>
+                                        <Button
+                                            variant="contained"
+                                            onClick={generatePDF}
+                                            sx={{
+                                                borderRadius: '12px',
+                                                textTransform: 'none',
+                                                fontWeight: 'bold',
+                                                px: 4,
+                                                py: 1.5,
+                                                fontSize: '15px',
+                                                whiteSpace: 'nowrap',
+                                                background: 'linear-gradient(135deg, #195569 0%, #0891b2 100%)',
+                                                boxShadow: '0 4px 16px rgba(25, 85, 105, 0.35)',
+                                                '&:hover': {
+                                                    background: 'linear-gradient(135deg, #0f3d4d 0%, #0e7490 100%)',
+                                                    boxShadow: '0 6px 20px rgba(25, 85, 105, 0.45)',
+                                                    transform: 'translateY(-2px)',
+                                                },
+                                                transition: 'all 0.3s ease'
+                                            }}
+                                        >
+                                            📄 {t('download_pdf') || 'PDF yuklab olish'}
+                                        </Button>
 
+                                        {/* Agar hech qanday ma'lumot kiritilmagan bo'lsa - ogohlantirish */}
+                                        {!questionnaireData.complaints && !questionnaireData.anamnesisMorbi && 
+                                         !questionnaireData.anamnesisVitae && !examinationData.statusPraesensObjectivus && 
+                                         !examinationData.statusLocalls && !examinationData.examination && 
+                                         !diagnosisData && !recommendationData && (
+                                            <Box sx={{ 
+                                                p: 2, 
+                                                backgroundColor: '#fff3cd', 
+                                                borderRadius: '8px',
+                                                border: '1px solid #ffc107',
+                                                textAlign: 'center',
+                                                maxWidth: '200px'
+                                            }}>
+                                                <Typography variant="body2" sx={{ color: '#856404', fontSize: '12px' }}>
+                                                    ⚠️ Ma'lumot kiritilmagan
+                                                </Typography>
+                                            </Box>
+                                        )}
+                                    </Box>
                                 </Box>
                             )}
                         </Box>
@@ -1781,23 +1861,26 @@ export default function DoctorPatients() {
                                         onClick={handleNextStep}
                                         variant="contained"
                                         color="primary"
+                                        disabled={savingReport}
                                     >
-                                        {t('next') || 'Keyingi'}
+                                        {savingReport ? '...' : (t('next') || 'Keyingi')}
                                     </Button>
                                 ) : (
                                     <Button
-                                        onClick={() => {
-                                            // Here you can save all the data
-                                            console.log('Questionnaire Data:', questionnaireData);
-                                            console.log('Examination Data:', examinationData);
-                                            console.log('Diagnosis Data:', diagnosisData);
-                                            console.log('Recommendation Data:', recommendationData);
+                                        onClick={async () => {
+                                            // Mark report as completed and save
+                                            await saveMedicalReport(4, true);
+                                            toast.success(t('report_saved_success') || 'Xulosa muvaffaqiyatli saqlandi', {
+                                                position: 'top-right',
+                                                autoClose: 3000,
+                                            });
                                             handleCloseReport();
                                         }}
                                         variant="contained"
                                         color="success"
+                                        disabled={savingReport}
                                     >
-                                        {t('save') || 'Saqlash'}
+                                        {savingReport ? '...' : (t('save') || 'Saqlash')}
                                     </Button>
                                 )}
                             </Box>
