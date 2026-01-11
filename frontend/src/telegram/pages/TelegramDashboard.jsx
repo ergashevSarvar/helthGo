@@ -149,7 +149,7 @@ const QrModal = ({ open, onClose, bookingId,patientId,doctorId,lowCategoryId,cat
           <Box sx={{ position: "absolute", inset: 8, borderRadius: "50%", background: "#fff" }} />
           <Box sx={{ position: "relative", zIndex: 2, p: 3, bgcolor: "#fff", borderRadius: 28, boxShadow: "0 12px 35px rgba(0,0,0,0.15)" }}>
             <QRCodeCanvas value={`${bookingId}`} size={220} level="H" includeMargin={false}
-              imageSettings={{ src: "https://api.mctac.uz/logo.png", height: 48, width: 48, excavate: true, opacity: 1 }}
+              imageSettings={{ src: "https://api.mctac.uz/logo_main.png", height: 48, width: 48, excavate: true, opacity: 1 }}
             />
           </Box>
         </Box>

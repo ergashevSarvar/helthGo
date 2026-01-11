@@ -83,7 +83,7 @@ export default function Courses() {
 
   useEffect(() => {
     // Set favicon
-    setFavicon('/logo.png');
+    setFavicon('/logo_main.png');
     
     const stored = localStorage.getItem('userData');
     if (stored) {

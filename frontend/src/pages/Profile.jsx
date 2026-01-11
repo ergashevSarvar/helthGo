@@ -55,7 +55,7 @@ export default function Profile() {
 
     useEffect(() => {
         // Set favicon
-        setFavicon('/logo.png');
+        setFavicon('/logo_main.png');
         
         fetchUserData();
     }, []);

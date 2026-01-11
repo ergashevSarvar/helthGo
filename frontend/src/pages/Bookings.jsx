@@ -48,7 +48,7 @@ import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
 import { partnerAPI } from '../api/partners';
 import { setFavicon } from '../utils/favicon';
-import logoImage from '../assets/logo.png';
+import logoImage from '../assets/logo_main.png';
 
 // Helper function to safely format dates
 const safeDateToISOString = (dateValue, format = 'full') => {
@@ -143,7 +143,7 @@ export default function Bookings() {
 
     useEffect(() => {
         // Set favicon
-        setFavicon('/logo.png');
+        setFavicon('/logo_main.png');
         
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
@@ -1977,7 +1977,11 @@ export default function Bookings() {
                                     onChange={(event, newValue, reason) => {
                                         if (newValue && typeof newValue === 'object' && newValue.id) {
                                             // Patient selected from list - fill phone, gender, and birthDate automatically
-                                            const patientPhone = newValue.phone || newValue.phone1 || newValue.login || '';
+                                            let patientPhone = newValue.phone || newValue.phone1 || newValue.login || '';
+                                            // Agar + belgisi bo'lmasa, qo'shish
+                                            if (patientPhone && !patientPhone.startsWith('+')) {
+                                                patientPhone = '+' + patientPhone;
+                                            }
                                             const patientName = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
                                             const patientGender = newValue.gender || '';
                                             const patientBirthDate = newValue.birthDate || '';

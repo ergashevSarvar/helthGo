@@ -7,7 +7,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import backgroundImage from '../assets/background.jpg';
-import logoImage from '../assets/logo.png';
+import logoImage from '../assets/logo_main.png';
 import { styled } from '@mui/material/styles';
 import api from '../api/axios';
 import { getUrlParams, isTelegramWebApp, isTelegramBotUser } from '../utils/telegram';
@@ -57,7 +57,7 @@ export default function Login() {
     // Remove body margins and scrollbars for login page (only on desktop)
     useEffect(() => {
         // Set favicon
-        setFavicon('/logo.png');
+        setFavicon('/logo_main.png');
         
         // Check if mobile device (screen width < 960px)
         const isMobile = window.innerWidth < 960;

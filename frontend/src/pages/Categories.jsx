@@ -53,7 +53,7 @@ export default function Categories() {
 
     useEffect(() => {
         // Set favicon
-        setFavicon('/logo.png');
+        setFavicon('/logo_main.png');
         
         // Get user data from localStorage
         const storedUserData = localStorage.getItem('userData');

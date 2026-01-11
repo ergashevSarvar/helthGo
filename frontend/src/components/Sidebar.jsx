@@ -23,7 +23,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import logoImage from '../assets/logo.png';
+import logoImage from '../assets/logo_main.png';
 import api from '../api/axios';
 import { useNavigate } from 'react-router-dom';
 import {

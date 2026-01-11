@@ -112,7 +112,7 @@ export default function Doctors() {
 
     useEffect(() => {
         // Set favicon
-        setFavicon('/logo.png');
+        setFavicon('/logo_main.png');
         
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {

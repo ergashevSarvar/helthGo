@@ -28,7 +28,7 @@ import { useTranslation } from 'react-i18next';
 import Sidebar from '../components/Sidebar';
 import DashboardHeader from '../components/DashboardHeader';
 import StatsCard from '../components/StatsCard';
-import logoImage from '../assets/logo.png';
+import logoImage from '../assets/logo_main.png';
 import api from '../api/axios';
 import { lowCategoryAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
@@ -48,7 +48,7 @@ export default function Dashboard() {
 
     useEffect(() => {
         // Set favicon
-        setFavicon('/logo.png');
+        setFavicon('/logo_main.png');
         
         // Get user data from localStorage
         const storedUserData = localStorage.getItem('userData');

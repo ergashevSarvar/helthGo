@@ -31,7 +31,7 @@ import {
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../components/LanguageSwitcher';
-import logoImage from '../assets/logo.png';
+import logoImage from '../assets/logo_main.png';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
@@ -292,7 +292,7 @@ export default function QueueDisplay() {
 
     useEffect(() => {
         // Set favicon
-        setFavicon('/logo.png');
+        setFavicon('/logo_main.png');
         
         const loadData = async () => {
             await Promise.all([

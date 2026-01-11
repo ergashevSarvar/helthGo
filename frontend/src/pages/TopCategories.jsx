@@ -54,7 +54,7 @@ export default function TopCategories() {
 
     useEffect(() => {
         // Set favicon
-        setFavicon('/logo.png');
+        setFavicon('/logo_main.png');
         
         // Get user data from localStorage
         const storedUserData = localStorage.getItem('userData');

@@ -41,7 +41,7 @@ import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import jsPDF from 'jspdf';
 import QRCodeLib from 'qrcode';
-import logoImage from '../assets/logo.png';
+import logoImage from '../assets/logo_main.png';
 import Sidebar from '../components/Sidebar';
 import DashboardHeader from '../components/DashboardHeader';
 import api from '../api/axios';
@@ -96,7 +96,7 @@ export default function DoctorPatients() {
     }, []);
 
     useEffect(() => {
-        setFavicon('/logo.png');
+        setFavicon('/logo_main.png');
         
         // Get user data from localStorage
         const storedUserData = localStorage.getItem('userData');
