@@ -4,8 +4,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import uz.education.dto.MedicalReportRequest;
-import uz.education.dto.ResponseDTO;
+import uz.education.dto.ApiResponse;
+import uz.education.entity.MedicalReport;
 import uz.education.services.MedicalReportService;
+
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/medical-report")
@@ -20,8 +24,8 @@ public class MedicalReportController {
      * POST /api/medical-report/save
      */
     @PostMapping("/save")
-    public ResponseEntity<ResponseDTO> createOrUpdate(@RequestBody MedicalReportRequest request) {
-        ResponseDTO response = medicalReportService.createOrUpdate(request);
+    public ResponseEntity<ApiResponse<Map<String, Object>>> createOrUpdate(@RequestBody MedicalReportRequest request) {
+        ApiResponse<Map<String, Object>> response = medicalReportService.createOrUpdate(request);
         return ResponseEntity.ok(response);
     }
 
@@ -30,8 +34,8 @@ public class MedicalReportController {
      * GET /api/medical-report/{id}
      */
     @GetMapping("/{id}")
-    public ResponseEntity<ResponseDTO> getById(@PathVariable String id) {
-        ResponseDTO response = medicalReportService.getById(id);
+    public ResponseEntity<ApiResponse<MedicalReport>> getById(@PathVariable String id) {
+        ApiResponse<MedicalReport> response = medicalReportService.getById(id);
         return ResponseEntity.ok(response);
     }
 
@@ -40,8 +44,8 @@ public class MedicalReportController {
      * GET /api/medical-report/by-booking/{bookingId}
      */
     @GetMapping("/by-booking/{bookingId}")
-    public ResponseEntity<ResponseDTO> getByBookingId(@PathVariable String bookingId) {
-        ResponseDTO response = medicalReportService.getByBookingId(bookingId);
+    public ResponseEntity<ApiResponse<MedicalReport>> getByBookingId(@PathVariable String bookingId) {
+        ApiResponse<MedicalReport> response = medicalReportService.getByBookingId(bookingId);
         return ResponseEntity.ok(response);
     }
 
@@ -50,8 +54,8 @@ public class MedicalReportController {
      * GET /api/medical-report/by-doctor/{doctorId}
      */
     @GetMapping("/by-doctor/{doctorId}")
-    public ResponseEntity<ResponseDTO> getByDoctorId(@PathVariable String doctorId) {
-        ResponseDTO response = medicalReportService.getByDoctorId(doctorId);
+    public ResponseEntity<ApiResponse<List<MedicalReport>>> getByDoctorId(@PathVariable String doctorId) {
+        ApiResponse<List<MedicalReport>> response = medicalReportService.getByDoctorId(doctorId);
         return ResponseEntity.ok(response);
     }
 
@@ -60,8 +64,8 @@ public class MedicalReportController {
      * GET /api/medical-report/by-patient/{patientId}
      */
     @GetMapping("/by-patient/{patientId}")
-    public ResponseEntity<ResponseDTO> getByPatientId(@PathVariable String patientId) {
-        ResponseDTO response = medicalReportService.getByPatientId(patientId);
+    public ResponseEntity<ApiResponse<List<MedicalReport>>> getByPatientId(@PathVariable String patientId) {
+        ApiResponse<List<MedicalReport>> response = medicalReportService.getByPatientId(patientId);
         return ResponseEntity.ok(response);
     }
 
@@ -70,8 +74,8 @@ public class MedicalReportController {
      * GET /api/medical-report/public/{id}
      */
     @GetMapping("/public/{id}")
-    public ResponseEntity<ResponseDTO> getPublicById(@PathVariable String id) {
-        ResponseDTO response = medicalReportService.getPublicById(id);
+    public ResponseEntity<ApiResponse<MedicalReport>> getPublicById(@PathVariable String id) {
+        ApiResponse<MedicalReport> response = medicalReportService.getPublicById(id);
         return ResponseEntity.ok(response);
     }
 
@@ -80,8 +84,8 @@ public class MedicalReportController {
      * DELETE /api/medical-report/{id}
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<ResponseDTO> delete(@PathVariable String id) {
-        ResponseDTO response = medicalReportService.delete(id);
+    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable String id) {
+        ApiResponse<Void> response = medicalReportService.delete(id);
         return ResponseEntity.ok(response);
     }
 }

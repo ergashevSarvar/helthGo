@@ -4,7 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.education.dto.MedicalReportRequest;
-import uz.education.dto.ResponseDTO;
+import uz.education.dto.ApiResponse;
 import uz.education.entity.MedicalReport;
 import uz.education.repository.MedicalReportRepository;
 
@@ -24,7 +24,7 @@ public class MedicalReportService {
      * Yangi xulosa yaratish yoki mavjudini yangilash
      */
     @Transactional
-    public ResponseDTO createOrUpdate(MedicalReportRequest request) {
+    public ApiResponse<Map<String, Object>> createOrUpdate(MedicalReportRequest request) {
         try {
             MedicalReport report;
             boolean isNew = false;
@@ -35,7 +35,7 @@ public class MedicalReportService {
                 if (existingOpt.isPresent()) {
                     report = existingOpt.get();
                 } else {
-                    return new ResponseDTO(-1, "Xulosa topilmadi", null);
+                    return ApiResponse.error(-1, "Xulosa topilmadi");
                 }
             } 
             // Booking ID bo'yicha mavjud xulosa ni tekshirish
@@ -53,7 +53,7 @@ public class MedicalReportService {
                     isNew = true;
                 }
             } else {
-                return new ResponseDTO(-1, "Booking ID talab qilinadi", null);
+                return ApiResponse.error(-1, "Booking ID talab qilinadi");
             }
 
             // Ma'lumotlarni yangilash - faqat null bo'lmagan qiymatlarni
@@ -102,91 +102,91 @@ public class MedicalReportService {
             responseData.put("qrCodeUrl", "https://mctac.uz/xulosa/" + savedReport.getId());
 
             String message = isNew ? "Xulosa muvaffaqiyatli yaratildi" : "Xulosa muvaffaqiyatli yangilandi";
-            return new ResponseDTO(0, message, responseData);
+            return ApiResponse.success(responseData, message);
 
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseDTO(-1, "Xatolik yuz berdi: " + e.getMessage(), null);
+            return ApiResponse.error(-1, "Xatolik yuz berdi: " + e.getMessage());
         }
     }
 
     /**
      * ID bo'yicha xulosa olish
      */
-    public ResponseDTO getById(String id) {
+    public ApiResponse<MedicalReport> getById(String id) {
         try {
             Optional<MedicalReport> reportOpt = medicalReportRepository.findById(id);
             if (reportOpt.isPresent()) {
                 MedicalReport report = reportOpt.get();
                 if (report.isDeleted() == 0) {
-                    return new ResponseDTO(0, "Xulosa topildi", report);
+                    return ApiResponse.success(report, "Xulosa topildi");
                 }
             }
-            return new ResponseDTO(-1, "Xulosa topilmadi", null);
+            return ApiResponse.error(-1, "Xulosa topilmadi");
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseDTO(-1, "Xatolik yuz berdi: " + e.getMessage(), null);
+            return ApiResponse.error(-1, "Xatolik yuz berdi: " + e.getMessage());
         }
     }
 
     /**
      * Booking ID bo'yicha xulosa olish
      */
-    public ResponseDTO getByBookingId(String bookingId) {
+    public ApiResponse<MedicalReport> getByBookingId(String bookingId) {
         try {
             Optional<MedicalReport> reportOpt = medicalReportRepository
                     .findByBookingIdAndIsDeletedEquals(bookingId, 0);
             if (reportOpt.isPresent()) {
-                return new ResponseDTO(0, "Xulosa topildi", reportOpt.get());
+                return ApiResponse.success(reportOpt.get(), "Xulosa topildi");
             }
-            return new ResponseDTO(-1, "Xulosa topilmadi", null);
+            return ApiResponse.error(-1, "Xulosa topilmadi");
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseDTO(-1, "Xatolik yuz berdi: " + e.getMessage(), null);
+            return ApiResponse.error(-1, "Xatolik yuz berdi: " + e.getMessage());
         }
     }
 
     /**
      * Doctor ID bo'yicha barcha xulosa olish
      */
-    public ResponseDTO getByDoctorId(String doctorId) {
+    public ApiResponse<List<MedicalReport>> getByDoctorId(String doctorId) {
         try {
             List<MedicalReport> reports = medicalReportRepository
                     .findByDoctorIdAndIsDeletedEqualsOrderByInsTimeDesc(doctorId, 0);
-            return new ResponseDTO(0, "Xulosalar topildi", reports);
+            return ApiResponse.success(reports, "Xulosalar topildi");
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseDTO(-1, "Xatolik yuz berdi: " + e.getMessage(), null);
+            return ApiResponse.error(-1, "Xatolik yuz berdi: " + e.getMessage());
         }
     }
 
     /**
      * Patient ID bo'yicha barcha xulosa olish
      */
-    public ResponseDTO getByPatientId(String patientId) {
+    public ApiResponse<List<MedicalReport>> getByPatientId(String patientId) {
         try {
             List<MedicalReport> reports = medicalReportRepository
                     .findByPatientIdAndIsDeletedEqualsOrderByInsTimeDesc(patientId, 0);
-            return new ResponseDTO(0, "Xulosalar topildi", reports);
+            return ApiResponse.success(reports, "Xulosalar topildi");
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseDTO(-1, "Xatolik yuz berdi: " + e.getMessage(), null);
+            return ApiResponse.error(-1, "Xatolik yuz berdi: " + e.getMessage());
         }
     }
 
     /**
      * Public access - QR kod orqali xulosa olish
      */
-    public ResponseDTO getPublicById(String id) {
+    public ApiResponse<MedicalReport> getPublicById(String id) {
         try {
             Optional<MedicalReport> reportOpt = medicalReportRepository.findCompletedById(id);
             if (reportOpt.isPresent()) {
-                return new ResponseDTO(0, "Xulosa topildi", reportOpt.get());
+                return ApiResponse.success(reportOpt.get(), "Xulosa topildi");
             }
-            return new ResponseDTO(-1, "Xulosa topilmadi yoki hali yakunlanmagan", null);
+            return ApiResponse.error(-1, "Xulosa topilmadi yoki hali yakunlanmagan");
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseDTO(-1, "Xatolik yuz berdi: " + e.getMessage(), null);
+            return ApiResponse.error(-1, "Xatolik yuz berdi: " + e.getMessage());
         }
     }
 
@@ -194,7 +194,7 @@ public class MedicalReportService {
      * Xulosa ni o'chirish (soft delete)
      */
     @Transactional
-    public ResponseDTO delete(String id) {
+    public ApiResponse<Void> delete(String id) {
         try {
             Optional<MedicalReport> reportOpt = medicalReportRepository.findById(id);
             if (reportOpt.isPresent()) {
@@ -202,12 +202,12 @@ public class MedicalReportService {
                 report.setDeleted(1);
                 report.setUpdTime(new Date());
                 medicalReportRepository.save(report);
-                return new ResponseDTO(0, "Xulosa muvaffaqiyatli o'chirildi", null);
+                return ApiResponse.success("Xulosa muvaffaqiyatli o'chirildi");
             }
-            return new ResponseDTO(-1, "Xulosa topilmadi", null);
+            return ApiResponse.error(-1, "Xulosa topilmadi");
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseDTO(-1, "Xatolik yuz berdi: " + e.getMessage(), null);
+            return ApiResponse.error(-1, "Xatolik yuz berdi: " + e.getMessage());
         }
     }
 }
