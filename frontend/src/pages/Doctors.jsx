@@ -109,6 +109,7 @@ export default function Doctors() {
     const [topCategories, setTopCategories] = useState([]);
     const [imageLightboxOpen, setImageLightboxOpen] = useState(false);
     const [lightboxImageUrl, setLightboxImageUrl] = useState(null);
+    const [doctorReportSummaries, setDoctorReportSummaries] = useState({}); // {doctorId: {total, cash, electronic}}
 
     useEffect(() => {
         // Set favicon
@@ -153,6 +154,8 @@ export default function Doctors() {
                 setDoctors(doctorsData);
                 // Refresh statistics after fetching doctors
                 fetchDoctorStatistics();
+                // Superadmin uchun hisobot summalarini olish
+                fetchAllDoctorReportSummaries(doctorsData);
             } else {
                 toast.error(response.data.resultNote || 'Shifokorlar ma\'lumotlarini yuklashda xatolik');
             }
@@ -273,6 +276,49 @@ export default function Doctors() {
                 calculateDoctorStats(doctors);
             }
         }
+    };
+
+    // Superadmin uchun barcha shifokorlarning hisobot summasini olish
+    const fetchAllDoctorReportSummaries = async (doctorsList) => {
+        const storedUserData = localStorage.getItem('userData');
+        if (!storedUserData) return;
+        
+        const user = JSON.parse(storedUserData);
+        if (user.userType !== 'superadmin') return;
+        
+        // Son 30 kun uchun hisobotlarni olish
+        const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        const endDate = new Date().toISOString().split('T')[0];
+        
+        const summaries = {};
+        
+        // Har bir shifokor uchun hisobotlarni parallel olish
+        const promises = doctorsList.map(async (doctor) => {
+            try {
+                const response = await api.post('/api/doctor-report/by-doctor', {
+                    doctorId: String(doctor.id),
+                    startDate: startDate,
+                    endDate: endDate
+                });
+                
+                if (response.data.resultCode === 0 && response.data.data) {
+                    const reports = response.data.data;
+                    const total = reports.reduce((sum, r) => sum + (r.summa || 0), 0);
+                    const cash = reports.filter(r => r.paidType === 'naqd').reduce((sum, r) => sum + (r.summa || 0), 0);
+                    const electronic = reports.filter(r => r.paidType === 'electron').reduce((sum, r) => sum + (r.summa || 0), 0);
+                    
+                    summaries[doctor.id] = { total, cash, electronic };
+                } else {
+                    summaries[doctor.id] = { total: 0, cash: 0, electronic: 0 };
+                }
+            } catch (error) {
+                console.error(`Error fetching reports for doctor ${doctor.id}:`, error);
+                summaries[doctor.id] = { total: 0, cash: 0, electronic: 0 };
+            }
+        });
+        
+        await Promise.all(promises);
+        setDoctorReportSummaries(summaries);
     };
 
 
@@ -927,6 +973,22 @@ export default function Doctors() {
                     paidType: 'naqd',
                     description: ''
                 });
+                
+                // Jadvaldagi summalarni ham yangilash (superadmin uchun)
+                if (userData?.userType === 'superadmin' && selectedDoctorForStats) {
+                    // Faqat shu shifokor uchun summary'ni yangilash
+                    const newSumma = parseFloat(reportFormData.summa) || 0;
+                    const prevSummary = doctorReportSummaries[selectedDoctorForStats.id] || { total: 0, cash: 0, electronic: 0 };
+                    const newSummary = {
+                        total: prevSummary.total + newSumma,
+                        cash: reportFormData.paidType === 'naqd' ? prevSummary.cash + newSumma : prevSummary.cash,
+                        electronic: reportFormData.paidType === 'electron' ? prevSummary.electronic + newSumma : prevSummary.electronic
+                    };
+                    setDoctorReportSummaries(prev => ({
+                        ...prev,
+                        [selectedDoctorForStats.id]: newSummary
+                    }));
+                }
             } else {
                 toast.error(response.data.resultNote || 'Hisobot qo\'shishda xatolik');
             }
@@ -1163,8 +1225,8 @@ export default function Doctors() {
         setLightboxImageUrl(null);
     };
 
-    // DataGrid columns definition
-    const columns = [
+    // DataGrid columns definition - base columns for all users
+    const baseColumns = [
         {
             field: 'id',
             headerName: '№',
@@ -1232,6 +1294,10 @@ export default function Doctors() {
                 </Box>
             ),
         },
+    ];
+
+    // Oddiy foydalanuvchilar uchun ustunlar (Login, Telefon, Jinsi)
+    const regularUserColumns = [
         {
             field: 'login',
             headerName: 'Login',
@@ -1252,6 +1318,97 @@ export default function Doctors() {
             minWidth: 80,
             renderCell: (params) => getGenderText(params.value),
         },
+    ];
+
+    // Superadmin uchun ustunlar (Jami summa, Naqd, Elektron)
+    const superadminColumns = [
+        {
+            field: 'totalPayment',
+            headerName: 'Jami summa',
+            flex: 1,
+            minWidth: 140,
+            renderCell: (params) => {
+                const summary = doctorReportSummaries[params.row.id];
+                if (!summary) {
+                    return (
+                        <Typography variant="body2" color="text.secondary">
+                            -
+                        </Typography>
+                    );
+                }
+                return (
+                    <Typography 
+                        variant="body2" 
+                        fontWeight="bold"
+                        sx={{ 
+                            color: summary.total > 0 ? 'primary.main' : 'text.secondary'
+                        }}
+                    >
+                        {summary.total.toLocaleString('uz-UZ')} so'm
+                    </Typography>
+                );
+            },
+        },
+        {
+            field: 'cashPayment',
+            headerName: 'Naqd',
+            flex: 1,
+            minWidth: 140,
+            renderCell: (params) => {
+                const summary = doctorReportSummaries[params.row.id];
+                if (!summary) {
+                    return (
+                        <Typography variant="body2" color="text.secondary">
+                            -
+                        </Typography>
+                    );
+                }
+                return (
+                    <Chip
+                        label={`${summary.cash.toLocaleString('uz-UZ')} so'm`}
+                        size="small"
+                        sx={{
+                            backgroundColor: summary.cash > 0 ? '#e8f5e9' : '#f5f5f5',
+                            color: summary.cash > 0 ? '#2e7d32' : 'text.secondary',
+                            fontWeight: 'bold',
+                            fontSize: '0.75rem',
+                        }}
+                    />
+                );
+            },
+        },
+        {
+            field: 'electronicPayment',
+            headerName: 'Elektron',
+            flex: 1,
+            minWidth: 140,
+            renderCell: (params) => {
+                const summary = doctorReportSummaries[params.row.id];
+                if (!summary) {
+                    return (
+                        <Typography variant="body2" color="text.secondary">
+                            -
+                        </Typography>
+                    );
+                }
+                return (
+                    <Chip
+                        label={`${summary.electronic.toLocaleString('uz-UZ')} so'm`}
+                        size="small"
+                        sx={{
+                            backgroundColor: summary.electronic > 0 ? '#e3f2fd' : '#f5f5f5',
+                            color: summary.electronic > 0 ? '#1565c0' : 'text.secondary',
+                            fontWeight: 'bold',
+                            fontSize: '0.75rem',
+                        }}
+                    />
+                );
+            },
+        },
+    ];
+
+    // Umumiy qolgan ustunlar (Mutaxassislik, Tajriba, Amallar)
+    const commonEndColumns = [
         {
             field: 'speciality',
             headerName: 'Mutaxassislik',
@@ -1329,6 +1486,11 @@ export default function Doctors() {
             filterable: false,
         },
     ];
+
+    // Foydalanuvchi turiga qarab ustunlarni birlashtirish
+    const columns = userData?.userType === 'superadmin'
+        ? [...baseColumns, ...superadminColumns, ...commonEndColumns]
+        : [...baseColumns, ...regularUserColumns, ...commonEndColumns];
 
     // Filter doctors based on search text
     const filteredDoctorsWithSearch = filteredDoctors.filter((doctor) => {
