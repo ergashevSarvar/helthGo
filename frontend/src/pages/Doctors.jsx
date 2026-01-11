@@ -389,21 +389,38 @@ export default function Doctors() {
         } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
             errors.email = 'Email formati noto\'g\'ri';
         }
+        
+        // Telefon raqam validatsiyasi: +998 XX XXX XX XX (13 ta belgi)
         if (!formData.phone.trim()) {
             errors.phone = 'Telefon raqami kiritilishi shart';
+        } else {
+            const phoneClean = formData.phone.replace(/\s/g, ''); // Bo'shliqlarni olib tashlash
+            if (!/^\+998\d{9}$/.test(phoneClean)) {
+                errors.phone = 'Telefon raqami +998 XX XXX XX XX formatida bo\'lishi kerak (13 ta belgi)';
+            }
         }
+        
         if (!formData.gender) {
             errors.gender = 'Jinsni tanlash shart';
         }
         if (!formData.speciality) {
             errors.speciality = 'Mutaxassislikni tanlash shart';
         }
+        
+        // Pasport raqami validatsiyasi: 2 ta katta harf + 7 ta raqam (AA1234567)
         if (!formData.passport_no.trim()) {
             errors.passport_no = 'Pasport raqami kiritilishi shart';
+        } else if (!/^[A-Z]{2}\d{7}$/.test(formData.passport_no.trim())) {
+            errors.passport_no = 'Pasport raqami AA1234567 formatida bo\'lishi kerak (2 ta katta harf + 7 ta raqam)';
         }
+        
+        // PINFL validatsiyasi: 14 ta raqam
         if (!formData.pinfl.trim()) {
             errors.pinfl = 'PINFL kiritilishi shart';
+        } else if (!/^\d{14}$/.test(formData.pinfl.trim())) {
+            errors.pinfl = 'PINFL 14 xonali raqamdan iborat bo\'lishi kerak';
         }
+        
         if (dialogMode === 'create' && !formData.passwordOpen.trim()) {
             errors.passwordOpen = 'Parol kiritilishi shart';
         }
@@ -1994,7 +2011,17 @@ export default function Doctors() {
                                 label="Familiya *"
                                 name="lastname"
                                 value={formData.lastname}
-                                onChange={handleInputChange}
+                                onChange={(e) => {
+                                    let value = e.target.value;
+                                    // Birinchi harfni katta, qolganlarini kichik qilish
+                                    if (value.length > 0) {
+                                        value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+                                    }
+                                    setFormData({ ...formData, lastname: value });
+                                    if (validationErrors.lastname) {
+                                        setValidationErrors({ ...validationErrors, lastname: '' });
+                                    }
+                                }}
                                 disabled={dialogMode === 'view'}
                                 required
                                 error={!!validationErrors.lastname}
@@ -2036,7 +2063,17 @@ export default function Doctors() {
                                 label="Ism *"
                                 name="firstname"
                                 value={formData.firstname}
-                                onChange={handleInputChange}
+                                onChange={(e) => {
+                                    let value = e.target.value;
+                                    // Birinchi harfni katta, qolganlarini kichik qilish
+                                    if (value.length > 0) {
+                                        value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+                                    }
+                                    setFormData({ ...formData, firstname: value });
+                                    if (validationErrors.firstname) {
+                                        setValidationErrors({ ...validationErrors, firstname: '' });
+                                    }
+                                }}
                                 disabled={dialogMode === 'view'}
                                 required
                                 error={!!validationErrors.firstname}
@@ -2078,7 +2115,14 @@ export default function Doctors() {
                                 label="Otasining ismi"
                                 name="middlename"
                                 value={formData.middlename}
-                                onChange={handleInputChange}
+                                onChange={(e) => {
+                                    let value = e.target.value;
+                                    // Birinchi harfni katta, qolganlarini kichik qilish
+                                    if (value.length > 0) {
+                                        value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+                                    }
+                                    setFormData({ ...formData, middlename: value });
+                                }}
                                 disabled={dialogMode === 'view'}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
@@ -2158,11 +2202,55 @@ export default function Doctors() {
                                 label="Telefon *"
                                 name="phone"
                                 value={formData.phone}
-                                onChange={handleInputChange}
+                                onChange={(e) => {
+                                    let value = e.target.value;
+                                    // Faqat +, raqam qoldirish (bo'shliqlarni olib tashlash)
+                                    value = value.replace(/[^\d+]/g, '');
+                                    
+                                    // Agar bo'sh bo'lsa, +998 qo'yish
+                                    if (value === '') {
+                                        value = '+998';
+                                    }
+                                    // Agar + bilan boshlanmasa, avtomatik qo'shish
+                                    else if (!value.startsWith('+')) {
+                                        value = '+' + value;
+                                    }
+                                    
+                                    // +998 dan keyin faqat 9 ta raqam (jami 13 ta belgi)
+                                    if (value.startsWith('+998')) {
+                                        const numbers = value.substring(4).replace(/\D/g, '');
+                                        if (numbers.length <= 9) {
+                                            value = '+998' + numbers;
+                                        } else {
+                                            value = '+998' + numbers.substring(0, 9);
+                                        }
+                                    } else if (value.startsWith('+') && !value.startsWith('+998')) {
+                                        // Agar + dan keyin 998 bo'lmasa, avtomatik +998 qo'yish
+                                        const allNumbers = value.substring(1).replace(/\D/g, '');
+                                        if (allNumbers.startsWith('998')) {
+                                            const phoneNumbers = allNumbers.substring(3, 12); // 9 ta raqam
+                                            value = '+998' + phoneNumbers;
+                                        } else {
+                                            value = '+998' + allNumbers.substring(0, 9);
+                                        }
+                                    }
+                                    
+                                    // Maksimal uzunlik: 13 ta belgi (+998XXXXXXXXX)
+                                    if (value.length > 13) {
+                                        value = value.substring(0, 13);
+                                    }
+                                    
+                                    setFormData({ ...formData, phone: value });
+                                    if (validationErrors.phone) {
+                                        setValidationErrors({ ...validationErrors, phone: '' });
+                                    }
+                                }}
                                 disabled={dialogMode === 'view'}
                                 required
                                 error={!!validationErrors.phone}
-                                helperText={validationErrors.phone}
+                                helperText={validationErrors.phone || `Format: +998XXXXXXXXX (${formData.phone.length}/13)`}
+                                placeholder="+998XXXXXXXXX"
+                                inputProps={{ maxLength: 13 }}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
                                         backgroundColor: '#f5f5f5',
@@ -2253,11 +2341,33 @@ export default function Doctors() {
                                 label="Pasport raqami *"
                                 name="passport_no"
                                 value={formData.passport_no}
-                                onChange={handleInputChange}
+                                onChange={(e) => {
+                                    let value = e.target.value.toUpperCase();
+                                    // Faqat harflar va raqamlarni qoldirish
+                                    value = value.replace(/[^A-Z0-9]/g, '');
+                                    
+                                    // 2 ta harf + 7 ta raqam (jami 9 ta belgi)
+                                    if (value.length <= 2) {
+                                        // Faqat harflar
+                                        value = value.replace(/[^A-Z]/g, '');
+                                    } else {
+                                        // 2 ta harf + faqat raqamlar
+                                        const letters = value.substring(0, 2).replace(/[^A-Z]/g, '');
+                                        const numbers = value.substring(2).replace(/\D/g, '').substring(0, 7);
+                                        value = letters + numbers;
+                                    }
+                                    
+                                    setFormData({ ...formData, passport_no: value });
+                                    if (validationErrors.passport_no) {
+                                        setValidationErrors({ ...validationErrors, passport_no: '' });
+                                    }
+                                }}
                                 disabled={dialogMode === 'view'}
                                 required
                                 error={!!validationErrors.passport_no}
-                                helperText={validationErrors.passport_no}
+                                helperText={validationErrors.passport_no || 'Format: AA1234567'}
+                                placeholder="AA1234567"
+                                inputProps={{ maxLength: 9 }}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
                                         backgroundColor: '#f5f5f5',
@@ -2294,11 +2404,26 @@ export default function Doctors() {
                                 label="PINFL *"
                                 name="pinfl"
                                 value={formData.pinfl}
-                                onChange={handleInputChange}
+                                onChange={(e) => {
+                                    let value = e.target.value;
+                                    // Faqat raqamlar
+                                    value = value.replace(/\D/g, '');
+                                    // Maksimal 14 ta raqam
+                                    if (value.length > 14) {
+                                        value = value.substring(0, 14);
+                                    }
+                                    
+                                    setFormData({ ...formData, pinfl: value });
+                                    if (validationErrors.pinfl) {
+                                        setValidationErrors({ ...validationErrors, pinfl: '' });
+                                    }
+                                }}
                                 disabled={dialogMode === 'view'}
                                 required
                                 error={!!validationErrors.pinfl}
-                                helperText={validationErrors.pinfl}
+                                helperText={validationErrors.pinfl || '14 xonali raqam'}
+                                placeholder="12345678901234"
+                                inputProps={{ maxLength: 14 }}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
                                         backgroundColor: '#f5f5f5',

@@ -53,12 +53,14 @@ export default function Partners() {
         lastname: '',
         middlename: '',
         doctorType: '',
-        bonusPercent: 0
+        bonusPercent: ''
     });
     const [selectedDoctorType, setSelectedDoctorType] = useState(null);
     const [errors, setErrors] = useState({
         firstname: '',
         lastname: '',
+        middlename: '',
+        doctorType: '',
         bonusPercent: ''
     });
 
@@ -131,7 +133,7 @@ export default function Partners() {
                 lastname: partner.lastname || '',
                 middlename: partner.middlename || '',
                 doctorType: partner.doctorType || '',
-                bonusPercent: partner.bonusPercent || 0
+                bonusPercent: partner.bonusPercent || ''
             });
         } else {
             setSelectedPartner(null);
@@ -141,12 +143,14 @@ export default function Partners() {
                 lastname: '',
                 middlename: '',
                 doctorType: '',
-                bonusPercent: 0
+                bonusPercent: ''
             });
         }
         setErrors({
             firstname: '',
             lastname: '',
+            middlename: '',
+            doctorType: '',
             bonusPercent: ''
         });
         setDialogOpen(true);
@@ -161,11 +165,13 @@ export default function Partners() {
             lastname: '',
             middlename: '',
             doctorType: '',
-            bonusPercent: 0
+            bonusPercent: ''
         });
         setErrors({
             firstname: '',
             lastname: '',
+            middlename: '',
+            doctorType: '',
             bonusPercent: ''
         });
     };
@@ -174,24 +180,42 @@ export default function Partners() {
         const newErrors = {
             firstname: '',
             lastname: '',
+            middlename: '',
+            doctorType: '',
             bonusPercent: ''
         };
 
         let hasErrors = false;
 
         if (!formData.firstname || !formData.firstname.trim()) {
-            newErrors.firstname = t('partner_firstname_required');
+            newErrors.firstname = 'Ism kiritilishi shart';
             hasErrors = true;
         }
 
         if (!formData.lastname || !formData.lastname.trim()) {
-            newErrors.lastname = t('partner_lastname_required');
+            newErrors.lastname = 'Familiya kiritilishi shart';
             hasErrors = true;
         }
 
-        if (formData.bonusPercent === null || formData.bonusPercent < 0) {
-            newErrors.bonusPercent = t('partner_bonus_percent_required');
+        if (!formData.middlename || !formData.middlename.trim()) {
+            newErrors.middlename = 'Otasining ismi kiritilishi shart';
             hasErrors = true;
+        }
+
+        if (!formData.doctorType || !formData.doctorType.trim()) {
+            newErrors.doctorType = 'Shifokor turini tanlash shart';
+            hasErrors = true;
+        }
+
+        if (!formData.bonusPercent || formData.bonusPercent === '') {
+            newErrors.bonusPercent = 'Bonus foiz kiritilishi shart';
+            hasErrors = true;
+        } else {
+            const bonusValue = parseInt(formData.bonusPercent);
+            if (bonusValue < 1 || bonusValue > 99) {
+                newErrors.bonusPercent = 'Bonus foiz 1 dan 99 gacha bo\'lishi kerak';
+                hasErrors = true;
+            }
         }
 
         setErrors(newErrors);
@@ -203,13 +227,18 @@ export default function Partners() {
         setLoading(true);
         try {
             let response;
+            const dataToSend = {
+                ...formData,
+                bonusPercent: formData.bonusPercent === '' ? 0 : parseFloat(formData.bonusPercent)
+            };
+            
             if (selectedPartner) {
                 response = await partnerAPI.update({
                     id: selectedPartner.id,
-                    ...formData
+                    ...dataToSend
                 });
             } else {
-                response = await partnerAPI.create(formData);
+                response = await partnerAPI.create(dataToSend);
             }
 
             if (response.data.resultCode === 0) {
@@ -219,6 +248,8 @@ export default function Partners() {
                 setErrors({
                     firstname: '',
                     lastname: '',
+                    middlename: '',
+                    doctorType: '',
                     bonusPercent: ''
                 });
             } else {
@@ -354,7 +385,12 @@ export default function Partners() {
                                 label={t('firstname') + ' *'}
                                 value={formData.firstname}
                                 onChange={(e) => {
-                                    setFormData({ ...formData, firstname: e.target.value });
+                                    let value = e.target.value;
+                                    // Birinchi harfni katta, qolganlarini kichik qilish
+                                    if (value.length > 0) {
+                                        value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+                                    }
+                                    setFormData({ ...formData, firstname: value });
                                     if (errors.firstname) {
                                         setErrors({ ...errors, firstname: '' });
                                     }
@@ -367,7 +403,12 @@ export default function Partners() {
                                 label={t('lastname') + ' *'}
                                 value={formData.lastname}
                                 onChange={(e) => {
-                                    setFormData({ ...formData, lastname: e.target.value });
+                                    let value = e.target.value;
+                                    // Birinchi harfni katta, qolganlarini kichik qilish
+                                    if (value.length > 0) {
+                                        value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+                                    }
+                                    setFormData({ ...formData, lastname: value });
                                     if (errors.lastname) {
                                         setErrors({ ...errors, lastname: '' });
                                     }
@@ -377,9 +418,21 @@ export default function Partners() {
                             />
                             <TextField
                                 fullWidth
-                                label={t('middlename')}
+                                label={t('middlename') + ' *'}
                                 value={formData.middlename}
-                                onChange={(e) => setFormData({ ...formData, middlename: e.target.value })}
+                                onChange={(e) => {
+                                    let value = e.target.value;
+                                    // Birinchi harfni katta, qolganlarini kichik qilish
+                                    if (value.length > 0) {
+                                        value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+                                    }
+                                    setFormData({ ...formData, middlename: value });
+                                    if (errors.middlename) {
+                                        setErrors({ ...errors, middlename: '' });
+                                    }
+                                }}
+                                error={!!errors.middlename}
+                                helperText={errors.middlename}
                             />
                             <Autocomplete
                                 fullWidth
@@ -389,6 +442,9 @@ export default function Partners() {
                                     setSelectedDoctorType(newValue);
                                     const doctorTypeName = newValue ? getDoctorTypeName(newValue) : '';
                                     setFormData({ ...formData, doctorType: doctorTypeName });
+                                    if (errors.doctorType) {
+                                        setErrors({ ...errors, doctorType: '' });
+                                    }
                                 }}
                                 getOptionLabel={(option) => option ? getDoctorTypeName(option) : ''}
                                 isOptionEqualToValue={(option, value) => {
@@ -398,8 +454,10 @@ export default function Partners() {
                                 renderInput={(params) => (
                                     <TextField
                                         {...params}
-                                        label={t('doctor_type')}
+                                        label={t('doctor_type') + ' *'}
                                         placeholder={t('doctor_type')}
+                                        error={!!errors.doctorType}
+                                        helperText={errors.doctorType}
                                     />
                                 )}
                                 noOptionsText={t('no_data')}
@@ -414,18 +472,27 @@ export default function Partners() {
                             />
                             <TextField
                                 fullWidth
-                                type="number"
+                                type="text"
                                 label={t('bonus_percent') + ' *'}
                                 value={formData.bonusPercent}
                                 onChange={(e) => {
-                                    setFormData({ ...formData, bonusPercent: parseFloat(e.target.value) || 0 });
-                                    if (errors.bonusPercent) {
-                                        setErrors({ ...errors, bonusPercent: '' });
+                                    let value = e.target.value;
+                                    // Faqat raqamlar va bo'sh qator qabul qilinadi
+                                    if (value === '' || /^\d+$/.test(value)) {
+                                        // Maksimal 99 dan oshmasin
+                                        if (value !== '' && parseInt(value) > 99) {
+                                            value = '99';
+                                        }
+                                        setFormData({ ...formData, bonusPercent: value });
+                                        if (errors.bonusPercent) {
+                                            setErrors({ ...errors, bonusPercent: '' });
+                                        }
                                     }
                                 }}
                                 error={!!errors.bonusPercent}
-                                helperText={errors.bonusPercent}
-                                inputProps={{ min: 0, step: 0.1 }}
+                                helperText={errors.bonusPercent || '1 dan 99 gacha bo\'lgan butun son'}
+                                placeholder="Masalan: 5"
+                                inputProps={{ maxLength: 2 }}
                             />
                         </Stack>
                     </DialogContent>

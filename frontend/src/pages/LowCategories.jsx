@@ -57,10 +57,10 @@ export default function LowCategories() {
         nameRu: '',
         categoryId: '',
         topCategoryId: '',
-        price1: 0,
-        price2: 0,
-        treatTime: 0,
-        breakTime: 0
+        price1: '',
+        price2: '',
+        treatTime: '',
+        breakTime: ''
     });
     const [errors, setErrors] = useState({
         nameUz: '',
@@ -158,10 +158,10 @@ export default function LowCategories() {
                 nameRu: category.nameRu || '',
                 categoryId: category.categoryId || '',
                 topCategoryId: category.topCategoryId || '',
-                price1: category.price1 || 0,
-                price2: category.price2 || 0,
-                treatTime: category.treatTime || 0,
-                breakTime: category.breakTime || 0
+                price1: category.price1 || '',
+                price2: category.price2 || '',
+                treatTime: category.treatTime || '',
+                breakTime: category.breakTime || ''
             });
         } else {
             setSelectedCategory(null);
@@ -170,10 +170,10 @@ export default function LowCategories() {
                 nameRu: '',
                 categoryId: '',
                 topCategoryId: '',
-                price1: 0,
-                price2: 0,
-                treatTime: 0,
-                breakTime: 0
+                price1: '',
+                price2: '',
+                treatTime: '',
+                breakTime: ''
             });
         }
         setDialogOpen(true);
@@ -187,10 +187,10 @@ export default function LowCategories() {
             nameRu: '',
             categoryId: '',
             topCategoryId: '',
-            price1: 0,
-            price2: 0,
-            treatTime: 0,
-            breakTime: 0
+            price1: '',
+            price2: '',
+            treatTime: '',
+            breakTime: ''
         });
         setErrors({
             nameUz: '',
@@ -239,22 +239,22 @@ export default function LowCategories() {
             hasErrors = true;
         }
 
-        if (!formData.price1 || formData.price1 <= 0) {
+        if (!formData.price1 || formData.price1 === '' || parseInt(formData.price1) <= 0) {
             newErrors.price1 = t('low_category_price1_required');
             hasErrors = true;
         }
 
-        if (!formData.price2 || formData.price2 <= 0) {
+        if (!formData.price2 || formData.price2 === '' || parseInt(formData.price2) <= 0) {
             newErrors.price2 = t('low_category_price2_required');
             hasErrors = true;
         }
 
-        if (!formData.treatTime || formData.treatTime <= 0) {
+        if (!formData.treatTime || formData.treatTime === '' || parseInt(formData.treatTime) <= 0) {
             newErrors.treatTime = t('low_category_treat_time_required');
             hasErrors = true;
         }
 
-        if (!formData.breakTime || formData.breakTime <= 0) {
+        if (!formData.breakTime || formData.breakTime === '' || parseInt(formData.breakTime) <= 0) {
             newErrors.breakTime = t('low_category_break_time_required');
             hasErrors = true;
         }
@@ -271,14 +271,26 @@ export default function LowCategories() {
         try {
             let response;
             if (selectedCategory) {
-                // Update
-                response = await lowCategoryAPI.update({
+                // Update - convert empty strings to 0 for numbers
+                const dataToSend = {
                     id: selectedCategory.id,
-                    ...formData
-                });
+                    ...formData,
+                    price1: formData.price1 === '' ? 0 : parseInt(formData.price1),
+                    price2: formData.price2 === '' ? 0 : parseInt(formData.price2),
+                    treatTime: formData.treatTime === '' ? 0 : parseInt(formData.treatTime),
+                    breakTime: formData.breakTime === '' ? 0 : parseInt(formData.breakTime)
+                };
+                response = await lowCategoryAPI.update(dataToSend);
             } else {
-                // Create
-                response = await lowCategoryAPI.create(formData);
+                // Create - convert empty strings to 0 for numbers
+                const dataToSend = {
+                    ...formData,
+                    price1: formData.price1 === '' ? 0 : parseInt(formData.price1),
+                    price2: formData.price2 === '' ? 0 : parseInt(formData.price2),
+                    treatTime: formData.treatTime === '' ? 0 : parseInt(formData.treatTime),
+                    breakTime: formData.breakTime === '' ? 0 : parseInt(formData.breakTime)
+                };
+                response = await lowCategoryAPI.create(dataToSend);
             }
 
             if (response.data.resultCode === 0) {
@@ -614,7 +626,7 @@ export default function LowCategories() {
                                     const value = e.target.value;
                                     // Faqat raqamlar va bo'sh qator qabul qilinadi
                                     if (value === '' || /^\d+$/.test(value)) {
-                                        setFormData({ ...formData, price1: value === '' ? 0 : parseInt(value) });
+                                        setFormData({ ...formData, price1: value });
                                         if (errors.price1) {
                                             setErrors({ ...errors, price1: '' });
                                         }
@@ -632,7 +644,7 @@ export default function LowCategories() {
                                     const value = e.target.value;
                                     // Faqat raqamlar va bo'sh qator qabul qilinadi
                                     if (value === '' || /^\d+$/.test(value)) {
-                                        setFormData({ ...formData, price2: value === '' ? 0 : parseInt(value) });
+                                        setFormData({ ...formData, price2: value });
                                         if (errors.price2) {
                                             setErrors({ ...errors, price2: '' });
                                         }
@@ -652,7 +664,7 @@ export default function LowCategories() {
                                     const value = e.target.value;
                                     // Faqat raqamlar va bo'sh qator qabul qilinadi
                                     if (value === '' || /^\d+$/.test(value)) {
-                                        setFormData({ ...formData, treatTime: value === '' ? 0 : parseInt(value) });
+                                        setFormData({ ...formData, treatTime: value });
                                         if (errors.treatTime) {
                                             setErrors({ ...errors, treatTime: '' });
                                         }
@@ -670,7 +682,7 @@ export default function LowCategories() {
                                     const value = e.target.value;
                                     // Faqat raqamlar va bo'sh qator qabul qilinadi
                                     if (value === '' || /^\d+$/.test(value)) {
-                                        setFormData({ ...formData, breakTime: value === '' ? 0 : parseInt(value) });
+                                        setFormData({ ...formData, breakTime: value });
                                         if (errors.breakTime) {
                                             setErrors({ ...errors, breakTime: '' });
                                         }

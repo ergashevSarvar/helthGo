@@ -1755,6 +1755,11 @@ public class BookingService {
             } else {
                 lowCatMap.put("nameUz", lowCategory.getNameUz());
             }
+            // Add price and time information
+            lowCatMap.put("price1", lowCategory.getPrice1());
+            lowCatMap.put("price2", lowCategory.getPrice2());
+            lowCatMap.put("treatTime", lowCategory.getTreatTime());
+            lowCatMap.put("breakTime", lowCategory.getBreakTime());
             lowCategoriesList.add(lowCatMap);
 
             // Collect category and topCategory IDs
@@ -1866,6 +1871,11 @@ public class BookingService {
             } else {
                 lowCatMap.put("nameUz", lowCategory.getNameUz());
             }
+            // Add price and time information
+            lowCatMap.put("price1", lowCategory.getPrice1());
+            lowCatMap.put("price2", lowCategory.getPrice2());
+            lowCatMap.put("treatTime", lowCategory.getTreatTime());
+            lowCatMap.put("breakTime", lowCategory.getBreakTime());
             lowCategoriesList.add(lowCatMap);
 
             // Collect category and topCategory IDs

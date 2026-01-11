@@ -429,6 +429,31 @@ export default function Bookings() {
                 const data = response.data.data;
                 const times = data.times || [];
                 setAvailableTimeSlots(times);
+                
+                // Extract price1 from lowCategories (now includes price information)
+                const lowCategories = data.lowCategories || [];
+                if (lowCategories.length > 0) {
+                    const selectedLowCategory = lowCategories.find(
+                        lc => lc.id === lowCategoryId || String(lc.id) === String(lowCategoryId)
+                    );
+                    if (selectedLowCategory && selectedLowCategory.price1 !== undefined && selectedLowCategory.price1 !== null) {
+                        setFormData(prev => ({
+                            ...prev,
+                            price: selectedLowCategory.price1
+                        }));
+                    }
+                } else {
+                    // Fallback: Extract price1 from date-specific doctor slots
+                    if (data[currentDate] && data[currentDate].length > 0) {
+                        const firstDoctorSlot = data[currentDate][0];
+                        if (firstDoctorSlot.price1 !== undefined && firstDoctorSlot.price1 !== null) {
+                            setFormData(prev => ({
+                                ...prev,
+                                price: firstDoctorSlot.price1
+                            }));
+                        }
+                    }
+                }
             } else {
                 setAvailableTimeSlots([]);
             }
