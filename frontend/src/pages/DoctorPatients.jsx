@@ -41,6 +41,7 @@ import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import jsPDF from 'jspdf';
 import QRCodeLib from 'qrcode';
+import { QRCodeSVG } from 'qrcode.react';
 import logoImage from '../assets/logo_main.png';
 import Sidebar from '../components/Sidebar';
 import DashboardHeader from '../components/DashboardHeader';
@@ -1565,115 +1566,119 @@ export default function DoctorPatients() {
                                             fontFamily: 'Times New Roman, serif',
                                         }}
                                     >
-                                        {/* Header Section - Modern Design */}
+                                        {/* Header Section - Modern Design like SBJ Medical */}
                                         <Box sx={{ 
                                             display: 'flex', 
                                             justifyContent: 'space-between', 
                                             alignItems: 'center',
-                                            mb: 3,
+                                            mb: 2,
                                             pb: 2,
-                                            borderBottom: '2px solid #e8f4f8',
+                                            borderBottom: '1px solid #e0e0e0',
                                         }}>
                                             {/* Left - Address and Phone */}
-                                            <Box sx={{ flex: 1, maxWidth: '30%' }}>
+                                            <Box sx={{ 
+                                                flex: 1, 
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                justifyContent: 'center',
+                                            }}>
                                                 <Typography sx={{ 
-                                                    fontSize: '11px', 
+                                                    fontSize: '13px', 
                                                     fontStyle: 'italic',
                                                     color: '#0d9488',
-                                                    fontWeight: 600,
-                                                    lineHeight: 1.5
+                                                    fontWeight: 700,
+                                                    lineHeight: 1.6
                                                 }}>
                                                     Адрес: г.Ташкент
                                                 </Typography>
                                                 <Typography sx={{ 
-                                                    fontSize: '11px', 
+                                                    fontSize: '13px', 
                                                     fontStyle: 'italic',
                                                     color: '#0d9488',
-                                                    fontWeight: 600,
-                                                    lineHeight: 1.5
+                                                    fontWeight: 700,
+                                                    lineHeight: 1.6
                                                 }}>
                                                     Учтепинский район,
                                                 </Typography>
                                                 <Typography sx={{ 
-                                                    fontSize: '11px', 
+                                                    fontSize: '13px', 
                                                     fontStyle: 'italic',
                                                     color: '#0d9488',
-                                                    fontWeight: 600,
-                                                    lineHeight: 1.5
+                                                    fontWeight: 700,
+                                                    lineHeight: 1.6
                                                 }}>
                                                     ул.Ковунчи, 31 квартал.
                                                 </Typography>
                                                 <Typography sx={{ 
-                                                    fontSize: '11px', 
+                                                    fontSize: '13px', 
                                                     fontStyle: 'italic',
                                                     color: '#0d9488',
-                                                    fontWeight: 600,
-                                                    lineHeight: 1.5,
+                                                    fontWeight: 700,
+                                                    lineHeight: 1.6,
                                                     mt: 0.5
                                                 }}>
-                                                    Тел: (55)506 03 03
+                                                    Телефоны : (55)506 03 03
                                                 </Typography>
                                                 <Typography sx={{ 
-                                                    fontSize: '11px', 
+                                                    fontSize: '13px', 
                                                     fontStyle: 'italic',
                                                     color: '#0d9488',
-                                                    fontWeight: 600,
-                                                    lineHeight: 1.5
+                                                    fontWeight: 700,
+                                                    lineHeight: 1.6
                                                 }}>
                                                     (99)050 03 03 (55)510 03 03
                                                 </Typography>
                                             </Box>
 
-                                            {/* Center - Logo Only (bigger) */}
+                                            {/* Center - Logo (bigger) */}
                                             <Box sx={{ 
                                                 display: 'flex', 
                                                 flexDirection: 'column', 
                                                 alignItems: 'center',
-                                                flex: 1.2
+                                                flex: 1,
+                                                px: 2
                                             }}>
                                                 <Box
                                                     component="img"
                                                     src={logoImage}
                                                     alt="Hadicha Medical Logo"
                                                     sx={{
-                                                        width: 100,
-                                                        height: 100,
+                                                        width: 140,
+                                                        height: 140,
                                                         objectFit: 'contain',
-                                                        filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.1))'
                                                     }}
                                                 />
                                             </Box>
 
-                                            {/* Right - QR Code (smaller, modern style) */}
+                                            {/* Right - QR Code (modern style with logo inside) */}
                                             <Box sx={{ 
-                                                display: 'flex', 
-                                                flexDirection: 'column', 
-                                                alignItems: 'flex-end',
                                                 flex: 1,
-                                                maxWidth: '20%'
+                                                display: 'flex',
+                                                justifyContent: 'flex-end',
+                                                alignItems: 'center'
                                             }}>
-                                                {qrCodeDataUrl ? (
-                                                    <Box sx={{
-                                                        p: 1,
-                                                        borderRadius: '12px',
-                                                        background: 'linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%)',
-                                                        boxShadow: '0 2px 8px rgba(13, 148, 136, 0.15)',
-                                                    }}>
-                                                        <Box
-                                                            component="img"
-                                                            src={qrCodeDataUrl}
-                                                            alt="QR Code"
-                                                            sx={{
-                                                                width: 65,
-                                                                height: 65,
-                                                                objectFit: 'contain',
-                                                                borderRadius: '8px'
-                                                            }}
-                                                        />
-                                                    </Box>
-                                                ) : (
-                                                    <CircularProgress size={30} sx={{ color: '#0d9488' }} />
-                                                )}
+                                                <Box sx={{
+                                                    p: 1.5,
+                                                    borderRadius: '16px',
+                                                    background: 'linear-gradient(145deg, #f0fdfa 0%, #ccfbf1 50%, #99f6e4 100%)',
+                                                    boxShadow: '0 4px 16px rgba(13, 148, 136, 0.2)',
+                                                    border: '2px solid #5eead4',
+                                                }}>
+                                                    <QRCodeSVG
+                                                        value="https://t.me/mermaid_clinics_bot"
+                                                        size={100}
+                                                        bgColor="transparent"
+                                                        fgColor="#0d9488"
+                                                        level="M"
+                                                        includeMargin={false}
+                                                        imageSettings={{
+                                                            src: logoImage,
+                                                            height: 24,
+                                                            width: 24,
+                                                            excavate: true,
+                                                        }}
+                                                    />
+                                                </Box>
                                             </Box>
                                         </Box>
 
