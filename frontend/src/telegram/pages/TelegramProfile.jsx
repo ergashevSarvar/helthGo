@@ -282,7 +282,18 @@ export default function TelegramProfile() {
                 phone2: formData.phone2 || null,
             };
 
+            console.log('=== Profile Update Request ===');
+            console.log('API baseURL:', api.defaults.baseURL);
+            console.log('Current hostname:', window.location.hostname);
+            console.log('Current origin:', window.location.origin);
+            console.log('Token:', localStorage.getItem('token')?.substring(0, 50) + '...');
+            console.log('Update data:', updateData);
+            
             const response = await api.put('/api/user/profile', updateData);
+            
+            console.log('=== Profile Update Response ===');
+            console.log('Response status:', response.status);
+            console.log('Response data:', response.data);
 
             // Update localStorage with updated user data
             const updatedUser = response.data;
@@ -292,24 +303,53 @@ export default function TelegramProfile() {
                 `${updatedUser.firstname || ''} ${updatedUser.lastname || ''}`.trim() || 'User'
             );
 
+            console.log('localStorage updated, navigating to dashboard...');
             toast.success(copy.success);
             // Toast xabarni ko'rish uchun 1.5 soniya kutamiz, keyin dashboard'ga o'tamiz
             setTimeout(() => {
                 navigate('/telegram/dashboard');
             }, 1500);
         } catch (error) {
-            console.error('Profile update error:', error);
+            console.error('=== Profile Update Error ===');
+            console.error('Error object:', error);
+            console.error('Error message:', error.message);
             console.error('Error response:', error.response);
             console.error('Error status:', error.response?.status);
             console.error('Error data:', error.response?.data);
+            console.error('Error headers:', error.response?.headers);
             
             if (error.response?.status === 403) {
-                toast.error('Рухсат йўқ / Доступ запрещён. Илтимос, токенни текширинг.');
+                toast.error(lang === 'uz' 
+                    ? 'Рухсат йўқ (403). Илтимос, ботни қайта ишга туширинг.'
+                    : 'Доступ запрещён (403). Перезапустите бота.'
+                );
             } else if (error.response?.status === 401) {
-                toast.error(copy.tokenError);
-                navigate('/telegram/login');
+                toast.error(lang === 'uz' 
+                    ? 'Токен муддати тугади (401). Илтимос, ботни қайта ишга туширинг.'
+                    : 'Токен истёк (401). Перезапустите бота.'
+                );
+                // Clear and redirect to telegram login
+                localStorage.removeItem('token');
+                localStorage.removeItem('telegramUser');
+                setTimeout(() => {
+                    navigate('/telegram/login');
+                }, 2000);
+            } else if (error.response?.status === 500) {
+                toast.error(lang === 'uz' 
+                    ? 'Сервер хатолиги (500). Илтимос, қайта уриниб кўринг.'
+                    : 'Ошибка сервера (500). Попробуйте снова.'
+                );
+            } else if (error.code === 'ERR_NETWORK') {
+                toast.error(lang === 'uz' 
+                    ? 'Тармоқ хатолиги. Интернет уланишини текширинг.'
+                    : 'Ошибка сети. Проверьте подключение к интернету.'
+                );
             } else {
-                toast.error(error.response?.data?.message || error.message || copy.error);
+                const errorMsg = error.response?.data?.message || 
+                                 error.response?.data?.resultNote || 
+                                 error.message || 
+                                 copy.error;
+                toast.error(errorMsg);
             }
         } finally {
             setLoading(false);

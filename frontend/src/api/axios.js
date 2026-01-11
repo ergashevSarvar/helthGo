@@ -6,6 +6,7 @@ const getBaseURL = () => {
     // Check if running on localhost (local development)
     if (typeof window !== 'undefined') {
         const hostname = window.location.hostname;
+        
         // If on localhost, 127.0.0.1, or local IP, always use local backend
         if (hostname === 'localhost' || 
             hostname === '127.0.0.1' || 
@@ -13,6 +14,16 @@ const getBaseURL = () => {
             hostname.startsWith('10.') ||
             hostname.startsWith('172.')) {
             return process.env.REACT_APP_DEV_API_URL || 'http://localhost:8080';
+        }
+        
+        // Check if running in Telegram WebApp context (hostname might be telegram's domain)
+        // In this case, use the production API
+        if (hostname.includes('telegram') || 
+            hostname.includes('t.me') || 
+            hostname.includes('web.telegram.org') ||
+            hostname.includes('tdesktop')) {
+            console.log('Detected Telegram WebApp context, using production API');
+            return 'https://mctac.uz';
         }
     }
 
@@ -55,7 +66,7 @@ const getBaseURL = () => {
     }
 
     // Default fallback (non-browser contexts)
-    return 'https://api.mctac.uz';
+    return 'https://mctac.uz';
 };
 
 // Utility function to check if JWT token is expired
@@ -126,6 +137,17 @@ api.interceptors.response.use(
         // If we get 401 (Unauthorized), clear the expired/invalid token
         if (error.response && error.response.status === 401) {
             console.log('Token expired or invalid, clearing localStorage');
+            
+            // Check if we're in Telegram context
+            const isTelegramUser = localStorage.getItem('telegramUser');
+            const isTelegramPath = window.location.pathname.startsWith('/telegram');
+            
+            // Don't clear token for Telegram users on profile update - let the component handle it
+            if (isTelegramUser || isTelegramPath) {
+                console.log('Telegram user 401 error - letting component handle');
+                return Promise.reject(error);
+            }
+            
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             localStorage.removeItem('userData');
