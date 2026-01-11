@@ -40,6 +40,7 @@ import { useTranslation } from 'react-i18next';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 import QRCodeLib from 'qrcode';
 import { QRCodeSVG } from 'qrcode.react';
 import logoImage from '../assets/logo_main.png';
@@ -556,6 +557,24 @@ export default function DoctorPatients() {
 
     const generatePDF = async () => {
         try {
+            const element = document.getElementById('report-content');
+            if (!element) {
+                toast.error('Xulosa topilmadi', { position: 'top-right', autoClose: 3000 });
+                return;
+            }
+
+            // Capture the element as canvas with high quality
+            const canvas = await html2canvas(element, {
+                scale: 2, // Higher resolution
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#ffffff',
+                logging: false,
+            });
+
+            const imgData = canvas.toDataURL('image/png');
+            
+            // Create PDF
             const pdf = new jsPDF({
                 orientation: 'portrait',
                 unit: 'mm',
@@ -564,207 +583,32 @@ export default function DoctorPatients() {
 
             const pageWidth = pdf.internal.pageSize.getWidth();
             const pageHeight = pdf.internal.pageSize.getHeight();
-            const margin = 15;
-            const contentWidth = pageWidth - (margin * 2);
-
-            let yPos = margin;
-
-            // Load logo image
-            const loadImage = (src) => {
-                return new Promise((resolve, reject) => {
-                    const img = new Image();
-                    img.crossOrigin = 'anonymous';
-                    img.onload = () => resolve(img);
-                    img.onerror = reject;
-                    img.src = src;
-                });
-            };
-
-            const img = await loadImage(logoImage);
-
-            // Left side - Address and Phone (italic style)
-            pdf.setFontSize(9);
-            pdf.setTextColor(13, 148, 136); // #0d9488 - teal color
-            pdf.setFont('helvetica', 'bolditalic');
-            pdf.text('Адрес: г.Ташкент', margin, yPos);
-            yPos += 4;
-            pdf.text('Учтепинский район,', margin, yPos);
-            yPos += 4;
-            pdf.text('ул.Ковунчи, 31 квартал.', margin, yPos);
-            yPos += 5;
-            pdf.text('Тел: (55)506 03 03', margin, yPos);
-            yPos += 4;
-            pdf.text('(99)050 03 03 (55)510 03 03', margin, yPos);
-
-            // Center - Logo Only (bigger, no text)
-            const logoSize = 30;
-            const logoX = (pageWidth - logoSize) / 2;
-            const logoY = margin;
             
-            pdf.addImage(img, 'PNG', logoX, logoY, logoSize, logoSize);
-
-            // Right side - QR Code (smaller)
-            const qrSize = 22;
-            const qrX = pageWidth - margin - qrSize;
-            const qrY = margin + 3;
-
-            // Generate QR code
-            const qrText = 'https://t.me/mermaid_clinics_bot';
-            const qrCanvas = document.createElement('canvas');
-            await QRCodeLib.toCanvas(qrCanvas, qrText, {
-                width: 150,
-                margin: 1
-            });
+            // Calculate dimensions to fit A4
+            const imgWidth = pageWidth;
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
             
-            const qrDataUrl = qrCanvas.toDataURL('image/png');
-            pdf.addImage(qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
+            // Add image to PDF, handle multi-page if content is longer
+            let position = 0;
+            let heightLeft = imgHeight;
 
-            // Speciality and Date (centered)
-            yPos = margin + 35;
-            pdf.setFontSize(11);
-            pdf.setFont('helvetica', 'bold');
-            pdf.setTextColor(26, 95, 122);
-            const specialityText = userData?.speciality ? getDoctorTypeName(userData.speciality) : 'Shifokor';
-            const specialityWidth = pdf.getTextWidth(specialityText);
-            pdf.text(specialityText, (pageWidth - specialityWidth) / 2, yPos);
-            
-            yPos += 5;
-            pdf.setFontSize(10);
-            pdf.setFont('helvetica', 'normal');
-            pdf.setTextColor(0, 0, 0);
-            const currentDateTime = new Date();
-            const dateTimeText = `${currentDateTime.toLocaleDateString('ru-RU')} ${currentDateTime.toLocaleTimeString('ru-RU')}. ${getLowCategoryName(reportBooking)}`;
-            const dateTimeWidth = pdf.getTextWidth(dateTimeText);
-            pdf.text(dateTimeText, (pageWidth - dateTimeWidth) / 2, yPos);
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight;
 
-            // Line separator
-            yPos += 5;
-            pdf.setDrawColor(200, 200, 200);
-            pdf.line(margin, yPos, pageWidth - margin, yPos);
-            yPos += 8;
+            while (heightLeft > 0) {
+                position = heightLeft - imgHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+            }
 
-            // Patient Information
+            // Get patient name for filename
             const patient = reportBooking?.patient || {};
             const patientName = [
                 patient.lastname || '',
                 patient.firstname || '',
                 patient.middlename || ''
-            ].filter(Boolean).join(' ') || 'Noma\'lum';
-
-            pdf.setFontSize(10);
-            pdf.setFont('helvetica', 'normal');
-            pdf.text(`Код пациента ${reportBooking?.id?.substring(0, 8) || 'N/A'}`, margin, yPos);
-            yPos += 6;
-            pdf.text(`1. Ф.И.О ${patientName}`, margin, yPos);
-            yPos += 5;
-            
-            const birthDateText = patient.birthDate ? 
-                new Date(patient.birthDate).toLocaleDateString('ru-RU') : 'N/A';
-            pdf.text(`2. Дата рождения ${birthDateText}   3. Телефон ${patient.phone || patient.phone1 || 'N/A'};`, margin, yPos);
-            yPos += 8;
-
-            // Center dash
-            pdf.text('-', pageWidth / 2, yPos);
-            yPos += 8;
-
-            // Жалобы (Complaints)
-            if (questionnaireData.complaints) {
-                pdf.setFont('helvetica', 'bold');
-                pdf.text('Жалобы:', margin, yPos);
-                pdf.setFont('helvetica', 'normal');
-                const complaintsLines = pdf.splitTextToSize(questionnaireData.complaints, contentWidth - 20);
-                pdf.text(complaintsLines, margin + 18, yPos);
-                yPos += complaintsLines.length * 5 + 5;
-            }
-
-            // Диагнозы (Diagnosis)
-            if (diagnosisData) {
-                pdf.setFont('helvetica', 'bold');
-                pdf.text('Диагнозы :', margin, yPos);
-                pdf.setFont('helvetica', 'normal');
-                const diagnosisLines = pdf.splitTextToSize(diagnosisData, contentWidth - 22);
-                pdf.text(diagnosisLines, margin + 22, yPos);
-                yPos += diagnosisLines.length * 5 + 5;
-            }
-
-            // Anamnesis Morbi
-            if (questionnaireData.anamnesisMorbi) {
-                pdf.setFont('helvetica', 'bold');
-                pdf.text('Anamnesis Morbi:', margin, yPos);
-                pdf.setFont('helvetica', 'normal');
-                const anamnesisLines = pdf.splitTextToSize(questionnaireData.anamnesisMorbi, contentWidth - 35);
-                pdf.text(anamnesisLines, margin + 35, yPos);
-                yPos += anamnesisLines.length * 5 + 5;
-            }
-
-            // Anamnesis Vitae
-            if (questionnaireData.anamnesisVitae) {
-                pdf.setFont('helvetica', 'bold');
-                pdf.text('Anamnesis Vitae:', margin, yPos);
-                pdf.setFont('helvetica', 'normal');
-                const vitaeLines = pdf.splitTextToSize(questionnaireData.anamnesisVitae, contentWidth - 33);
-                pdf.text(vitaeLines, margin + 33, yPos);
-                yPos += vitaeLines.length * 5 + 5;
-            }
-
-            // Status Praesens Objectivus
-            if (examinationData.statusPraesensObjectivus) {
-                pdf.setFont('helvetica', 'bold');
-                pdf.text('Status Praesens Objectivus:', margin, yPos);
-                yPos += 5;
-                pdf.setFont('helvetica', 'normal');
-                const statusLines = pdf.splitTextToSize(examinationData.statusPraesensObjectivus, contentWidth);
-                pdf.text(statusLines, margin, yPos);
-                yPos += statusLines.length * 5 + 5;
-            }
-
-            // Status Localis
-            if (examinationData.statusLocalls) {
-                pdf.setFont('helvetica', 'bold');
-                pdf.text('Status Localis:', margin, yPos);
-                pdf.setFont('helvetica', 'normal');
-                const localisLines = pdf.splitTextToSize(examinationData.statusLocalls, contentWidth - 28);
-                pdf.text(localisLines, margin + 28, yPos);
-                yPos += localisLines.length * 5 + 5;
-            }
-
-            // Рекомендации (Recommendations)
-            if (recommendationData) {
-                yPos += 3;
-                pdf.setFont('helvetica', 'bold');
-                pdf.text('Рекомендации', margin, yPos);
-                yPos += 6;
-                pdf.setFont('helvetica', 'normal');
-                
-                // Strip HTML tags for PDF
-                const plainRecommendation = recommendationData
-                    .replace(/<[^>]*>/g, '')
-                    .replace(/&nbsp;/g, ' ')
-                    .replace(/&amp;/g, '&')
-                    .replace(/&lt;/g, '<')
-                    .replace(/&gt;/g, '>')
-                    .trim();
-                
-                const recLines = pdf.splitTextToSize(plainRecommendation, contentWidth);
-                pdf.text(recLines, margin, yPos);
-                yPos += recLines.length * 5 + 5;
-            }
-
-            // Footer - Date and Doctor Signature
-            yPos = pageHeight - 20;
-            pdf.setFontSize(10);
-            const formattedDate = `${currentDateTime.toLocaleDateString('ru-RU')} ${currentDateTime.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
-            pdf.text(`Дата: ${formattedDate}`, margin, yPos);
-            
-            const doctorName = userData ? [
-                userData.lastname || '',
-                userData.firstname || '',
-                userData.middlename || ''
-            ].filter(Boolean).join(' ') : '';
-            
-            const doctorText = `Врач: _________________ ${doctorName}`;
-            const doctorTextWidth = pdf.getTextWidth(doctorText);
-            pdf.text(doctorText, pageWidth - margin - doctorTextWidth, yPos);
+            ].filter(Boolean).join(' ') || 'Bemor';
 
             // Save PDF
             const fileName = `Xulosa_${patientName.replace(/\s+/g, '_')}_${Date.now()}.pdf`;
@@ -1551,6 +1395,36 @@ export default function DoctorPatients() {
                             )}
                             {activeStep === 4 && (
                                 <Box>
+                                    {/* PDF yuklab olish tugmasi - yuqori o'ngda */}
+                                    <Box sx={{ 
+                                        display: 'flex', 
+                                        justifyContent: 'flex-end', 
+                                        mb: 2
+                                    }}>
+                                        <Button
+                                            variant="contained"
+                                            onClick={generatePDF}
+                                            sx={{
+                                                borderRadius: '12px',
+                                                textTransform: 'none',
+                                                fontWeight: 'bold',
+                                                px: 4,
+                                                py: 1.5,
+                                                fontSize: '15px',
+                                                background: 'linear-gradient(135deg, #195569 0%, #0891b2 100%)',
+                                                boxShadow: '0 4px 16px rgba(25, 85, 105, 0.35)',
+                                                '&:hover': {
+                                                    background: 'linear-gradient(135deg, #0f3d4d 0%, #0e7490 100%)',
+                                                    boxShadow: '0 6px 20px rgba(25, 85, 105, 0.45)',
+                                                    transform: 'translateY(-2px)',
+                                                },
+                                                transition: 'all 0.3s ease'
+                                            }}
+                                        >
+                                            📄 {t('download_pdf') || 'PDF yuklab olish'}
+                                        </Button>
+                                    </Box>
+
                                     {/* Xulosa Fayli - A4 format */}
                                     <Paper 
                                         elevation={3}
@@ -1880,36 +1754,6 @@ export default function DoctorPatients() {
                                         </Box>
                                     )}
 
-                                    {/* PDF yuklab olish tugmasi - pastda */}
-                                    <Box sx={{ 
-                                        display: 'flex', 
-                                        justifyContent: 'center', 
-                                        mt: 3,
-                                        mb: 2
-                                    }}>
-                                        <Button
-                                            variant="contained"
-                                            onClick={generatePDF}
-                                            sx={{
-                                                borderRadius: '12px',
-                                                textTransform: 'none',
-                                                fontWeight: 'bold',
-                                                px: 6,
-                                                py: 1.5,
-                                                fontSize: '16px',
-                                                background: 'linear-gradient(135deg, #0d9488 0%, #0891b2 100%)',
-                                                boxShadow: '0 4px 16px rgba(13, 148, 136, 0.35)',
-                                                '&:hover': {
-                                                    background: 'linear-gradient(135deg, #0f766e 0%, #0e7490 100%)',
-                                                    boxShadow: '0 6px 20px rgba(13, 148, 136, 0.45)',
-                                                    transform: 'translateY(-2px)',
-                                                },
-                                                transition: 'all 0.3s ease'
-                                            }}
-                                        >
-                                            📄 {t('download_pdf') || 'PDF yuklab olish'}
-                                        </Button>
-                                    </Box>
                                 </Box>
                             )}
                         </Box>
