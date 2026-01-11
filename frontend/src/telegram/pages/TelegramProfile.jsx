@@ -174,6 +174,57 @@ export default function TelegramProfile() {
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
+        
+        // Name fieldlar uchun avtomatik kapitalizatsiya
+        if (name === 'firstname' || name === 'lastname' || name === 'middlename') {
+            const formattedValue = value.length > 0 
+                ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() 
+                : value;
+            setFormData((prev) => ({
+                ...prev,
+                [name]: formattedValue,
+            }));
+            return;
+        }
+        
+        // Phone1 uchun faqat raqamlar va + belgisi
+        if (name === 'phone1') {
+            // Agar bo'sh bo'lsa, ruxsat ber
+            if (value === '') {
+                setFormData((prev) => ({
+                    ...prev,
+                    [name]: '',
+                }));
+                return;
+            }
+            
+            // Faqat + belgisi va raqamlar qolsin
+            let cleanValue = value.replace(/[^0-9+]/g, '');
+            
+            // Agar + bilan boshlanmasa va raqam kiritilsa, + qo'shamiz
+            if (cleanValue.length > 0 && !cleanValue.startsWith('+')) {
+                cleanValue = '+' + cleanValue;
+            }
+            
+            // O'zbekiston raqami uchun: +998 dan boshlanishi kerak va maksimum 13 ta belgi
+            if (cleanValue.startsWith('+')) {
+                // Maksimum uzunlik: +998XXXXXXXXX = 13 belgi
+                if (cleanValue.length <= 13) {
+                    setFormData((prev) => ({
+                        ...prev,
+                        [name]: cleanValue,
+                    }));
+                }
+            } else {
+                setFormData((prev) => ({
+                    ...prev,
+                    [name]: cleanValue,
+                }));
+            }
+            return;
+        }
+        
+        // Boshqa fieldlar uchun oddiy o'zgartirish
         setFormData((prev) => ({
             ...prev,
             [name]: value,
@@ -190,6 +241,31 @@ export default function TelegramProfile() {
                 toast.error(copy.tokenError);
                 navigate('/telegram/login');
                 return;
+            }
+
+            // Validate phone1 if provided
+            if (formData.phone1 && formData.phone1.trim() !== '') {
+                const phone1Clean = formData.phone1.trim();
+                // Phone1 +998 bilan boshlanishi va 13 ta belgidan iborat bo'lishi kerak
+                if (!phone1Clean.startsWith('+998') || phone1Clean.length !== 13) {
+                    toast.error(lang === 'uz' 
+                        ? 'Қўшимча телефон рақам +998 XX XXX XX XX форматида бўлиши керак (13 та белги)'
+                        : 'Дополнительный номер телефона должен быть в формате +998 XX XXX XX XX (13 символов)'
+                    );
+                    setLoading(false);
+                    return;
+                }
+                
+                // Faqat + va raqamlar borligini tekshirish
+                const digitsOnly = phone1Clean.replace('+', '');
+                if (!/^\d+$/.test(digitsOnly)) {
+                    toast.error(lang === 'uz' 
+                        ? 'Телефон рақам фақат рақамлардан иборат бўлиши керак'
+                        : 'Номер телефона должен содержать только цифры'
+                    );
+                    setLoading(false);
+                    return;
+                }
             }
 
             // Prepare the request data matching UserUpdateRequest DTO
@@ -325,6 +401,15 @@ export default function TelegramProfile() {
                         name="phone1"
                         value={formData.phone1}
                         onChange={handleInputChange}
+                        placeholder="+998"
+                        helperText={
+                            formData.phone1 && formData.phone1.length > 0
+                                ? `${formData.phone1.length}/13 - Format: +998XXXXXXXXX`
+                                : 'Format: +998XXXXXXXXX'
+                        }
+                        FormHelperTextProps={{
+                            style: { fontSize: '0.75rem', color: '#64748b', marginTop: 4 }
+                        }}
                     />
                 </InputShell>
 
