@@ -357,7 +357,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
                 ? webAppUrl
                 : "https://" + webAppUrl;
 
-        url += "/telegram-login?phone=" + phone + "&telegram_id=" + telegramId + "&lang=" + lang;
+        url += "/telegram/login?phone=" + phone + "&telegram_id=" + telegramId + "&lang=" + lang;
 
         SendMessage msg = new SendMessage(chatId,
                 lang.equals("ru") ?

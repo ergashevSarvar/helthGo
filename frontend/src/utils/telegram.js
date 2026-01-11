@@ -229,7 +229,9 @@ export const isTelegramProfileComplete = (user) => {
         return false;
     }
     
-    const requiredFields = ['firstname', 'lastname', 'phone', 'email', 'address', 'gender'];
+    // Only check required fields: firstname, lastname, middlename, phone, gender
+    // email and address are optional for Telegram users
+    const requiredFields = ['firstname', 'lastname', 'middlename', 'phone', 'gender'];
     return requiredFields.every((field) => {
         const current = user[field];
         // Gender can be stored as non-string (e.g., numbers), so normalize to string
