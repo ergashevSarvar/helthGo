@@ -1585,7 +1585,7 @@ export default function DoctorPatients() {
                                                 <Typography sx={{ 
                                                     fontSize: '13px', 
                                                     fontStyle: 'italic',
-                                                    color: '#0d9488',
+                                                    color: '#195569',
                                                     fontWeight: 700,
                                                     lineHeight: 1.6
                                                 }}>
@@ -1594,7 +1594,7 @@ export default function DoctorPatients() {
                                                 <Typography sx={{ 
                                                     fontSize: '13px', 
                                                     fontStyle: 'italic',
-                                                    color: '#0d9488',
+                                                    color: '#195569',
                                                     fontWeight: 700,
                                                     lineHeight: 1.6
                                                 }}>
@@ -1603,7 +1603,7 @@ export default function DoctorPatients() {
                                                 <Typography sx={{ 
                                                     fontSize: '13px', 
                                                     fontStyle: 'italic',
-                                                    color: '#0d9488',
+                                                    color: '#195569',
                                                     fontWeight: 700,
                                                     lineHeight: 1.6
                                                 }}>
@@ -1612,7 +1612,7 @@ export default function DoctorPatients() {
                                                 <Typography sx={{ 
                                                     fontSize: '13px', 
                                                     fontStyle: 'italic',
-                                                    color: '#0d9488',
+                                                    color: '#195569',
                                                     fontWeight: 700,
                                                     lineHeight: 1.6,
                                                     mt: 0.5
@@ -1622,7 +1622,7 @@ export default function DoctorPatients() {
                                                 <Typography sx={{ 
                                                     fontSize: '13px', 
                                                     fontStyle: 'italic',
-                                                    color: '#0d9488',
+                                                    color: '#195569',
                                                     fontWeight: 700,
                                                     lineHeight: 1.6
                                                 }}>
@@ -1660,15 +1660,15 @@ export default function DoctorPatients() {
                                                 <Box sx={{
                                                     p: 1.5,
                                                     borderRadius: '16px',
-                                                    background: 'linear-gradient(145deg, #f0fdfa 0%, #ccfbf1 50%, #99f6e4 100%)',
-                                                    boxShadow: '0 4px 16px rgba(13, 148, 136, 0.2)',
-                                                    border: '2px solid #5eead4',
+                                                    background: 'linear-gradient(145deg, #e6f4f7 0%, #d0eef3 50%, #b8e8ef 100%)',
+                                                    boxShadow: '0 4px 16px rgba(25, 85, 105, 0.2)',
+                                                    border: '2px solid #5ec5d4',
                                                 }}>
                                                     <QRCodeSVG
                                                         value="https://t.me/mermaid_clinics_bot"
                                                         size={100}
                                                         bgColor="transparent"
-                                                        fgColor="#0d9488"
+                                                        fgColor="#195569"
                                                         level="M"
                                                         includeMargin={false}
                                                         imageSettings={{
