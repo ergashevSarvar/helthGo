@@ -1,4 +1,4 @@
-// src/pages/LowCategories.jsx
+// src/pages/LowCategories.jsx 2
 import React, { useState, useEffect } from 'react';
 import {
     Box,
