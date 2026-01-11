@@ -94,17 +94,27 @@ public class UserController {
     @PutMapping("/profile")
     public ResponseEntity<?> updateProfile(@Valid @RequestBody UserUpdateRequest request, 
                                             Authentication authentication) {
+        System.out.println("=== Profile Update Request ===");
+        System.out.println("Authentication object: " + authentication);
+        System.out.println("Request data: " + request);
+        
         try {
             if (authentication == null || authentication.getPrincipal() == null) {
+                System.out.println("ERROR: Authentication is null or principal is null!");
                 return ResponseEntity.status(401).body(ApiResponse.error(401, "Токен топилмади. Илтимос, қайта кириң."));
             }
             
             User currentUser = (User) authentication.getPrincipal();
+            System.out.println("Current user ID: " + (currentUser != null ? currentUser.getId() : "NULL"));
+            
             if (currentUser == null || currentUser.getId() == null) {
+                System.out.println("ERROR: Current user is null or ID is null!");
                 return ResponseEntity.status(401).body(ApiResponse.error(401, "Фойдаланувчи топилмади."));
             }
             
+            System.out.println("Updating profile for user: " + currentUser.getId());
             User updatedUser = userService.updateUserProfile(currentUser.getId(), request);
+            System.out.println("Profile updated successfully!");
             return ResponseEntity.ok(updatedUser);
         } catch (RuntimeException e) {
             System.err.println("Profile update error: " + e.getMessage());

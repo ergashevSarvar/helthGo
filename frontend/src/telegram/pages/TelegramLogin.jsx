@@ -149,6 +149,11 @@ export default function TelegramLogin() {
                     lastName: telegramUser?.last_name || ''
                 });
 
+                console.log('=== Telegram Auth Response ===');
+                console.log('Full response:', res.data);
+                console.log('Token:', res.data.token?.substring(0, 50) + '...');
+                console.log('User from backend:', res.data.user);
+                
                 localStorage.setItem('token', res.data.token);
                 localStorage.setItem('user', res.data.fullName || res.data.firstName || 'User');
                 localStorage.setItem('telegramUser', 'true');
@@ -166,7 +171,14 @@ export default function TelegramLogin() {
 
                 localStorage.setItem('userData', JSON.stringify(normalizedUser));
 
-                console.log('Telegram auth successful:', res.data);
+                console.log('=== Normalized User ===');
+                console.log('userWasMissing:', userWasMissing);
+                console.log('normalizedUser:', normalizedUser);
+                console.log('Has login:', normalizedUser.login);
+                console.log('Has firstname:', normalizedUser.firstname);
+                console.log('Has lastname:', normalizedUser.lastname);
+                console.log('Has middlename:', normalizedUser.middlename);
+                console.log('Has gender:', normalizedUser.gender);
 
                 // Agar bazada user mavjud bo'lsa va login va fullname (firstname, lastname, middlename) to'liq bo'lsa, darhol dashboard'ga o'tamiz
                 const hasLogin = normalizedUser.login && normalizedUser.login.trim();
