@@ -33,9 +33,6 @@ import {
     Schedule as ScheduleIcon,
     People as PatientsIcon,
     Queue as QueueIcon,
-    Category as CategoryIcon,
-    CategoryOutlined as TopCategoryIcon,
-    SubdirectoryArrowRight as LowCategoryIcon,
     Settings as SettingsIcon,
     Logout as LogoutIcon,
     Event as HolidayIcon,
@@ -43,6 +40,9 @@ import {
     BookOnline as BookingIcon,
     Handshake as PartnerIcon,
     Description as DescriptionIcon,
+    LooksOne as LooksOneIcon,
+    LooksTwo as LooksTwoIcon,
+    Looks3 as Looks3Icon,
 } from '@mui/icons-material';
 
 
@@ -86,9 +86,9 @@ const getMenuSections = (userType, t) => {
         {
             title: t('menu_categories'),
             items: [
-                { text: t('top_categories'), icon: <TopCategoryIcon />, id: 'top_categories' },
-                { text: t('categories'), icon: <CategoryIcon />, id: 'categories' },
-                { text: t('low_categories'), icon: <LowCategoryIcon />, id: 'low_categories' },
+                { text: t('top_categories'), icon: <LooksOneIcon />, id: 'top_categories' },
+                { text: t('categories'), icon: <LooksTwoIcon />, id: 'categories' },
+                { text: t('low_categories'), icon: <Looks3Icon />, id: 'low_categories' },
                 { text: t('specializations'), icon: <SpecializationIcon />, id: 'specializations' },
             ]
         },
@@ -283,16 +283,19 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 '& .MuiDrawer-paper': {
                     width: open ? drawerWidth : 70,
                     boxSizing: 'border-box',
-                    backgroundColor: '#fff',
-                    borderRight: '1px solid #e0e0e0',
+                    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+                    backdropFilter: 'blur(10px)',
+                    borderRight: '1px solid rgba(255, 255, 255, 0.2)',
+                    borderRadius: '16px',
                     transition: 'width 0.3s',
                     overflowX: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
-                    height: '100vh',
+                    height: 'calc(100vh - 20px)',
                     position: 'fixed',
-                    top: 0,
-                    left: 0,
+                    top: '10px',
+                    left: '10px',
+                    boxShadow: '0 4px 24px rgba(0, 0, 0, 0.08)',
                 },
             }}
         >
@@ -417,17 +420,28 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                 <ListItemButton
                                     onClick={() => handleMenuClick(item.id)}
                                     sx={{
-                                        borderRadius: '8px',
+                                        borderRadius: open ? '12px' : '50%',
                                         mx: 1,
                                         px: open ? 2 : 1.5,
+                                        py: open ? 1.2 : 1.5,
                                         justifyContent: open ? 'initial' : 'center',
                                         backgroundColor:
-                                            activeItem === item.id ? 'primary.main' : 'transparent',
+                                            activeItem === item.id 
+                                                ? 'primary.main' 
+                                                : (item.id === 'exit' ? 'rgba(211, 47, 47, 0.08)' : 'rgba(255, 255, 255, 0.6)'),
                                         color: activeItem === item.id ? 'white' : (item.id === 'exit' ? '#d32f2f' : 'text.primary'),
+                                        boxShadow: activeItem === item.id 
+                                            ? '0 4px 12px rgba(76, 91, 167, 0.3)' 
+                                            : '0 2px 8px rgba(0, 0, 0, 0.05)',
+                                        transition: 'all 0.2s ease',
                                         '&:hover': {
                                             backgroundColor:
                                                 activeItem === item.id ? 'primary.dark' : 
-                                                (item.id === 'exit' ? 'rgba(211, 47, 47, 0.08)' : 'action.hover'),
+                                                (item.id === 'exit' ? 'rgba(211, 47, 47, 0.15)' : 'rgba(255, 255, 255, 0.9)'),
+                                            transform: 'translateY(-2px)',
+                                            boxShadow: activeItem === item.id 
+                                                ? '0 6px 16px rgba(76, 91, 167, 0.4)' 
+                                                : '0 4px 12px rgba(0, 0, 0, 0.1)',
                                         },
                                     }}
                                 >
