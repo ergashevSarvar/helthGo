@@ -31,3 +31,12 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Node.js (should not be in backend) ###
+node_modules/
+package-lock.json
+package.json
+
+### Logs ###
+logs/
+*.log

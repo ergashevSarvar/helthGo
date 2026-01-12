@@ -82,15 +82,24 @@ export default function DoctorPatients() {
     const { t, i18n } = useTranslation();
     const qrCanvasRef = useRef(null);
 
-    // QR kod generatsiya qilish - medicalReportId o'zgarganda
+    // QR kod generatsiya qilish - medicalReportId va activeStep o'zgarganda
     useEffect(() => {
-        if (qrCanvasRef.current && medicalReportId) {
+        console.log('=== QR CODE EFFECT TRIGGERED ===');
+        console.log('Medical Report ID:', medicalReportId);
+        console.log('Active Step:', activeStep);
+        console.log('Canvas Ref Current:', qrCanvasRef.current);
+        
+        // Faqat 5-qadamda (Generation) va medicalReportId mavjud bo'lsa
+        if (activeStep === 4 && medicalReportId && qrCanvasRef.current) {
             const canvas = qrCanvasRef.current;
             const qrCodeUrl = `https://api.mctac.uz/api/medical-report/pdf/${medicalReportId}`;
             
             console.log('=== GENERATING QR CODE ===');
-            console.log('Medical Report ID:', medicalReportId);
             console.log('QR Code URL:', qrCodeUrl);
+            
+            // Canvas o'lchamini to'g'rilash
+            canvas.width = 100;
+            canvas.height = 100;
             
             QRCodeLib.toCanvas(
                 canvas,
@@ -100,13 +109,13 @@ export default function DoctorPatients() {
                     margin: 0,
                     color: {
                         dark: '#195569',
-                        light: '#0000'  // Transparent
+                        light: '#ffffff'  // Oq fon
                     },
                     errorCorrectionLevel: 'H'
                 },
                 (error) => {
                     if (error) {
-                        console.error('QR Code error:', error);
+                        console.error('QR Code generation error:', error);
                         return;
                     }
                     
@@ -128,12 +137,16 @@ export default function DoctorPatients() {
                         
                         // Logo chizish
                         ctx.drawImage(img, x, y, logoSize, logoSize);
-                        console.log('Logo added to QR code');
+                        console.log('Logo added to QR code successfully');
+                    };
+                    img.onerror = (err) => {
+                        console.error('Logo loading error:', err);
+                        console.log('QR code without logo is still visible');
                     };
                 }
             );
         }
-    }, [medicalReportId]);
+    }, [medicalReportId, activeStep]);
 
     // 5-qadamga o'tilganda, agar medicalReportId yo'q bo'lsa, darhol saqlash
     useEffect(() => {
