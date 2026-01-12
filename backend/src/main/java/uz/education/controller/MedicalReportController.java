@@ -8,6 +8,7 @@ import uz.education.dto.ApiResponse;
 import uz.education.entity.MedicalReport;
 import uz.education.services.MedicalReportService;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -97,6 +98,56 @@ public class MedicalReportController {
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable("id") String id) {
         ApiResponse<Void> response = medicalReportService.delete(id);
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * PDF format da xulosa olish (QR kod uchun - public access)
+     * GET /api/medical-report/pdf/{id}
+     */
+    @GetMapping("/pdf/{id}")
+    public ResponseEntity<Map<String, Object>> getPdfData(@PathVariable("id") String id) {
+        try {
+            System.out.println("=== PDF DATA REQUEST ===");
+            System.out.println("Medical Report ID: " + id);
+            
+            ApiResponse<MedicalReport> response = medicalReportService.getPublicById(id);
+            
+            if (response.getResultCode() == 0 && response.getData() != null) {
+                MedicalReport report = response.getData();
+                
+                // PDF uchun barcha ma'lumotlarni tayyorlash
+                Map<String, Object> pdfData = new HashMap<>();
+                pdfData.put("id", report.getId());
+                pdfData.put("patientId", report.getPatientId());
+                pdfData.put("doctorId", report.getDoctorId());
+                pdfData.put("bookingId", report.getBookingId());
+                pdfData.put("complaints", report.getComplaints());
+                pdfData.put("anamnesisMorbi", report.getAnamnesisMorbi());
+                pdfData.put("anamnesisVitae", report.getAnamnesisVitae());
+                pdfData.put("statusPraesensObjectivus", report.getStatusPraesensObjectivus());
+                pdfData.put("statusLocalis", report.getStatusLocalis());
+                pdfData.put("examination", report.getExamination());
+                pdfData.put("diagnosis", report.getDiagnosis());
+                pdfData.put("recommendation", report.getRecommendation());
+                pdfData.put("isCompleted", report.getIsCompleted());
+                pdfData.put("createdAt", report.getInsTime());
+                
+                System.out.println("PDF data prepared successfully");
+                return ResponseEntity.ok(pdfData);
+            } else {
+                System.out.println("Medical report not found or not completed");
+                Map<String, Object> errorData = new HashMap<>();
+                errorData.put("error", "Xulosa topilmadi yoki hali yakunlanmagan");
+                return ResponseEntity.status(404).body(errorData);
+            }
+        } catch (Exception e) {
+            System.err.println("=== ERROR IN PDF DATA ===");
+            System.err.println("Error: " + e.getMessage());
+            e.printStackTrace();
+            Map<String, Object> errorData = new HashMap<>();
+            errorData.put("error", "Xatolik yuz berdi: " + e.getMessage());
+            return ResponseEntity.status(500).body(errorData);
+        }
     }
 }
 

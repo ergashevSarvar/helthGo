@@ -1677,7 +1677,7 @@ export default function DoctorPatients() {
                                                             if (canvas && medicalReportId) {
                                                                 QRCodeLib.toCanvas(
                                                                     canvas,
-                                                                    `https://api.mctac.uz/api/medical-report/byId/${medicalReportId}`,
+                                                                    `https://api.mctac.uz/api/medical-report/pdf/${medicalReportId}`,
                                                                     {
                                                                         width: 100,
                                                                         margin: 0,

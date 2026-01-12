@@ -1,71 +1,44 @@
 // src/pages/PublicMedicalReport.jsx
 import React, { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import {
     Box,
     Paper,
     Typography,
     CircularProgress,
     Divider,
+    Button
 } from '@mui/material';
-import { useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import api from '../api/axios';
 import logoImage from '../assets/logo_main.png';
+import api from '../api/axios';
 
 export default function PublicMedicalReport() {
     const { id } = useParams();
     const [loading, setLoading] = useState(true);
-    const [report, setReport] = useState(null);
+    const [reportData, setReportData] = useState(null);
     const [error, setError] = useState(null);
 
     useEffect(() => {
-        const fetchReport = async () => {
-            try {
-                setLoading(true);
-                const response = await api.get(`/api/medical-report/public/${id}`);
-                if (response.data.resultCode === 0) {
-                    setReport(response.data.data);
-                } else {
-                    setError(response.data.resultNote || 'Xulosa topilmadi');
-                }
-            } catch (err) {
-                console.error('Error fetching report:', err);
-                setError('Xulosa yuklanishda xatolik');
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        if (id) {
-            fetchReport();
-        }
+        fetchReportData();
     }, [id]);
 
-    const formatDate = (dateString) => {
-        if (!dateString) return 'N/A';
+    const fetchReportData = async () => {
         try {
-            const date = new Date(dateString);
-            return date.toLocaleDateString('ru-RU', {
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric'
-            });
-        } catch (e) {
-            return 'N/A';
+            setLoading(true);
+            const response = await api.get(`/api/medical-report/pdf/${id}`);
+            console.log('Report data:', response.data);
+            setReportData(response.data);
+        } catch (error) {
+            console.error('Error fetching report:', error);
+            setError(error.response?.data?.error || 'Xulosa topilmadi');
+        } finally {
+            setLoading(false);
         }
     };
 
-    const formatDateTime = (dateString) => {
-        if (!dateString) return 'N/A';
-        try {
-            const date = new Date(dateString);
-            return `${date.toLocaleDateString('ru-RU')} ${date.toLocaleTimeString('ru-RU', {
-                hour: '2-digit',
-                minute: '2-digit'
-            })}`;
-        } catch (e) {
-            return 'N/A';
-        }
+    const handlePrint = () => {
+        window.print();
     };
 
     if (loading) {
@@ -86,49 +59,69 @@ export default function PublicMedicalReport() {
         return (
             <Box sx={{ 
                 display: 'flex', 
-                flexDirection: 'column',
                 justifyContent: 'center', 
                 alignItems: 'center', 
                 minHeight: '100vh',
                 backgroundColor: '#f5f5f5',
                 p: 3
             }}>
-                <Box
-                    component="img"
-                    src={logoImage}
-                    alt="Hadicha Medical Logo"
-                    sx={{ width: 100, height: 100, mb: 3 }}
-                />
-                <Typography variant="h5" color="error" gutterBottom>
-                    {error}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                    Iltimos, QR kodni qayta skanerlang yoki ma'lumotlar to'g'riligini tekshiring.
-                </Typography>
+                <Paper sx={{ p: 4, maxWidth: 500, textAlign: 'center' }}>
+                    <Typography variant="h5" color="error" gutterBottom>
+                        Xatolik
+                    </Typography>
+                    <Typography variant="body1">
+                        {error}
+                    </Typography>
+                </Paper>
             </Box>
         );
     }
 
     return (
         <Box sx={{ 
-            minHeight: '100vh', 
+            minHeight: '100vh',
             backgroundColor: '#f5f5f5',
-            py: 3,
-            px: 2
+            p: 3,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center'
         }}>
+            {/* Print tugmasi - faqat ekranda ko'rinadi */}
+            <Box sx={{ 
+                mb: 2, 
+                '@media print': { display: 'none' }
+            }}>
+                <Button 
+                    variant="contained" 
+                    onClick={handlePrint}
+                    sx={{
+                        background: 'linear-gradient(135deg, #195569 0%, #0891b2 100%)',
+                        '&:hover': {
+                            background: 'linear-gradient(135deg, #0f3d4d 0%, #0e7490 100%)',
+                        }
+                    }}
+                >
+                    📄 Print / PDF
+                </Button>
+            </Box>
+
+            {/* A4 qog'oz */}
             <Paper 
                 elevation={3}
                 sx={{
-                    p: { xs: 3, md: 5 },
+                    p: 5,
                     backgroundColor: '#fff',
-                    borderRadius: '8px',
-                    maxWidth: '210mm',
-                    margin: '0 auto',
-                    boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+                    width: '210mm',
+                    minHeight: '297mm',
                     fontFamily: 'Times New Roman, serif',
+                    '@media print': {
+                        boxShadow: 'none',
+                        margin: 0,
+                        padding: '20mm',
+                    }
                 }}
             >
-                {/* Header Section */}
+                {/* Header */}
                 <Box sx={{ 
                     display: 'flex', 
                     justifyContent: 'space-between', 
@@ -136,87 +129,38 @@ export default function PublicMedicalReport() {
                     mb: 2,
                     pb: 2,
                     borderBottom: '1px solid #e0e0e0',
-                    flexWrap: 'wrap',
-                    gap: 2
                 }}>
-                    {/* Left - Address and Phone */}
-                    <Box sx={{ flex: 1, minWidth: 200 }}>
-                        <Typography sx={{ 
-                            fontSize: '13px', 
-                            fontStyle: 'italic',
-                            color: '#195569',
-                            fontWeight: 700,
-                            lineHeight: 1.6
-                        }}>
+                    {/* Left - Address */}
+                    <Box sx={{ flex: 1 }}>
+                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
                             Адрес: г.Ташкент
                         </Typography>
-                        <Typography sx={{ 
-                            fontSize: '13px', 
-                            fontStyle: 'italic',
-                            color: '#195569',
-                            fontWeight: 700,
-                            lineHeight: 1.6
-                        }}>
+                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
                             Учтепинский район,
                         </Typography>
-                        <Typography sx={{ 
-                            fontSize: '13px', 
-                            fontStyle: 'italic',
-                            color: '#195569',
-                            fontWeight: 700,
-                            lineHeight: 1.6
-                        }}>
+                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
                             ул.Ковунчи, 31 квартал.
                         </Typography>
-                        <Typography sx={{ 
-                            fontSize: '13px', 
-                            fontStyle: 'italic',
-                            color: '#195569',
-                            fontWeight: 700,
-                            lineHeight: 1.6,
-                            mt: 0.5
-                        }}>
+                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>
                             Телефоны : (55)506 03 03
                         </Typography>
-                        <Typography sx={{ 
-                            fontSize: '13px', 
-                            fontStyle: 'italic',
-                            color: '#195569',
-                            fontWeight: 700,
-                            lineHeight: 1.6
-                        }}>
+                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
                             (99)050 03 03 (55)510 03 03
                         </Typography>
                     </Box>
 
                     {/* Center - Logo */}
-                    <Box sx={{ 
-                        display: 'flex', 
-                        flexDirection: 'column', 
-                        alignItems: 'center',
-                        flex: 1,
-                        px: 2
-                    }}>
+                    <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
                         <Box
                             component="img"
                             src={logoImage}
                             alt="Hadicha Medical Logo"
-                            sx={{
-                                width: { xs: 100, md: 140 },
-                                height: { xs: 100, md: 140 },
-                                objectFit: 'contain',
-                            }}
+                            sx={{ width: 140, height: 140, objectFit: 'contain' }}
                         />
                     </Box>
 
                     {/* Right - QR Code */}
-                    <Box sx={{ 
-                        flex: 1,
-                        display: 'flex',
-                        justifyContent: 'flex-end',
-                        alignItems: 'center',
-                        minWidth: 120
-                    }}>
+                    <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
                         <Box sx={{
                             p: 1.5,
                             borderRadius: '16px',
@@ -225,16 +169,15 @@ export default function PublicMedicalReport() {
                             border: '2px solid #5ec5d4',
                         }}>
                             <QRCodeSVG
-                                value={`https://mctac.uz/xulosa/${id}`}
-                                size={80}
+                                value={window.location.href}
+                                size={100}
                                 bgColor="transparent"
                                 fgColor="#195569"
-                                level="M"
-                                includeMargin={false}
+                                level="H"
                                 imageSettings={{
                                     src: logoImage,
-                                    height: 20,
-                                    width: 20,
+                                    height: 30,
+                                    width: 30,
                                     excavate: true,
                                 }}
                             />
@@ -242,137 +185,118 @@ export default function PublicMedicalReport() {
                     </Box>
                 </Box>
 
-                {/* Date and Time */}
+                {/* Title */}
                 <Box sx={{ textAlign: 'center', mb: 2 }}>
+                    <Typography sx={{ fontSize: '14px', fontWeight: 'bold', color: '#1a5f7a' }}>
+                        Медицинская Консультация
+                    </Typography>
                     <Typography sx={{ fontSize: '12px', color: '#333' }}>
-                        {formatDateTime(report?.insTime)}
+                        {reportData?.createdAt ? new Date(reportData.createdAt).toLocaleString('ru-RU') : ''}
                     </Typography>
                 </Box>
 
                 <Divider sx={{ mb: 2 }} />
 
-                {/* Patient Information */}
+                {/* Patient Info */}
                 <Box sx={{ mb: 2 }}>
                     <Typography sx={{ fontSize: '12px', mb: 1 }}>
-                        Код пациента: {id}
+                        Код пациента: {reportData?.id?.substring(0, 12) || 'N/A'}
                     </Typography>
                 </Box>
 
-                {/* Content Sections */}
-                {report?.complaints && (
+                {/* Content */}
+                {reportData?.complaints && (
                     <Box sx={{ mb: 2 }}>
                         <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Жалобы:</strong> {report.complaints}
+                            <strong>Жалобы:</strong> {reportData.complaints}
                         </Typography>
                     </Box>
                 )}
 
-                {report?.diagnosis && (
+                {reportData?.diagnosis && (
                     <Box sx={{ mb: 2 }}>
                         <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Диагнозы:</strong> {report.diagnosis}
+                            <strong>Диагнозы:</strong> {reportData.diagnosis}
                         </Typography>
                     </Box>
                 )}
 
-                {report?.anamnesisMorbi && (
+                {reportData?.anamnesisMorbi && (
                     <Box sx={{ mb: 2 }}>
                         <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Anamnesis Morbi:</strong> {report.anamnesisMorbi}
+                            <strong>Anamnesis Morbi:</strong> {reportData.anamnesisMorbi}
                         </Typography>
                     </Box>
                 )}
 
-                {report?.anamnesisVitae && (
+                {reportData?.anamnesisVitae && (
                     <Box sx={{ mb: 2 }}>
                         <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Anamnesis Vitae:</strong> {report.anamnesisVitae}
+                            <strong>Anamnesis Vitae:</strong> {reportData.anamnesisVitae}
                         </Typography>
                     </Box>
                 )}
 
-                {report?.statusPraesensObjectivus && (
+                {reportData?.statusPraesensObjectivus && (
                     <Box sx={{ mb: 2 }}>
                         <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Status Praesens Objectivus:</strong> {report.statusPraesensObjectivus}
+                            <strong>Status Praesens Objectivus:</strong> {reportData.statusPraesensObjectivus}
                         </Typography>
                     </Box>
                 )}
 
-                {report?.statusLocalis && (
+                {reportData?.statusLocalis && (
                     <Box sx={{ mb: 2 }}>
                         <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Status Localis:</strong> {report.statusLocalis}
+                            <strong>Status Localis:</strong> {reportData.statusLocalis}
                         </Typography>
                     </Box>
                 )}
 
-                {report?.examination && (
+                {reportData?.examination && (
                     <Box sx={{ mb: 2 }}>
                         <Typography sx={{ fontSize: '12px', fontWeight: 'bold', mb: 0.5 }}>
                             Ko'rik:
                         </Typography>
                         <Box 
-                            sx={{ 
-                                fontSize: '12px',
-                                lineHeight: 1.6,
-                                '& p': { margin: 0, marginBottom: '4px' },
-                                '& ul, & ol': { marginLeft: '20px', marginBottom: '4px' }
-                            }}
-                            dangerouslySetInnerHTML={{ __html: report.examination }}
+                            sx={{ fontSize: '12px', lineHeight: 1.6 }}
+                            dangerouslySetInnerHTML={{ __html: reportData.examination }}
                         />
                     </Box>
                 )}
 
-                {report?.recommendation && (
+                {reportData?.recommendation && (
                     <Box sx={{ mb: 3 }}>
                         <Typography sx={{ fontSize: '12px', fontWeight: 'bold', mb: 1 }}>
                             Рекомендации:
                         </Typography>
                         <Box 
-                            sx={{ 
-                                fontSize: '12px',
-                                lineHeight: 1.8,
-                                '& p': { margin: 0, marginBottom: '4px' },
-                                '& ul, & ol': { marginLeft: '20px', marginBottom: '4px' },
-                                '& li': { marginBottom: '4px' }
-                            }}
-                            dangerouslySetInnerHTML={{ __html: report.recommendation }}
+                            sx={{ fontSize: '12px', lineHeight: 1.8 }}
+                            dangerouslySetInnerHTML={{ __html: reportData.recommendation }}
                         />
                     </Box>
                 )}
 
                 {/* Footer */}
                 <Box sx={{ 
-                    mt: 4,
+                    mt: 'auto',
                     pt: 3,
-                    borderTop: '1px solid #e0e0e0',
                     display: 'flex',
                     justifyContent: 'space-between',
-                    alignItems: 'flex-end',
-                    flexWrap: 'wrap',
-                    gap: 2
+                    alignItems: 'flex-end'
                 }}>
                     <Box>
                         <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Дата:</strong> {formatDateTime(report?.insTime)}
+                            <strong>Дата:</strong> {reportData?.createdAt ? new Date(reportData.createdAt).toLocaleDateString('ru-RU') : ''}
                         </Typography>
                     </Box>
                     <Box sx={{ textAlign: 'right' }}>
-                        <Typography sx={{ fontSize: '11px', color: '#666' }}>
-                            Hadicha Medical
+                        <Typography sx={{ fontSize: '12px' }}>
+                            <strong>Врач:</strong> _________________
                         </Typography>
                     </Box>
                 </Box>
             </Paper>
-
-            {/* Footer branding */}
-            <Box sx={{ textAlign: 'center', mt: 3 }}>
-                <Typography variant="body2" color="text.secondary">
-                    © {new Date().getFullYear()} Hadicha Medical
-                </Typography>
-            </Box>
         </Box>
     );
 }
-
