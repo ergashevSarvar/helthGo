@@ -80,13 +80,17 @@ export default function DoctorPatients() {
     const [medicalReportId, setMedicalReportId] = useState(null);
     const [savingReport, setSavingReport] = useState(false);
     const { t, i18n } = useTranslation();
-    const qrCanvasRef = useRef(null);
+    const qrCanvasRef = useRef(null);image.png
 
     // QR kod generatsiya qilish - medicalReportId o'zgarganda
     useEffect(() => {
         if (qrCanvasRef.current && medicalReportId) {
             const canvas = qrCanvasRef.current;
             const qrCodeUrl = `https://api.mctac.uz/api/medical-report/pdf/${medicalReportId}`;
+            
+            console.log('=== GENERATING QR CODE ===');
+            console.log('Medical Report ID:', medicalReportId);
+            console.log('QR Code URL:', qrCodeUrl);
             
             QRCodeLib.toCanvas(
                 canvas,
@@ -106,6 +110,8 @@ export default function DoctorPatients() {
                         return;
                     }
                     
+                    console.log('QR Code generated successfully');
+                    
                     // Logo qo'shish
                     const ctx = canvas.getContext('2d');
                     const img = new Image();
@@ -122,11 +128,23 @@ export default function DoctorPatients() {
                         
                         // Logo chizish
                         ctx.drawImage(img, x, y, logoSize, logoSize);
+                        console.log('Logo added to QR code');
                     };
                 }
             );
         }
     }, [medicalReportId]);
+
+    // 5-qadamga o'tilganda, agar medicalReportId yo'q bo'lsa, darhol saqlash
+    useEffect(() => {
+        const ensureMedicalReportId = async () => {
+            if (activeStep === 4 && !medicalReportId && reportBooking) {
+                console.log('=== 5-QADAM: Creating medical report for QR code ===');
+                await saveMedicalReport(4, true);
+            }
+        };
+        ensureMedicalReportId();
+    }, [activeStep]);
 
     useEffect(() => {
         setFavicon('/logo_main.png');
@@ -714,7 +732,9 @@ export default function DoctorPatients() {
         console.log('Current diagnosis data:', diagnosisData);
         console.log('Current recommendation data:', recommendationData);
         
-        await saveMedicalReport(nextStep, false);
+        // 5-qadamga o'tishda (Generatsiya) - isCompleted = true qilamiz
+        const isLastStep = nextStep === 4;
+        await saveMedicalReport(nextStep, isLastStep);
         setActiveStep(nextStep);
     };
 
@@ -1015,7 +1035,9 @@ export default function DoctorPatients() {
                                                     if (isNextStep || isPreviousStep) {
                                                         // Oldinga ketayotganda ma'lumotlarni saqlash
                                                         if (isNextStep && activeStep < steps.length - 1) {
-                                                            await saveMedicalReport(index, false);
+                                                            // Agar 5-qadamga (index=4) o'tilsa, isCompleted=true
+                                                            const isGoingToLastStep = index === 4;
+                                                            await saveMedicalReport(index, isGoingToLastStep);
                                                         }
                                                         setActiveStep(index);
                                                     }
