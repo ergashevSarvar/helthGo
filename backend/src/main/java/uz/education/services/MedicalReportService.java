@@ -166,13 +166,27 @@ public class MedicalReportService {
      */
     public ApiResponse<MedicalReport> getByBookingId(String bookingId) {
         try {
+            System.out.println("=== GET BY BOOKING ID ===");
+            System.out.println("Booking ID: " + bookingId);
+            
             Optional<MedicalReport> reportOpt = medicalReportRepository
                     .findByBookingIdAndIsDeletedEquals(bookingId, 0);
+            
+            System.out.println("Report found: " + reportOpt.isPresent());
+            
             if (reportOpt.isPresent()) {
-                return ApiResponse.success(reportOpt.get(), "Xulosa topildi");
+                MedicalReport report = reportOpt.get();
+                System.out.println("Report ID: " + report.getId());
+                System.out.println("Report data: " + report);
+                return ApiResponse.success(report, "Xulosa topildi");
             }
+            System.out.println("No report found for booking: " + bookingId);
             return ApiResponse.error(-1, "Xulosa topilmadi");
         } catch (Exception e) {
+            System.err.println("=== ERROR IN GET BY BOOKING ID ===");
+            System.err.println("Booking ID: " + bookingId);
+            System.err.println("Error: " + e.getMessage());
+            System.err.println("Error class: " + e.getClass().getName());
             e.printStackTrace();
             return ApiResponse.error(-1, "Xatolik yuz berdi: " + e.getMessage());
         }

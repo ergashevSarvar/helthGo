@@ -13,19 +13,23 @@ import java.util.Optional;
 public interface MedicalReportRepository extends JpaRepository<MedicalReport, String> {
 
     // Booking ID bo'yicha topish
-    Optional<MedicalReport> findByBookingIdAndIsDeletedEquals(String bookingId, int isDeleted);
+    @Query("SELECT m FROM MedicalReport m WHERE m.bookingId = :bookingId AND m.isDeleted = :isDeleted")
+    Optional<MedicalReport> findByBookingIdAndIsDeletedEquals(@Param("bookingId") String bookingId, @Param("isDeleted") int isDeleted);
 
     // Doctor ID bo'yicha barcha xulosa
-    List<MedicalReport> findByDoctorIdAndIsDeletedEqualsOrderByInsTimeDesc(String doctorId, int isDeleted);
+    @Query("SELECT m FROM MedicalReport m WHERE m.doctorId = :doctorId AND m.isDeleted = :isDeleted ORDER BY m.insTime DESC")
+    List<MedicalReport> findByDoctorIdAndIsDeletedEqualsOrderByInsTimeDesc(@Param("doctorId") String doctorId, @Param("isDeleted") int isDeleted);
 
     // Patient ID bo'yicha barcha xulosa
-    List<MedicalReport> findByPatientIdAndIsDeletedEqualsOrderByInsTimeDesc(String patientId, int isDeleted);
+    @Query("SELECT m FROM MedicalReport m WHERE m.patientId = :patientId AND m.isDeleted = :isDeleted ORDER BY m.insTime DESC")
+    List<MedicalReport> findByPatientIdAndIsDeletedEqualsOrderByInsTimeDesc(@Param("patientId") String patientId, @Param("isDeleted") int isDeleted);
 
     // ID bo'yicha topish (public access uchun - QR kod orqali)
     @Query("SELECT m FROM MedicalReport m WHERE m.id = :id AND m.isDeleted = 0 AND m.isCompleted = true")
     Optional<MedicalReport> findCompletedById(@Param("id") String id);
 
     // Booking ID bo'yicha mavjudligini tekshirish
-    boolean existsByBookingIdAndIsDeletedEquals(String bookingId, int isDeleted);
+    @Query("SELECT CASE WHEN COUNT(m) > 0 THEN true ELSE false END FROM MedicalReport m WHERE m.bookingId = :bookingId AND m.isDeleted = :isDeleted")
+    boolean existsByBookingIdAndIsDeletedEquals(@Param("bookingId") String bookingId, @Param("isDeleted") int isDeleted);
 }
 

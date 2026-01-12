@@ -88,10 +88,18 @@ public abstract class AbstractAuditingEntity implements Serializable {
         this.updTime = updTime;
     }
 
+    public int getIsDeleted() {
+        return isDeleted;
+    }
+    
     public int isDeleted() {
         return isDeleted;
     }
 
+    public void setIsDeleted(int isDeleted) {
+        this.isDeleted = isDeleted;
+    }
+    
     public void setDeleted(int deleted) {
         isDeleted = deleted;
     }
