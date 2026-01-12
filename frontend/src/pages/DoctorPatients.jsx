@@ -1,5 +1,5 @@
 // src/pages/DoctorPatients.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
     Box,
     Paper,
@@ -77,27 +77,56 @@ export default function DoctorPatients() {
     });
     const [diagnosisData, setDiagnosisData] = useState('');
     const [recommendationData, setRecommendationData] = useState('');
-    const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
     const [medicalReportId, setMedicalReportId] = useState(null);
     const [savingReport, setSavingReport] = useState(false);
     const { t, i18n } = useTranslation();
+    const qrCanvasRef = useRef(null);
 
-    // Generate QR code on mount
+    // QR kod generatsiya qilish - medicalReportId o'zgarganda
     useEffect(() => {
-        const generateQRCode = async () => {
-            try {
-                const canvas = document.createElement('canvas');
-                await QRCodeLib.toCanvas(canvas, 'https://t.me/mermaid_clinics_bot', {
-                    width: 200,
-                    margin: 1
-                });
-                setQrCodeDataUrl(canvas.toDataURL('image/png'));
-            } catch (error) {
-                console.error('Error generating QR code:', error);
-            }
-        };
-        generateQRCode();
-    }, []);
+        if (qrCanvasRef.current && medicalReportId) {
+            const canvas = qrCanvasRef.current;
+            const qrCodeUrl = `https://api.mctac.uz/api/medical-report/pdf/${medicalReportId}`;
+            
+            QRCodeLib.toCanvas(
+                canvas,
+                qrCodeUrl,
+                {
+                    width: 100,
+                    margin: 0,
+                    color: {
+                        dark: '#195569',
+                        light: '#0000'  // Transparent
+                    },
+                    errorCorrectionLevel: 'H'
+                },
+                (error) => {
+                    if (error) {
+                        console.error('QR Code error:', error);
+                        return;
+                    }
+                    
+                    // Logo qo'shish
+                    const ctx = canvas.getContext('2d');
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.src = logoImage;
+                    img.onload = () => {
+                        const logoSize = 32;
+                        const x = (canvas.width - logoSize) / 2;
+                        const y = (canvas.height - logoSize) / 2;
+                        
+                        // Oq fon qo'shish (logo orqa foni)
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(x - 2, y - 2, logoSize + 4, logoSize + 4);
+                        
+                        // Logo chizish
+                        ctx.drawImage(img, x, y, logoSize, logoSize);
+                    };
+                }
+            );
+        }
+    }, [medicalReportId]);
 
     useEffect(() => {
         setFavicon('/logo_main.png');
@@ -1670,55 +1699,16 @@ export default function DoctorPatients() {
                                                         justifyContent: 'center',
                                                     }}
                                                 >
-                                                    <Box
-                                                        component="canvas"
-                                                        id="qr-code-canvas"
-                                                        ref={(canvas) => {
-                                                            if (canvas && medicalReportId) {
-                                                                QRCodeLib.toCanvas(
-                                                                    canvas,
-                                                                    `https://api.mctac.uz/api/medical-report/pdf/${medicalReportId}`,
-                                                                    {
-                                                                        width: 100,
-                                                                        margin: 0,
-                                                                        color: {
-                                                                            dark: '#195569',
-                                                                            light: '#0000'  // Transparent
-                                                                        },
-                                                                        errorCorrectionLevel: 'H'
-                                                                    },
-                                                                    (error) => {
-                                                                        if (error) console.error('QR Code error:', error);
-                                                                        
-                                                                        // Logo qo'shish
-                                                                        if (!error && canvas) {
-                                                                            const ctx = canvas.getContext('2d');
-                                                                            const img = new Image();
-                                                                            img.crossOrigin = 'anonymous';
-                                                                            img.src = logoImage;
-                                                                            img.onload = () => {
-                                                                                const logoSize = 32;
-                                                                                const x = (canvas.width - logoSize) / 2;
-                                                                                const y = (canvas.height - logoSize) / 2;
-                                                                                
-                                                                                // Oq fon qo'shish (logo orqa foni)
-                                                                                ctx.fillStyle = '#ffffff';
-                                                                                ctx.fillRect(x - 2, y - 2, logoSize + 4, logoSize + 4);
-                                                                                
-                                                                                // Logo chizish
-                                                                                ctx.drawImage(img, x, y, logoSize, logoSize);
-                                                                            };
-                                                                        }
-                                                                    }
-                                                                );
-                                                            }
-                                                        }}
-                                                        sx={{ 
-                                                            width: 100, 
-                                                            height: 100,
-                                                            display: 'block'
-                                                        }}
-                                                    />
+                                                <Box
+                                                    component="canvas"
+                                                    id="qr-code-canvas"
+                                                    ref={qrCanvasRef}
+                                                    sx={{ 
+                                                        width: 100, 
+                                                        height: 100,
+                                                        display: 'block'
+                                                    }}
+                                                />
                                                 </Box>
                                             </Box>
                                         </Box>
