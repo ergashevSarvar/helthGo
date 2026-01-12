@@ -556,7 +556,13 @@ export default function DoctorPatients() {
         setReportDrawerOpen(true);
     };
 
-    const handleCloseReport = () => {
+    const handleCloseReport = async () => {
+        // Oynani yopishdan oldin joriy qadamdagi ma'lumotlarni saqlash
+        if (medicalReportId) {
+            console.log('=== CLOSING REPORT - SAVING CURRENT STEP ===');
+            await saveMedicalReport(activeStep, false);
+        }
+        
         setReportDrawerOpen(false);
         setReportBooking(null);
         setActiveStep(0);
@@ -586,26 +592,41 @@ export default function DoctorPatients() {
                 patientId: reportBooking.patient?.id || reportBooking.patientId,
                 doctorId: userData?.id,
                 bookingId: reportBooking.id,
-                complaints: questionnaireData.complaints,
-                anamnesisMorbi: questionnaireData.anamnesisMorbi,
-                anamnesisVitae: questionnaireData.anamnesisVitae,
-                statusPraesensObjectivus: examinationData.statusPraesensObjectivus,
-                statusLocalis: examinationData.statusLocalls,
-                examination: examinationData.examination,
-                diagnosis: diagnosisData,
-                recommendation: recommendationData,
+                complaints: questionnaireData.complaints || '',
+                anamnesisMorbi: questionnaireData.anamnesisMorbi || '',
+                anamnesisVitae: questionnaireData.anamnesisVitae || '',
+                statusPraesensObjectivus: examinationData.statusPraesensObjectivus || '',
+                statusLocalis: examinationData.statusLocalls || '',
+                examination: examinationData.examination || '',
+                diagnosis: diagnosisData || '',
+                recommendation: recommendationData || '',
                 currentStep: nextStep,
                 isCompleted: isCompleted
             };
 
+            console.log('=== SAVING MEDICAL REPORT ===');
+            console.log('Medical Report ID:', medicalReportId);
+            console.log('Request Data:', JSON.stringify(requestData, null, 2));
+            console.log('Questionnaire Data:', questionnaireData);
+            console.log('Examination Data:', examinationData);
+            console.log('Diagnosis Data:', diagnosisData);
+            console.log('Recommendation Data:', recommendationData);
+
             const response = await api.post('/api/medical-report/save', requestData);
+            
+            console.log('=== SAVE RESPONSE ===');
+            console.log('Response:', response.data);
             
             if (response.data.resultCode === 0) {
                 const savedData = response.data.data;
                 if (savedData?.id) {
                     setMedicalReportId(savedData.id);
+                    console.log('Medical Report ID updated to:', savedData.id);
                 }
-                console.log('Medical report saved:', savedData);
+                toast.success('Ma\'lumotlar saqlandi', {
+                    position: 'top-right',
+                    autoClose: 2000,
+                });
             } else {
                 toast.error(response.data.resultNote || 'Xatolik yuz berdi', {
                     position: 'top-right',
@@ -613,7 +634,9 @@ export default function DoctorPatients() {
                 });
             }
         } catch (error) {
-            console.error('Error saving medical report:', error);
+            console.error('=== ERROR SAVING MEDICAL REPORT ===');
+            console.error('Error:', error);
+            console.error('Error response:', error.response?.data);
             toast.error('Xulosa saqlashda xatolik', {
                 position: 'top-right',
                 autoClose: 3000,
@@ -625,6 +648,12 @@ export default function DoctorPatients() {
 
     const handleNextStep = async () => {
         const nextStep = activeStep + 1;
+        console.log('Moving to next step:', nextStep);
+        console.log('Current questionnaire data:', questionnaireData);
+        console.log('Current examination data:', examinationData);
+        console.log('Current diagnosis data:', diagnosisData);
+        console.log('Current recommendation data:', recommendationData);
+        
         await saveMedicalReport(nextStep, false);
         setActiveStep(nextStep);
     };
