@@ -1050,7 +1050,12 @@ export default function DoctorPatients() {
                         </Box>
 
                         {/* Content */}
-                        <Box sx={{ flex: 1, p: 3, overflow: 'auto' }}>
+                        <Box sx={{ 
+                            flex: 1, 
+                            p: 3, 
+                            overflow: 'auto',
+                            overflowX: activeStep === 4 ? 'hidden' : 'auto'  // 5-qadamda horizontal scroll o'chiriladi
+                        }}>
                             {activeStep === 0 && (
                                 <Box>
                                     <Typography variant="h6" gutterBottom sx={{ mb: 3, fontWeight: 'bold' }}>
@@ -1542,7 +1547,9 @@ export default function DoctorPatients() {
                                     alignItems: 'flex-start',
                                     justifyContent: 'center',
                                     width: '100%',
-                                    pl: 4  // Chapdan 32px padding
+                                    pl: 4,  // Chapdan 32px padding
+                                    pr: 3.75,  // O'ngdan 30px padding
+                                    overflowX: 'hidden'  // Horizontal scrollni o'chirish
                                 }}>
                                     {/* Xulosa Fayli - A4 format */}
                                     <Paper 
@@ -1553,7 +1560,7 @@ export default function DoctorPatients() {
                                             backgroundColor: '#fff',
                                             borderRadius: '8px',
                                             width: '210mm',
-                                            minWidth: '210mm',
+                                            maxWidth: '100%',  // Overflow oldini olish
                                             minHeight: '297mm',
                                             boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
                                             fontFamily: 'Times New Roman, serif',
@@ -1861,6 +1868,7 @@ export default function DoctorPatients() {
                                         gap: 2,
                                         position: 'sticky',
                                         top: 20,
+                                        ml: 2  // PDF tugmasini o'ngga surish
                                     }}>
                                         <Button
                                             variant="contained"
@@ -1909,25 +1917,25 @@ export default function DoctorPatients() {
                             )}
                         </Box>
 
-                        {/* Footer Actions */}
-                        <Box
-                            sx={{
-                                p: 3,
-                                borderTop: '1px solid #e0e0e0',
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                backgroundColor: '#f5f5f5',
-                            }}
-                        >
-                            <Button
-                                onClick={handleBackStep}
-                                disabled={activeStep === 0}
-                                variant="outlined"
+                        {/* Footer Actions - Faqat 1-4 qadamlarda ko'rinadi */}
+                        {activeStep < 4 && (
+                            <Box
+                                sx={{
+                                    p: 3,
+                                    borderTop: '1px solid #e0e0e0',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    backgroundColor: '#f5f5f5',
+                                }}
                             >
-                                {t('back') || 'Orqaga'}
-                            </Button>
-                            <Box sx={{ display: 'flex', gap: 2 }}>
-                                {activeStep < steps.length - 1 ? (
+                                <Button
+                                    onClick={handleBackStep}
+                                    disabled={activeStep === 0}
+                                    variant="outlined"
+                                >
+                                    {t('back') || 'Orqaga'}
+                                </Button>
+                                <Box sx={{ display: 'flex', gap: 2 }}>
                                     <Button
                                         onClick={handleNextStep}
                                         variant="contained"
@@ -1936,26 +1944,9 @@ export default function DoctorPatients() {
                                     >
                                         {savingReport ? '...' : (t('next') || 'Keyingi')}
                                     </Button>
-                                ) : (
-                                    <Button
-                                        onClick={async () => {
-                                            // Mark report as completed and save
-                                            await saveMedicalReport(4, true);
-                                            toast.success(t('report_saved_success') || 'Xulosa muvaffaqiyatli saqlandi', {
-                                                position: 'top-right',
-                                                autoClose: 3000,
-                                            });
-                                            handleCloseReport();
-                                        }}
-                                        variant="contained"
-                                        color="success"
-                                        disabled={savingReport}
-                                    >
-                                        {savingReport ? '...' : (t('save') || 'Saqlash')}
-                                    </Button>
-                                )}
+                                </Box>
                             </Box>
-                        </Box>
+                        )}
                     </Box>
                 </Drawer>
             </Box>
