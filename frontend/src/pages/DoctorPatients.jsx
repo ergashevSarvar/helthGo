@@ -513,6 +513,10 @@ export default function DoctorPatients() {
     };
 
     const handleOpenReport = async (booking) => {
+        console.log('=== OPENING REPORT ===');
+        console.log('Booking:', booking);
+        console.log('Booking Status:', booking.status);
+        
         // Check if patient has arrived (status = 3) - Switch unchecked means status !== 3
         if (booking.status !== 3) {
             const patientName = getPatientFullNameForDialog(booking);
@@ -531,9 +535,15 @@ export default function DoctorPatients() {
         
         // Mavjud xulosa ni tekshirish
         try {
+            console.log('Checking for existing report for booking:', booking.id);
             const response = await api.get(`/api/medical-report/by-booking/${booking.id}`);
+            console.log('Existing report API response:', response);
+            console.log('Response data:', response.data);
+            
             if (response.data.resultCode === 0 && response.data.data) {
                 const existingReport = response.data.data;
+                console.log('Found existing report:', existingReport);
+                
                 setMedicalReportId(existingReport.id);
                 setQuestionnaireData({
                     complaints: existingReport.complaints || '',
@@ -548,8 +558,29 @@ export default function DoctorPatients() {
                 setDiagnosisData(existingReport.diagnosis || '');
                 setRecommendationData(existingReport.recommendation || '');
                 setActiveStep(existingReport.currentStep || 0);
+                
+                console.log('Report data loaded successfully');
+            } else {
+                console.log('No existing report found or resultCode not 0');
             }
         } catch (error) {
+            console.error('=== ERROR LOADING EXISTING REPORT ===');
+            console.error('Error:', error);
+            console.error('Error response:', error.response);
+            console.error('Error response data:', error.response?.data);
+            console.error('Error response status:', error.response?.status);
+            console.error('Error message:', error.message);
+            
+            // 500 error bo'lsa, foydalanuvchiga xabar berish
+            if (error.response?.status === 500) {
+                toast.error('Server xatosi. Iltimos qaytadan urinib ko\'ring.', {
+                    position: 'top-right',
+                    autoClose: 3000,
+                });
+                // 500 error bo'lganda oynani ochmaslik
+                return;
+            }
+            
             console.log('No existing medical report found, starting fresh');
         }
         

@@ -45,6 +45,8 @@ public class SecurityConfig {
                     .requestMatchers("/api/top-category/**").permitAll()
                     .requestMatchers("/api/low-category/**").permitAll()
                     .requestMatchers("/api/doctor-type/**").permitAll()
+                    .requestMatchers("/api/medical-report/**").permitAll()
+                    .requestMatchers("/api/doctor-report/**").permitAll()
                     .requestMatchers("/api/health/**").permitAll()
                     .requestMatchers("/photos/**").permitAll()
                     .requestMatchers("/ws/**").permitAll()
