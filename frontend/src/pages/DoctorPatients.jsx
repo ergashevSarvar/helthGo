@@ -162,15 +162,17 @@ export default function DoctorPatients() {
         }
     }, [medicalReportId, activeStep]);
 
-    // 5-qadamga o'tilganda, agar medicalReportId yo'q bo'lsa, darhol saqlash
+    // 5-qadamga o'tilganda, avtomatik yakunlash va saqlash
     useEffect(() => {
-        const ensureMedicalReportId = async () => {
-            if (activeStep === 4 && !medicalReportId && reportBooking) {
-                console.log('=== 5-QADAM: Creating medical report for QR code ===');
+        const ensureMedicalReportCompleted = async () => {
+            if (activeStep === 4 && reportBooking) {
+                console.log('=== 5-QADAM: Finalizing medical report ===');
+                console.log('Medical Report ID:', medicalReportId);
+                // Har doim isCompleted = true bilan saqlash
                 await saveMedicalReport(4, true);
             }
         };
-        ensureMedicalReportId();
+        ensureMedicalReportCompleted();
     }, [activeStep]);
 
     useEffect(() => {
@@ -665,7 +667,9 @@ export default function DoctorPatients() {
         // Oynani yopishdan oldin joriy qadamdagi ma'lumotlarni saqlash
         if (medicalReportId) {
             console.log('=== CLOSING REPORT - SAVING CURRENT STEP ===');
-            await saveMedicalReport(activeStep, false);
+            // 5-qadamda yopilsa, yakunlangan deb belgilash
+            const shouldMarkCompleted = (activeStep === 4);
+            await saveMedicalReport(activeStep, shouldMarkCompleted);
         }
         
         setReportDrawerOpen(false);
