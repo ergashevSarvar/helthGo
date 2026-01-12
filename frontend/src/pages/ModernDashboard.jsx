@@ -32,13 +32,16 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading 
                 p: 3,
                 height: '100%',
                 borderRadius: 3,
-                border: '1px solid rgba(226, 232, 240, 0.3)',
-                background: '#FFFFFF',
-                boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.03)',
+                border: '1px solid rgba(255, 255, 255, 0.4)',
+                background: 'rgba(255, 255, 255, 0.6)',
+                backdropFilter: 'blur(20px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.06)',
                 transition: 'all 0.3s ease',
                 '&:hover': {
                     transform: 'translateY(-4px)',
-                    boxShadow: '0px 4px 16px rgba(0, 0, 0, 0.06)',
+                    boxShadow: '0px 8px 24px rgba(76, 91, 167, 0.12)',
+                    background: 'rgba(255, 255, 255, 0.75)',
                 },
             }}
         >
@@ -132,15 +135,17 @@ const RecentBookingCard = ({ booking, getDoctorName, getPatientName, getLowCateg
             sx={{
                 p: 2.5,
                 borderRadius: 2,
-                border: '1px solid rgba(226, 232, 240, 0.4)',
-                background: '#FAFBFC',
+                border: '1px solid rgba(255, 255, 255, 0.5)',
+                background: 'rgba(255, 255, 255, 0.4)',
+                backdropFilter: 'blur(16px) saturate(150%)',
+                WebkitBackdropFilter: 'blur(16px) saturate(150%)',
                 mb: 2,
                 transition: 'all 0.2s ease',
                 '&:hover': {
-                    background: '#FFFFFF',
+                    background: 'rgba(255, 255, 255, 0.6)',
                     borderColor: 'primary.main',
                     transform: 'translateX(4px)',
-                    boxShadow: '0px 2px 8px rgba(76, 91, 167, 0.08)',
+                    boxShadow: '0px 4px 12px rgba(76, 91, 167, 0.12)',
                 },
                 '&:last-child': {
                     mb: 0,
@@ -424,9 +429,11 @@ export default function ModernDashboard() {
                         sx={{
                             p: 3,
                             borderRadius: 3,
-                            border: '1px solid rgba(226, 232, 240, 0.3)',
-                            background: '#FFFFFF',
-                            boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.03)',
+                            border: '1px solid rgba(255, 255, 255, 0.4)',
+                            background: 'rgba(255, 255, 255, 0.6)',
+                            backdropFilter: 'blur(20px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                            boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.06)',
                             height: '100%',
                         }}
                     >
@@ -470,8 +477,10 @@ export default function ModernDashboard() {
                         sx={{
                             p: 4,
                             borderRadius: 3,
-                            border: '1px solid rgba(226, 232, 240, 0.3)',
-                            background: 'linear-gradient(135deg, rgba(76, 91, 167, 0.85) 0%, rgba(58, 68, 128, 0.85) 100%)',
+                            border: '1px solid rgba(255, 255, 255, 0.3)',
+                            background: 'linear-gradient(135deg, rgba(76, 91, 167, 0.75) 0%, rgba(58, 68, 128, 0.75) 100%)',
+                            backdropFilter: 'blur(16px) saturate(150%)',
+                            WebkitBackdropFilter: 'blur(16px) saturate(150%)',
                             color: '#FFFFFF',
                             textAlign: 'center',
                             height: '100%',
@@ -480,7 +489,7 @@ export default function ModernDashboard() {
                             justifyContent: 'center',
                             position: 'relative',
                             overflow: 'hidden',
-                            boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.12)',
+                            boxShadow: '0px 8px 24px rgba(76, 91, 167, 0.16)',
                             '&::before': {
                                 content: '""',
                                 position: 'absolute',
@@ -488,7 +497,7 @@ export default function ModernDashboard() {
                                 left: 0,
                                 right: 0,
                                 bottom: 0,
-                                background: 'radial-gradient(circle at top right, rgba(255, 255, 255, 0.1) 0%, transparent 60%)',
+                                background: 'radial-gradient(circle at top right, rgba(255, 255, 255, 0.12) 0%, transparent 60%)',
                             },
                         }}
                     >

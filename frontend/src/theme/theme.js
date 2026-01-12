@@ -37,8 +37,8 @@ const theme = createTheme({
             dark: '#3182CE',
         },
         background: {
-            default: '#FAFBFC',
-            paper: '#FFFFFF',
+            default: '#E8EBF3',
+            paper: 'rgba(255, 255, 255, 0.6)',
         },
         text: {
             primary: '#2D3748',
@@ -181,11 +181,13 @@ const theme = createTheme({
             styleOverrides: {
                 root: {
                     borderRadius: 16,
-                    backgroundColor: '#FFFFFF',
-                    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.03)',
-                    border: '1px solid rgba(226, 232, 240, 0.4)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+                    backdropFilter: 'blur(20px) saturate(180%)',
+                    WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                    boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.06)',
+                    border: '1px solid rgba(255, 255, 255, 0.4)',
                     '&:hover': {
-                        boxShadow: '0px 4px 16px rgba(0, 0, 0, 0.05)',
+                        boxShadow: '0px 8px 24px rgba(76, 91, 167, 0.12)',
                     },
                 },
             },
@@ -194,17 +196,20 @@ const theme = createTheme({
             styleOverrides: {
                 root: {
                     borderRadius: 12,
-                    backgroundColor: '#FFFFFF',
-                    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.03)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+                    backdropFilter: 'blur(20px) saturate(180%)',
+                    WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                    boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.06)',
+                    border: '1px solid rgba(255, 255, 255, 0.4)',
                 },
                 elevation1: {
-                    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.03)',
+                    boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.06)',
                 },
                 elevation2: {
-                    boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.04)',
+                    boxShadow: '0px 6px 20px rgba(76, 91, 167, 0.08)',
                 },
                 elevation3: {
-                    boxShadow: '0px 8px 20px rgba(0, 0, 0, 0.05)',
+                    boxShadow: '0px 8px 24px rgba(76, 91, 167, 0.10)',
                 },
             },
         },

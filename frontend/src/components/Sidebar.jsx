@@ -283,9 +283,10 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                 '& .MuiDrawer-paper': {
                     width: open ? drawerWidth : 70,
                     boxSizing: 'border-box',
-                    backgroundColor: 'rgba(255, 255, 255, 0.85)',
-                    backdropFilter: 'blur(10px)',
-                    borderRight: '1px solid rgba(255, 255, 255, 0.2)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.5)',
+                    backdropFilter: 'blur(24px) saturate(180%)',
+                    WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+                    borderRight: '1px solid rgba(255, 255, 255, 0.4)',
                     borderRadius: '16px',
                     transition: 'width 0.3s',
                     overflowX: 'hidden',
@@ -295,7 +296,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                     position: 'fixed',
                     top: '10px',
                     left: '10px',
-                    boxShadow: '0 4px 24px rgba(0, 0, 0, 0.08)',
+                    boxShadow: '0 8px 32px rgba(76, 91, 167, 0.08)',
                 },
             }}
         >

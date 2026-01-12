@@ -17,7 +17,7 @@ export default function ModernLayout({
         <Box sx={{ 
             display: 'flex', 
             minHeight: '100vh',
-            background: 'linear-gradient(135deg, #FAFBFC 0%, #F8F9FA 50%, #F5F6F8 100%)',
+            background: 'linear-gradient(135deg, #E8EBF3 0%, #EEF0F8 50%, #E5E9F5 100%)',
             position: 'relative',
             '&::before': {
                 content: '""',
@@ -26,7 +26,7 @@ export default function ModernLayout({
                 left: 0,
                 right: 0,
                 bottom: 0,
-                background: 'radial-gradient(circle at 20% 50%, rgba(76, 91, 167, 0.03) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(118, 75, 162, 0.02) 0%, transparent 50%)',
+                background: 'radial-gradient(circle at 20% 50%, rgba(76, 91, 167, 0.06) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(118, 75, 162, 0.04) 0%, transparent 50%)',
                 pointerEvents: 'none',
                 zIndex: 0,
             }
