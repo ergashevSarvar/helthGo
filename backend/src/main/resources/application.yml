@@ -1,16 +1,13 @@
-# src/main/resources/application.yml
 spring:
   application:
     name: Education Admin Panel
   main:
     allow-circular-references: true
-
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/mermaid}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
     password: ${SPRING_DATASOURCE_PASSWORD:00229005}
     driver-class-name: org.postgresql.Driver
-
   jpa:
     hibernate:
       ddl-auto: update
@@ -20,17 +17,15 @@ spring:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
-
-# JWT Config - PLAIN TEXT SECRET (32+ chars)
+# JWT Config
 jwt:
   secret: "${JWT_SECRET:c2VjcmV0LWtleS1mb3ItdGVzdGluZy1qd3Qtd2l0aC1zcHJpbmctYm9vdA==}"
-  expiration: ${JWT_EXPIRATION:86400000}  # 24 hours
+  expiration: ${JWT_EXPIRATION:86400000} # 24 hours
 
 # Telegram Bot Config
 telegram:
   bot:
     enabled: ${TELEGRAM_BOT_ENABLED:true}
-# old    token: "${TELEGRAM_BOT_TOKEN:8558392381:AAEtFP1QFiIrnLawdMhoXj2MZT6S9vp-bd0}"
     token: "${TELEGRAM_BOT_TOKEN:8558392381:AAFgdEsaWC1AVTFrLO3MnXDlal58am4_WbY}"
     username: mermaid_clinics_bot
     webhook-url: https://www.mctac.uz/api/telegram/webhook
@@ -43,3 +38,29 @@ payme:
     test-key: "${PAYME_TEST_KEY:uZxY35i%T9q5Ror&nA4r6XEkC2XwG3ksxSxo}"
     username: "Paycom"
     endpoint: "${PAYME_ENDPOINT:https://mctac.uz/api/payme/merchant}"
+
+# ────────────────────────────────────────────────
+# Logging konfiguratsiyasi (eng muhimi shu qism)
+# ────────────────────────────────────────────────
+logging:
+  level:
+    root: INFO                          # Umumiy daraja
+    org.springframework: INFO           # Spring framework loglari
+    org.hibernate: INFO                 # Hibernate SQL va tranzaksiyalar
+    org.hibernate.SQL: DEBUG            # Faqat SQL so‘rovlarni ko‘rsatish
+    org.hibernate.type.descriptor.sql: TRACE  # Parametr qiymatlarini ko‘rsatish (xavfli, faqat debugda yoqing)
+    com.yourpackage: DEBUG              # Sizning loyihangiz package (o‘zgartiring, masalan: uz.mermaid.education)
+
+  file:
+    name: logs/education-admin.log      # Log fayl nomi va joylashuvi
+    max-size: 50MB                      # Har bir fayl maksimal hajmi
+    max-history: 10                     # Saqlanadigan eski fayllar soni (10 ta → ~500MB jami)
+
+  pattern:
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr(${LOG_LEVEL_PATTERN:%5p}) %clr([%t]){magenta} %clr(%-40.40logger{39}){cyan} : %m%n${LOG_EXCEPTION_CONVERSION_WORD:%wEx}"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+
+  logback:
+    rollingpolicy:
+      clean-history-on-start: true      # Server qayta ishga tushganda eski loglarni tozalash
+      total-size-cap: 1GB               # Barcha log fayllari jami hajmi 1GB dan oshmasin
