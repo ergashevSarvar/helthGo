@@ -80,7 +80,7 @@ export default function DoctorPatients() {
     const [medicalReportId, setMedicalReportId] = useState(null);
     const [savingReport, setSavingReport] = useState(false);
     const { t, i18n } = useTranslation();
-    const qrCanvasRef = useRef(null);image.png
+    const qrCanvasRef = useRef(null);
 
     // QR kod generatsiya qilish - medicalReportId o'zgarganda
     useEffect(() => {
