@@ -1657,25 +1657,66 @@ export default function DoctorPatients() {
                                                 justifyContent: 'flex-end',
                                                 alignItems: 'center'
                                             }}>
-                                                <Box sx={{
-                                                    p: 1.5,
-                                                    borderRadius: '16px',
-                                                    background: 'linear-gradient(145deg, #e6f4f7 0%, #d0eef3 50%, #b8e8ef 100%)',
-                                                    boxShadow: '0 4px 16px rgba(25, 85, 105, 0.2)',
-                                                    border: '2px solid #5ec5d4',
-                                                }}>
-                                                    <QRCodeSVG
-                                                        value={medicalReportId ? `https://api.mctac.uz/api/medical-report/byId/${medicalReportId}` : 'https://api.mctac.uz'}
-                                                        size={100}
-                                                        bgColor="transparent"
-                                                        fgColor="#195569"
-                                                        level="H"
-                                                        includeMargin={false}
-                                                        imageSettings={{
-                                                            src: logoImage,
-                                                            height: 30,
-                                                            width: 30,
-                                                            excavate: true,
+                                                <Box 
+                                                    id="qr-code-container"
+                                                    sx={{
+                                                        p: 1.5,
+                                                        borderRadius: '16px',
+                                                        background: 'linear-gradient(145deg, #e6f4f7 0%, #d0eef3 50%, #b8e8ef 100%)',
+                                                        boxShadow: '0 4px 16px rgba(25, 85, 105, 0.2)',
+                                                        border: '2px solid #5ec5d4',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                    }}
+                                                >
+                                                    <Box
+                                                        component="canvas"
+                                                        id="qr-code-canvas"
+                                                        ref={(canvas) => {
+                                                            if (canvas && medicalReportId) {
+                                                                QRCodeLib.toCanvas(
+                                                                    canvas,
+                                                                    `https://api.mctac.uz/api/medical-report/byId/${medicalReportId}`,
+                                                                    {
+                                                                        width: 100,
+                                                                        margin: 0,
+                                                                        color: {
+                                                                            dark: '#195569',
+                                                                            light: '#0000'  // Transparent
+                                                                        },
+                                                                        errorCorrectionLevel: 'H'
+                                                                    },
+                                                                    (error) => {
+                                                                        if (error) console.error('QR Code error:', error);
+                                                                        
+                                                                        // Logo qo'shish
+                                                                        if (!error && canvas) {
+                                                                            const ctx = canvas.getContext('2d');
+                                                                            const img = new Image();
+                                                                            img.crossOrigin = 'anonymous';
+                                                                            img.src = logoImage;
+                                                                            img.onload = () => {
+                                                                                const logoSize = 32;
+                                                                                const x = (canvas.width - logoSize) / 2;
+                                                                                const y = (canvas.height - logoSize) / 2;
+                                                                                
+                                                                                // Oq fon qo'shish (logo orqa foni)
+                                                                                ctx.fillStyle = '#ffffff';
+                                                                                ctx.fillRect(x - 2, y - 2, logoSize + 4, logoSize + 4);
+                                                                                
+                                                                                // Logo chizish
+                                                                                ctx.drawImage(img, x, y, logoSize, logoSize);
+                                                                            };
+                                                                        }
+                                                                    }
+                                                                );
+                                                            }
+                                                        }}
+                                                        sx={{ 
+                                                            width: 100, 
+                                                            height: 100,
+                                                            display: 'block'
                                                         }}
                                                     />
                                                 </Box>
