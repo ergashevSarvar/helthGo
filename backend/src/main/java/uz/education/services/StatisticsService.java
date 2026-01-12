@@ -125,7 +125,7 @@ public class StatisticsService {
 
         Set<String> workingDoctorIds = new HashSet<>();
         for (DoctorsWH wh : workingDoctors) {
-            if (wh.getIsDeleted() == null || wh.getIsDeleted() == 0) {
+            if (wh.getIsDeleted() == 0) {
                 workingDoctorIds.add(wh.getUserId());
             }
         }
@@ -171,7 +171,7 @@ public class StatisticsService {
         List<DoctorsWH> workingDoctors = doctorsWHRepository.findDoctorsWorkingOnDay(dayName);
         Set<String> workingDoctorIds = new HashSet<>();
         for (DoctorsWH wh : workingDoctors) {
-            if (wh.getIsDeleted() == null || wh.getIsDeleted() == 0) {
+            if (wh.getIsDeleted() == 0) {
                 workingDoctorIds.add(wh.getUserId());
             }
         }

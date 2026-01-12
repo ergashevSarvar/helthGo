@@ -93,7 +93,7 @@ public class DoctorsWHService {
     public List<DoctorsWHResponse> getAllDoctorsWorkingHours() {
         return doctorsWHRepository.findAllWithUsers()
                 .stream()
-                .filter(wh -> wh.getIsDeleted() == null || wh.getIsDeleted() == 0) // Extra safety check
+                .filter(wh -> wh.getIsDeleted() == 0) // Filter out deleted records
                 .map(DoctorsWHResponse::fromEntity)
                 .collect(Collectors.toList());
     }
@@ -168,7 +168,7 @@ public class DoctorsWHService {
                 .orElseThrow(() -> new RuntimeException("Doctor working hours not found with ID: " + id));
         
         // Check if already deleted
-        if (existing.getIsDeleted() != null && existing.getIsDeleted() == 1) {
+        if (existing.getIsDeleted() == 1) {
             throw new RuntimeException("Doctor working hours already deleted");
         }
         
@@ -185,7 +185,7 @@ public class DoctorsWHService {
                 .orElseThrow(() -> new RuntimeException("Doctor working hours not found for user ID: " + userId));
         
         // Check if already deleted
-        if (existing.getIsDeleted() != null && existing.getIsDeleted() == 1) {
+        if (existing.getIsDeleted() == 1) {
             throw new RuntimeException("Doctor working hours already deleted");
         }
         
