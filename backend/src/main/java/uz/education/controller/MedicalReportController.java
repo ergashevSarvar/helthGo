@@ -80,6 +80,16 @@ public class MedicalReportController {
     }
 
     /**
+     * Public access - QR kod URL uchun maxsus endpoint
+     * GET /api/medical-report/byId/{id}
+     */
+    @GetMapping("/byId/{id}")
+    public ResponseEntity<ApiResponse<MedicalReport>> getByIdPublic(@PathVariable String id) {
+        ApiResponse<MedicalReport> response = medicalReportService.getPublicById(id);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * Xulosa ni o'chirish (soft delete)
      * DELETE /api/medical-report/{id}
      */

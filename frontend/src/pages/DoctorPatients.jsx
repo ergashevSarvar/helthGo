@@ -920,10 +920,14 @@ export default function DoctorPatients() {
                                     return (
                                         <Step key={label} completed={isCompleted}>
                                             <StepButton
-                                                onClick={() => {
+                                                onClick={async () => {
                                                     // Oldinga: faqat bitta keyingi qadamga o'tish mumkin
                                                     // Orqaga: har qanday o'tilgan qadamga qaytish mumkin
                                                     if (isNextStep || isPreviousStep) {
+                                                        // Oldinga ketayotganda ma'lumotlarni saqlash
+                                                        if (isNextStep && activeStep < steps.length - 1) {
+                                                            await saveMedicalReport(index, false);
+                                                        }
                                                         setActiveStep(index);
                                                     }
                                                 }}
@@ -1472,7 +1476,13 @@ export default function DoctorPatients() {
                                 </Box>
                             )}
                             {activeStep === 4 && (
-                                <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
+                                <Box sx={{ 
+                                    display: 'flex', 
+                                    gap: 2, 
+                                    alignItems: 'flex-start',
+                                    justifyContent: 'center',
+                                    width: '100%'
+                                }}>
                                     {/* Xulosa Fayli - A4 format */}
                                     <Paper 
                                         elevation={3}
@@ -1587,7 +1597,7 @@ export default function DoctorPatients() {
                                                     border: '2px solid #5ec5d4',
                                                 }}>
                                                     <QRCodeSVG
-                                                        value={medicalReportId ? `https://mctac.uz/xulosa/${medicalReportId}` : 'https://mctac.uz'}
+                                                        value={medicalReportId ? `https://api.mctac.uz/api/medical-report/byId/${medicalReportId}` : 'https://api.mctac.uz'}
                                                         size={100}
                                                         bgColor="transparent"
                                                         fgColor="#195569"
