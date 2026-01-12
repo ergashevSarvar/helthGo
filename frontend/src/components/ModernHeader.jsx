@@ -137,8 +137,8 @@ export default function ModernHeader({ user, title }) {
                             alignItems: 'center',
                             gap: 1.5,
                             cursor: 'pointer',
+                            height: 44,
                             px: 1.5,
-                            py: 0.75,
                             borderRadius: '12px',
                             border: '1px solid rgba(255, 255, 255, 0.5)',
                             background: 'rgba(255, 255, 255, 0.6)',
@@ -155,8 +155,8 @@ export default function ModernHeader({ user, title }) {
                         <Avatar
                             src={getPhotoSrc(user?.photo)}
                             sx={{
-                                width: 36,
-                                height: 36,
+                                width: 32,
+                                height: 32,
                                 bgcolor: 'primary.main',
                                 fontSize: '0.875rem',
                                 fontWeight: 600,

@@ -37,7 +37,7 @@ const theme = createTheme({
             dark: '#3182CE',
         },
         background: {
-            default: '#F7FAFC',
+            default: '#FAFBFC',
             paper: '#FFFFFF',
         },
         text: {
@@ -181,10 +181,11 @@ const theme = createTheme({
             styleOverrides: {
                 root: {
                     borderRadius: 16,
-                    boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.04)',
-                    border: '1px solid rgba(226, 232, 240, 0.6)',
+                    backgroundColor: '#FFFFFF',
+                    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.03)',
+                    border: '1px solid rgba(226, 232, 240, 0.4)',
                     '&:hover': {
-                        boxShadow: '0px 8px 28px rgba(0, 0, 0, 0.08)',
+                        boxShadow: '0px 4px 16px rgba(0, 0, 0, 0.05)',
                     },
                 },
             },
@@ -193,16 +194,17 @@ const theme = createTheme({
             styleOverrides: {
                 root: {
                     borderRadius: 12,
-                    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.04)',
+                    backgroundColor: '#FFFFFF',
+                    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.03)',
                 },
                 elevation1: {
-                    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.04)',
+                    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.03)',
                 },
                 elevation2: {
-                    boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.06)',
+                    boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.04)',
                 },
                 elevation3: {
-                    boxShadow: '0px 8px 20px rgba(0, 0, 0, 0.08)',
+                    boxShadow: '0px 8px 20px rgba(0, 0, 0, 0.05)',
                 },
             },
         },
