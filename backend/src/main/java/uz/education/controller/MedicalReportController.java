@@ -34,7 +34,7 @@ public class MedicalReportController {
      * GET /api/medical-report/{id}
      */
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<MedicalReport>> getById(@PathVariable String id) {
+    public ResponseEntity<ApiResponse<MedicalReport>> getById(@PathVariable("id") String id) {
         ApiResponse<MedicalReport> response = medicalReportService.getById(id);
         return ResponseEntity.ok(response);
     }
@@ -44,7 +44,7 @@ public class MedicalReportController {
      * GET /api/medical-report/by-booking/{bookingId}
      */
     @GetMapping("/by-booking/{bookingId}")
-    public ResponseEntity<ApiResponse<MedicalReport>> getByBookingId(@PathVariable String bookingId) {
+    public ResponseEntity<ApiResponse<MedicalReport>> getByBookingId(@PathVariable("bookingId") String bookingId) {
         ApiResponse<MedicalReport> response = medicalReportService.getByBookingId(bookingId);
         return ResponseEntity.ok(response);
     }
@@ -54,7 +54,7 @@ public class MedicalReportController {
      * GET /api/medical-report/by-doctor/{doctorId}
      */
     @GetMapping("/by-doctor/{doctorId}")
-    public ResponseEntity<ApiResponse<List<MedicalReport>>> getByDoctorId(@PathVariable String doctorId) {
+    public ResponseEntity<ApiResponse<List<MedicalReport>>> getByDoctorId(@PathVariable("doctorId") String doctorId) {
         ApiResponse<List<MedicalReport>> response = medicalReportService.getByDoctorId(doctorId);
         return ResponseEntity.ok(response);
     }
@@ -64,7 +64,7 @@ public class MedicalReportController {
      * GET /api/medical-report/by-patient/{patientId}
      */
     @GetMapping("/by-patient/{patientId}")
-    public ResponseEntity<ApiResponse<List<MedicalReport>>> getByPatientId(@PathVariable String patientId) {
+    public ResponseEntity<ApiResponse<List<MedicalReport>>> getByPatientId(@PathVariable("patientId") String patientId) {
         ApiResponse<List<MedicalReport>> response = medicalReportService.getByPatientId(patientId);
         return ResponseEntity.ok(response);
     }
@@ -74,7 +74,7 @@ public class MedicalReportController {
      * GET /api/medical-report/public/{id}
      */
     @GetMapping("/public/{id}")
-    public ResponseEntity<ApiResponse<MedicalReport>> getPublicById(@PathVariable String id) {
+    public ResponseEntity<ApiResponse<MedicalReport>> getPublicById(@PathVariable("id") String id) {
         ApiResponse<MedicalReport> response = medicalReportService.getPublicById(id);
         return ResponseEntity.ok(response);
     }
@@ -84,7 +84,7 @@ public class MedicalReportController {
      * GET /api/medical-report/byId/{id}
      */
     @GetMapping("/byId/{id}")
-    public ResponseEntity<ApiResponse<MedicalReport>> getByIdPublic(@PathVariable String id) {
+    public ResponseEntity<ApiResponse<MedicalReport>> getByIdPublic(@PathVariable("id") String id) {
         ApiResponse<MedicalReport> response = medicalReportService.getPublicById(id);
         return ResponseEntity.ok(response);
     }
@@ -94,7 +94,7 @@ public class MedicalReportController {
      * DELETE /api/medical-report/{id}
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable String id) {
+    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable("id") String id) {
         ApiResponse<Void> response = medicalReportService.delete(id);
         return ResponseEntity.ok(response);
     }
