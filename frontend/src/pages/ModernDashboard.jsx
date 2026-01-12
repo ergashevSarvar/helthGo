@@ -379,7 +379,7 @@ export default function ModernDashboard() {
             title={t('dashboard') || 'Dashboard'}
         >
             {/* Statistics Cards */}
-            <Grid container spacing={3} sx={{ mb: 4 }}>
+            <Grid container spacing={2} sx={{ mb: 3 }}>
                 <Grid item xs={12} sm={6} lg={3}>
                     <StatCard
                         title="Bugungi Bemorlar"
@@ -423,7 +423,7 @@ export default function ModernDashboard() {
             </Grid>
 
             {/* Recent Bookings */}
-            <Grid container spacing={3}>
+            <Grid container spacing={2}>
                 <Grid item xs={12} lg={8}>
                     <Paper
                         sx={{

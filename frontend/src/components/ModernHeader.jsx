@@ -73,14 +73,12 @@ export default function ModernHeader({ user, title }) {
             sx={{
                 left: SIDEBAR_WIDTH,
                 width: `calc(100% - ${SIDEBAR_WIDTH}px)`,
-                background: 'rgba(255, 255, 255, 0.6)',
-                backdropFilter: 'blur(20px) saturate(180%)',
-                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                borderBottom: '1px solid rgba(255, 255, 255, 0.3)',
-                boxShadow: '0px 2px 16px rgba(76, 91, 167, 0.06)',
+                background: 'transparent',
+                boxShadow: 'none',
+                borderBottom: 'none',
             }}
         >
-            <Toolbar sx={{ minHeight: '72px !important', px: 4 }}>
+            <Toolbar sx={{ minHeight: '72px !important', px: 2 }}>
                 {/* Title */}
                 <Box sx={{ flexGrow: 1 }}>
                     <Typography

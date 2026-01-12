@@ -59,7 +59,8 @@ export default function ModernLayout({
                     sx={{
                         flexGrow: 1,
                         mt: '72px', // Header height
-                        p: 4,
+                        p: 3,
+                        pl: 2,
                     }}
                 >
                     {children}
