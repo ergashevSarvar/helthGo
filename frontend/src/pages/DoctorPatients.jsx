@@ -1541,7 +1541,8 @@ export default function DoctorPatients() {
                                     gap: 2, 
                                     alignItems: 'flex-start',
                                     justifyContent: 'center',
-                                    width: '100%'
+                                    width: '100%',
+                                    pl: 4  // Chapdan 32px padding
                                 }}>
                                     {/* Xulosa Fayli - A4 format */}
                                     <Paper 
@@ -1661,12 +1662,12 @@ export default function DoctorPatients() {
                                                         size={100}
                                                         bgColor="transparent"
                                                         fgColor="#195569"
-                                                        level="M"
+                                                        level="H"
                                                         includeMargin={false}
                                                         imageSettings={{
                                                             src: logoImage,
-                                                            height: 24,
-                                                            width: 24,
+                                                            height: 30,
+                                                            width: 30,
                                                             excavate: true,
                                                         }}
                                                     />
