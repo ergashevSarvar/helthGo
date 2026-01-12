@@ -32,12 +32,16 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading 
                 p: 3,
                 height: '100%',
                 borderRadius: 3,
-                border: '1px solid rgba(226, 232, 240, 0.6)',
-                background: '#FFFFFF',
+                border: '1px solid rgba(255, 255, 255, 0.3)',
+                background: 'rgba(255, 255, 255, 0.7)',
+                backdropFilter: 'blur(20px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                boxShadow: '0px 8px 24px rgba(76, 91, 167, 0.08)',
                 transition: 'all 0.3s ease',
                 '&:hover': {
                     transform: 'translateY(-4px)',
-                    boxShadow: '0px 12px 32px rgba(0, 0, 0, 0.08)',
+                    boxShadow: '0px 16px 40px rgba(76, 91, 167, 0.16)',
+                    background: 'rgba(255, 255, 255, 0.8)',
                 },
             }}
         >
@@ -50,7 +54,10 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading 
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        background: `linear-gradient(135deg, ${color}15 0%, ${color}25 100%)`,
+                        background: `linear-gradient(135deg, ${color}20 0%, ${color}35 100%)`,
+                        backdropFilter: 'blur(10px)',
+                        border: `1px solid ${color}30`,
+                        boxShadow: `0px 4px 12px ${color}15`,
                     }}
                 >
                     <Icon sx={{ fontSize: 28, color }} />
@@ -128,13 +135,17 @@ const RecentBookingCard = ({ booking, getDoctorName, getPatientName, getLowCateg
             sx={{
                 p: 2.5,
                 borderRadius: 2,
-                border: '1px solid rgba(226, 232, 240, 0.6)',
+                border: '1px solid rgba(255, 255, 255, 0.5)',
+                background: 'rgba(255, 255, 255, 0.4)',
+                backdropFilter: 'blur(10px)',
+                WebkitBackdropFilter: 'blur(10px)',
                 mb: 2,
                 transition: 'all 0.2s ease',
                 '&:hover': {
-                    bgcolor: 'rgba(102, 126, 234, 0.02)',
+                    background: 'rgba(255, 255, 255, 0.6)',
                     borderColor: 'primary.main',
                     transform: 'translateX(4px)',
+                    boxShadow: '0px 4px 12px rgba(76, 91, 167, 0.12)',
                 },
                 '&:last-child': {
                     mb: 0,
@@ -418,7 +429,11 @@ export default function ModernDashboard() {
                         sx={{
                             p: 3,
                             borderRadius: 3,
-                            border: '1px solid rgba(226, 232, 240, 0.6)',
+                            border: '1px solid rgba(255, 255, 255, 0.3)',
+                            background: 'rgba(255, 255, 255, 0.7)',
+                            backdropFilter: 'blur(20px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                            boxShadow: '0px 8px 24px rgba(76, 91, 167, 0.08)',
                             height: '100%',
                         }}
                     >
@@ -462,8 +477,10 @@ export default function ModernDashboard() {
                         sx={{
                             p: 4,
                             borderRadius: 3,
-                            border: '1px solid rgba(226, 232, 240, 0.6)',
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                            border: '1px solid rgba(255, 255, 255, 0.3)',
+                            background: 'linear-gradient(135deg, rgba(76, 91, 167, 0.9) 0%, rgba(58, 68, 128, 0.9) 100%)',
+                            backdropFilter: 'blur(20px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
                             color: '#FFFFFF',
                             textAlign: 'center',
                             height: '100%',
@@ -472,6 +489,7 @@ export default function ModernDashboard() {
                             justifyContent: 'center',
                             position: 'relative',
                             overflow: 'hidden',
+                            boxShadow: '0px 12px 32px rgba(76, 91, 167, 0.24)',
                             '&::before': {
                                 content: '""',
                                 position: 'absolute',
@@ -479,7 +497,7 @@ export default function ModernDashboard() {
                                 left: 0,
                                 right: 0,
                                 bottom: 0,
-                                background: 'radial-gradient(circle at top right, rgba(255, 255, 255, 0.1) 0%, transparent 60%)',
+                                background: 'radial-gradient(circle at top right, rgba(255, 255, 255, 0.15) 0%, transparent 60%)',
                             },
                         }}
                     >

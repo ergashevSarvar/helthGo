@@ -73,10 +73,11 @@ export default function ModernHeader({ user, title }) {
             sx={{
                 left: SIDEBAR_WIDTH,
                 width: `calc(100% - ${SIDEBAR_WIDTH}px)`,
-                background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(118, 75, 162, 0.08) 100%)',
-                backdropFilter: 'blur(10px)',
-                borderBottom: '1px solid rgba(226, 232, 240, 0.6)',
-                boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.04)',
+                background: 'rgba(255, 255, 255, 0.6)',
+                backdropFilter: 'blur(20px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.3)',
+                boxShadow: '0px 2px 16px rgba(76, 91, 167, 0.06)',
             }}
         >
             <Toolbar sx={{ minHeight: '72px !important', px: 4 }}>
@@ -102,11 +103,14 @@ export default function ModernHeader({ user, title }) {
                             width: 44,
                             height: 44,
                             borderRadius: '12px',
-                            border: '1px solid rgba(226, 232, 240, 0.6)',
-                            backgroundColor: '#FFFFFF',
+                            border: '1px solid rgba(255, 255, 255, 0.5)',
+                            background: 'rgba(255, 255, 255, 0.6)',
+                            backdropFilter: 'blur(10px)',
+                            boxShadow: '0px 2px 8px rgba(76, 91, 167, 0.08)',
                             '&:hover': {
-                                backgroundColor: 'rgba(102, 126, 234, 0.08)',
+                                background: 'rgba(255, 255, 255, 0.8)',
                                 borderColor: 'primary.main',
+                                boxShadow: '0px 4px 12px rgba(76, 91, 167, 0.12)',
                             },
                             transition: 'all 0.2s ease',
                         }}
@@ -138,11 +142,14 @@ export default function ModernHeader({ user, title }) {
                             px: 1.5,
                             py: 0.75,
                             borderRadius: '12px',
-                            border: '1px solid rgba(226, 232, 240, 0.6)',
-                            backgroundColor: '#FFFFFF',
+                            border: '1px solid rgba(255, 255, 255, 0.5)',
+                            background: 'rgba(255, 255, 255, 0.6)',
+                            backdropFilter: 'blur(10px)',
+                            boxShadow: '0px 2px 8px rgba(76, 91, 167, 0.08)',
                             '&:hover': {
-                                backgroundColor: 'rgba(102, 126, 234, 0.08)',
+                                background: 'rgba(255, 255, 255, 0.8)',
                                 borderColor: 'primary.main',
+                                boxShadow: '0px 4px 12px rgba(76, 91, 167, 0.12)',
                             },
                             transition: 'all 0.2s ease',
                         }}
@@ -193,8 +200,11 @@ export default function ModernHeader({ user, title }) {
                                 mt: 1.5,
                                 minWidth: 200,
                                 borderRadius: '12px',
-                                border: '1px solid rgba(226, 232, 240, 0.6)',
-                                boxShadow: '0px 8px 24px rgba(0, 0, 0, 0.08)',
+                                border: '1px solid rgba(255, 255, 255, 0.3)',
+                                background: 'rgba(255, 255, 255, 0.9)',
+                                backdropFilter: 'blur(20px) saturate(180%)',
+                                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                                boxShadow: '0px 8px 24px rgba(76, 91, 167, 0.16)',
                                 '& .MuiMenuItem-root': {
                                     borderRadius: '8px',
                                     mx: 1,

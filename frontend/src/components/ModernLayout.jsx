@@ -14,7 +14,23 @@ export default function ModernLayout({
     children 
 }) {
     return (
-        <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
+        <Box sx={{ 
+            display: 'flex', 
+            minHeight: '100vh',
+            background: 'linear-gradient(135deg, #E8EAF6 0%, #F3E5F5 50%, #E1F5FE 100%)',
+            position: 'relative',
+            '&::before': {
+                content: '""',
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                background: 'radial-gradient(circle at 20% 50%, rgba(76, 91, 167, 0.08) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(118, 75, 162, 0.08) 0%, transparent 50%)',
+                pointerEvents: 'none',
+                zIndex: 0,
+            }
+        }}>
             {/* Sidebar */}
             <ModernSidebar
                 user={user}
@@ -31,6 +47,8 @@ export default function ModernLayout({
                     minHeight: '100vh',
                     display: 'flex',
                     flexDirection: 'column',
+                    position: 'relative',
+                    zIndex: 1,
                 }}
             >
                 {/* Header */}

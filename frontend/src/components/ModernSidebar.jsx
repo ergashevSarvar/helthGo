@@ -213,9 +213,11 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                 '& .MuiDrawer-paper': {
                     width: SIDEBAR_WIDTH,
                     boxSizing: 'border-box',
-                    backgroundColor: '#FFFFFF',
-                    borderRight: '1px solid rgba(226, 232, 240, 0.6)',
-                    boxShadow: '4px 0px 24px rgba(0, 0, 0, 0.04)',
+                    background: 'rgba(255, 255, 255, 0.7)',
+                    backdropFilter: 'blur(20px) saturate(180%)',
+                    WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                    borderRight: '1px solid rgba(255, 255, 255, 0.3)',
+                    boxShadow: '4px 0px 24px rgba(76, 91, 167, 0.08)',
                     overflowX: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
@@ -261,9 +263,10 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                             fontSize: '1.25rem',
                             fontWeight: 600,
                             cursor: 'pointer',
-                            boxShadow: '0px 4px 12px rgba(102, 126, 234, 0.24)',
+                            border: '2px solid rgba(255, 255, 255, 0.5)',
+                            boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.24)',
                             '&:hover': {
-                                boxShadow: '0px 6px 16px rgba(102, 126, 234, 0.32)',
+                                boxShadow: '0px 8px 20px rgba(76, 91, 167, 0.32)',
                                 transform: 'scale(1.05)',
                             },
                             transition: 'all 0.2s ease',
@@ -320,25 +323,27 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                                     justifyContent: 'center',
                                     px: 0,
                                     background: isActive 
-                                        ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+                                        ? 'linear-gradient(135deg, #4C5BA7 0%, #3A4480 100%)'
                                         : 'transparent',
                                     color: isActive 
                                         ? '#ffffff' 
                                         : isExit 
                                             ? 'error.main' 
-                                            : 'text.secondary',
+                                            : 'rgba(76, 91, 167, 0.7)',
+                                    boxShadow: isActive ? '0px 4px 16px rgba(76, 91, 167, 0.24)' : 'none',
                                     '&:hover': {
                                         background: isActive
-                                            ? 'linear-gradient(135deg, #5568d3 0%, #63408c 100%)'
+                                            ? 'linear-gradient(135deg, #3A4480 0%, #2D3566 100%)'
                                             : isExit
-                                                ? 'rgba(245, 101, 101, 0.08)'
-                                                : 'rgba(102, 126, 234, 0.08)',
+                                                ? 'rgba(245, 101, 101, 0.1)'
+                                                : 'rgba(76, 91, 167, 0.1)',
                                         color: isActive 
                                             ? '#ffffff' 
                                             : isExit 
                                                 ? 'error.main' 
                                                 : 'primary.main',
                                         transform: 'translateX(2px)',
+                                        boxShadow: isActive ? '0px 6px 20px rgba(76, 91, 167, 0.32)' : '0px 2px 8px rgba(76, 91, 167, 0.12)',
                                     },
                                     transition: 'all 0.2s ease',
                                 }}
@@ -365,7 +370,11 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
             PaperProps={{
                 sx: { 
                     borderRadius: '16px',
-                    boxShadow: '0px 8px 32px rgba(0, 0, 0, 0.12)',
+                    border: '1px solid rgba(255, 255, 255, 0.3)',
+                    background: 'rgba(255, 255, 255, 0.95)',
+                    backdropFilter: 'blur(20px) saturate(180%)',
+                    WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                    boxShadow: '0px 16px 48px rgba(76, 91, 167, 0.24)',
                 }
             }}
         >
