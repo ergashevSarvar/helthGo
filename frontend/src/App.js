@@ -2,6 +2,7 @@ import { BrowserRouter as Router } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import AppRoutes from './routes/AppRoutes';
+import BarcodeScanner from './components/BarcodeScanner';
 
 // Component to handle scroll restoration when leaving Login page
 function ScrollHandler() {
@@ -43,6 +44,7 @@ function App() {
     return (
         <Router>
             <ScrollHandler />
+            <BarcodeScanner />
             <AppRoutes />
         </Router>
     );
