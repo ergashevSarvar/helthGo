@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Login from '../pages/Login';
-import Dashboard from '../pages/Dashboard';
+import Dashboard from '../pages/ModernDashboard';
 import Profile from '../pages/Profile';
 import Settings from '../pages/Settings';
 import ProtectedRoute from '../components/ProtectedRoute';

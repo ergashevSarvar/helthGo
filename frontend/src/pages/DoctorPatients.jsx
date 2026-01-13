@@ -90,73 +90,89 @@ export default function DoctorPatients() {
         console.log('Canvas Ref Current:', qrCanvasRef.current);
         
         // Faqat 5-qadamda (Generation) va medicalReportId mavjud bo'lsa
-        if (activeStep === 4 && medicalReportId && qrCanvasRef.current) {
-            const canvas = qrCanvasRef.current;
-            const qrCodeUrl = `https://api.mctac.uz/api/medical-report/pdf/${medicalReportId}`;
-            
-            console.log('=== GENERATING QR CODE ===');
-            console.log('QR Code URL:', qrCodeUrl);
-            
-            // Canvas o'lchamini to'g'rilash
-            canvas.width = 100;
-            canvas.height = 100;
-            
-            QRCodeLib.toCanvas(
-                canvas,
-                qrCodeUrl,
-                {
-                    width: 100,
-                    margin: 0,
-                    color: {
-                        dark: '#195569',
-                        light: '#ffffff'  // Oq fon
-                    },
-                    errorCorrectionLevel: 'H'
-                },
-                (error) => {
-                    if (error) {
-                        console.error('QR Code generation error:', error);
-                        return;
-                    }
-                    
-                    console.log('QR Code generated successfully');
-                    
-                    // Logo qo'shish
-                    const ctx = canvas.getContext('2d');
-                    const img = new Image();
-                    img.crossOrigin = 'anonymous';
-                    img.src = logoImage;
-                    img.onload = () => {
-                        const logoSize = 32;
-                        const x = (canvas.width - logoSize) / 2;
-                        const y = (canvas.height - logoSize) / 2;
-                        
-                        // Oq fon qo'shish (logo orqa foni)
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(x - 2, y - 2, logoSize + 4, logoSize + 4);
-                        
-                        // Logo chizish
-                        ctx.drawImage(img, x, y, logoSize, logoSize);
-                        console.log('Logo added to QR code successfully');
-                    };
-                    img.onerror = (err) => {
-                        console.error('Logo loading error:', err);
-                        console.log('QR code without logo is still visible');
-                    };
+        if (activeStep === 4 && medicalReportId) {
+            // Canvas element DOM'ga qo'shilguncha kutish
+            const generateQRWithDelay = () => {
+                const canvas = qrCanvasRef.current;
+                
+                if (!canvas) {
+                    console.log('Canvas not ready yet, retrying...');
+                    // Canvas element hali tayyor emas, 100ms dan keyin qayta urinish
+                    setTimeout(generateQRWithDelay, 100);
+                    return;
                 }
-            );
+                
+                const qrCodeUrl = `https://mctac.uz/xulosa/${medicalReportId}`;
+                
+                console.log('=== GENERATING QR CODE ===');
+                console.log('QR Code URL:', qrCodeUrl);
+                
+                // Canvas o'lchamini to'g'rilash
+                canvas.width = 100;
+                canvas.height = 100;
+                
+                QRCodeLib.toCanvas(
+                    canvas,
+                    qrCodeUrl,
+                    {
+                        width: 100,
+                        margin: 0,
+                        color: {
+                            dark: '#195569',
+                            light: '#ffffff'  // Oq fon
+                        },
+                        errorCorrectionLevel: 'H'
+                    },
+                    (error) => {
+                        if (error) {
+                            console.error('QR Code generation error:', error);
+                            return;
+                        }
+                        
+                        console.log('QR Code generated successfully');
+                        
+                        // Logo qo'shish
+                        const ctx = canvas.getContext('2d');
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        img.src = logoImage;
+                        img.onload = () => {
+                            const logoSize = 32;
+                            const x = (canvas.width - logoSize) / 2;
+                            const y = (canvas.height - logoSize) / 2;
+                            
+                            // Oq fon qo'shish (logo orqa foni)
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(x - 2, y - 2, logoSize + 4, logoSize + 4);
+                            
+                            // Logo chizish
+                            ctx.drawImage(img, x, y, logoSize, logoSize);
+                            console.log('Logo added to QR code successfully');
+                        };
+                        img.onerror = (err) => {
+                            console.error('Logo loading error:', err);
+                            console.log('QR code without logo is still visible');
+                        };
+                    }
+                );
+            };
+            
+            // Canvas element tayyor bo'lishi uchun biroz kutish
+            setTimeout(generateQRWithDelay, 50);
         }
     }, [medicalReportId, activeStep]);
 
-    // 5-qadamga o'tilganda, agar medicalReportId yo'q bo'lsa, darhol saqlash
+    // 5-qadamga o'tilganda, avtomatik yakunlash va saqlash
     useEffect(() => {
-        const ensureMedicalReportId = async () => {
-            if (activeStep === 4 && !medicalReportId && reportBooking) {
-                console.log('=== 5-QADAM: Creating medical report for QR code ===');
+        const ensureMedicalReportCompleted = async () => {
+            if (activeStep === 4 && reportBooking) {
+                console.log('=== 5-QADAM: Finalizing medical report ===');
+                console.log('Medical Report ID:', medicalReportId);
+                // Har doim isCompleted = true bilan saqlash
                 await saveMedicalReport(4, true);
             }
         };
-        ensureMedicalReportId();
+        ensureMedicalReportCompleted();
     }, [activeStep]);
 
     useEffect(() => {
@@ -651,7 +667,9 @@ export default function DoctorPatients() {
         // Oynani yopishdan oldin joriy qadamdagi ma'lumotlarni saqlash
         if (medicalReportId) {
             console.log('=== CLOSING REPORT - SAVING CURRENT STEP ===');
-            await saveMedicalReport(activeStep, false);
+            // 5-qadamda yopilsa, yakunlangan deb belgilash
+            const shouldMarkCompleted = (activeStep === 4);
+            await saveMedicalReport(activeStep, shouldMarkCompleted);
         }
         
         setReportDrawerOpen(false);
