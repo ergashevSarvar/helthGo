@@ -160,13 +160,10 @@ const getMenuSections = (userType, t) => {
     }
 };
 
-export default function Sidebar({ user, onMenuItemClick, activeItem, open, onToggle }) {
-    const successAudioRef = useRef(null);
-    const { t, i18n } = useTranslation();
+export default function Sidebar({ user, onMenuItemClick, activeItem }) {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const { theme, sidebarExpanded, toggleSidebar } = useTheme();
-    const qrInstruction = t('qr_scanner_instruction');
-    const tgHintText = t('qr_scanner_tg_hint');
     const userRole = (user?.userType || user?.user_type);
     const menuSections = getMenuSections(userRole, t);
     const [exitDialogOpen, setExitDialogOpen] = useState(false);
@@ -433,7 +430,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                 <ListItemButton
                                     onClick={() => handleMenuClick(item.id)}
                                     sx={{
-                                        borderRadius: open ? '12px' : '50%',
+                                        borderRadius: sidebarExpanded ? '12px' : '50%',
                                         mx: 1,
                                         px: sidebarExpanded ? 2 : 1.5,
                                         justifyContent: sidebarExpanded ? 'initial' : 'center',

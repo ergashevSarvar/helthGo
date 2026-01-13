@@ -44,7 +44,7 @@ function ScrollHandler() {
 function App() {
     return (
         <ThemeProvider>
-          <Router>
+            <Router>
                 <ScrollHandler />
                 <BarcodeScanner />
                 <AppRoutes />
