@@ -1,0 +1,201 @@
+// src/components/InterfaceSettings.jsx
+import React from 'react';
+import {
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    IconButton,
+    Box,
+    Typography,
+    ToggleButtonGroup,
+    ToggleButton,
+    Grid,
+    Paper,
+} from '@mui/material';
+import {
+    Close as CloseIcon,
+    Circle as CircleIcon,
+    ViewSidebar as ViewSidebarIcon,
+    ViewCompact as ViewCompactIcon,
+} from '@mui/icons-material';
+import { useTranslation } from 'react-i18next';
+import { useTheme } from '../context/ThemeContext';
+import { getThemeList } from '../theme/themes';
+
+export default function InterfaceSettings({ open, onClose }) {
+    const { t } = useTranslation();
+    const { theme, themeId, changeTheme, sidebarExpanded, setSidebarExpanded } = useTheme();
+    const themes = getThemeList();
+
+    const handleLayoutChange = (event, newLayout) => {
+        if (newLayout !== null) {
+            setSidebarExpanded(newLayout === 'expanded');
+        }
+    };
+
+    return (
+        <Dialog
+            open={open}
+            onClose={onClose}
+            maxWidth="xs"
+            fullWidth
+            PaperProps={{
+                sx: {
+                    borderRadius: '16px',
+                    maxHeight: '80vh',
+                }
+            }}
+        >
+            <DialogTitle
+                sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    pb: 2,
+                    borderBottom: '1px solid #e0e0e0',
+                }}
+            >
+                <Typography variant="h6" fontWeight="bold">
+                    {t('interface_settings') || 'Interfeys boshqaruvi'}
+                </Typography>
+                <IconButton onClick={onClose} size="small">
+                    <CloseIcon />
+                </IconButton>
+            </DialogTitle>
+
+            <DialogContent sx={{ pt: 3 }}>
+                {/* Menyu rangi */}
+                <Box sx={{ mb: 4 }}>
+                    <Typography
+                        variant="subtitle2"
+                        sx={{
+                            mb: 2,
+                            color: 'text.secondary',
+                            fontWeight: 600,
+                            fontSize: '0.875rem',
+                        }}
+                    >
+                        {t('menu_color') || 'Menyu rangi'}
+                    </Typography>
+                    <Grid container spacing={2}>
+                        {themes.map((themeItem) => (
+                            <Grid item xs={6} key={themeItem.id}>
+                                <Paper
+                                    onClick={() => changeTheme(themeItem.id)}
+                                    sx={{
+                                        p: 2,
+                                        borderRadius: '12px',
+                                        border: `2px solid ${themeId === themeItem.id ? themeItem.colors.primary : '#e0e0e0'}`,
+                                        cursor: 'pointer',
+                                        transition: 'all 0.2s',
+                                        backgroundColor: themeId === themeItem.id ? `${themeItem.colors.primary}08` : '#fff',
+                                        '&:hover': {
+                                            borderColor: themeItem.colors.primary,
+                                            transform: 'translateY(-2px)',
+                                            boxShadow: 2,
+                                        },
+                                    }}
+                                >
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                        <CircleIcon
+                                            sx={{
+                                                fontSize: 28,
+                                                color: themeItem.colors.primary,
+                                            }}
+                                        />
+                                        <Typography
+                                            variant="body2"
+                                            fontWeight={themeId === themeItem.id ? 700 : 500}
+                                            sx={{ color: 'text.primary' }}
+                                        >
+                                            {themeItem.nameUz}
+                                        </Typography>
+                                    </Box>
+                                </Paper>
+                            </Grid>
+                        ))}
+                    </Grid>
+                </Box>
+
+                {/* Andoza */}
+                <Box>
+                    <Typography
+                        variant="subtitle2"
+                        sx={{
+                            mb: 2,
+                            color: 'text.secondary',
+                            fontWeight: 600,
+                            fontSize: '0.875rem',
+                        }}
+                    >
+                        {t('layout') || 'Andoza'}
+                    </Typography>
+                    <ToggleButtonGroup
+                        value={sidebarExpanded ? 'expanded' : 'compact'}
+                        exclusive
+                        onChange={handleLayoutChange}
+                        fullWidth
+                        sx={{
+                            '& .MuiToggleButton-root': {
+                                py: 1.5,
+                                borderRadius: '12px',
+                                border: '2px solid #e0e0e0',
+                                textTransform: 'none',
+                                fontWeight: 600,
+                                '&.Mui-selected': {
+                                    backgroundColor: `${theme.colors.primary}15`,
+                                    borderColor: theme.colors.primary,
+                                    color: theme.colors.primary,
+                                    '&:hover': {
+                                        backgroundColor: `${theme.colors.primary}25`,
+                                    },
+                                },
+                            },
+                        }}
+                    >
+                        <ToggleButton value="compact">
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <ViewCompactIcon />
+                                <Typography variant="body2" fontWeight="inherit">
+                                    {t('classic') || 'Klassik'}
+                                </Typography>
+                            </Box>
+                        </ToggleButton>
+                        <ToggleButton value="expanded">
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <ViewSidebarIcon />
+                                <Typography variant="body2" fontWeight="inherit">
+                                    {t('standard') || 'Standart'}
+                                </Typography>
+                            </Box>
+                        </ToggleButton>
+                    </ToggleButtonGroup>
+
+                    {/* Layout Preview */}
+                    <Box
+                        sx={{
+                            mt: 2,
+                            p: 2,
+                            borderRadius: '12px',
+                            backgroundColor: '#f5f5f5',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 1.5,
+                        }}
+                    >
+                        <Box
+                            sx={{
+                                width: sidebarExpanded ? 80 : 40,
+                                height: 60,
+                                backgroundColor: theme.colors.primary,
+                                borderRadius: '8px',
+                                transition: 'all 0.3s',
+                            }}
+                        />
+                        <Box sx={{ flex: 1, height: 60, backgroundColor: '#fff', borderRadius: '8px' }} />
+                    </Box>
+                </Box>
+            </DialogContent>
+        </Dialog>
+    );
+}

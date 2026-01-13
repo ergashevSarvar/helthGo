@@ -55,6 +55,13 @@ const resources = {
             "notification_settings_description": "Билдиришнома созламалари тез орада қўшилади",
             "preview": "Намуна",
             "sample": "Мисол",
+            
+            // Interface Settings
+            "interface_settings": "Интерфейс бошқаруви",
+            "menu_color": "Меню ранги",
+            "layout": "Андоза",
+            "classic": "Классик",
+            "standard": "Стандарт",
 
             // New Role-based Menu Items
             "doctors": "Шифокорлар",
@@ -361,6 +368,13 @@ const resources = {
             "notification_settings_description": "Настройки уведомлений скоро будут добавлены",
             "preview": "Предпросмотр",
             "sample": "Образец",
+            
+            // Interface Settings
+            "interface_settings": "Управление интерфейсом",
+            "menu_color": "Цвет меню",
+            "layout": "Макет",
+            "classic": "Классический",
+            "standard": "Стандартный",
 
             // New Role-based Menu Items
             "doctors": "Врачи",

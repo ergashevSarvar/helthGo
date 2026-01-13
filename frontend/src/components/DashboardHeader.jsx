@@ -17,11 +17,13 @@ import {
     Settings as SettingsIcon,
     Person as PersonIcon,
     Logout as LogoutIcon,
+    Palette as PaletteIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import LanguageSwitcher from './LanguageSwitcher';
+import InterfaceSettings from './InterfaceSettings';
 import api from '../api/axios';
 
 export default function DashboardHeader({ user, title }) {
@@ -29,6 +31,7 @@ export default function DashboardHeader({ user, title }) {
     const { t } = useTranslation();
     const { theme } = useTheme();
     const [anchorEl, setAnchorEl] = React.useState(null);
+    const [interfaceSettingsOpen, setInterfaceSettingsOpen] = React.useState(false);
     const open = Boolean(anchorEl);
 
     // Photo display logic
@@ -119,15 +122,26 @@ export default function DashboardHeader({ user, title }) {
                     </Badge>
                 </IconButton>
 
-                {/* Settings */}
+                {/* Interface Settings */}
                 <IconButton
-                    onClick={() => navigate('/settings')}
+                    onClick={() => setInterfaceSettingsOpen(true)}
                     sx={{
                         backgroundColor: `${theme.colors.primary}10`,
                         color: theme.colors.primary,
                         '&:hover': { 
                             backgroundColor: `${theme.colors.primary}20`,
                         },
+                    }}
+                >
+                    <PaletteIcon />
+                </IconButton>
+
+                {/* Settings */}
+                <IconButton
+                    onClick={() => navigate('/settings')}
+                    sx={{
+                        backgroundColor: '#f5f5f5',
+                        '&:hover': { backgroundColor: '#e0e0e0' },
                     }}
                 >
                     <SettingsIcon />
@@ -202,6 +216,12 @@ export default function DashboardHeader({ user, title }) {
                         {t('logout')}
                     </MenuItem>
                 </Menu>
+
+                {/* Interface Settings Modal */}
+                <InterfaceSettings
+                    open={interfaceSettingsOpen}
+                    onClose={() => setInterfaceSettingsOpen(false)}
+                />
             </Box>
         </Box>
     );

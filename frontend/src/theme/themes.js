@@ -2,9 +2,9 @@
 export const themes = {
   default: {
     id: 'default',
-    name: 'Default Blue',
-    nameUz: 'Standart Ko\'k',
-    nameRu: 'Стандартный Синий',
+    name: 'Default',
+    nameUz: 'Standart',
+    nameRu: 'Стандартный',
     colors: {
       primary: '#465399',
       primaryLight: '#4C5BA7',
@@ -21,11 +21,11 @@ export const themes = {
       info: '#17a2b8',
     }
   },
-  ocean: {
-    id: 'ocean',
-    name: 'Ocean Breeze',
-    nameUz: 'Okean Shamoli',
-    nameRu: 'Океанский Бриз',
+  brand: {
+    id: 'brand',
+    name: 'Brand',
+    nameUz: 'Brend',
+    nameRu: 'Бренд',
     colors: {
       primary: '#0891b2',
       primaryLight: '#06b6d4',
@@ -42,32 +42,11 @@ export const themes = {
       info: '#3b82f6',
     }
   },
-  sunset: {
-    id: 'sunset',
-    name: 'Sunset Glow',
-    nameUz: 'Quyosh Botishi',
-    nameRu: 'Закат',
-    colors: {
-      primary: '#f97316',
-      primaryLight: '#fb923c',
-      primaryDark: '#ea580c',
-      secondary: '#fbbf24',
-      accent: '#f59e0b',
-      background: '#fffbeb',
-      surface: '#ffffff',
-      text: '#78350f',
-      textLight: '#92400e',
-      success: '#22c55e',
-      warning: '#eab308',
-      error: '#dc2626',
-      info: '#06b6d4',
-    }
-  },
-  forest: {
-    id: 'forest',
-    name: 'Forest Green',
-    nameUz: 'O\'rmon Yashil',
-    nameRu: 'Лесной Зелёный',
+  teal: {
+    id: 'teal',
+    name: 'Teal',
+    nameUz: 'Moviy-yashil',
+    nameRu: 'Бирюзовый',
     colors: {
       primary: '#059669',
       primaryLight: '#10b981',
@@ -84,24 +63,24 @@ export const themes = {
       info: '#3b82f6',
     }
   },
-  purple: {
-    id: 'purple',
-    name: 'Royal Purple',
-    nameUz: 'Qirollik Binafsha',
-    nameRu: 'Королевский Фиолетовый',
+  rose: {
+    id: 'rose',
+    name: 'Rose',
+    nameUz: 'Pushti',
+    nameRu: 'Розовый',
     colors: {
-      primary: '#7c3aed',
-      primaryLight: '#8b5cf6',
-      primaryDark: '#6d28d9',
-      secondary: '#a78bfa',
-      accent: '#c4b5fd',
-      background: '#faf5ff',
+      primary: '#e11d48',
+      primaryLight: '#f43f5e',
+      primaryDark: '#be123c',
+      secondary: '#fb7185',
+      accent: '#fda4af',
+      background: '#fff1f2',
       surface: '#ffffff',
-      text: '#4c1d95',
-      textLight: '#5b21b6',
+      text: '#881337',
+      textLight: '#9f1239',
       success: '#10b981',
       warning: '#f59e0b',
-      error: '#ef4444',
+      error: '#dc2626',
       info: '#3b82f6',
     }
   }

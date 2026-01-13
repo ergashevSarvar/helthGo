@@ -477,11 +477,8 @@ export default function ModernDashboard() {
                         sx={{
                             p: 4,
                             borderRadius: 3,
-                            border: '1px solid rgba(255, 255, 255, 0.3)',
-                            background: 'linear-gradient(135deg, rgba(76, 91, 167, 0.75) 0%, rgba(58, 68, 128, 0.75) 100%)',
-                            backdropFilter: 'blur(16px) saturate(150%)',
-                            WebkitBackdropFilter: 'blur(16px) saturate(150%)',
-                            color: '#FFFFFF',
+                            border: '1px solid #e0e0e0',
+                            background: 'transparent',
                             textAlign: 'center',
                             height: '100%',
                             display: 'flex',
@@ -489,16 +486,7 @@ export default function ModernDashboard() {
                             justifyContent: 'center',
                             position: 'relative',
                             overflow: 'hidden',
-                            boxShadow: '0px 8px 24px rgba(76, 91, 167, 0.16)',
-                            '&::before': {
-                                content: '""',
-                                position: 'absolute',
-                                top: 0,
-                                left: 0,
-                                right: 0,
-                                bottom: 0,
-                                background: 'radial-gradient(circle at top right, rgba(255, 255, 255, 0.12) 0%, transparent 60%)',
-                            },
+                            boxShadow: 'none',
                         }}
                     >
                         <Box sx={{ position: 'relative', zIndex: 1 }}>
@@ -508,25 +496,24 @@ export default function ModernDashboard() {
                                     width: 80,
                                     height: 80,
                                     margin: '0 auto 2rem',
-                                    bgcolor: 'rgba(255, 255, 255, 0.2)',
+                                    bgcolor: 'primary.main',
                                     fontSize: '2rem',
                                     fontWeight: 700,
-                                    backdropFilter: 'blur(10px)',
-                                    border: '3px solid rgba(255, 255, 255, 0.3)',
+                                    border: '3px solid #e0e0e0',
                                 }}
                             >
                                 {!userData?.photo && (userData?.firstname?.[0]?.toUpperCase() || 'U')}
                             </Avatar>
                             
-                            <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>
+                            <Typography variant="h5" sx={{ fontWeight: 700, mb: 1, color: 'text.primary' }}>
                                 Xush kelibsiz!
                             </Typography>
                             
-                            <Typography variant="body1" sx={{ mb: 2, opacity: 0.9 }}>
+                            <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
                                 {[userData?.lastname, userData?.firstname, userData?.middlename].filter(Boolean).join(' ')}
                             </Typography>
                             
-                            <Typography variant="body2" sx={{ opacity: 0.8 }}>
+                            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                 Hadicha Medical тиббий марказига хуш келибсиз. Барча хизматлар ва маълумотлар бу ерда.
                             </Typography>
                         </Box>
