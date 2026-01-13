@@ -73,9 +73,11 @@ export default function ModernHeader({ user, title }) {
             sx={{
                 left: SIDEBAR_WIDTH,
                 width: `calc(100% - ${SIDEBAR_WIDTH}px)`,
-                background: 'transparent',
-                boxShadow: 'none',
-                borderBottom: 'none',
+                background: 'rgba(255, 255, 255, 0.5)',
+                backdropFilter: 'blur(20px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                boxShadow: '0px 2px 8px rgba(76, 91, 167, 0.04)',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.4)',
             }}
         >
             <Toolbar sx={{ minHeight: '72px !important', px: 2 }}>
@@ -172,7 +174,8 @@ export default function ModernHeader({ user, title }) {
                                 sx={{
                                     fontWeight: 600,
                                     color: 'text.primary',
-                                    lineHeight: 1.2,
+                                    lineHeight: 1.1,
+                                    mb: 0.25,
                                 }}
                             >
                                 {fullName}
@@ -182,6 +185,7 @@ export default function ModernHeader({ user, title }) {
                                 sx={{
                                     color: 'text.secondary',
                                     textTransform: 'capitalize',
+                                    lineHeight: 1,
                                 }}
                             >
                                 {user?.userType || user?.user_type || 'User'}
