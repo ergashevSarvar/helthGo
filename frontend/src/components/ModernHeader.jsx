@@ -78,17 +78,10 @@ export default function ModernHeader({ user, title }) {
                 borderBottom: 'none',
             }}
         >
-            <Toolbar sx={{ minHeight: '72px !important', px: 2, background: 'transparent' }}>
+            <Toolbar sx={{ minHeight: '64px !important', px: 3 }}>
                 {/* Title */}
                 <Box sx={{ flexGrow: 1 }}>
-                    <Typography
-                        variant="h5"
-                        sx={{
-                            fontWeight: 700,
-                            color: 'text.primary',
-                            letterSpacing: '-0.02em',
-                        }}
-                    >
+                    <Typography variant="h5" sx={{ fontWeight: 700 }}>
                         {title}
                     </Typography>
                 </Box>
@@ -98,33 +91,13 @@ export default function ModernHeader({ user, title }) {
                     {/* Notifications */}
                     <IconButton
                         sx={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: '12px',
-                            border: '1px solid rgba(255, 255, 255, 0.6)',
-                            background: 'rgba(255, 255, 255, 0.8)',
-                            boxShadow: '0px 4px 12px rgba(76, 91, 167, 0.08)',
                             '&:hover': {
-                                background: 'rgba(255, 255, 255, 0.95)',
-                                borderColor: 'primary.main',
-                                boxShadow: '0px 6px 16px rgba(76, 91, 167, 0.12)',
+                                backgroundColor: 'action.hover',
                             },
-                            transition: 'all 0.2s ease',
                         }}
                     >
-                        <Badge
-                            badgeContent={0}
-                            color="error"
-                            sx={{
-                                '& .MuiBadge-badge': {
-                                    fontSize: '0.625rem',
-                                    height: '18px',
-                                    minWidth: '18px',
-                                    borderRadius: '9px',
-                                },
-                            }}
-                        >
-                            <NotificationsIcon sx={{ fontSize: '20px', color: 'text.secondary' }} />
+                        <Badge badgeContent={0} color="error">
+                            <NotificationsIcon sx={{ fontSize: '24px', color: 'text.secondary' }} />
                         </Badge>
                     </IconButton>
 
@@ -136,52 +109,28 @@ export default function ModernHeader({ user, title }) {
                             alignItems: 'center',
                             gap: 1.5,
                             cursor: 'pointer',
-                            height: 44,
-                            px: 1.5,
-                            borderRadius: '12px',
-                            border: '1px solid rgba(255, 255, 255, 0.6)',
-                            background: 'rgba(255, 255, 255, 0.8)',
-                            boxShadow: '0px 4px 12px rgba(76, 91, 167, 0.08)',
+                            px: 1,
                             '&:hover': {
-                                background: 'rgba(255, 255, 255, 0.95)',
-                                borderColor: 'primary.main',
-                                boxShadow: '0px 6px 16px rgba(76, 91, 167, 0.12)',
+                                opacity: 0.8,
                             },
-                            transition: 'all 0.2s ease',
+                            transition: 'opacity 0.2s ease',
                         }}
                     >
                         <Avatar
                             src={getPhotoSrc(user?.photo)}
                             sx={{
-                                width: 32,
-                                height: 32,
+                                width: 36,
+                                height: 36,
                                 bgcolor: 'primary.main',
-                                fontSize: '0.875rem',
-                                fontWeight: 600,
                             }}
                         >
                             {!getPhotoSrc(user?.photo) && (user?.firstname?.[0]?.toUpperCase() || 'U')}
                         </Avatar>
                         <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-                            <Typography
-                                variant="body2"
-                                sx={{
-                                    fontWeight: 600,
-                                    color: 'text.primary',
-                                    lineHeight: 1.1,
-                                    mb: 0.25,
-                                }}
-                            >
+                            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
                                 {fullName}
                             </Typography>
-                            <Typography
-                                variant="caption"
-                                sx={{
-                                    color: 'text.secondary',
-                                    textTransform: 'capitalize',
-                                    lineHeight: 1,
-                                }}
-                            >
+                            <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1 }}>
                                 {user?.userType || user?.user_type || 'User'}
                             </Typography>
                         </Box>
@@ -193,21 +142,11 @@ export default function ModernHeader({ user, title }) {
                         open={Boolean(anchorEl)}
                         onClose={handleProfileMenuClose}
                         PaperProps={{
-                            elevation: 0,
                             sx: {
                                 mt: 1.5,
                                 minWidth: 200,
-                                borderRadius: '12px',
-                                border: '1px solid rgba(255, 255, 255, 0.3)',
-                                background: 'rgba(255, 255, 255, 0.98)',
-                                boxShadow: '0px 8px 24px rgba(76, 91, 167, 0.16)',
-                                '& .MuiMenuItem-root': {
-                                    borderRadius: '8px',
-                                    mx: 1,
-                                    my: 0.5,
-                                    px: 2,
-                                    py: 1.5,
-                                },
+                                borderRadius: '8px',
+                                boxShadow: '0px 4px 16px rgba(0, 0, 0, 0.1)',
                             },
                         }}
                         transformOrigin={{ horizontal: 'right', vertical: 'top' }}
