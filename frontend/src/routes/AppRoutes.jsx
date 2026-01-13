@@ -2,6 +2,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Login from '../pages/Login';
 import Dashboard from '../pages/Dashboard';
 import Profile from '../pages/Profile';
+import Settings from '../pages/Settings';
 import ProtectedRoute from '../components/ProtectedRoute';
 import RoleProtectedRoute from '../components/RoleProtectedRoute';
 import Courses from '../pages/Courses';
@@ -112,12 +113,9 @@ export default function AppRoutes() {
                 </RoleProtectedRoute>
             } />
             <Route path="/settings" element={
-                <RoleProtectedRoute roles={["superadmin", "admin"]}>
-                    <div style={{ padding: '20px' }}>
-                        <h2>Sozlamalar sahifasi</h2>
-                        <p>Bu sahifa hozircha ishlab chiqilmoqda...</p>
-                    </div>
-                </RoleProtectedRoute>
+                <ProtectedRoute>
+                    <Settings />
+                </ProtectedRoute>
             } />
             <Route path="/queues" element={
                 <RoleProtectedRoute roles={["superadmin", "admin"]}>

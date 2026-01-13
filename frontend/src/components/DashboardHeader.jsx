@@ -20,12 +20,14 @@ import {
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from '../context/ThemeContext';
 import LanguageSwitcher from './LanguageSwitcher';
 import api from '../api/axios';
 
 export default function DashboardHeader({ user, title }) {
     const navigate = useNavigate();
     const { t } = useTranslation();
+    const { theme } = useTheme();
     const [anchorEl, setAnchorEl] = React.useState(null);
     const open = Boolean(anchorEl);
 
@@ -119,9 +121,13 @@ export default function DashboardHeader({ user, title }) {
 
                 {/* Settings */}
                 <IconButton
+                    onClick={() => navigate('/settings')}
                     sx={{
-                        backgroundColor: '#f5f5f5',
-                        '&:hover': { backgroundColor: '#e0e0e0' },
+                        backgroundColor: `${theme.colors.primary}10`,
+                        color: theme.colors.primary,
+                        '&:hover': { 
+                            backgroundColor: `${theme.colors.primary}20`,
+                        },
                     }}
                 >
                     <SettingsIcon />

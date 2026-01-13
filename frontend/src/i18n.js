@@ -43,6 +43,19 @@ const resources = {
             "settings": "Созламалар",
             "profile": "Профил",
 
+            // Theme Customization
+            "theme": "Мавзу",
+            "theme_customization": "Мавзу созламалари",
+            "theme_customization_desc": "Ўзингизга мос рангни танланг",
+            "language": "Тил",
+            "language_settings": "Тил созламалари",
+            "language_change_description": "Тилни ўзгартириш учун юқоридаги тилни танланг",
+            "notifications": "Билдиришномалар",
+            "notification_settings": "Билдиришнома созламалари",
+            "notification_settings_description": "Билдиришнома созламалари тез орада қўшилади",
+            "preview": "Намуна",
+            "sample": "Мисол",
+
             // New Role-based Menu Items
             "doctors": "Шифокорлар",
             "doctor_schedules": "Иш вақтлари",
@@ -335,6 +348,19 @@ const resources = {
             "messages": "Сообщения",
             "settings": "Настройки",
             "profile": "Профиль",
+
+            // Theme Customization
+            "theme": "Тема",
+            "theme_customization": "Настройки темы",
+            "theme_customization_desc": "Выберите подходящий цвет",
+            "language": "Язык",
+            "language_settings": "Настройки языка",
+            "language_change_description": "Выберите язык выше, чтобы изменить его",
+            "notifications": "Уведомления",
+            "notification_settings": "Настройки уведомлений",
+            "notification_settings_description": "Настройки уведомлений скоро будут добавлены",
+            "preview": "Предпросмотр",
+            "sample": "Образец",
 
             // New Role-based Menu Items
             "doctors": "Врачи",

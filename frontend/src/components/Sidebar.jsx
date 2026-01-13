@@ -26,6 +26,7 @@ import { toast } from 'react-toastify';
 import logoImage from '../assets/logo_main.png';
 import api from '../api/axios';
 import { useNavigate } from 'react-router-dom';
+import { useTheme } from '../context/ThemeContext';
 import {
     Dashboard as DashboardIcon,
     Person as PersonIcon,
@@ -290,10 +291,11 @@ const getMenuSections = (userType, t) => {
     }
 };
 
-export default function Sidebar({ user, onMenuItemClick, activeItem, open, onToggle }) {
+export default function Sidebar({ user, onMenuItemClick, activeItem }) {
     const successAudioRef = useRef(null);
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
+    const { theme, sidebarExpanded, toggleSidebar } = useTheme();
     const qrInstruction = t('qr_scanner_instruction');
     const tgHintText = t('qr_scanner_tg_hint');
     const userRole = (user?.userType || user?.user_type);
@@ -615,14 +617,14 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
         <Drawer
             variant="permanent"
             sx={{
-                width: open ? drawerWidth : 70,
+                width: sidebarExpanded ? drawerWidth : 70,
                 flexShrink: 0,
                 transition: 'width 0.3s',
                 '& .MuiDrawer-paper': {
-                    width: open ? drawerWidth : 70,
+                    width: sidebarExpanded ? drawerWidth : 70,
                     boxSizing: 'border-box',
-                    backgroundColor: '#fff',
-                    borderRight: '1px solid #e0e0e0',
+                    backgroundColor: theme.colors.surface,
+                    borderRight: `1px solid ${theme.colors.primary}15`,
                     transition: 'width 0.3s',
                     overflowX: 'hidden',
                     display: 'flex',
@@ -636,7 +638,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
         >
             {/* Header */}
             <Box sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 }}>
-                {open && (
+                {sidebarExpanded && (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1, minWidth: 0 }}>
                         <Box
                             component="img"
@@ -652,7 +654,6 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                         <Typography 
                             variant="h6" 
                             fontWeight="bold" 
-                            color="primary"
                             sx={{
                                 fontSize: { xs: '0.9rem', sm: '1rem' },
                                 whiteSpace: 'nowrap',
@@ -660,13 +661,14 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                 textOverflow: 'ellipsis',
                                 flex: 1,
                                 minWidth: 0,
+                                color: theme.colors.primary,
                             }}
                         >
                             Hadicha Medical
                         </Typography>
                     </Box>
                 )}
-                {!open && (
+                {!sidebarExpanded && (
                     <Box
                         component="img"
                         src={logoImage}
@@ -679,15 +681,25 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                         }}
                     />
                 )}
-                <IconButton onClick={onToggle} size="small" sx={{ flexShrink: 0 }}>
-                    {open ? <MenuOpenIcon /> : <MenuIcon />}
+                <IconButton 
+                    onClick={toggleSidebar} 
+                    size="small" 
+                    sx={{ 
+                        flexShrink: 0,
+                        color: theme.colors.primary,
+                        '&:hover': {
+                            backgroundColor: `${theme.colors.primary}15`,
+                        }
+                    }}
+                >
+                    {sidebarExpanded ? <MenuOpenIcon /> : <MenuIcon />}
                 </IconButton>
             </Box>
 
             <Divider />
 
             {/* User Info */}
-            {open && (
+            {sidebarExpanded && (
                 <Box sx={{ p: 2, textAlign: 'center' }}>
                     <Avatar
                         src={getPhotoSrc(user?.photo)}
@@ -733,7 +745,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             }}>
                 {menuSections.map((section, sectionIndex) => (
                     <Box key={sectionIndex}>
-                        {open && (
+                        {sidebarExpanded && (
                             <Typography
                                 variant="caption"
                                 sx={{
@@ -757,8 +769,8 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                     sx={{
                                         borderRadius: '8px',
                                         mx: 1,
-                                        px: open ? 2 : 1.5,
-                                        justifyContent: open ? 'initial' : 'center',
+                                        px: sidebarExpanded ? 2 : 1.5,
+                                        justifyContent: sidebarExpanded ? 'initial' : 'center',
                                         backgroundColor:
                                             activeItem === item.id ? 'primary.main' : 'transparent',
                                         color: activeItem === item.id ? 'white' : (item.id === 'exit' ? '#d32f2f' : 'text.primary'),
@@ -772,7 +784,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                     <ListItemIcon
                                         sx={{
                                             minWidth: 0,
-                                            mr: open ? 2 : 'auto',
+                                            mr: sidebarExpanded ? 2 : 'auto',
                                             justifyContent: 'center',
                                             color: activeItem === item.id ? 'white' : (item.id === 'exit' ? '#d32f2f' : 'text.secondary'),
                                         }}
@@ -785,7 +797,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
                                             item.icon
                                         )}
                                     </ListItemIcon>
-                                    {open && (
+                                    {sidebarExpanded && (
                                         <ListItemText
                                             primary={item.text}
                                             primaryTypographyProps={{
@@ -1085,7 +1097,7 @@ export default function Sidebar({ user, onMenuItemClick, activeItem, open, onTog
             </Dialog>
 
             {/* Footer Text */}
-            {open && (
+            {sidebarExpanded && (
                 <Box
                     sx={{
                         mt: 'auto',

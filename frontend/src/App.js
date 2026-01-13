@@ -2,6 +2,7 @@ import { BrowserRouter as Router } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import AppRoutes from './routes/AppRoutes';
+import { ThemeProvider } from './context/ThemeContext';
 
 // Component to handle scroll restoration when leaving Login page
 function ScrollHandler() {
@@ -41,10 +42,12 @@ function ScrollHandler() {
 
 function App() {
     return (
-        <Router>
-            <ScrollHandler />
-            <AppRoutes />
-        </Router>
+        <ThemeProvider>
+            <Router>
+                <ScrollHandler />
+                <AppRoutes />
+            </Router>
+        </ThemeProvider>
     );
 }
 
