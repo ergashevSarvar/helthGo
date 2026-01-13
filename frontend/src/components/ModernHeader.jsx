@@ -78,7 +78,7 @@ export default function ModernHeader({ user, title }) {
                 borderBottom: 'none',
             }}
         >
-            <Toolbar sx={{ minHeight: '72px !important', px: 2 }}>
+            <Toolbar sx={{ minHeight: '72px !important', px: 2, background: 'transparent' }}>
                 {/* Title */}
                 <Box sx={{ flexGrow: 1 }}>
                     <Typography
