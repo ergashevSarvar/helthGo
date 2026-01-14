@@ -5,8 +5,10 @@ import {
     Drawer,
     List,
     ListItemButton,
+    ListItemText,
     Avatar,
     Tooltip,
+    Typography,
     Dialog,
     DialogTitle,
     DialogContent,
@@ -236,59 +238,128 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                 },
             }}
         >
-            {/* Logo */}
-            <Box sx={{ 
-                p: 2, 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                minHeight: 72,
-            }}>
-                <Box
-                    component="img"
-                    src={logoImage}
-                    alt="Logo"
-                    sx={{
-                        width: 40,
-                        height: 40,
-                        objectFit: 'contain',
-                        cursor: 'pointer',
-                    }}
-                    onClick={() => navigate('/dashboard')}
-                />
-            </Box>
+            {/* Logo - Only visible in compact mode */}
+            {!sidebarExpanded && (
+                <Box sx={{ 
+                    p: 2, 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center',
+                    flexDirection: 'column',
+                    minHeight: 72,
+                }}>
+                    <Box
+                        component="img"
+                        src={logoImage}
+                        alt="Logo"
+                        sx={{
+                            width: 40,
+                            height: 40,
+                            objectFit: 'contain',
+                            cursor: 'pointer',
+                        }}
+                        onClick={() => navigate('/dashboard')}
+                    />
+                    <Typography
+                        variant="caption"
+                        sx={{
+                            mt: 0.5,
+                            fontWeight: 600,
+                            color: 'text.primary',
+                            fontSize: '0.7rem',
+                        }}
+                    >
+                        HADICHA
+                    </Typography>
+                </Box>
+            )}
 
             {/* User Avatar */}
-            <Box sx={{ px: 1.5, pb: 2 }}>
-                <Tooltip title={[user?.lastname, user?.firstname, user?.middlename].filter(Boolean).join(' ') || 'User'} placement="right" arrow>
-                    <Avatar
-                        src={getPhotoSrc(user?.photo)}
-                        sx={{
-                            width: 48,
-                            height: 48,
-                            margin: '0 auto',
-                            bgcolor: 'primary.main',
-                            fontSize: '1.25rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            border: '2px solid rgba(255, 255, 255, 0.5)',
-                            boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.24)',
-                            '&:hover': {
-                                boxShadow: '0px 8px 20px rgba(76, 91, 167, 0.32)',
-                                transform: 'scale(1.05)',
-                            },
-                            transition: 'all 0.2s ease',
-                        }}
+            <Box sx={{ px: sidebarExpanded ? 2 : 1.5, pb: 2 }}>
+                {sidebarExpanded ? (
+                    <Box
                         onClick={() => navigate('/profile')}
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 1.5,
+                            p: 1.5,
+                            borderRadius: '12px',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s ease',
+                            '&:hover': {
+                                backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                            },
+                        }}
                     >
-                        {!getPhotoSrc(user?.photo) && (user?.firstname?.[0]?.toUpperCase() || 'U')}
-                    </Avatar>
-                </Tooltip>
+                        <Avatar
+                            src={getPhotoSrc(user?.photo)}
+                            sx={{
+                                width: 40,
+                                height: 40,
+                                bgcolor: 'primary.main',
+                                fontSize: '1rem',
+                                fontWeight: 600,
+                            }}
+                        >
+                            {!getPhotoSrc(user?.photo) && (user?.firstname?.[0]?.toUpperCase() || 'U')}
+                        </Avatar>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <Typography
+                                variant="body2"
+                                sx={{
+                                    fontWeight: 600,
+                                    color: 'text.primary',
+                                    lineHeight: 1.2,
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                }}
+                            >
+                                {[user?.lastname, user?.firstname, user?.middlename].filter(Boolean).join(' ') || 'User'}
+                            </Typography>
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    color: 'text.secondary',
+                                    fontSize: '0.75rem',
+                                }}
+                            >
+                                {user?.userType || user?.user_type || 'User'}
+                            </Typography>
+                        </Box>
+                    </Box>
+                ) : (
+                    <Tooltip title={[user?.lastname, user?.firstname, user?.middlename].filter(Boolean).join(' ') || 'User'} placement="right" arrow>
+                        <Avatar
+                            src={getPhotoSrc(user?.photo)}
+                            sx={{
+                                width: 48,
+                                height: 48,
+                                margin: '0 auto',
+                                bgcolor: 'primary.main',
+                                fontSize: '1.25rem',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                border: '2px solid rgba(255, 255, 255, 0.5)',
+                                boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.24)',
+                                '&:hover': {
+                                    boxShadow: '0px 8px 20px rgba(76, 91, 167, 0.32)',
+                                    transform: 'scale(1.05)',
+                                },
+                                transition: 'all 0.2s ease',
+                            }}
+                            onClick={() => navigate('/profile')}
+                        >
+                            {!getPhotoSrc(user?.photo) && (user?.firstname?.[0]?.toUpperCase() || 'U')}
+                        </Avatar>
+                    </Tooltip>
+                )}
             </Box>
 
             {/* Menu Items */}
             <List sx={{ 
-                px: 1,
+                px: sidebarExpanded ? 1.5 : 1,
                 flexGrow: 1,
                 overflowY: 'auto',
                 overflowX: 'hidden',
@@ -309,7 +380,7 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                                     height: '1px',
                                     bgcolor: 'rgba(226, 232, 240, 0.6)',
                                     my: 1.5,
-                                    mx: 1.5,
+                                    mx: sidebarExpanded ? 2 : 1.5,
                                 }}
                             />
                         );
@@ -318,61 +389,84 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                     const isActive = activeItem === item.id;
                     const isExit = item.id === 'exit';
 
-                    return (
-                        <Tooltip key={item.id} title={item.text} placement="right" arrow>
-                            <ListItemButton
-                                onClick={() => handleMenuClick(item.id)}
-                                sx={{
-                                    borderRadius: '50%',
-                                    mb: 0.5,
-                                    minHeight: 48,
-                                    width: 48,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    px: 0,
-                                    mx: 'auto',
-                                    background: isActive 
-                                        ? 'linear-gradient(135deg, #4C5BA7 0%, #3A4480 100%)'
+                    const listItemButton = (
+                        <ListItemButton
+                            onClick={() => handleMenuClick(item.id)}
+                            sx={{
+                                borderRadius: sidebarExpanded ? '12px' : '50%',
+                                mb: 0.5,
+                                minHeight: 48,
+                                width: sidebarExpanded ? 'auto' : 48,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: sidebarExpanded ? 'flex-start' : 'center',
+                                px: sidebarExpanded ? 2 : 0,
+                                mx: sidebarExpanded ? 0 : 'auto',
+                                gap: sidebarExpanded ? 1.5 : 0,
+                                background: isActive 
+                                    ? `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`
+                                    : isExit
+                                        ? 'rgba(245, 101, 101, 0.1)'
+                                        : 'rgba(255, 255, 255, 0.6)',
+                                color: isActive 
+                                    ? '#ffffff' 
+                                    : isExit 
+                                        ? 'error.main' 
+                                        : theme.colors.text,
+                                boxShadow: isActive 
+                                    ? `0px 4px 16px ${theme.colors.primary}24` 
+                                    : '0 2px 8px rgba(0, 0, 0, 0.05)',
+                                transition: 'all 0.2s ease',
+                                '&:hover': {
+                                    background: isActive
+                                        ? `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primaryDark} 100%)`
                                         : isExit
-                                            ? 'rgba(245, 101, 101, 0.1)'
-                                            : 'rgba(255, 255, 255, 0.6)',
+                                            ? 'rgba(245, 101, 101, 0.2)'
+                                            : 'rgba(255, 255, 255, 0.9)',
                                     color: isActive 
                                         ? '#ffffff' 
                                         : isExit 
                                             ? 'error.main' 
-                                            : 'rgba(76, 91, 167, 0.7)',
+                                            : theme.colors.primary,
+                                    transform: sidebarExpanded ? 'none' : 'translateY(-2px)',
                                     boxShadow: isActive 
-                                        ? '0px 4px 16px rgba(76, 91, 167, 0.24)' 
-                                        : '0 2px 8px rgba(0, 0, 0, 0.05)',
-                                    transition: 'all 0.2s ease',
-                                    '&:hover': {
-                                        background: isActive
-                                            ? 'linear-gradient(135deg, #3A4480 0%, #2D3566 100%)'
-                                            : isExit
-                                                ? 'rgba(245, 101, 101, 0.2)'
-                                                : 'rgba(255, 255, 255, 0.9)',
-                                        color: isActive 
-                                            ? '#ffffff' 
-                                            : isExit 
-                                                ? 'error.main' 
-                                                : 'primary.main',
-                                        transform: 'translateY(-2px)',
-                                        boxShadow: isActive 
-                                            ? '0px 6px 20px rgba(76, 91, 167, 0.32)' 
-                                            : '0 4px 12px rgba(0, 0, 0, 0.1)',
-                                    },
-                                }}
-                            >
-                                <Box sx={{ 
-                                    fontSize: '24px',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                }}>
-                                    {item.icon}
-                                </Box>
-                            </ListItemButton>
+                                        ? `0px 6px 20px ${theme.colors.primary}32` 
+                                        : '0 4px 12px rgba(0, 0, 0, 0.1)',
+                                },
+                            }}
+                        >
+                            <Box sx={{ 
+                                fontSize: '24px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
+                            }}>
+                                {item.icon}
+                            </Box>
+                            {sidebarExpanded && (
+                                <ListItemText
+                                    primary={item.text}
+                                    primaryTypographyProps={{
+                                        sx: {
+                                            fontWeight: isActive ? 600 : 500,
+                                            fontSize: '0.875rem',
+                                            color: 'inherit',
+                                        }
+                                    }}
+                                />
+                            )}
+                        </ListItemButton>
+                    );
+
+                    // Tooltip faqat compact holatda ko'rsatiladi
+                    if (sidebarExpanded) {
+                        return <Box key={item.id}>{listItemButton}</Box>;
+                    }
+
+                    return (
+                        <Tooltip key={item.id} title={item.text} placement="right" arrow>
+                            {listItemButton}
                         </Tooltip>
                     );
                 })}
