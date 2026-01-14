@@ -16,6 +16,7 @@ import {
     IconButton,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from '../context/ThemeContext';
 import logoImage from '../assets/logo_main.png';
 import api from '../api/axios';
 import { useNavigate } from 'react-router-dom';
@@ -38,7 +39,8 @@ import {
     Looks3 as Looks3Icon,
 } from '@mui/icons-material';
 
-const SIDEBAR_WIDTH = 72;
+const SIDEBAR_WIDTH_EXPANDED = 240;
+const SIDEBAR_WIDTH_COMPACT = 72;
 
 // Define menu items based on user type
 const getMenuItems = (userType, t) => {
@@ -108,9 +110,12 @@ const getMenuItems = (userType, t) => {
 export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const { theme, sidebarExpanded } = useTheme();
     const userRole = (user?.userType || user?.user_type);
     const menuItems = getMenuItems(userRole, t);
     const [exitDialogOpen, setExitDialogOpen] = useState(false);
+    
+    const sidebarWidth = sidebarExpanded ? SIDEBAR_WIDTH_EXPANDED : SIDEBAR_WIDTH_COMPACT;
 
     // Photo display logic
     const getPhotoSrc = (photo) => {
@@ -208,17 +213,18 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
         <Drawer
             variant="permanent"
             sx={{
-                width: SIDEBAR_WIDTH,
+                width: sidebarWidth,
                 flexShrink: 0,
+                transition: 'width 0.3s ease',
                 '& .MuiDrawer-paper': {
-                    width: SIDEBAR_WIDTH,
+                    width: sidebarWidth,
                     boxSizing: 'border-box',
-                    background: 'rgba(255, 255, 255, 0.5)',
+                    background: `rgba(255, 255, 255, 0.5)`,
                     backdropFilter: 'blur(24px) saturate(180%)',
                     WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-                    border: '1px solid rgba(255, 255, 255, 0.4)',
+                    border: `1px solid ${theme.colors.primary}15`,
                     borderRadius: '16px',
-                    boxShadow: '0 8px 32px rgba(76, 91, 167, 0.08)',
+                    boxShadow: `0 8px 32px ${theme.colors.primary}08`,
                     overflowX: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
@@ -226,6 +232,7 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                     position: 'fixed',
                     top: '10px',
                     left: '10px',
+                    transition: 'width 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
                 },
             }}
         >

@@ -1,9 +1,10 @@
 import { BrowserRouter as Router } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import AppRoutes from './routes/AppRoutes';
 import BarcodeScanner from './components/BarcodeScanner';
-import { ThemeProvider } from './context/ThemeContext';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 
 // Component to handle scroll restoration when leaving Login page
 function ScrollHandler() {
@@ -41,14 +42,25 @@ function ScrollHandler() {
     return null;
 }
 
-function App() {
+// Inner component to access theme context
+function AppContent() {
+    const { muiTheme } = useTheme();
+    
     return (
-        <ThemeProvider>
+        <MuiThemeProvider theme={muiTheme}>
             <Router>
                 <ScrollHandler />
                 <BarcodeScanner />
                 <AppRoutes />
             </Router>
+        </MuiThemeProvider>
+    );
+}
+
+function App() {
+    return (
+        <ThemeProvider>
+            <AppContent />
         </ThemeProvider>
     );
 }

@@ -1,10 +1,12 @@
 // src/components/ModernLayout.jsx
 import React from 'react';
 import { Box } from '@mui/material';
+import { useTheme } from '../context/ThemeContext';
 import ModernSidebar from './ModernSidebar';
 import ModernHeader from './ModernHeader';
 
-const SIDEBAR_WIDTH = 72;
+const SIDEBAR_WIDTH_EXPANDED = 240;
+const SIDEBAR_WIDTH_COMPACT = 72;
 
 export default function ModernLayout({ 
     user, 
@@ -13,11 +15,14 @@ export default function ModernLayout({
     title,
     children 
 }) {
+    const { sidebarExpanded, theme } = useTheme();
+    const sidebarWidth = sidebarExpanded ? SIDEBAR_WIDTH_EXPANDED : SIDEBAR_WIDTH_COMPACT;
+    
     return (
         <Box sx={{ 
             display: 'flex', 
             minHeight: '100vh',
-            background: 'linear-gradient(135deg, #E8EBF3 0%, #EEF0F8 50%, #E5E9F5 100%)',
+            background: `linear-gradient(135deg, ${theme.colors.background} 0%, ${theme.colors.background} 50%, ${theme.colors.background} 100%)`,
             position: 'relative',
             '&::before': {
                 content: '""',
@@ -26,7 +31,7 @@ export default function ModernLayout({
                 left: 0,
                 right: 0,
                 bottom: 0,
-                background: 'radial-gradient(circle at 20% 50%, rgba(76, 91, 167, 0.06) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(118, 75, 162, 0.04) 0%, transparent 50%)',
+                background: `radial-gradient(circle at 20% 50%, ${theme.colors.primary}06 0%, transparent 50%), radial-gradient(circle at 80% 80%, ${theme.colors.secondary}04 0%, transparent 50%)`,
                 pointerEvents: 'none',
                 zIndex: 0,
             }
@@ -43,12 +48,13 @@ export default function ModernLayout({
                 component="main"
                 sx={{
                     flexGrow: 1,
-                    ml: `${SIDEBAR_WIDTH + 20}px`, // Sidebar width + left margin (10px) + gap (10px)
+                    ml: `${sidebarWidth + 20}px`, // Sidebar width + left margin (10px) + gap (10px)
                     minHeight: '100vh',
                     display: 'flex',
                     flexDirection: 'column',
                     position: 'relative',
                     zIndex: 1,
+                    transition: 'margin-left 0.3s ease',
                 }}
             >
                 {/* Header */}

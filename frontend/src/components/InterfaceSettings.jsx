@@ -133,35 +133,39 @@ export default function InterfaceSettings({ open, onClose }) {
                             {t('layout') || 'Andoza'}
                         </Typography>
                         <ToggleButtonGroup
-                                value={sidebarExpanded ? 'expanded' : 'compact'}
+                            value={sidebarExpanded ? 'expanded' : 'compact'}
                             exclusive
                             onChange={handleLayoutChange}
                             fullWidth
                             sx={{
-                            '& .MuiToggleButton-root': {
-                                py: 1.5,
-                                borderRadius: '12px',
-                                border: '2px solid #e0e0e0',
-                                textTransform: 'none',
-                                fontWeight: 600,
-                                '&.Mui-selected': {
-                                    backgroundColor: `${theme.colors.primary}15`,
-                                    borderColor: theme.colors.primary,
-                                    color: theme.colors.primary,
-                                    '&:hover': {
-                                        backgroundColor: `${theme.colors.primary}25`,
+                                '& .MuiToggleButton-root': {
+                                    py: 1.5,
+                                    borderRadius: '12px',
+                                    border: '2px solid #e0e0e0',
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    flex: 1,
+                                    '&:first-of-type': {
+                                        marginRight: '8px',
+                                    },
+                                    '&.Mui-selected': {
+                                        backgroundColor: `${theme.colors.primary}15`,
+                                        borderColor: theme.colors.primary,
+                                        color: theme.colors.primary,
+                                        '&:hover': {
+                                            backgroundColor: `${theme.colors.primary}25`,
+                                        },
                                     },
                                 },
-                            },
                             }}
                         >
                             <ToggleButton value="compact">
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <ViewCompactIcon />
-                                <Typography variant="body2" fontWeight="inherit">
-                                    {t('classic') || 'Klassik'}
-                                </Typography>
-                            </Box>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <ViewCompactIcon />
+                                    <Typography variant="body2" fontWeight="inherit">
+                                        {t('classic') || 'Klassik'}
+                                    </Typography>
+                                </Box>
                             </ToggleButton>
                             <ToggleButton value="expanded">
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

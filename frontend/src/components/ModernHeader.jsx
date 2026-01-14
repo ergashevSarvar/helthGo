@@ -23,16 +23,21 @@ import {
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from '../context/ThemeContext';
 import InterfaceSettings from './InterfaceSettings';
 import api from '../api/axios';
 
-const SIDEBAR_WIDTH = 72;
+const SIDEBAR_WIDTH_EXPANDED = 240;
+const SIDEBAR_WIDTH_COMPACT = 72;
 
 export default function ModernHeader({ user, title }) {
     const navigate = useNavigate();
     const { t } = useTranslation();
+    const { sidebarExpanded } = useTheme();
     const [anchorEl, setAnchorEl] = React.useState(null);
     const [interfaceSettingsOpen, setInterfaceSettingsOpen] = React.useState(false);
+    
+    const sidebarWidth = sidebarExpanded ? SIDEBAR_WIDTH_EXPANDED : SIDEBAR_WIDTH_COMPACT;
 
     const handleProfileMenuOpen = (event) => {
         setAnchorEl(event.currentTarget);
@@ -74,14 +79,15 @@ export default function ModernHeader({ user, title }) {
             position="fixed"
             elevation={0}
             sx={{
-                left: SIDEBAR_WIDTH,
-                width: `calc(100% - ${SIDEBAR_WIDTH}px)`,
+                left: sidebarWidth,
+                width: `calc(100% - ${sidebarWidth}px)`,
                 background: 'transparent !important',
                 backgroundColor: 'transparent !important',
                 boxShadow: 'none !important',
                 borderBottom: 'none',
                 backdropFilter: 'none',
                 WebkitBackdropFilter: 'none',
+                transition: 'left 0.3s ease, width 0.3s ease',
             }}
         >
             <Toolbar sx={{ 
