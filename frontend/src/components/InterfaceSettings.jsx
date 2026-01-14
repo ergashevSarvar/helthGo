@@ -66,21 +66,21 @@ export default function InterfaceSettings({ open, onClose }) {
 
                 {/* Content */}
                 <Box>
-                {/* Menyu rangi */}
-                <Box sx={{ mb: 4 }}>
-                    <Typography
-                        variant="subtitle2"
-                        sx={{
-                            mb: 2,
-                            color: 'text.secondary',
-                            fontWeight: 600,
-                            fontSize: '0.875rem',
-                        }}
-                    >
-                        {t('menu_color') || 'Menyu rangi'}
-                    </Typography>
-                    <Grid container spacing={2}>
-                        {themes.map((themeItem) => (
+                    {/* Menyu rangi */}
+                    <Box sx={{ mb: 4 }}>
+                        <Typography
+                            variant="subtitle2"
+                            sx={{
+                                mb: 2,
+                                color: 'text.secondary',
+                                fontWeight: 600,
+                                fontSize: '0.875rem',
+                            }}
+                        >
+                            {t('menu_color') || 'Menyu rangi'}
+                        </Typography>
+                        <Grid container spacing={2}>
+                            {themes.map((themeItem) => (
                             <Grid item xs={6} key={themeItem.id}>
                                 <Paper
                                     onClick={() => changeTheme(themeItem.id)}
@@ -115,29 +115,29 @@ export default function InterfaceSettings({ open, onClose }) {
                                     </Box>
                                 </Paper>
                             </Grid>
-                        ))}
-                    </Grid>
-                </Box>
+                            ))}
+                        </Grid>
+                    </Box>
 
-                {/* Andoza */}
-                <Box>
-                    <Typography
-                        variant="subtitle2"
-                        sx={{
-                            mb: 2,
-                            color: 'text.secondary',
-                            fontWeight: 600,
-                            fontSize: '0.875rem',
-                        }}
-                    >
-                        {t('layout') || 'Andoza'}
-                    </Typography>
-                    <ToggleButtonGroup
-                        value={sidebarExpanded ? 'expanded' : 'compact'}
-                        exclusive
-                        onChange={handleLayoutChange}
-                        fullWidth
-                        sx={{
+                    {/* Andoza */}
+                    <Box>
+                        <Typography
+                            variant="subtitle2"
+                            sx={{
+                                mb: 2,
+                                color: 'text.secondary',
+                                fontWeight: 600,
+                                fontSize: '0.875rem',
+                            }}
+                        >
+                            {t('layout') || 'Andoza'}
+                        </Typography>
+                        <ToggleButtonGroup
+                                value={sidebarExpanded ? 'expanded' : 'compact'}
+                            exclusive
+                            onChange={handleLayoutChange}
+                            fullWidth
+                            sx={{
                             '& .MuiToggleButton-root': {
                                 py: 1.5,
                                 borderRadius: '12px',
@@ -153,48 +153,49 @@ export default function InterfaceSettings({ open, onClose }) {
                                     },
                                 },
                             },
-                        }}
-                    >
-                        <ToggleButton value="compact">
+                            }}
+                        >
+                            <ToggleButton value="compact">
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 <ViewCompactIcon />
                                 <Typography variant="body2" fontWeight="inherit">
                                     {t('classic') || 'Klassik'}
                                 </Typography>
                             </Box>
-                        </ToggleButton>
-                        <ToggleButton value="expanded">
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <ViewSidebarIcon />
-                                <Typography variant="body2" fontWeight="inherit">
-                                    {t('standard') || 'Standart'}
-                                </Typography>
-                            </Box>
-                        </ToggleButton>
-                    </ToggleButtonGroup>
+                            </ToggleButton>
+                            <ToggleButton value="expanded">
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <ViewSidebarIcon />
+                                    <Typography variant="body2" fontWeight="inherit">
+                                        {t('standard') || 'Standart'}
+                                    </Typography>
+                                </Box>
+                            </ToggleButton>
+                        </ToggleButtonGroup>
 
-                    {/* Layout Preview */}
-                    <Box
-                        sx={{
-                            mt: 2,
-                            p: 2,
-                            borderRadius: '12px',
-                            backgroundColor: '#f5f5f5',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 1.5,
-                        }}
-                    >
+                        {/* Layout Preview */}
                         <Box
                             sx={{
-                                width: sidebarExpanded ? 80 : 40,
-                                height: 60,
-                                backgroundColor: theme.colors.primary,
-                                borderRadius: '8px',
-                                transition: 'all 0.3s',
+                                mt: 2,
+                                p: 2,
+                                borderRadius: '12px',
+                                backgroundColor: '#f5f5f5',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 1.5,
                             }}
-                        />
-                        <Box sx={{ flex: 1, height: 60, backgroundColor: '#fff', borderRadius: '8px' }} />
+                        >
+                            <Box
+                                sx={{
+                                    width: sidebarExpanded ? 80 : 40,
+                                    height: 60,
+                                    backgroundColor: theme.colors.primary,
+                                    borderRadius: '8px',
+                                    transition: 'all 0.3s',
+                                }}
+                            />
+                            <Box sx={{ flex: 1, height: 60, backgroundColor: '#fff', borderRadius: '8px' }} />
+                        </Box>
                     </Box>
                 </Box>
             </Box>

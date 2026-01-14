@@ -797,7 +797,7 @@ export default function Bookings() {
                     const patientPhone = patient ? (patient.phone || patient.phone1 || patient.login || '') : '';
                     const patientGender = patient ? (patient.gender || '') : '';
                     const patientBirthDate = patient ? (patient.birthDate || '') : '';
-
+                    
                     setFormData({
                         patientId: bookingData.patientId || '',
                         patientName: patientName,
