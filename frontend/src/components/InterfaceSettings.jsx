@@ -23,11 +23,14 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import { getThemeList } from '../theme/themes';
+import { useTheme as useMuiTheme } from '@mui/material';
 
 export default function InterfaceSettings({ open, onClose }) {
     const { t } = useTranslation();
-    const { theme, themeId, themeMode, changeTheme, changeThemeMode, sidebarExpanded, setSidebarExpanded } = useTheme();
-    const themes = getThemeList();
+    const { theme, themeId, themeMode, actualMode, changeTheme, changeThemeMode, sidebarExpanded, setSidebarExpanded } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = actualMode === 'dark';
+    const themes = getThemeList(true); // Dark theme'ni menu color'dan olib tashlaymiz
 
     const handleLayoutChange = (event, newLayout) => {
         if (newLayout !== null) {
@@ -41,6 +44,14 @@ export default function InterfaceSettings({ open, onClose }) {
         }
     };
 
+    const handleThemeChange = (newThemeId) => {
+        // Rang tanlanganda, avtomatik light mode'ga o'tkazamiz
+        if (themeMode === 'dark') {
+            changeThemeMode('light');
+        }
+        changeTheme(newThemeId);
+    };
+
     return (
         <Drawer
             anchor="right"
@@ -50,10 +61,17 @@ export default function InterfaceSettings({ open, onClose }) {
                 sx: {
                     width: { xs: '85vw', sm: 400 },
                     maxWidth: 400,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    backgroundImage: 'none',
                 }
             }}
         >
-            <Box sx={{ p: 3, height: '100%', overflowY: 'auto' }}>
+            <Box sx={{ 
+                p: 3, 
+                height: '100%', 
+                overflowY: 'auto',
+                backgroundColor: isDark ? theme.colors.surface : 'transparent',
+            }}>
                 {/* Header */}
                 <Box
                     sx={{
@@ -62,13 +80,13 @@ export default function InterfaceSettings({ open, onClose }) {
                         alignItems: 'center',
                         mb: 3,
                         pb: 2,
-                        borderBottom: '1px solid #e0e0e0',
+                        borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                     }}
                 >
-                    <Typography variant="h6" fontWeight="bold">
+                    <Typography variant="h6" fontWeight="bold" sx={{ color: 'text.primary' }}>
                         {t('interface_settings') || 'Interfeys boshqaruvi'}
                     </Typography>
-                    <IconButton onClick={onClose} size="small">
+                    <IconButton onClick={onClose} size="small" sx={{ color: 'text.primary' }}>
                         <CloseIcon />
                     </IconButton>
                 </Box>
@@ -97,10 +115,12 @@ export default function InterfaceSettings({ open, onClose }) {
                                 '& .MuiToggleButton-root': {
                                     py: 1.5,
                                     borderRadius: '12px',
-                                    border: '2px solid #e0e0e0',
+                                    border: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : '2px solid #e0e0e0',
                                     textTransform: 'none',
                                     fontWeight: 600,
                                     flex: 1,
+                                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'transparent',
+                                    color: 'text.primary',
                                     '&:not(:last-of-type)': {
                                         marginRight: '8px',
                                     },
@@ -111,6 +131,9 @@ export default function InterfaceSettings({ open, onClose }) {
                                         '&:hover': {
                                             backgroundColor: `${theme.colors.primary}25`,
                                         },
+                                    },
+                                    '&:hover': {
+                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
                                     },
                                 },
                             }}
@@ -159,18 +182,21 @@ export default function InterfaceSettings({ open, onClose }) {
                             {themes.map((themeItem) => (
                             <Grid item xs={6} key={themeItem.id}>
                                 <Paper
-                                    onClick={() => changeTheme(themeItem.id)}
+                                    onClick={() => handleThemeChange(themeItem.id)}
                                     sx={{
                                         p: 2,
                                         borderRadius: '12px',
-                                        border: `2px solid ${themeId === themeItem.id ? themeItem.colors.primary : '#e0e0e0'}`,
+                                        border: `2px solid ${themeId === themeItem.id ? themeItem.colors.primary : (isDark ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0')}`,
                                         cursor: 'pointer',
                                         transition: 'all 0.2s',
-                                        backgroundColor: themeId === themeItem.id ? `${themeItem.colors.primary}08` : '#fff',
+                                        backgroundColor: themeId === themeItem.id 
+                                            ? `${themeItem.colors.primary}08` 
+                                            : (isDark ? 'rgba(255, 255, 255, 0.05)' : '#fff'),
                                         '&:hover': {
                                             borderColor: themeItem.colors.primary,
                                             transform: 'translateY(-2px)',
-                                            boxShadow: 2,
+                                            boxShadow: isDark ? '0px 4px 12px rgba(0, 0, 0, 0.3)' : 2,
+                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f5f5f5',
                                         },
                                     }}
                                 >
@@ -259,7 +285,7 @@ export default function InterfaceSettings({ open, onClose }) {
                                 mt: 2,
                                 p: 2,
                                 borderRadius: '12px',
-                                backgroundColor: '#f5f5f5',
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f5f5f5',
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 1.5,
@@ -274,7 +300,12 @@ export default function InterfaceSettings({ open, onClose }) {
                                     transition: 'all 0.3s',
                                 }}
                             />
-                            <Box sx={{ flex: 1, height: 60, backgroundColor: '#fff', borderRadius: '8px' }} />
+                            <Box sx={{ 
+                                flex: 1, 
+                                height: 60, 
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#fff', 
+                                borderRadius: '8px' 
+                            }} />
                         </Box>
                     </Box>
                 </Box>

@@ -116,6 +116,10 @@ export const getTheme = (themeId = 'default') => {
   return themes[themeId] || themes.default;
 };
 
-export const getThemeList = () => {
-  return Object.values(themes);
+export const getThemeList = (excludeDark = false) => {
+  const themeList = Object.values(themes);
+  if (excludeDark) {
+    return themeList.filter(theme => theme.id !== 'dark');
+  }
+  return themeList;
 };

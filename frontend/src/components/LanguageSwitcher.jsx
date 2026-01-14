@@ -1,7 +1,8 @@
 // src/components/LanguageSwitcher.jsx
 import React from 'react';
-import { Box, Menu, MenuItem, Typography } from '@mui/material';
+import { Box, Menu, MenuItem, Typography, useTheme as useMuiTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from '../context/ThemeContext';
 
 // SVG Flags as components (exported for reuse)
 export const UzbekistanFlag = () => (
@@ -31,6 +32,9 @@ const languages = [
 
 export default function LanguageSwitcher() {
     const { i18n } = useTranslation();
+    const { actualMode } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = actualMode === 'dark';
     const [anchorEl, setAnchorEl] = React.useState(null);
     const open = Boolean(anchorEl);
 
@@ -61,9 +65,10 @@ export default function LanguageSwitcher() {
                     px: 1.5,
                     py: 0.8,
                     borderRadius: '8px',
-                    backgroundColor: '#f5f5f5',
+                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : 'none',
                     '&:hover': {
-                        backgroundColor: '#e0e0e0',
+                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.15)' : '#e0e0e0',
                     },
                     transition: 'all 0.2s',
                 }}
@@ -83,7 +88,9 @@ export default function LanguageSwitcher() {
                         mt: 1,
                         minWidth: 200,
                         borderRadius: '12px',
-                        boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+                        boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.5)' : '0 4px 20px rgba(0,0,0,0.15)',
+                        backgroundColor: isDark ? muiTheme.palette.background.paper : '#ffffff',
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : 'none',
                     },
                 }}
             >
@@ -96,14 +103,15 @@ export default function LanguageSwitcher() {
                             gap: 2,
                             py: 1.5,
                             px: 2,
+                            color: 'text.primary',
                             '&.Mui-selected': {
-                                backgroundColor: '#f0f7ff',
+                                backgroundColor: isDark ? 'rgba(99, 102, 241, 0.2)' : '#f0f7ff',
                                 '&:hover': {
-                                    backgroundColor: '#e3f2fd',
+                                    backgroundColor: isDark ? 'rgba(99, 102, 241, 0.3)' : '#e3f2fd',
                                 },
                             },
                             '&:hover': {
-                                backgroundColor: '#f5f5f5',
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f5f5f5',
                             },
                         }}
                     >
