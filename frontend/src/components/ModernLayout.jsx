@@ -48,7 +48,7 @@ export default function ModernLayout({
                 component="main"
                 sx={{
                     flexGrow: 1,
-                    ml: `${sidebarWidth + 20}px`, // Sidebar width + left margin (10px) + gap (10px)
+                    ml: `${10 + sidebarWidth + 6}px`, // Sidebar left (10px) + sidebar width + minimal gap (6px)
                     minHeight: '100vh',
                     display: 'flex',
                     flexDirection: 'column',
