@@ -49,12 +49,14 @@ export default function ModernLayout({
                 sx={{
                     flexGrow: 1,
                     ml: `${10 + sidebarWidth + 15}px`, // Sidebar left (10px) + sidebar width + gap (15px)
+                    width: `calc(100vw - ${10 + sidebarWidth + 15}px)`, // To'liq viewport width egallash
                     minHeight: '100vh',
                     display: 'flex',
                     flexDirection: 'column',
                     position: 'relative',
                     zIndex: 1,
-                    transition: 'margin-left 0.3s ease',
+                    transition: 'margin-left 0.3s ease, width 0.3s ease',
+                    maxWidth: 'none', // Max width cheklovini olib tashlash
                 }}
             >
                 {/* Header */}

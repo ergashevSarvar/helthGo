@@ -25,6 +25,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import InterfaceSettings from './InterfaceSettings';
+import LanguageSwitcher from './LanguageSwitcher';
 import api from '../api/axios';
 
 const SIDEBAR_WIDTH_EXPANDED = 240;
@@ -80,7 +81,7 @@ export default function ModernHeader({ user, title }) {
             elevation={0}
             sx={{
                 left: `${10 + sidebarWidth + 15}px`, // Sidebar left (10px) + sidebar width + gap (15px)
-                width: `calc(100% - ${10 + sidebarWidth + 15}px)`,
+                width: `calc(100vw - ${10 + sidebarWidth + 15}px)`, // To'liq viewport width
                 background: 'transparent !important',
                 backgroundColor: 'transparent !important',
                 boxShadow: 'none !important',
@@ -111,6 +112,9 @@ export default function ModernHeader({ user, title }) {
 
                 {/* Right side actions */}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    {/* Language Switcher */}
+                    <LanguageSwitcher />
+
                     {/* Notifications */}
                     <IconButton
                         sx={{
