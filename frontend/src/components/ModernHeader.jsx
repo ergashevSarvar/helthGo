@@ -79,8 +79,8 @@ export default function ModernHeader({ user, title }) {
             position="fixed"
             elevation={0}
             sx={{
-                left: `${10 + sidebarWidth + 4}px`, // Sidebar left (10px) + sidebar width + gap (4px)
-                width: `calc(100% - ${10 + sidebarWidth + 4}px)`,
+                left: `${10 + sidebarWidth + 15}px`, // Sidebar left (10px) + sidebar width + gap (15px)
+                width: `calc(100% - ${10 + sidebarWidth + 15}px)`,
                 background: 'transparent !important',
                 backgroundColor: 'transparent !important',
                 boxShadow: 'none !important',
