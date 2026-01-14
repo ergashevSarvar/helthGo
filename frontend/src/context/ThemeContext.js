@@ -186,17 +186,22 @@ export const ThemeProvider = ({ children }) => {
       const userData = getUserData();
       if (userData?.id) {
         // Interface settings'ni yangilash
-        if (userData.themeMode && userData.themeMode !== themeMode) {
+        // Har safar localStorage'dan o'qib, current state bilan solishtiramiz
+        const currentThemeMode = localStorage.getItem('app_theme_mode') || 'light';
+        const currentThemeId = localStorage.getItem('app_theme') || 'default';
+        const currentSidebarExpanded = localStorage.getItem('sidebar_expanded') === 'true';
+        
+        if (userData.themeMode && userData.themeMode !== currentThemeMode) {
           setThemeMode(userData.themeMode);
           localStorage.setItem('app_theme_mode', userData.themeMode);
         }
-        if (userData.themeId && userData.themeId !== themeId) {
+        if (userData.themeId && userData.themeId !== currentThemeId) {
           setThemeId(userData.themeId);
           localStorage.setItem('app_theme', userData.themeId);
         }
         if (userData.sidebarExpanded !== undefined) {
           const expanded = userData.sidebarExpanded === 'true' || userData.sidebarExpanded === true;
-          if (expanded !== sidebarExpanded) {
+          if (expanded !== currentSidebarExpanded) {
             setSidebarExpanded(expanded);
             localStorage.setItem('sidebar_expanded', expanded.toString());
           }
@@ -222,15 +227,11 @@ export const ThemeProvider = ({ children }) => {
     // Initial check
     checkUserData();
 
-    // Polling: userData o'zgarishini kuzatish (har 2 sekundda)
-    const interval = setInterval(checkUserData, 2000);
-
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('userDataUpdated', handleCustomStorageChange);
-      clearInterval(interval);
     };
-  }, [themeMode, themeId, sidebarExpanded]);
+  }, []); // Faqat bir marta ishga tushadi
 
   // Theme o'zgarganda LocalStorage'ga saqlash va CSS variables'ni yangilash
   useEffect(() => {

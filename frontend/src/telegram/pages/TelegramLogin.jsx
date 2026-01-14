@@ -170,6 +170,8 @@ export default function TelegramLogin() {
                 };
 
                 localStorage.setItem('userData', JSON.stringify(normalizedUser));
+                // Custom event yuborish - ThemeContext'ga signal
+                window.dispatchEvent(new Event('userDataUpdated'));
 
                 console.log('=== Normalized User ===');
                 console.log('userWasMissing:', userWasMissing);

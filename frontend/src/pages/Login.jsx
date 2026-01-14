@@ -138,6 +138,8 @@ export default function Login() {
             
             if (res.data.user) {
                 localStorage.setItem('userData', JSON.stringify(res.data.user));
+                // Custom event yuborish - ThemeContext'ga signal
+                window.dispatchEvent(new Event('userDataUpdated'));
             }
             
             console.log('Telegram auto-login successful:', res.data);
