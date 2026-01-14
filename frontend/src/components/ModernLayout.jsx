@@ -46,9 +46,11 @@ export default function ModernLayout({
             {/* Main Content Area */}
             <Box
                 component="main"
+                style={{
+                    marginLeft: `${10 + sidebarWidth + 15 + 13}px`,
+                }}
                 sx={{
                     flexGrow: 1,
-                    ml: `${10 + sidebarWidth + 15 + 13}px`, // Sidebar left (10px) + sidebar width + gap (15px) + additional margin (13px)
                     width: `calc(100vw - ${10 + sidebarWidth + 15 + 13}px)`, // To'liq viewport width egallash
                     minHeight: '100vh',
                     display: 'flex',
