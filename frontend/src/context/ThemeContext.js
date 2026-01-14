@@ -142,7 +142,7 @@ export const ThemeProvider = ({ children }) => {
     });
   }, [customTheme, actualMode, themeColors]);
 
-  // User login qilganda API'dan interface settings'ni o'qish
+  // User login qilganda yoki userData o'zgarganda interface settings'ni yuklash
   useEffect(() => {
     const loadUserSettings = async () => {
       try {
@@ -151,15 +151,22 @@ export const ThemeProvider = ({ children }) => {
           const response = await api.post('/api/user/userById', { userId: userData.id });
           if (response.data.resultCode === 0 && response.data.data) {
             const user = response.data.data;
+            
+            // Interface settings'ni yangilash
             if (user.themeMode) {
               setThemeMode(user.themeMode);
+              localStorage.setItem('app_theme_mode', user.themeMode);
             }
             if (user.themeId) {
               setThemeId(user.themeId);
+              localStorage.setItem('app_theme', user.themeId);
             }
             if (user.sidebarExpanded !== undefined) {
-              setSidebarExpanded(user.sidebarExpanded === 'true' || user.sidebarExpanded === true);
+              const expanded = user.sidebarExpanded === 'true' || user.sidebarExpanded === true;
+              setSidebarExpanded(expanded);
+              localStorage.setItem('sidebar_expanded', expanded.toString());
             }
+            
             // LocalStorage'dagi userData'ni yangilash
             const updatedUserData = { ...userData, ...user };
             localStorage.setItem('userData', JSON.stringify(updatedUserData));
@@ -172,6 +179,58 @@ export const ThemeProvider = ({ children }) => {
     
     loadUserSettings();
   }, []); // Faqat bir marta ishga tushadi
+
+  // userData localStorage'da o'zgarganda interface settings'ni yangilash
+  useEffect(() => {
+    const checkUserData = () => {
+      const userData = getUserData();
+      if (userData?.id) {
+        // Interface settings'ni yangilash
+        if (userData.themeMode && userData.themeMode !== themeMode) {
+          setThemeMode(userData.themeMode);
+          localStorage.setItem('app_theme_mode', userData.themeMode);
+        }
+        if (userData.themeId && userData.themeId !== themeId) {
+          setThemeId(userData.themeId);
+          localStorage.setItem('app_theme', userData.themeId);
+        }
+        if (userData.sidebarExpanded !== undefined) {
+          const expanded = userData.sidebarExpanded === 'true' || userData.sidebarExpanded === true;
+          if (expanded !== sidebarExpanded) {
+            setSidebarExpanded(expanded);
+            localStorage.setItem('sidebar_expanded', expanded.toString());
+          }
+        }
+      }
+    };
+
+    // Storage event listener (boshqa tab'da o'zgarishlar uchun)
+    const handleStorageChange = (e) => {
+      if (e.key === 'userData' && e.newValue) {
+        checkUserData();
+      }
+    };
+
+    // Custom event listener (o'z tab'da o'zgarishlar uchun)
+    const handleCustomStorageChange = () => {
+      checkUserData();
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('userDataUpdated', handleCustomStorageChange);
+
+    // Initial check
+    checkUserData();
+
+    // Polling: userData o'zgarishini kuzatish (har 2 sekundda)
+    const interval = setInterval(checkUserData, 2000);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('userDataUpdated', handleCustomStorageChange);
+      clearInterval(interval);
+    };
+  }, [themeMode, themeId, sidebarExpanded]);
 
   // Theme o'zgarganda LocalStorage'ga saqlash va CSS variables'ni yangilash
   useEffect(() => {

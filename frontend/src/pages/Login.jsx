@@ -177,6 +177,8 @@ export default function Login() {
             // Store full user data for dashboard
             if (res.data.user) {
                 localStorage.setItem('userData', JSON.stringify(res.data.user));
+                // Custom event yuborish - ThemeContext'ga signal
+                window.dispatchEvent(new Event('userDataUpdated'));
             }
             
             console.log(res.data);
