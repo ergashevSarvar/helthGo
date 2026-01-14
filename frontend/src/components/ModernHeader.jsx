@@ -73,15 +73,29 @@ export default function ModernHeader({ user, title }) {
             sx={{
                 left: SIDEBAR_WIDTH,
                 width: `calc(100% - ${SIDEBAR_WIDTH}px)`,
-                background: 'transparent',
-                boxShadow: 'none',
+                background: 'transparent !important',
+                backgroundColor: 'transparent !important',
+                boxShadow: 'none !important',
                 borderBottom: 'none',
+                backdropFilter: 'none',
+                WebkitBackdropFilter: 'none',
             }}
         >
-            <Toolbar sx={{ minHeight: '64px !important', px: 3 }}>
+            <Toolbar sx={{ 
+                minHeight: '64px !important', 
+                px: 3,
+                background: 'transparent !important',
+                backgroundColor: 'transparent !important',
+            }}>
                 {/* Title */}
                 <Box sx={{ flexGrow: 1 }}>
-                    <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                    <Typography 
+                        variant="h5" 
+                        sx={{ 
+                            fontWeight: 700,
+                            color: 'text.primary',
+                        }}
+                    >
                         {title}
                     </Typography>
                 </Box>
@@ -92,12 +106,12 @@ export default function ModernHeader({ user, title }) {
                     <IconButton
                         sx={{
                             '&:hover': {
-                                backgroundColor: 'action.hover',
+                                backgroundColor: 'rgba(0, 0, 0, 0.04)',
                             },
                         }}
                     >
                         <Badge badgeContent={0} color="error">
-                            <NotificationsIcon sx={{ fontSize: '24px', color: 'text.secondary' }} />
+                            <NotificationsIcon sx={{ fontSize: '24px', color: 'text.primary' }} />
                         </Badge>
                     </IconButton>
 
