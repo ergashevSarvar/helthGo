@@ -1,9 +1,7 @@
 // src/components/InterfaceSettings.jsx
 import React from 'react';
 import {
-    Dialog,
-    DialogTitle,
-    DialogContent,
+    Drawer,
     IconButton,
     Box,
     Typography,
@@ -11,6 +9,7 @@ import {
     ToggleButton,
     Grid,
     Paper,
+    Divider,
 } from '@mui/material';
 import {
     Close as CloseIcon,
@@ -34,36 +33,39 @@ export default function InterfaceSettings({ open, onClose }) {
     };
 
     return (
-        <Dialog
+        <Drawer
+            anchor="right"
             open={open}
             onClose={onClose}
-            maxWidth="xs"
-            fullWidth
             PaperProps={{
                 sx: {
-                    borderRadius: '16px',
-                    maxHeight: '80vh',
+                    width: { xs: '85vw', sm: 400 },
+                    maxWidth: 400,
                 }
             }}
         >
-            <DialogTitle
-                sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    pb: 2,
-                    borderBottom: '1px solid #e0e0e0',
-                }}
-            >
-                <Typography variant="h6" fontWeight="bold">
-                    {t('interface_settings') || 'Interfeys boshqaruvi'}
-                </Typography>
-                <IconButton onClick={onClose} size="small">
-                    <CloseIcon />
-                </IconButton>
-            </DialogTitle>
+            <Box sx={{ p: 3, height: '100%', overflowY: 'auto' }}>
+                {/* Header */}
+                <Box
+                    sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        mb: 3,
+                        pb: 2,
+                        borderBottom: '1px solid #e0e0e0',
+                    }}
+                >
+                    <Typography variant="h6" fontWeight="bold">
+                        {t('interface_settings') || 'Interfeys boshqaruvi'}
+                    </Typography>
+                    <IconButton onClick={onClose} size="small">
+                        <CloseIcon />
+                    </IconButton>
+                </Box>
 
-            <DialogContent sx={{ pt: 3 }}>
+                {/* Content */}
+                <Box>
                 {/* Menyu rangi */}
                 <Box sx={{ mb: 4 }}>
                     <Typography
@@ -195,7 +197,7 @@ export default function InterfaceSettings({ open, onClose }) {
                         <Box sx={{ flex: 1, height: 60, backgroundColor: '#fff', borderRadius: '8px' }} />
                     </Box>
                 </Box>
-            </DialogContent>
-        </Dialog>
+            </Box>
+        </Drawer>
     );
 }

@@ -19,9 +19,11 @@ import {
     Person as PersonIcon,
     Logout as LogoutIcon,
     Settings as SettingsIcon,
+    Palette as PaletteIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import InterfaceSettings from './InterfaceSettings';
 import api from '../api/axios';
 
 const SIDEBAR_WIDTH = 72;
@@ -30,6 +32,7 @@ export default function ModernHeader({ user, title }) {
     const navigate = useNavigate();
     const { t } = useTranslation();
     const [anchorEl, setAnchorEl] = React.useState(null);
+    const [interfaceSettingsOpen, setInterfaceSettingsOpen] = React.useState(false);
 
     const handleProfileMenuOpen = (event) => {
         setAnchorEl(event.currentTarget);
@@ -115,7 +118,19 @@ export default function ModernHeader({ user, title }) {
                         </Badge>
                     </IconButton>
 
-                    {/* User Menu */}
+                    {/* Interface Settings Icon */}
+                    <IconButton
+                        onClick={() => setInterfaceSettingsOpen(true)}
+                        sx={{
+                            '&:hover': {
+                                backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                            },
+                        }}
+                    >
+                        <PaletteIcon sx={{ fontSize: '24px', color: 'text.primary' }} />
+                    </IconButton>
+
+                    {/* User Menu - Glassmorphism Box */}
                     <Box
                         onClick={handleProfileMenuOpen}
                         sx={{
@@ -123,11 +138,20 @@ export default function ModernHeader({ user, title }) {
                             alignItems: 'center',
                             gap: 1.5,
                             cursor: 'pointer',
-                            px: 1,
+                            px: 2,
+                            py: 1,
+                            borderRadius: '12px',
+                            border: '1px solid rgba(255, 255, 255, 0.4)',
+                            background: 'rgba(255, 255, 255, 0.6)',
+                            backdropFilter: 'blur(20px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                            boxShadow: '0px 4px 16px rgba(0, 0, 0, 0.08)',
+                            transition: 'all 0.2s ease',
                             '&:hover': {
-                                opacity: 0.8,
+                                background: 'rgba(255, 255, 255, 0.75)',
+                                transform: 'translateY(-1px)',
+                                boxShadow: '0px 6px 20px rgba(0, 0, 0, 0.12)',
                             },
-                            transition: 'opacity 0.2s ease',
                         }}
                     >
                         <Avatar
@@ -141,10 +165,23 @@ export default function ModernHeader({ user, title }) {
                             {!getPhotoSrc(user?.photo) && (user?.firstname?.[0]?.toUpperCase() || 'U')}
                         </Avatar>
                         <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-                            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
+                            <Typography 
+                                variant="body2" 
+                                sx={{ 
+                                    fontWeight: 600, 
+                                    lineHeight: 1.2,
+                                    color: '#1a1a1a',
+                                }}
+                            >
                                 {fullName}
                             </Typography>
-                            <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1 }}>
+                            <Typography 
+                                variant="caption" 
+                                sx={{ 
+                                    color: '#666666',
+                                    lineHeight: 1,
+                                }}
+                            >
                                 {user?.userType || user?.user_type || 'User'}
                             </Typography>
                         </Box>
@@ -198,6 +235,12 @@ export default function ModernHeader({ user, title }) {
                             </ListItemText>
                         </MenuItem>
                     </Menu>
+
+                    {/* Interface Settings Drawer */}
+                    <InterfaceSettings
+                        open={interfaceSettingsOpen}
+                        onClose={() => setInterfaceSettingsOpen(false)}
+                    />
                 </Box>
             </Toolbar>
         </AppBar>
