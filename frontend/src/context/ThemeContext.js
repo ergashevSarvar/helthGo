@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { createTheme as createMuiTheme } from '@mui/material/styles';
 import { getTheme } from '../theme/themes';
+import api from '../api/axios';
 
 const ThemeContext = createContext();
 
@@ -22,18 +23,43 @@ const getSystemThemeMode = () => {
 };
 
 export const ThemeProvider = ({ children }) => {
+  // User ma'lumotlarini o'qish
+  const getUserData = () => {
+    try {
+      const userDataStr = localStorage.getItem('userData');
+      if (userDataStr) {
+        return JSON.parse(userDataStr);
+      }
+    } catch (error) {
+      console.error('Error parsing userData:', error);
+    }
+    return null;
+  };
+
   const [themeId, setThemeId] = useState(() => {
-    // LocalStorage'dan theme'ni o'qish
+    // Avval userData'dan o'qish, keyin localStorage'dan
+    const userData = getUserData();
+    if (userData?.themeId) {
+      return userData.themeId;
+    }
     return localStorage.getItem('app_theme') || 'default';
   });
 
   const [themeMode, setThemeMode] = useState(() => {
-    // LocalStorage'dan theme mode'ni o'qish, default: 'light'
+    // Avval userData'dan o'qish, keyin localStorage'dan
+    const userData = getUserData();
+    if (userData?.themeMode) {
+      return userData.themeMode;
+    }
     return localStorage.getItem('app_theme_mode') || 'light';
   });
 
   const [sidebarExpanded, setSidebarExpanded] = useState(() => {
-    // LocalStorage'dan sidebar holatini o'qish
+    // Avval userData'dan o'qish, keyin localStorage'dan
+    const userData = getUserData();
+    if (userData?.sidebarExpanded !== undefined) {
+      return userData.sidebarExpanded === 'true' || userData.sidebarExpanded === true;
+    }
     const saved = localStorage.getItem('sidebar_expanded');
     return saved !== null ? saved === 'true' : true; // Default: ochiq
   });
@@ -116,6 +142,37 @@ export const ThemeProvider = ({ children }) => {
     });
   }, [customTheme, actualMode, themeColors]);
 
+  // User login qilganda API'dan interface settings'ni o'qish
+  useEffect(() => {
+    const loadUserSettings = async () => {
+      try {
+        const userData = getUserData();
+        if (userData?.id) {
+          const response = await api.post('/api/user/userById', { userId: userData.id });
+          if (response.data.resultCode === 0 && response.data.data) {
+            const user = response.data.data;
+            if (user.themeMode) {
+              setThemeMode(user.themeMode);
+            }
+            if (user.themeId) {
+              setThemeId(user.themeId);
+            }
+            if (user.sidebarExpanded !== undefined) {
+              setSidebarExpanded(user.sidebarExpanded === 'true' || user.sidebarExpanded === true);
+            }
+            // LocalStorage'dagi userData'ni yangilash
+            const updatedUserData = { ...userData, ...user };
+            localStorage.setItem('userData', JSON.stringify(updatedUserData));
+          }
+        }
+      } catch (error) {
+        console.error('Error loading user settings:', error);
+      }
+    };
+    
+    loadUserSettings();
+  }, []); // Faqat bir marta ishga tushadi
+
   // Theme o'zgarganda LocalStorage'ga saqlash va CSS variables'ni yangilash
   useEffect(() => {
     localStorage.setItem('app_theme', themeId);
@@ -137,16 +194,50 @@ export const ThemeProvider = ({ children }) => {
     localStorage.setItem('sidebar_expanded', sidebarExpanded);
   }, [sidebarExpanded]);
 
+  // Interface settings'ni API'ga saqlash funksiyasi (debounced)
+  const saveInterfaceSettings = async (settings) => {
+    try {
+      const userData = getUserData();
+      if (userData?.id) {
+        await api.put('/api/user/profile', {
+          themeMode: settings.themeMode !== undefined ? settings.themeMode : themeMode,
+          themeId: settings.themeId !== undefined ? settings.themeId : themeId,
+          sidebarExpanded: settings.sidebarExpanded !== undefined ? settings.sidebarExpanded : sidebarExpanded.toString(),
+        });
+        // LocalStorage'dagi userData'ni yangilash
+        const updatedUserData = { ...userData, ...settings };
+        localStorage.setItem('userData', JSON.stringify(updatedUserData));
+      }
+    } catch (error) {
+      console.error('Error saving interface settings:', error);
+    }
+  };
+
   const changeTheme = (newThemeId) => {
     setThemeId(newThemeId);
+    // API'ga saqlash
+    saveInterfaceSettings({ themeId: newThemeId });
   };
 
   const changeThemeMode = (newMode) => {
     setThemeMode(newMode);
+    // API'ga saqlash
+    saveInterfaceSettings({ themeMode: newMode });
   };
 
   const toggleSidebar = () => {
-    setSidebarExpanded(prev => !prev);
+    setSidebarExpanded(prev => {
+      const newValue = !prev;
+      // API'ga saqlash
+      saveInterfaceSettings({ sidebarExpanded: newValue.toString() });
+      return newValue;
+    });
+  };
+
+  const setSidebarExpandedWithSave = (expanded) => {
+    setSidebarExpanded(expanded);
+    // API'ga saqlash
+    saveInterfaceSettings({ sidebarExpanded: expanded.toString() });
   };
 
   const value = {
@@ -158,7 +249,7 @@ export const ThemeProvider = ({ children }) => {
     changeTheme,
     changeThemeMode,
     sidebarExpanded,
-    setSidebarExpanded,
+    setSidebarExpanded: setSidebarExpandedWithSave,
     toggleSidebar,
   };
 

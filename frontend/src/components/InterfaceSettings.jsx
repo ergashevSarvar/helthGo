@@ -50,6 +50,7 @@ export default function InterfaceSettings({ open, onClose }) {
             changeThemeMode('light');
         }
         changeTheme(newThemeId);
+        // changeTheme funksiyasi allaqachon API'ga saqlaydi
     };
 
     return (

@@ -131,6 +131,18 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Builder.Default
     private String birthDate = "";
 
+    @Column(name = "theme_mode", length = 20)
+    @Builder.Default
+    private String themeMode = "light";
+
+    @Column(name = "theme_id", length = 50)
+    @Builder.Default
+    private String themeId = "default";
+
+    @Column(name = "sidebar_expanded", length = 10)
+    @Builder.Default
+    private String sidebarExpanded = "true";
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of();
@@ -365,6 +377,30 @@ public class User extends AbstractAuditingEntity implements UserDetails {
 
     public void setBirthDate(String birthDate) {
         this.birthDate = birthDate;
+    }
+
+    public String getThemeMode() {
+        return themeMode;
+    }
+
+    public void setThemeMode(String themeMode) {
+        this.themeMode = themeMode;
+    }
+
+    public String getThemeId() {
+        return themeId;
+    }
+
+    public void setThemeId(String themeId) {
+        this.themeId = themeId;
+    }
+
+    public String getSidebarExpanded() {
+        return sidebarExpanded;
+    }
+
+    public void setSidebarExpanded(String sidebarExpanded) {
+        this.sidebarExpanded = sidebarExpanded;
     }
 }
 

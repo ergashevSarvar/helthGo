@@ -10,5 +10,8 @@ public record UserUpdateRequest(
         String gender,
         String birthDate,
         String phone1,
-        String phone2
+        String phone2,
+        String themeMode,
+        String themeId,
+        String sidebarExpanded
 ) {}

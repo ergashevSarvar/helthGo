@@ -758,7 +758,19 @@ public class UserService implements UserDetailsService {
         if (request.birthDate() != null) user.setBirthDate(request.birthDate());
         if (request.phone1() != null) user.setPhone1(request.phone1());
         if (request.phone2() != null) user.setPhone2(request.phone2());
+        
+        // Update interface settings
+        if (request.themeMode() != null) {
+            user.setThemeMode(request.themeMode());
+        }
+        if (request.themeId() != null) {
+            user.setThemeId(request.themeId());
+        }
+        if (request.sidebarExpanded() != null) {
+            user.setSidebarExpanded(request.sidebarExpanded());
+        }
 
+        user.setUpdTime(new Date());
         User savedUser = userRepository.save(user);
         System.out.println("User profile updated in database with photo: " + savedUser.getPhoto());
         
@@ -849,6 +861,9 @@ public class UserService implements UserDetailsService {
         responseUser.setTgUsername(savedUser.getTgUsername());
         responseUser.setSpeciality(savedUser.getSpeciality());
         responseUser.setBirthDate(savedUser.getBirthDate());
+        responseUser.setThemeMode(savedUser.getThemeMode());
+        responseUser.setThemeId(savedUser.getThemeId());
+        responseUser.setSidebarExpanded(savedUser.getSidebarExpanded());
         
         // Convert photo to base64 for frontend display (only for response)
         if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
