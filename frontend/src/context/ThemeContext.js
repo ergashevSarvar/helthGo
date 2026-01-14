@@ -65,30 +65,13 @@ export const ThemeProvider = ({ children }) => {
   // Haqiqiy mode'ni hisoblash (system bo'lsa system preference, aks holda tanlangan mode)
   const actualMode = themeMode === 'system' ? systemPreference : themeMode;
 
-  const customTheme = getTheme(themeId);
+  // Dark mode tanlanganda, alohida dark theme ishlatamiz
+  // Light mode tanlanganda, tanlangan themeId'dan foydalanamiz
+  const effectiveThemeId = actualMode === 'dark' ? 'dark' : themeId;
+  const customTheme = getTheme(effectiveThemeId);
 
-  // Dark mode uchun color'lar
-  const getThemeColors = (mode) => {
-    if (mode === 'dark') {
-      return {
-        primary: customTheme.colors.primary,
-        primaryLight: customTheme.colors.primaryLight,
-        primaryDark: customTheme.colors.primaryDark,
-        secondary: customTheme.colors.secondary,
-        background: '#1a1a1a',
-        surface: '#2d2d2d',
-        text: '#ffffff',
-        textLight: '#b0b0b0',
-        success: customTheme.colors.success,
-        warning: customTheme.colors.warning,
-        error: customTheme.colors.error,
-        info: customTheme.colors.info,
-      };
-    }
-    return customTheme.colors;
-  };
-
-  const themeColors = getThemeColors(actualMode);
+  // Dark mode uchun alohida rang palitrasi, light mode uchun tanlangan theme ranglari
+  const themeColors = customTheme.colors;
 
   // MUI Theme'ni dynamic yaratish
   const muiTheme = useMemo(() => {

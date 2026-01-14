@@ -83,6 +83,32 @@ export const themes = {
       error: '#dc2626',
       info: '#3b82f6',
     }
+  },
+  // Dark Mode - Alohida mustaqil rang palitrasi
+  dark: {
+    id: 'dark',
+    name: 'Dark',
+    nameUz: 'Qora',
+    nameRu: 'Темный',
+    colors: {
+      primary: '#6366f1', // Indigo - zamonaviy va chiroyli
+      primaryLight: '#818cf8',
+      primaryDark: '#4f46e5',
+      secondary: '#8b5cf6', // Purple accent
+      accent: '#a78bfa',
+      background: '#0a0a0a', // Juda qora background
+      surface: '#1a1a1a', // Qorong'u surface
+      surfaceElevated: '#252525', // Biroz yorug'roq surface
+      text: '#ffffff',
+      textLight: '#a1a1aa', // Zinc-400
+      textSecondary: '#71717a', // Zinc-500
+      success: '#10b981', // Emerald
+      warning: '#f59e0b', // Amber
+      error: '#ef4444', // Red
+      info: '#3b82f6', // Blue
+      border: '#27272a', // Zinc-800
+      divider: '#27272a',
+    }
   }
 };
 

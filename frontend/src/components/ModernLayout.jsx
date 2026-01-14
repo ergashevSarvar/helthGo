@@ -15,14 +15,17 @@ export default function ModernLayout({
     title,
     children 
 }) {
-    const { sidebarExpanded, theme } = useTheme();
+    const { sidebarExpanded, theme, actualMode } = useTheme();
+    const isDark = actualMode === 'dark';
     const sidebarWidth = sidebarExpanded ? SIDEBAR_WIDTH_EXPANDED : SIDEBAR_WIDTH_COMPACT;
     
     return (
         <Box sx={{ 
             display: 'flex', 
             minHeight: '100vh',
-            background: `linear-gradient(135deg, ${theme.colors.background} 0%, ${theme.colors.background} 50%, ${theme.colors.background} 100%)`,
+            background: isDark 
+                ? theme.colors.background 
+                : `linear-gradient(135deg, ${theme.colors.background} 0%, ${theme.colors.background} 50%, ${theme.colors.background} 100%)`,
             position: 'relative',
             '&::before': {
                 content: '""',
@@ -31,7 +34,9 @@ export default function ModernLayout({
                 left: 0,
                 right: 0,
                 bottom: 0,
-                background: `radial-gradient(circle at 20% 50%, ${theme.colors.primary}06 0%, transparent 50%), radial-gradient(circle at 80% 80%, ${theme.colors.secondary}04 0%, transparent 50%)`,
+                background: isDark
+                    ? 'none'
+                    : `radial-gradient(circle at 20% 50%, ${theme.colors.primary}06 0%, transparent 50%), radial-gradient(circle at 80% 80%, ${theme.colors.secondary}04 0%, transparent 50%)`,
                 pointerEvents: 'none',
                 zIndex: 0,
             }

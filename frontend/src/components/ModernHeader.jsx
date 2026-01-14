@@ -27,6 +27,7 @@ import { useTheme } from '../context/ThemeContext';
 import InterfaceSettings from './InterfaceSettings';
 import LanguageSwitcher from './LanguageSwitcher';
 import api from '../api/axios';
+import { useTheme as useMuiTheme } from '@mui/material';
 
 const SIDEBAR_WIDTH_EXPANDED = 240;
 const SIDEBAR_WIDTH_COMPACT = 72;
@@ -34,7 +35,9 @@ const SIDEBAR_WIDTH_COMPACT = 72;
 export default function ModernHeader({ user, title }) {
     const navigate = useNavigate();
     const { t } = useTranslation();
-    const { sidebarExpanded } = useTheme();
+    const { sidebarExpanded, actualMode } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = actualMode === 'dark';
     const [anchorEl, setAnchorEl] = React.useState(null);
     const [interfaceSettingsOpen, setInterfaceSettingsOpen] = React.useState(false);
     
@@ -119,7 +122,7 @@ export default function ModernHeader({ user, title }) {
                     <IconButton
                         sx={{
                             '&:hover': {
-                                backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
                             },
                         }}
                     >
@@ -133,7 +136,7 @@ export default function ModernHeader({ user, title }) {
                         onClick={() => setInterfaceSettingsOpen(true)}
                         sx={{
                             '&:hover': {
-                                backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
                             },
                         }}
                     >
@@ -151,16 +154,16 @@ export default function ModernHeader({ user, title }) {
                             px: 2,
                             py: 1,
                             borderRadius: '12px',
-                            border: '1px solid rgba(255, 255, 255, 0.4)',
-                            background: 'rgba(255, 255, 255, 0.6)',
+                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
+                            background: isDark ? 'rgba(26, 26, 26, 0.8)' : 'rgba(255, 255, 255, 0.6)',
                             backdropFilter: 'blur(20px) saturate(180%)',
                             WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                            boxShadow: '0px 4px 16px rgba(0, 0, 0, 0.08)',
+                            boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : '0px 4px 16px rgba(0, 0, 0, 0.08)',
                             transition: 'all 0.2s ease',
                             '&:hover': {
-                                background: 'rgba(255, 255, 255, 0.75)',
+                                background: isDark ? 'rgba(26, 26, 26, 0.95)' : 'rgba(255, 255, 255, 0.75)',
                                 transform: 'translateY(-1px)',
-                                boxShadow: '0px 6px 20px rgba(0, 0, 0, 0.12)',
+                                boxShadow: isDark ? '0px 6px 20px rgba(0, 0, 0, 0.4)' : '0px 6px 20px rgba(0, 0, 0, 0.12)',
                             },
                         }}
                     >
@@ -180,7 +183,7 @@ export default function ModernHeader({ user, title }) {
                                 sx={{ 
                                     fontWeight: 600, 
                                     lineHeight: 1.2,
-                                    color: '#1a1a1a',
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
                                 }}
                             >
                                 {fullName}
@@ -188,7 +191,7 @@ export default function ModernHeader({ user, title }) {
                             <Typography 
                                 variant="caption" 
                                 sx={{ 
-                                    color: '#666666',
+                                    color: isDark ? '#a1a1aa' : '#666666',
                                     lineHeight: 1,
                                 }}
                             >
