@@ -8,6 +8,7 @@ import {
     Avatar,
     Chip,
     CircularProgress,
+    useTheme as useMuiTheme,
 } from '@mui/material';
 import {
     TrendingUp as TrendingUpIcon,
@@ -25,6 +26,8 @@ import { setFavicon } from '../utils/favicon';
 // Statistika Card komponenti
 const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading }) => {
     const isPositiveTrend = trend === 'up';
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
     
     return (
         <Paper
@@ -32,16 +35,16 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading 
                 p: 3,
                 height: '100%',
                 borderRadius: 3,
-                border: '1px solid rgba(255, 255, 255, 0.4)',
-                background: 'rgba(255, 255, 255, 0.6)',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
+                background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
                 backdropFilter: 'blur(20px) saturate(180%)',
                 WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.06)',
+                boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : '0px 4px 16px rgba(76, 91, 167, 0.06)',
                 transition: 'all 0.3s ease',
                 '&:hover': {
                     transform: 'translateY(-4px)',
-                    boxShadow: '0px 8px 24px rgba(76, 91, 167, 0.12)',
-                    background: 'rgba(255, 255, 255, 0.75)',
+                    boxShadow: isDark ? '0px 8px 24px rgba(0, 0, 0, 0.4)' : '0px 8px 24px rgba(76, 91, 167, 0.12)',
+                    background: isDark ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.75)',
                 },
             }}
         >
@@ -112,6 +115,9 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading 
 
 // Oxirgi bookinglar card komponenti
 const RecentBookingCard = ({ booking, getDoctorName, getPatientName, getLowCategoryName, formatDate }) => {
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
+    
     const getStatusColor = (status) => {
         switch (status) {
             case 0: return '#4299E1'; // info
@@ -135,17 +141,17 @@ const RecentBookingCard = ({ booking, getDoctorName, getPatientName, getLowCateg
             sx={{
                 p: 2.5,
                 borderRadius: 2,
-                border: '1px solid rgba(255, 255, 255, 0.5)',
-                background: 'rgba(255, 255, 255, 0.4)',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.5)',
+                background: isDark ? 'rgba(45, 45, 45, 0.6)' : 'rgba(255, 255, 255, 0.4)',
                 backdropFilter: 'blur(16px) saturate(150%)',
                 WebkitBackdropFilter: 'blur(16px) saturate(150%)',
                 mb: 2,
                 transition: 'all 0.2s ease',
                 '&:hover': {
-                    background: 'rgba(255, 255, 255, 0.6)',
+                    background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
                     borderColor: 'primary.main',
                     transform: 'translateX(4px)',
-                    boxShadow: '0px 4px 12px rgba(76, 91, 167, 0.12)',
+                    boxShadow: isDark ? '0px 4px 12px rgba(0, 0, 0, 0.3)' : '0px 4px 12px rgba(76, 91, 167, 0.12)',
                 },
                 '&:last-child': {
                     mb: 0,
@@ -429,11 +435,11 @@ export default function ModernDashboard() {
                         sx={{
                             p: 3,
                             borderRadius: 3,
-                            border: '1px solid rgba(255, 255, 255, 0.4)',
-                            background: 'rgba(255, 255, 255, 0.6)',
+                            border: (theme) => theme.palette.mode === 'dark' ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
+                            background: (theme) => theme.palette.mode === 'dark' ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
                             backdropFilter: 'blur(20px) saturate(180%)',
                             WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                            boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.06)',
+                            boxShadow: (theme) => theme.palette.mode === 'dark' ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : '0px 4px 16px rgba(76, 91, 167, 0.06)',
                             height: '100%',
                         }}
                     >
@@ -477,8 +483,8 @@ export default function ModernDashboard() {
                         sx={{
                             p: 4,
                             borderRadius: 3,
-                            border: '1px solid #e0e0e0',
-                            background: 'transparent',
+                            border: (theme) => theme.palette.mode === 'dark' ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                            background: (theme) => theme.palette.mode === 'dark' ? 'rgba(45, 45, 45, 0.6)' : 'transparent',
                             textAlign: 'center',
                             height: '100%',
                             display: 'flex',

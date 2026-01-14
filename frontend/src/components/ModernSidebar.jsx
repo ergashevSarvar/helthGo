@@ -15,7 +15,7 @@ import {
     DialogContentText,
     DialogActions,
     Button,
-    IconButton,
+    useTheme as useMuiTheme,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
@@ -113,6 +113,8 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { theme, sidebarExpanded } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
     const userRole = (user?.userType || user?.user_type);
     const menuItems = getMenuItems(userRole, t);
     const [exitDialogOpen, setExitDialogOpen] = useState(false);
@@ -221,12 +223,12 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                 '& .MuiDrawer-paper': {
                     width: sidebarWidth,
                     boxSizing: 'border-box',
-                    background: `rgba(255, 255, 255, 0.5)`,
+                    background: isDark ? 'rgba(26, 26, 26, 0.9)' : 'rgba(255, 255, 255, 0.5)',
                     backdropFilter: 'blur(24px) saturate(180%)',
                     WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-                    border: `1px solid ${theme.colors.primary}15`,
+                    border: isDark ? `1px solid rgba(255, 255, 255, 0.1)` : `1px solid ${theme.colors.primary}15`,
                     borderRadius: '16px',
-                    boxShadow: `0 8px 32px ${theme.colors.primary}08`,
+                    boxShadow: isDark ? '0 8px 32px rgba(0, 0, 0, 0.4)' : `0 8px 32px ${theme.colors.primary}08`,
                     overflowX: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
@@ -288,7 +290,7 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                             cursor: 'pointer',
                             transition: 'all 0.2s ease',
                             '&:hover': {
-                                backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
                             },
                         }}
                     >
@@ -378,7 +380,7 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                                 key={`divider-${index}`}
                                 sx={{
                                     height: '1px',
-                                    bgcolor: 'rgba(226, 232, 240, 0.6)',
+                                    bgcolor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(226, 232, 240, 0.6)',
                                     my: 1.5,
                                     mx: sidebarExpanded ? 2 : 1.5,
                                 }}
@@ -406,8 +408,8 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                                 background: isActive 
                                     ? `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`
                                     : isExit
-                                        ? 'rgba(245, 101, 101, 0.1)'
-                                        : 'rgba(255, 255, 255, 0.6)',
+                                        ? isDark ? 'rgba(245, 101, 101, 0.2)' : 'rgba(245, 101, 101, 0.1)'
+                                        : isDark ? 'rgba(45, 45, 45, 0.6)' : 'rgba(255, 255, 255, 0.6)',
                                 color: isActive 
                                     ? '#ffffff' 
                                     : isExit 
@@ -421,8 +423,8 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                                     background: isActive
                                         ? `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primaryDark} 100%)`
                                         : isExit
-                                            ? 'rgba(245, 101, 101, 0.2)'
-                                            : 'rgba(255, 255, 255, 0.9)',
+                                            ? isDark ? 'rgba(245, 101, 101, 0.3)' : 'rgba(245, 101, 101, 0.2)'
+                                            : isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.9)',
                                     color: isActive 
                                         ? '#ffffff' 
                                         : isExit 
@@ -480,11 +482,11 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
             PaperProps={{
                 sx: { 
                     borderRadius: '16px',
-                    border: '1px solid rgba(255, 255, 255, 0.3)',
-                    background: 'rgba(255, 255, 255, 0.95)',
+                    border: (theme) => theme.palette.mode === 'dark' ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.3)',
+                    background: (theme) => theme.palette.mode === 'dark' ? 'rgba(26, 26, 26, 0.95)' : 'rgba(255, 255, 255, 0.95)',
                     backdropFilter: 'blur(20px) saturate(180%)',
                     WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                    boxShadow: '0px 16px 48px rgba(76, 91, 167, 0.24)',
+                    boxShadow: (theme) => theme.palette.mode === 'dark' ? '0px 16px 48px rgba(0, 0, 0, 0.5)' : '0px 16px 48px rgba(76, 91, 167, 0.24)',
                 }
             }}
         >

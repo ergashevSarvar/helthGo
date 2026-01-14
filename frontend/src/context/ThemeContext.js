@@ -28,8 +28,8 @@ export const ThemeProvider = ({ children }) => {
   });
 
   const [themeMode, setThemeMode] = useState(() => {
-    // LocalStorage'dan theme mode'ni o'qish
-    return localStorage.getItem('app_theme_mode') || 'system';
+    // LocalStorage'dan theme mode'ni o'qish, default: 'light'
+    return localStorage.getItem('app_theme_mode') || 'light';
   });
 
   const [sidebarExpanded, setSidebarExpanded] = useState(() => {
