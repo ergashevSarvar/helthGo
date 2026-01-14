@@ -25,7 +25,7 @@ import api from '../api/axios';
 import { setFavicon } from '../utils/favicon';
 
 // Statistika Card komponenti
-const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading }) => {
+const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading, subtitle }) => {
     const isPositiveTrend = trend === 'up';
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
@@ -42,6 +42,8 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading 
                 WebkitBackdropFilter: 'blur(20px) saturate(180%)',
                 boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : '0px 4px 16px rgba(76, 91, 167, 0.06)',
                 transition: 'all 0.3s ease',
+                display: 'flex',
+                flexDirection: 'column',
                 '&:hover': {
                     transform: 'translateY(-4px)',
                     boxShadow: isDark ? '0px 8px 24px rgba(0, 0, 0, 0.4)' : '0px 8px 24px rgba(76, 91, 167, 0.12)',
@@ -105,10 +107,46 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading 
                         fontWeight: 700,
                         color: 'text.primary',
                         letterSpacing: '-0.02em',
+                        mb: subtitle ? 2 : 0,
                     }}
                 >
                     {value}
                 </Typography>
+            )}
+
+            {subtitle && (
+                <Box sx={{ 
+                    mt: 'auto', 
+                    pt: 2, 
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.1)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 0.75
+                }}>
+                    {subtitle.split('|').map((line, index) => (
+                        <Box key={index} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box sx={{ 
+                                width: '2px', 
+                                height: '16px', 
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.3)' : color,
+                                borderRadius: '1px',
+                                opacity: 0.6,
+                            }} />
+                            <Typography 
+                                variant="body2" 
+                                sx={{ 
+                                    color: 'text.secondary',
+                                    fontSize: '0.75rem', 
+                                    lineHeight: 1.4, 
+                                    fontWeight: 400,
+                                    flex: 1
+                                }}
+                            >
+                                {line.trim()}
+                            </Typography>
+                        </Box>
+                    ))}
+                </Box>
             )}
         </Paper>
     );
@@ -387,6 +425,7 @@ export default function ModernDashboard() {
                         {
                             title: 'Jami shifokorlar',
                             value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
                             icon: LocalHospitalIcon,
                             color: '#4299E1',
                             loading: loadingStatistics,
@@ -394,6 +433,7 @@ export default function ModernDashboard() {
                         {
                             title: 'Jami bronlar',
                             value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
                             icon: BookIcon,
                             color: '#667eea',
                             loading: loadingStatistics,
@@ -401,6 +441,7 @@ export default function ModernDashboard() {
                         {
                             title: 'Jami tushum',
                             value: loadingStatistics ? '...' : '0 so\'m',
+                            subtitle: 'Yuklanmoqda...',
                             icon: MoneyIcon,
                             color: '#48BB78',
                             loading: loadingStatistics,
@@ -408,6 +449,7 @@ export default function ModernDashboard() {
                         {
                             title: 'Jami tushum (0.5%)',
                             value: loadingStatistics ? '...' : '0 so\'m',
+                            subtitle: 'Yuklanmoqda...',
                             icon: MoneyIcon,
                             color: '#F6AD55',
                             loading: loadingStatistics,
@@ -418,6 +460,7 @@ export default function ModernDashboard() {
                     {
                         title: 'Jami shifokorlar',
                         value: `${dailyStatistics.totalDoctors || 0} nafar`,
+                        subtitle: `Jami shifokorlar: ${dailyStatistics.totalDoctors || 0} nafar | Faol shifokorlar: ${dailyStatistics.activeDoctors || 0} nafar | Ta'tildagi shifokorlar: ${dailyStatistics.doctorsOnHoliday || 0} nafar`,
                         icon: LocalHospitalIcon,
                         color: '#4299E1',
                         loading: false,
@@ -425,6 +468,7 @@ export default function ModernDashboard() {
                     {
                         title: 'Jami bronlar',
                         value: `${dailyStatistics.totalBookings || 0} ta`,
+                        subtitle: `Jami bronlar: ${dailyStatistics.totalBookings || 0} ta | Yakunlangan bronlar: ${dailyStatistics.completedBookings || 0} ta | Kutilayotgan bronlar: ${dailyStatistics.pendingBookings || 0} ta`,
                         icon: BookIcon,
                         color: '#667eea',
                         loading: false,
@@ -432,6 +476,7 @@ export default function ModernDashboard() {
                     {
                         title: 'Jami tushum',
                         value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString('uz-UZ')} so'm` : '0 so\'m',
+                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
                         icon: MoneyIcon,
                         color: '#48BB78',
                         loading: false,
@@ -439,6 +484,7 @@ export default function ModernDashboard() {
                     {
                         title: 'Jami tushum (0.5%)',
                         value: dailyStatistics.totalRevenue ? `${(dailyStatistics.totalRevenue * 0.005).toLocaleString('uz-UZ')} so'm` : '0 so\'m',
+                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
                         icon: MoneyIcon,
                         color: '#F6AD55',
                         loading: false,
@@ -450,6 +496,7 @@ export default function ModernDashboard() {
                         {
                             title: 'Jami shifokorlar',
                             value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
                             icon: LocalHospitalIcon,
                             color: '#4299E1',
                             loading: loadingStatistics,
@@ -457,6 +504,7 @@ export default function ModernDashboard() {
                         {
                             title: 'Jami bronlar',
                             value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
                             icon: BookIcon,
                             color: '#667eea',
                             loading: loadingStatistics,
@@ -464,6 +512,7 @@ export default function ModernDashboard() {
                         {
                             title: 'Jami tushum',
                             value: loadingStatistics ? '...' : '0 so\'m',
+                            subtitle: 'Yuklanmoqda...',
                             icon: MoneyIcon,
                             color: '#48BB78',
                             loading: loadingStatistics,
@@ -474,6 +523,7 @@ export default function ModernDashboard() {
                     {
                         title: 'Jami shifokorlar',
                         value: `${dailyStatistics.totalDoctors || 0} nafar`,
+                        subtitle: `Jami shifokorlar: ${dailyStatistics.totalDoctors || 0} nafar | Faol shifokorlar: ${dailyStatistics.activeDoctors || 0} nafar | Ta'tildagi shifokorlar: ${dailyStatistics.doctorsOnHoliday || 0} nafar`,
                         icon: LocalHospitalIcon,
                         color: '#4299E1',
                         loading: false,
@@ -481,6 +531,7 @@ export default function ModernDashboard() {
                     {
                         title: 'Jami bronlar',
                         value: `${dailyStatistics.totalBookings || 0} ta`,
+                        subtitle: `Jami bronlar: ${dailyStatistics.totalBookings || 0} ta | Yakunlangan bronlar: ${dailyStatistics.completedBookings || 0} ta | Kutilayotgan bronlar: ${dailyStatistics.pendingBookings || 0} ta`,
                         icon: BookIcon,
                         color: '#667eea',
                         loading: false,
@@ -488,6 +539,7 @@ export default function ModernDashboard() {
                     {
                         title: 'Jami tushum',
                         value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString('uz-UZ')} so'm` : '0 so\'m',
+                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
                         icon: MoneyIcon,
                         color: '#48BB78',
                         loading: false,
@@ -589,6 +641,7 @@ export default function ModernDashboard() {
                             loading={stat.loading}
                             trend={stat.trend}
                             trendValue={stat.trendValue}
+                            subtitle={stat.subtitle}
                         />
                     </Grid>
                 ))}
