@@ -1,5 +1,5 @@
 // src/pages/ModernDashboard.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     Box,
     Grid,
@@ -13,10 +13,11 @@ import {
 import {
     TrendingUp as TrendingUpIcon,
     TrendingDown as TrendingDownIcon,
-    People as PeopleIcon,
     LocalHospital as LocalHospitalIcon,
     AttachMoney as MoneyIcon,
     Event as EventIcon,
+    Person as PersonIcon,
+    Book as BookIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import ModernLayout from '../components/ModernLayout';
@@ -249,15 +250,6 @@ export default function ModernDashboard() {
         }
     }, []);
 
-    useEffect(() => {
-        if (userData) {
-            fetchRecentBookings();
-            fetchDoctorsAndPatients();
-            fetchLowCategories();
-            fetchDailyStatistics();
-        }
-    }, [userData]);
-
     const fetchDailyStatistics = async () => {
         try {
             setLoadingStatistics(true);
@@ -272,7 +264,7 @@ export default function ModernDashboard() {
         }
     };
 
-    const fetchRecentBookings = async () => {
+    const fetchRecentBookings = useCallback(async () => {
         try {
             setLoadingBookings(true);
             const userType = userData?.userType || userData?.user_type;
@@ -304,7 +296,16 @@ export default function ModernDashboard() {
         } finally {
             setLoadingBookings(false);
         }
-    };
+    }, [userData]);
+
+    useEffect(() => {
+        if (userData) {
+            fetchRecentBookings();
+            fetchDoctorsAndPatients();
+            fetchLowCategories();
+            fetchDailyStatistics();
+        }
+    }, [userData, fetchRecentBookings]);
 
     const fetchDoctorsAndPatients = async () => {
         try {
@@ -377,6 +378,198 @@ export default function ModernDashboard() {
         setActiveItem(itemId);
     };
 
+    // Get stats based on user type (same as Dashboard.jsx)
+    const getStatsForUserType = (userType) => {
+        switch (userType?.toLowerCase()) {
+            case 'superadmin':
+                if (!dailyStatistics) {
+                    return [
+                        {
+                            title: 'Jami shifokorlar',
+                            value: loadingStatistics ? '...' : '0',
+                            icon: LocalHospitalIcon,
+                            color: '#4299E1',
+                            loading: loadingStatistics,
+                        },
+                        {
+                            title: 'Jami bronlar',
+                            value: loadingStatistics ? '...' : '0',
+                            icon: BookIcon,
+                            color: '#667eea',
+                            loading: loadingStatistics,
+                        },
+                        {
+                            title: 'Jami tushum',
+                            value: loadingStatistics ? '...' : '0 so\'m',
+                            icon: MoneyIcon,
+                            color: '#48BB78',
+                            loading: loadingStatistics,
+                        },
+                        {
+                            title: 'Jami tushum (0.5%)',
+                            value: loadingStatistics ? '...' : '0 so\'m',
+                            icon: MoneyIcon,
+                            color: '#F6AD55',
+                            loading: loadingStatistics,
+                        },
+                    ];
+                }
+                return [
+                    {
+                        title: 'Jami shifokorlar',
+                        value: `${dailyStatistics.totalDoctors || 0} nafar`,
+                        icon: LocalHospitalIcon,
+                        color: '#4299E1',
+                        loading: false,
+                    },
+                    {
+                        title: 'Jami bronlar',
+                        value: `${dailyStatistics.totalBookings || 0} ta`,
+                        icon: BookIcon,
+                        color: '#667eea',
+                        loading: false,
+                    },
+                    {
+                        title: 'Jami tushum',
+                        value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString('uz-UZ')} so'm` : '0 so\'m',
+                        icon: MoneyIcon,
+                        color: '#48BB78',
+                        loading: false,
+                    },
+                    {
+                        title: 'Jami tushum (0.5%)',
+                        value: dailyStatistics.totalRevenue ? `${(dailyStatistics.totalRevenue * 0.005).toLocaleString('uz-UZ')} so'm` : '0 so\'m',
+                        icon: MoneyIcon,
+                        color: '#F6AD55',
+                        loading: false,
+                    },
+                ];
+            case 'admin':
+                if (!dailyStatistics) {
+                    return [
+                        {
+                            title: 'Jami shifokorlar',
+                            value: loadingStatistics ? '...' : '0',
+                            icon: LocalHospitalIcon,
+                            color: '#4299E1',
+                            loading: loadingStatistics,
+                        },
+                        {
+                            title: 'Jami bronlar',
+                            value: loadingStatistics ? '...' : '0',
+                            icon: BookIcon,
+                            color: '#667eea',
+                            loading: loadingStatistics,
+                        },
+                        {
+                            title: 'Jami tushum',
+                            value: loadingStatistics ? '...' : '0 so\'m',
+                            icon: MoneyIcon,
+                            color: '#48BB78',
+                            loading: loadingStatistics,
+                        },
+                    ];
+                }
+                return [
+                    {
+                        title: 'Jami shifokorlar',
+                        value: `${dailyStatistics.totalDoctors || 0} nafar`,
+                        icon: LocalHospitalIcon,
+                        color: '#4299E1',
+                        loading: false,
+                    },
+                    {
+                        title: 'Jami bronlar',
+                        value: `${dailyStatistics.totalBookings || 0} ta`,
+                        icon: BookIcon,
+                        color: '#667eea',
+                        loading: false,
+                    },
+                    {
+                        title: 'Jami tushum',
+                        value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString('uz-UZ')} so'm` : '0 so\'m',
+                        icon: MoneyIcon,
+                        color: '#48BB78',
+                        loading: false,
+                    },
+                ];
+            case 'doctor':
+                return [
+                    {
+                        title: t('patients') || 'Bemorlar',
+                        value: `${patients.length}`,
+                        icon: PersonIcon,
+                        color: '#4299E1',
+                        loading: false,
+                    },
+                    {
+                        title: t('queues') || 'Navbatlar',
+                        value: `${recentBookings.length}`,
+                        icon: TrendingUpIcon,
+                        color: '#667eea',
+                        loading: false,
+                    },
+                    {
+                        title: t('reports') || 'Hisobotlar',
+                        value: '94%',
+                        icon: MoneyIcon,
+                        color: '#48BB78',
+                        loading: false,
+                    },
+                    {
+                        title: t('dashboard') || 'Dashboard',
+                        value: '100%',
+                        icon: BookIcon,
+                        color: '#F6AD55',
+                        loading: false,
+                    },
+                ];
+            case 'user':
+                return [
+                    {
+                        title: t('queues') || 'Navbatlar',
+                        value: '3',
+                        icon: TrendingUpIcon,
+                        color: '#4299E1',
+                        loading: false,
+                    },
+                    {
+                        title: t('profile') || 'Profil',
+                        value: '85%',
+                        icon: PersonIcon,
+                        color: '#667eea',
+                        loading: false,
+                    },
+                    {
+                        title: t('dashboard') || 'Dashboard',
+                        value: '100%',
+                        icon: MoneyIcon,
+                        color: '#48BB78',
+                        loading: false,
+                    },
+                    {
+                        title: t('status') || 'Holat',
+                        value: t('active') || 'Faol',
+                        icon: BookIcon,
+                        color: '#F6AD55',
+                        loading: false,
+                    },
+                ];
+            default:
+                return [
+                    {
+                        title: t('dashboard') || 'Dashboard',
+                        value: '0',
+                        icon: PersonIcon,
+                        color: '#4299E1',
+                        loading: false,
+                    },
+                ];
+        }
+    };
+
+    const stats = getStatsForUserType(userData?.userType || userData?.user_type);
+
     return (
         <ModernLayout
             user={userData}
@@ -386,46 +579,19 @@ export default function ModernDashboard() {
         >
             {/* Statistics Cards */}
             <Grid container spacing={2} sx={{ mb: 3 }}>
-                <Grid item xs={12} sm={6} lg={3}>
-                    <StatCard
-                        title="Bugungi Bemorlar"
-                        value={dailyStatistics?.todayBookings || 0}
-                        icon={PeopleIcon}
-                        trend="up"
-                        trendValue={dailyStatistics?.todayBookingsGrowth || 0}
-                        color="#667eea"
-                        loading={loadingStatistics}
-                    />
-                </Grid>
-                <Grid item xs={12} sm={6} lg={3}>
-                    <StatCard
-                        title="Bugungi Daromad"
-                        value={`${(dailyStatistics?.todayRevenue || 0).toLocaleString()} so'm`}
-                        icon={MoneyIcon}
-                        trend="up"
-                        trendValue={dailyStatistics?.todayRevenueGrowth || 0}
-                        color="#48BB78"
-                        loading={loadingStatistics}
-                    />
-                </Grid>
-                <Grid item xs={12} sm={6} lg={3}>
-                    <StatCard
-                        title="Jami Shifokorlar"
-                        value={doctors.length}
-                        icon={LocalHospitalIcon}
-                        color="#4299E1"
-                        loading={false}
-                    />
-                </Grid>
-                <Grid item xs={12} sm={6} lg={3}>
-                    <StatCard
-                        title="Jami Bemorlar"
-                        value={patients.length}
-                        icon={PeopleIcon}
-                        color="#F6AD55"
-                        loading={false}
-                    />
-                </Grid>
+                {stats.map((stat, index) => (
+                    <Grid item xs={12} sm={6} lg={stats.length === 4 ? 3 : stats.length === 3 ? 4 : 12} key={index}>
+                        <StatCard
+                            title={stat.title}
+                            value={stat.value}
+                            icon={stat.icon}
+                            color={stat.color}
+                            loading={stat.loading}
+                            trend={stat.trend}
+                            trendValue={stat.trendValue}
+                        />
+                    </Grid>
+                ))}
             </Grid>
 
             {/* Recent Bookings */}
