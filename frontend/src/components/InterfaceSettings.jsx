@@ -16,6 +16,9 @@ import {
     Circle as CircleIcon,
     ViewSidebar as ViewSidebarIcon,
     ViewCompact as ViewCompactIcon,
+    LightMode as LightModeIcon,
+    DarkMode as DarkModeIcon,
+    BrightnessAuto as BrightnessAutoIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
@@ -23,12 +26,18 @@ import { getThemeList } from '../theme/themes';
 
 export default function InterfaceSettings({ open, onClose }) {
     const { t } = useTranslation();
-    const { theme, themeId, changeTheme, sidebarExpanded, setSidebarExpanded } = useTheme();
+    const { theme, themeId, themeMode, changeTheme, changeThemeMode, sidebarExpanded, setSidebarExpanded } = useTheme();
     const themes = getThemeList();
 
     const handleLayoutChange = (event, newLayout) => {
         if (newLayout !== null) {
             setSidebarExpanded(newLayout === 'expanded');
+        }
+    };
+
+    const handleModeChange = (event, newMode) => {
+        if (newMode !== null) {
+            changeThemeMode(newMode);
         }
     };
 
@@ -66,6 +75,73 @@ export default function InterfaceSettings({ open, onClose }) {
 
                 {/* Content */}
                 <Box>
+                    {/* Theme Mode (Light/Dark/System) */}
+                    <Box sx={{ mb: 4 }}>
+                        <Typography
+                            variant="subtitle2"
+                            sx={{
+                                mb: 2,
+                                color: 'text.secondary',
+                                fontWeight: 600,
+                                fontSize: '0.875rem',
+                            }}
+                        >
+                            {t('theme_mode') || 'Mavzu rejimi'}
+                        </Typography>
+                        <ToggleButtonGroup
+                            value={themeMode}
+                            exclusive
+                            onChange={handleModeChange}
+                            fullWidth
+                            sx={{
+                                '& .MuiToggleButton-root': {
+                                    py: 1.5,
+                                    borderRadius: '12px',
+                                    border: '2px solid #e0e0e0',
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    flex: 1,
+                                    '&:not(:last-of-type)': {
+                                        marginRight: '8px',
+                                    },
+                                    '&.Mui-selected': {
+                                        backgroundColor: `${theme.colors.primary}15`,
+                                        borderColor: theme.colors.primary,
+                                        color: theme.colors.primary,
+                                        '&:hover': {
+                                            backgroundColor: `${theme.colors.primary}25`,
+                                        },
+                                    },
+                                },
+                            }}
+                        >
+                            <ToggleButton value="light">
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <LightModeIcon fontSize="small" />
+                                    <Typography variant="body2" fontWeight="inherit">
+                                        {t('light_mode') || 'Yorug\'lik'}
+                                    </Typography>
+                                </Box>
+                            </ToggleButton>
+                            <ToggleButton value="dark">
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <DarkModeIcon fontSize="small" />
+                                    <Typography variant="body2" fontWeight="inherit">
+                                        {t('dark_mode') || 'Qorong\'u'}
+                                    </Typography>
+                                </Box>
+                            </ToggleButton>
+                            <ToggleButton value="system">
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <BrightnessAutoIcon fontSize="small" />
+                                    <Typography variant="body2" fontWeight="inherit">
+                                        {t('system_mode') || 'Tizim'}
+                                    </Typography>
+                                </Box>
+                            </ToggleButton>
+                        </ToggleButtonGroup>
+                    </Box>
+
                     {/* Menyu rangi */}
                     <Box sx={{ mb: 4 }}>
                         <Typography

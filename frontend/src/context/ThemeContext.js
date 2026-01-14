@@ -13,10 +13,23 @@ export const useTheme = () => {
   return context;
 };
 
+// System preference'ni detect qilish
+const getSystemThemeMode = () => {
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return 'light';
+};
+
 export const ThemeProvider = ({ children }) => {
   const [themeId, setThemeId] = useState(() => {
     // LocalStorage'dan theme'ni o'qish
     return localStorage.getItem('app_theme') || 'default';
+  });
+
+  const [themeMode, setThemeMode] = useState(() => {
+    // LocalStorage'dan theme mode'ni o'qish
+    return localStorage.getItem('app_theme_mode') || 'system';
   });
 
   const [sidebarExpanded, setSidebarExpanded] = useState(() => {
@@ -25,50 +38,100 @@ export const ThemeProvider = ({ children }) => {
     return saved !== null ? saved === 'true' : true; // Default: ochiq
   });
 
+  // System preference'ni track qilish
+  const [systemPreference, setSystemPreference] = useState(getSystemThemeMode);
+
+  // System preference o'zgarganda yangilash
+  useEffect(() => {
+    if (themeMode !== 'system') return;
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (e) => {
+      setSystemPreference(e.matches ? 'dark' : 'light');
+    };
+
+    // Modern browsers
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener('change', handleChange);
+      return () => mediaQuery.removeEventListener('change', handleChange);
+    } 
+    // Legacy browsers
+    else if (mediaQuery.addListener) {
+      mediaQuery.addListener(handleChange);
+      return () => mediaQuery.removeListener(handleChange);
+    }
+  }, [themeMode]);
+
+  // Haqiqiy mode'ni hisoblash (system bo'lsa system preference, aks holda tanlangan mode)
+  const actualMode = themeMode === 'system' ? systemPreference : themeMode;
+
   const customTheme = getTheme(themeId);
+
+  // Dark mode uchun color'lar
+  const getThemeColors = (mode) => {
+    if (mode === 'dark') {
+      return {
+        primary: customTheme.colors.primary,
+        primaryLight: customTheme.colors.primaryLight,
+        primaryDark: customTheme.colors.primaryDark,
+        secondary: customTheme.colors.secondary,
+        background: '#1a1a1a',
+        surface: '#2d2d2d',
+        text: '#ffffff',
+        textLight: '#b0b0b0',
+        success: customTheme.colors.success,
+        warning: customTheme.colors.warning,
+        error: customTheme.colors.error,
+        info: customTheme.colors.info,
+      };
+    }
+    return customTheme.colors;
+  };
+
+  const themeColors = getThemeColors(actualMode);
 
   // MUI Theme'ni dynamic yaratish
   const muiTheme = useMemo(() => {
     return createMuiTheme({
       palette: {
-        mode: 'light',
+        mode: actualMode,
         primary: {
-          main: customTheme.colors.primary,
-          light: customTheme.colors.primaryLight,
-          dark: customTheme.colors.primaryDark,
+          main: themeColors.primary,
+          light: themeColors.primaryLight,
+          dark: themeColors.primaryDark,
           contrastText: '#ffffff',
         },
         secondary: {
-          main: customTheme.colors.secondary,
+          main: themeColors.secondary,
           contrastText: '#ffffff',
         },
         success: {
-          main: customTheme.colors.success,
+          main: themeColors.success,
         },
         warning: {
-          main: customTheme.colors.warning,
+          main: themeColors.warning,
         },
         error: {
-          main: customTheme.colors.error,
+          main: themeColors.error,
         },
         info: {
-          main: customTheme.colors.info,
+          main: themeColors.info,
         },
         background: {
-          default: customTheme.colors.background,
-          paper: customTheme.colors.surface,
+          default: themeColors.background,
+          paper: themeColors.surface,
         },
         text: {
-          primary: customTheme.colors.text,
-          secondary: customTheme.colors.textLight,
+          primary: themeColors.text,
+          secondary: themeColors.textLight,
         },
-        divider: '#E2E8F0',
+        divider: actualMode === 'dark' ? '#404040' : '#E2E8F0',
       },
       typography: {
         fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
       },
     });
-  }, [customTheme]);
+  }, [customTheme, actualMode, themeColors]);
 
   // Theme o'zgarganda LocalStorage'ga saqlash va CSS variables'ni yangilash
   useEffect(() => {
@@ -76,10 +139,15 @@ export const ThemeProvider = ({ children }) => {
     
     // CSS custom properties'ni yangilash
     const root = document.documentElement;
-    Object.entries(customTheme.colors).forEach(([key, value]) => {
+    Object.entries(themeColors).forEach(([key, value]) => {
       root.style.setProperty(`--color-${key}`, value);
     });
-  }, [themeId, customTheme]);
+  }, [themeId, themeColors]);
+
+  // Theme mode o'zgarganda LocalStorage'ga saqlash
+  useEffect(() => {
+    localStorage.setItem('app_theme_mode', themeMode);
+  }, [themeMode]);
 
   // Sidebar holati o'zgarganda saqlash
   useEffect(() => {
@@ -90,6 +158,10 @@ export const ThemeProvider = ({ children }) => {
     setThemeId(newThemeId);
   };
 
+  const changeThemeMode = (newMode) => {
+    setThemeMode(newMode);
+  };
+
   const toggleSidebar = () => {
     setSidebarExpanded(prev => !prev);
   };
@@ -98,7 +170,10 @@ export const ThemeProvider = ({ children }) => {
     theme: customTheme,
     muiTheme,
     themeId,
+    themeMode,
+    actualMode,
     changeTheme,
+    changeThemeMode,
     sidebarExpanded,
     setSidebarExpanded,
     toggleSidebar,

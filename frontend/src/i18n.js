@@ -62,6 +62,10 @@ const resources = {
             "layout": "Андоза",
             "classic": "Классик",
             "standard": "Стандарт",
+            "theme_mode": "Мавзу режими",
+            "light_mode": "Ёруғлик",
+            "dark_mode": "Қоронғу",
+            "system_mode": "Тизим",
 
             // New Role-based Menu Items
             "doctors": "Шифокорлар",
@@ -368,6 +372,17 @@ const resources = {
             "notification_settings_description": "Настройки уведомлений скоро будут добавлены",
             "preview": "Предпросмотр",
             "sample": "Образец",
+            
+            // Interface Settings
+            "interface_settings": "Управление интерфейсом",
+            "menu_color": "Цвет меню",
+            "layout": "Макет",
+            "classic": "Классический",
+            "standard": "Стандартный",
+            "theme_mode": "Режим темы",
+            "light_mode": "Светлый",
+            "dark_mode": "Темный",
+            "system_mode": "Системный",
             
             // Interface Settings
             "interface_settings": "Управление интерфейсом",

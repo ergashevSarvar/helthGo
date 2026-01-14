@@ -45,7 +45,7 @@ export default function ModernLayout({
 
             {/* Main Content Area */}
             <Box
-                component="main"
+                component="main"    
                 style={{
                     marginLeft: `${10 + sidebarWidth + 15 + 13}px`,
                 }}
