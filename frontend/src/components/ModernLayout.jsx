@@ -48,8 +48,8 @@ export default function ModernLayout({
                 component="main"
                 sx={{
                     flexGrow: 1,
-                    ml: `${10 + sidebarWidth + 15}px`, // Sidebar left (10px) + sidebar width + gap (15px)
-                    width: `calc(100vw - ${10 + sidebarWidth + 15}px)`, // To'liq viewport width egallash
+                    ml: `${10 + sidebarWidth + 15 + 13}px`, // Sidebar left (10px) + sidebar width + gap (15px) + additional margin (13px)
+                    width: `calc(100vw - ${10 + sidebarWidth + 15 + 13}px)`, // To'liq viewport width egallash
                     minHeight: '100vh',
                     display: 'flex',
                     flexDirection: 'column',

@@ -80,8 +80,8 @@ export default function ModernHeader({ user, title }) {
             position="fixed"
             elevation={0}
             sx={{
-                left: `${10 + sidebarWidth + 15}px`, // Sidebar left (10px) + sidebar width + gap (15px)
-                width: `calc(100vw - ${10 + sidebarWidth + 15}px)`, // To'liq viewport width
+                left: `${10 + sidebarWidth + 15 + 13}px`, // Sidebar left (10px) + sidebar width + gap (15px) + additional margin (13px)
+                width: `calc(100vw - ${10 + sidebarWidth + 15 + 13}px)`, // To'liq viewport width
                 background: 'transparent !important',
                 backgroundColor: 'transparent !important',
                 boxShadow: 'none !important',
