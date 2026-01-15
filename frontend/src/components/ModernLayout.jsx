@@ -5,9 +5,6 @@ import { useTheme } from '../context/ThemeContext';
 import ModernSidebar from './ModernSidebar';
 import ModernHeader from './ModernHeader';
 
-const SIDEBAR_WIDTH_EXPANDED = 240;
-const SIDEBAR_WIDTH_COMPACT = 72;
-
 export default function ModernLayout({ 
     user, 
     activeItem, 
@@ -15,9 +12,8 @@ export default function ModernLayout({
     title,
     children 
 }) {
-    const { sidebarExpanded, theme, actualMode } = useTheme();
+    const { theme, actualMode } = useTheme();
     const isDark = actualMode === 'dark';
-    const sidebarWidth = sidebarExpanded ? SIDEBAR_WIDTH_EXPANDED : SIDEBAR_WIDTH_COMPACT;
     
     return (
         <Box sx={{ 
@@ -51,18 +47,15 @@ export default function ModernLayout({
             {/* Main Content Area */}
             <Box
                 component="main"    
-                style={{
-                    marginLeft: `${10 + sidebarWidth + 15 + 13}px`,
-                }}
                 sx={{
                     flexGrow: 1,
-                    width: `calc(100vw - ${10 + sidebarWidth + 15 + 13}px)`, // To'liq viewport width egallash
+                    ml: '20px', // Static 20px margin-left
+                    width: 'calc(100vw - 20px)', // Static width calculation
                     minHeight: '100vh',
                     display: 'flex',
                     flexDirection: 'column',
                     position: 'relative',
                     zIndex: 1,
-                    transition: 'margin-left 0.3s ease, width 0.3s ease',
                     maxWidth: 'none', // Max width cheklovini olib tashlash
                 }}
             >

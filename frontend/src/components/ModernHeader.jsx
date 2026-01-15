@@ -29,19 +29,14 @@ import LanguageSwitcher from './LanguageSwitcher';
 import api from '../api/axios';
 import { useTheme as useMuiTheme } from '@mui/material';
 
-const SIDEBAR_WIDTH_EXPANDED = 240;
-const SIDEBAR_WIDTH_COMPACT = 72;
-
 export default function ModernHeader({ user, title }) {
     const navigate = useNavigate();
     const { t } = useTranslation();
-    const { sidebarExpanded, actualMode } = useTheme();
+    const { actualMode } = useTheme();
     const muiTheme = useMuiTheme();
     const isDark = actualMode === 'dark';
     const [anchorEl, setAnchorEl] = React.useState(null);
     const [interfaceSettingsOpen, setInterfaceSettingsOpen] = React.useState(false);
-    
-    const sidebarWidth = sidebarExpanded ? SIDEBAR_WIDTH_EXPANDED : SIDEBAR_WIDTH_COMPACT;
 
     const handleProfileMenuOpen = (event) => {
         setAnchorEl(event.currentTarget);
@@ -83,15 +78,14 @@ export default function ModernHeader({ user, title }) {
             position="fixed"
             elevation={0}
             sx={{
-                left: `${10 + sidebarWidth + 15 + 13}px`, // Sidebar left (10px) + sidebar width + gap (15px) + additional margin (13px)
-                width: `calc(100vw - ${10 + sidebarWidth + 15 + 13}px)`, // To'liq viewport width
+                left: '20px', // Static 20px left position
+                width: 'calc(100vw - 20px)', // Static width calculation
                 background: 'transparent !important',
                 backgroundColor: 'transparent !important',
                 boxShadow: 'none !important',
                 borderBottom: 'none',
                 backdropFilter: 'none',
                 WebkitBackdropFilter: 'none',
-                transition: 'left 0.3s ease, width 0.3s ease',
             }}
         >
             <Toolbar sx={{ 
