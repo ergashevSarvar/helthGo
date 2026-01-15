@@ -742,7 +742,7 @@ export default function DoctorWorkingHours() {
                 <Box sx={{ 
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 3
+                    gap: 2
                 }}>
                         {/* Stats Cards */}
                         <Grid container spacing={3}>

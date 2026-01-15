@@ -488,12 +488,10 @@ export default function Holidays() {
             >
                 {/* Content */}
                 <Box sx={{ 
-                    p: 3, 
-                    pt: 2, 
                     flex: 1,
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 3
+                    gap: 2
                 }}>
                         {/* Search and DataGrid */}
                         <Paper elevation={0} sx={{ 

@@ -9,8 +9,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
-import Sidebar from '../components/Sidebar';
-import DashboardHeader from '../components/DashboardHeader';
+import ModernLayout from '../components/ModernLayout';
 import ThemeSelector from '../components/ThemeSelector';
 import {
     Palette as ThemeIcon,
@@ -18,6 +17,7 @@ import {
     Notifications as NotificationIcon,
 } from '@mui/icons-material';
 import { setFavicon } from '../utils/favicon';
+import { useTheme as useMuiTheme } from '@mui/material';
 
 function TabPanel({ children, value, index, ...other }) {
     return (
@@ -38,7 +38,9 @@ export default function Settings() {
     const [tabValue, setTabValue] = useState(0);
     const [userData, setUserData] = useState(null);
     const { t } = useTranslation();
-    const { theme } = useTheme();
+    const { theme, actualMode } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = actualMode === 'dark';
 
     React.useEffect(() => {
         setFavicon('/logo_main.png');
@@ -64,101 +66,118 @@ export default function Settings() {
     };
 
     return (
-        <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: theme.colors.background }}>
-            <Sidebar
-                user={userData}
-                onMenuItemClick={handleMenuItemClick}
-                activeItem={activeItem}
-            />
-            <Box
-                component="main"
+        <ModernLayout
+            user={userData}
+            activeItem={activeItem}
+            onMenuItemClick={handleMenuItemClick}
+        >
+            <Paper
+                elevation={0}
                 sx={{
-                    flexGrow: 1,
-                    p: { xs: 2, md: 3 },
-                    transition: 'all 0.3s',
-                    width: '100%',
-                    maxWidth: '100%',
-                    overflow: { xs: 'auto', md: 'auto' },
-                    overflowX: 'hidden',
+                    borderRadius: '12px',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    backgroundImage: 'none',
+                    overflow: 'hidden',
                 }}
             >
-                <DashboardHeader 
-                    user={userData} 
-                    title={t('settings') || 'Sozlamalar'} 
-                />
-
-                <Paper
-                    elevation={0}
+                <Tabs
+                    value={tabValue}
+                    onChange={handleTabChange}
                     sx={{
-                        borderRadius: '12px',
-                        border: '1px solid #e0e0e0',
-                        overflow: 'hidden',
+                        borderBottom: 1,
+                        borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                        backgroundColor: 'transparent',
+                        '& .MuiTab-root': {
+                            textTransform: 'none',
+                            fontSize: '1rem',
+                            fontWeight: 500,
+                            color: 'text.secondary',
+                            '&:hover': {
+                                color: theme.colors.primary,
+                            },
+                        },
+                        '& .Mui-selected': {
+                            color: `${theme.colors.primary} !important`,
+                        },
+                        '& .MuiTabs-indicator': {
+                            backgroundColor: theme.colors.primary,
+                        },
                     }}
                 >
-                    <Tabs
-                        value={tabValue}
-                        onChange={handleTabChange}
-                        sx={{
-                            borderBottom: 1,
-                            borderColor: 'divider',
-                            backgroundColor: theme.colors.surface,
-                            '& .MuiTab-root': {
-                                textTransform: 'none',
-                                fontSize: '1rem',
-                                fontWeight: 500,
-                            },
-                            '& .Mui-selected': {
-                                color: `${theme.colors.primary} !important`,
-                            },
-                            '& .MuiTabs-indicator': {
-                                backgroundColor: theme.colors.primary,
-                            },
-                        }}
-                    >
-                        <Tab
-                            icon={<ThemeIcon />}
-                            iconPosition="start"
-                            label={t('theme') || 'Mavzu'}
-                        />
-                        <Tab
-                            icon={<LanguageIcon />}
-                            iconPosition="start"
-                            label={t('language') || 'Til'}
-                        />
-                        <Tab
-                            icon={<NotificationIcon />}
-                            iconPosition="start"
-                            label={t('notifications') || 'Bildirishnomalar'}
-                        />
-                    </Tabs>
+                    <Tab
+                        icon={<ThemeIcon />}
+                        iconPosition="start"
+                        label={t('theme') || 'Mavzu'}
+                    />
+                    <Tab
+                        icon={<LanguageIcon />}
+                        iconPosition="start"
+                        label={t('language') || 'Til'}
+                    />
+                    <Tab
+                        icon={<NotificationIcon />}
+                        iconPosition="start"
+                        label={t('notifications') || 'Bildirishnomalar'}
+                    />
+                </Tabs>
 
-                    <Box sx={{ p: 3 }}>
-                        <TabPanel value={tabValue} index={0}>
-                            <ThemeSelector />
-                        </TabPanel>
-                        <TabPanel value={tabValue} index={1}>
-                            <Paper elevation={0} sx={{ p: 3, borderRadius: '12px', border: '1px solid #e0e0e0' }}>
-                                <Typography variant="h6" gutterBottom>
-                                    {t('language_settings') || 'Til sozlamalari'}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    {t('language_change_description') || 'Tilni o\'zgartirish uchun yuqoridagi tilni tanlang'}
-                                </Typography>
-                            </Paper>
-                        </TabPanel>
-                        <TabPanel value={tabValue} index={2}>
-                            <Paper elevation={0} sx={{ p: 3, borderRadius: '12px', border: '1px solid #e0e0e0' }}>
-                                <Typography variant="h6" gutterBottom>
-                                    {t('notification_settings') || 'Bildirishnoma sozlamalari'}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    {t('notification_settings_description') || 'Bildirishnoma sozlamalari tez orada qo\'shiladi'}
-                                </Typography>
-                            </Paper>
-                        </TabPanel>
-                    </Box>
-                </Paper>
-            </Box>
-        </Box>
+                <Box sx={{ p: 3 }}>
+                    <TabPanel value={tabValue} index={0}>
+                        <ThemeSelector />
+                    </TabPanel>
+                    <TabPanel value={tabValue} index={1}>
+                        <Paper 
+                            elevation={0} 
+                            sx={{ 
+                                p: 3, 
+                                borderRadius: '12px', 
+                                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f5f5f5',
+                            }}
+                        >
+                            <Typography 
+                                variant="h6" 
+                                gutterBottom
+                                sx={{ color: 'text.primary' }}
+                            >
+                                {t('language_settings') || 'Til sozlamalari'}
+                            </Typography>
+                            <Typography 
+                                variant="body2" 
+                                sx={{ color: 'text.secondary' }}
+                            >
+                                {t('language_change_description') || 'Tilni o\'zgartirish uchun yuqoridagi tilni tanlang'}
+                            </Typography>
+                        </Paper>
+                    </TabPanel>
+                    <TabPanel value={tabValue} index={2}>
+                        <Paper 
+                            elevation={0} 
+                            sx={{ 
+                                p: 3, 
+                                borderRadius: '12px', 
+                                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f5f5f5',
+                            }}
+                        >
+                            <Typography 
+                                variant="h6" 
+                                gutterBottom
+                                sx={{ color: 'text.primary' }}
+                            >
+                                {t('notification_settings') || 'Bildirishnoma sozlamalari'}
+                            </Typography>
+                            <Typography 
+                                variant="body2" 
+                                sx={{ color: 'text.secondary' }}
+                            >
+                                {t('notification_settings_description') || 'Bildirishnoma sozlamalari tez orada qo\'shiladi'}
+                            </Typography>
+                        </Paper>
+                    </TabPanel>
+                </Box>
+            </Paper>
+        </ModernLayout>
     );
 }

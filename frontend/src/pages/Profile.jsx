@@ -373,12 +373,10 @@ export default function Profile() {
                 onMenuItemClick={handleMenuItemClick}
             >
                 <Box sx={{ 
-                    p: 3, 
-                    pt: 2, 
                     flex: 1,
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 3
+                    gap: 2
                 }}>
                     {/* Profile Header Card */}
                     <Paper

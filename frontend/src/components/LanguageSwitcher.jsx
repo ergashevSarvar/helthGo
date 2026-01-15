@@ -32,11 +32,26 @@ const languages = [
 
 export default function LanguageSwitcher() {
     const { i18n } = useTranslation();
-    const { actualMode } = useTheme();
+    const { theme, actualMode } = useTheme();
     const muiTheme = useMuiTheme();
     const isDark = actualMode === 'dark';
     const [anchorEl, setAnchorEl] = React.useState(null);
     const open = Boolean(anchorEl);
+
+    // Helper function to convert hex to rgba
+    const hexToRgba = (hex, alpha) => {
+        if (!hex || typeof hex !== 'string') {
+            return `rgba(102, 126, 234, ${alpha || 1})`;
+        }
+        const cleanHex = hex.startsWith('#') ? hex : `#${hex}`;
+        if (cleanHex.length !== 7) {
+            return `rgba(102, 126, 234, ${alpha || 1})`;
+        }
+        const r = parseInt(cleanHex.slice(1, 3), 16);
+        const g = parseInt(cleanHex.slice(3, 5), 16);
+        const b = parseInt(cleanHex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
+    };
 
     const handleClick = (event) => {
         setAnchorEl(event.currentTarget);
@@ -65,17 +80,18 @@ export default function LanguageSwitcher() {
                     px: 1.5,
                     py: 0.8,
                     borderRadius: '8px',
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5',
-                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : 'none',
-                    '&:hover': {
-                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.15)' : '#e0e0e0',
-                    },
+                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.1) : hexToRgba(theme.colors.primary, 0.05),
+                    border: isDark ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                     transition: 'all 0.2s',
+                    '&:hover': {
+                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : hexToRgba(theme.colors.primary, 0.1),
+                        borderColor: theme.colors.primary,
+                    },
                 }}
             >
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>{currentLang.flag}</Box>
                 <Typography variant="body2" fontWeight="600" sx={{ color: 'text.primary' }}>
-                    {currentLang.displayLabel}
+                    {currentLang.name}
                 </Typography>
             </Box>
 
@@ -88,9 +104,9 @@ export default function LanguageSwitcher() {
                         mt: 1,
                         minWidth: 200,
                         borderRadius: '12px',
-                        boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.5)' : '0 4px 20px rgba(0,0,0,0.15)',
+                        boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.5)' : `0 4px 20px ${hexToRgba(theme.colors.primary, 0.15)}`,
                         backgroundColor: isDark ? muiTheme.palette.background.paper : '#ffffff',
-                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : 'none',
+                        border: isDark ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                     },
                 }}
             >
@@ -105,13 +121,14 @@ export default function LanguageSwitcher() {
                             px: 2,
                             color: 'text.primary',
                             '&.Mui-selected': {
-                                backgroundColor: isDark ? 'rgba(99, 102, 241, 0.2)' : '#f0f7ff',
+                                backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.2 : 0.1),
+                                color: theme.colors.primary,
                                 '&:hover': {
-                                    backgroundColor: isDark ? 'rgba(99, 102, 241, 0.3)' : '#e3f2fd',
+                                    backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.3 : 0.15),
                                 },
                             },
                             '&:hover': {
-                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f5f5f5',
+                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.05),
                             },
                         }}
                     >

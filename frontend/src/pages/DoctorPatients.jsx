@@ -27,6 +27,7 @@ import {
     StepButton,
     Divider,
     Grid,
+    useTheme as useMuiTheme,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -47,8 +48,27 @@ import logoImage from '../assets/logo_main.png';
 import ModernLayout from '../components/ModernLayout';
 import api from '../api/axios';
 import { setFavicon } from '../utils/favicon';
+import { useTheme } from '../context/ThemeContext';
+
+// Helper function to convert hex to rgba
+const hexToRgba = (hex, alpha) => {
+    if (!hex || typeof hex !== 'string') {
+        return `rgba(102, 126, 234, ${alpha || 1})`;
+    }
+    const cleanHex = hex.startsWith('#') ? hex : `#${hex}`;
+    if (cleanHex.length !== 7) {
+        return `rgba(102, 126, 234, ${alpha || 1})`;
+    }
+    const r = parseInt(cleanHex.slice(1, 3), 16);
+    const g = parseInt(cleanHex.slice(3, 5), 16);
+    const b = parseInt(cleanHex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
+};
 
 export default function DoctorPatients() {
+    const { theme, actualMode } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = actualMode === 'dark';
     const [activeItem, setActiveItem] = useState('doctor_patients');
     const [loading, setLoading] = useState(true);
     const [userData, setUserData] = useState(null);
@@ -465,9 +485,12 @@ export default function DoctorPatients() {
                         <IconButton
                             size="small"
                             onClick={() => handleOpenReport(params.row)}
-                            color="primary"
                             sx={{ 
-                                '&:hover': { backgroundColor: 'primary.light', color: 'white' }
+                                color: theme.colors.primary,
+                                '&:hover': { 
+                                    backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
+                                    color: theme.colors.primary,
+                                }
                             }}
                         >
                             <ReportIcon fontSize="small" />
@@ -477,6 +500,14 @@ export default function DoctorPatients() {
                             onChange={() => handleToggleArrival(params.row)}
                             size="small"
                             disabled={updatingStatus || !canEdit}
+                            sx={{
+                                '& .MuiSwitch-switchBase.Mui-checked': {
+                                    color: theme.colors.primary,
+                                },
+                                '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                                    backgroundColor: theme.colors.primary,
+                                },
+                            }}
                         />
                     </Box>
                 );
@@ -858,39 +889,94 @@ export default function DoctorPatients() {
             <Paper
                 elevation={0}
                 sx={{
-                    p: 3,
                     borderRadius: 3,
-                    border: '1px solid rgba(255, 255, 255, 0.4)',
-                    background: 'rgba(255, 255, 255, 0.6)',
+                    border: isDark 
+                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                        : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                    background: isDark 
+                        ? hexToRgba(theme.colors.primary, 0.05) 
+                        : 'rgba(255, 255, 255, 0.8)',
                     backdropFilter: 'blur(20px) saturate(180%)',
                     WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                    boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.06)',
+                    boxShadow: isDark 
+                        ? `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.1)}` 
+                        : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.08)}`,
+                    p: 3,
                 }}
             >
 
                     {/* Filters */}
-                    <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <Box sx={{ display: 'flex', gap: 2.5, mb: 3, flexWrap: 'wrap', alignItems: 'center', width: '100%' }}>
                         <TextField
                             placeholder={t('search') || 'Qidirish...'}
                             variant="outlined"
                             size="small"
                             value={searchText}
                             onChange={(e) => setSearchText(e.target.value)}
-                            sx={{ flexGrow: 1, minWidth: 200 }}
+                            sx={{ 
+                                flexGrow: 1, 
+                                minWidth: 200,
+                                flexBasis: { xs: '100%', sm: 'auto' },
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: isDark 
+                                        ? hexToRgba(theme.colors.primary, 0.05) 
+                                        : 'rgba(255, 255, 255, 0.9)',
+                                    border: isDark 
+                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                    '&:hover': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                },
+                                '& .MuiInputBase-input': {
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                },
+                            }}
                             InputProps={{
                                 startAdornment: (
                                     <InputAdornment position="start">
-                                        <SearchIcon />
+                                        <SearchIcon sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }} />
                                     </InputAdornment>
                                 ),
                             }}
                         />
-                        <FormControl size="small" sx={{ minWidth: 150 }}>
-                            <InputLabel>{t('status') || 'Holat'}</InputLabel>
+                        <FormControl size="small" sx={{ minWidth: 150, flexShrink: 0 }}>
+                            <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
+                                {t('status') || 'Holat'}
+                            </InputLabel>
                             <Select
                                 value={statusFilter}
                                 label={t('status') || 'Holat'}
                                 onChange={(e) => setStatusFilter(e.target.value)}
+                                sx={{
+                                    backgroundColor: isDark 
+                                        ? hexToRgba(theme.colors.primary, 0.05) 
+                                        : 'rgba(255, 255, 255, 0.9)',
+                                    border: isDark 
+                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                    '&:hover': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '& .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: isDark 
+                                            ? hexToRgba(theme.colors.primary, 0.2) 
+                                            : hexToRgba(theme.colors.primary, 0.15),
+                                    },
+                                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                }}
                             >
                                 <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
                                 <MenuItem value="0">{t('booking_status_created')}</MenuItem>
@@ -899,12 +985,40 @@ export default function DoctorPatients() {
                                 <MenuItem value="3">{t('booking_status_arrived')}</MenuItem>
                             </Select>
                         </FormControl>
-                        <FormControl size="small" sx={{ minWidth: 150 }}>
-                            <InputLabel>{t('payment_status') || 'To\'lov holati'}</InputLabel>
+                        <FormControl size="small" sx={{ minWidth: 150, flexShrink: 0 }}>
+                            <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
+                                {t('payment_status') || 'To\'lov holati'}
+                            </InputLabel>
                             <Select
                                 value={paymentFilter}
                                 label={t('payment_status') || 'To\'lov holati'}
                                 onChange={(e) => setPaymentFilter(e.target.value)}
+                                sx={{
+                                    backgroundColor: isDark 
+                                        ? hexToRgba(theme.colors.primary, 0.05) 
+                                        : 'rgba(255, 255, 255, 0.9)',
+                                    border: isDark 
+                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                    '&:hover': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '& .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: isDark 
+                                            ? hexToRgba(theme.colors.primary, 0.2) 
+                                            : hexToRgba(theme.colors.primary, 0.15),
+                                    },
+                                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                }}
                             >
                                 <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
                                 <MenuItem value="0">{t('booking_payment_pending')}</MenuItem>
@@ -916,11 +1030,16 @@ export default function DoctorPatients() {
                     {/* Data Grid */}
                     {loading ? (
                         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-                            <CircularProgress size={40} />
+                            <CircularProgress size={40} sx={{ color: theme.colors.primary }} />
                         </Box>
                     ) : filteredBookings.length === 0 ? (
                         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-                            <Typography variant="body2" color="text.secondary">
+                            <Typography 
+                                variant="body2" 
+                                sx={{ 
+                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                }}
+                            >
                                 {t('booking_no_data') || 'Ma\'lumot topilmadi'}
                             </Typography>
                         </Box>
@@ -933,15 +1052,33 @@ export default function DoctorPatients() {
                                 rowsPerPageOptions={[10, 25, 50]}
                                 disableSelectionOnClick
                                 sx={{
+                                    border: 'none',
                                     '& .MuiDataGrid-cell': {
-                                        borderBottom: '1px solid #e0e0e0',
+                                        borderBottom: isDark 
+                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}` 
+                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                        color: isDark ? '#ffffff' : '#1a1a1a',
                                     },
                                     '& .MuiDataGrid-columnHeaders': {
-                                        backgroundColor: '#f5f5f5',
-                                        fontWeight: 'bold',
+                                        backgroundColor: isDark 
+                                            ? hexToRgba(theme.colors.primary, 0.1) 
+                                            : hexToRgba(theme.colors.primary, 0.05),
+                                        fontWeight: 700,
+                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                        borderBottom: isDark 
+                                            ? `2px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                            : `2px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                     },
                                     '& .MuiDataGrid-row:hover': {
-                                        backgroundColor: '#f5f5f5',
+                                        backgroundColor: isDark 
+                                            ? hexToRgba(theme.colors.primary, 0.08) 
+                                            : hexToRgba(theme.colors.primary, 0.04),
+                                    },
+                                    '& .MuiDataGrid-footerContainer': {
+                                        borderTop: isDark 
+                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}` 
+                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                        color: isDark ? '#ffffff' : '#1a1a1a',
                                     },
                                 }}
                             />
@@ -954,14 +1091,27 @@ export default function DoctorPatients() {
                     open={confirmDialogOpen}
                     onClose={handleCancelConfirm}
                     PaperProps={{
-                        sx: { borderRadius: '12px' }
+                        sx: { 
+                            borderRadius: '12px',
+                            background: isDark 
+                                ? theme.colors.surface 
+                                : '#ffffff',
+                            border: isDark 
+                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                        }
                     }}
                 >
-                    <DialogTitle sx={{ fontWeight: 'bold' }}>
+                    <DialogTitle sx={{ 
+                        fontWeight: 700,
+                        color: isDark ? '#ffffff' : '#1a1a1a',
+                    }}>
                         {t('confirm_arrival') || 'Tasdiqlash'}
                     </DialogTitle>
                     <DialogContent>
-                        <DialogContentText>
+                        <DialogContentText sx={{ 
+                            color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                        }}>
                             {selectedBooking && (
                                 <>
                                     <strong>{getPatientFullNameForDialog(selectedBooking)}</strong> {t('patient_arrival_confirm_text') || 'bemor yetib kelganligini tasdiqlaysizmi?'}
@@ -976,8 +1126,16 @@ export default function DoctorPatients() {
                             sx={{
                                 borderRadius: '8px',
                                 textTransform: 'none',
-                                fontWeight: 'bold',
+                                fontWeight: 600,
                                 px: 3,
+                                borderColor: isDark 
+                                    ? hexToRgba(theme.colors.primary, 0.3) 
+                                    : hexToRgba(theme.colors.primary, 0.2),
+                                color: isDark ? '#ffffff' : theme.colors.primary,
+                                '&:hover': {
+                                    borderColor: theme.colors.primary,
+                                    backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.1 : 0.05),
+                                },
                             }}
                         >
                             {t('cancel') || 'Bekor qilish'}
@@ -985,13 +1143,16 @@ export default function DoctorPatients() {
                         <Button
                             onClick={handleConfirmArrival}
                             variant="contained"
-                            color="primary"
                             disabled={updatingStatus}
                             sx={{
                                 borderRadius: '8px',
                                 textTransform: 'none',
-                                fontWeight: 'bold',
+                                fontWeight: 600,
                                 px: 3,
+                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                '&:hover': {
+                                    background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primaryDark} 100%)`,
+                                },
                             }}
                         >
                             {t('yes') || 'Ha'}
@@ -1008,6 +1169,12 @@ export default function DoctorPatients() {
                         '& .MuiDrawer-paper': {
                             width: '90%',
                             maxWidth: '1600px',
+                            background: isDark 
+                                ? theme.colors.surface 
+                                : '#ffffff',
+                            borderLeft: isDark 
+                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                         },
                     }}
                 >
@@ -1016,23 +1183,48 @@ export default function DoctorPatients() {
                         <Box
                             sx={{
                                 p: 3,
-                                borderBottom: '1px solid #e0e0e0',
+                                borderBottom: isDark 
+                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                                 display: 'flex',
                                 justifyContent: 'space-between',
                                 alignItems: 'center',
-                                backgroundColor: '#f5f5f5',
+                                backgroundColor: isDark 
+                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                    : hexToRgba(theme.colors.primary, 0.03),
                             }}
                         >
-                            <Typography variant="h6" fontWeight="bold">
+                            <Typography 
+                                variant="h6" 
+                                fontWeight={700}
+                                sx={{ color: isDark ? '#ffffff' : '#1a1a1a' }}
+                            >
                                 {reportBooking ? getPatientFullNameForDialog(reportBooking) : t('patient') || 'Bemor'}
                             </Typography>
-                            <IconButton onClick={handleCloseReport} size="small">
+                            <IconButton 
+                                onClick={handleCloseReport} 
+                                size="small"
+                                sx={{
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                    '&:hover': {
+                                        backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
+                                    },
+                                }}
+                            >
                                 <CloseIcon />
                             </IconButton>
                         </Box>
 
                         {/* Stepper */}
-                        <Box sx={{ p: 2, borderBottom: '1px solid #e0e0e0' }}>
+                        <Box sx={{ 
+                            p: 2, 
+                            borderBottom: isDark 
+                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                            backgroundColor: isDark 
+                                ? hexToRgba(theme.colors.primary, 0.02) 
+                                : 'transparent',
+                        }}>
                             <Stepper activeStep={activeStep} alternativeLabel>
                                 {steps.map((label, index) => {
                                     const isCompleted = index < activeStep;
@@ -1071,7 +1263,7 @@ export default function DoctorPatients() {
                                                                         width: 32,
                                                                         height: 32,
                                                                         borderRadius: '50%',
-                                                                        backgroundColor: 'success.main',
+                                                                        backgroundColor: '#388e3c',
                                                                         color: 'white',
                                                                         display: 'flex',
                                                                         alignItems: 'center',
@@ -1090,8 +1282,12 @@ export default function DoctorPatients() {
                                                                     width: 32,
                                                                     height: 32,
                                                                     borderRadius: '50%',
-                                                                    backgroundColor: active ? 'primary.main' : 'grey.300',
-                                                                    color: active ? 'white' : 'grey.600',
+                                                                    backgroundColor: active 
+                                                                        ? theme.colors.primary 
+                                                                        : (isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'),
+                                                                    color: active 
+                                                                        ? 'white' 
+                                                                        : (isDark ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)'),
                                                                     display: 'flex',
                                                                     alignItems: 'center',
                                                                     justifyContent: 'center',
@@ -1102,6 +1298,19 @@ export default function DoctorPatients() {
                                                                 {index + 1}
                                                             </Box>
                                                         );
+                                                    }}
+                                                    sx={{
+                                                        '& .MuiStepLabel-label': {
+                                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                                            fontWeight: 500,
+                                                        },
+                                                        '& .MuiStepLabel-label.Mui-active': {
+                                                            color: theme.colors.primary,
+                                                            fontWeight: 600,
+                                                        },
+                                                        '& .MuiStepLabel-label.Mui-completed': {
+                                                            color: isDark ? '#a5d6a7' : '#388e3c',
+                                                        },
                                                     }}
                                                 >
                                                     {label}
@@ -1122,7 +1331,15 @@ export default function DoctorPatients() {
                         }}>
                             {activeStep === 0 && (
                                 <Box>
-                                    <Typography variant="h6" gutterBottom sx={{ mb: 3, fontWeight: 'bold' }}>
+                                    <Typography 
+                                        variant="h6" 
+                                        gutterBottom 
+                                        sx={{ 
+                                            mb: 3, 
+                                            fontWeight: 700,
+                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                        }}
+                                    >
                                         {t('wizard_step_questionnaire') || 'So\'rovnoma'}
                                     </Typography>
                                     
@@ -1132,8 +1349,13 @@ export default function DoctorPatients() {
                                             elevation={0}
                                             sx={{
                                                 p: 2,
-                                                backgroundColor: '#f5f5f5',
+                                                backgroundColor: isDark 
+                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                    : hexToRgba(theme.colors.primary, 0.03),
                                                 borderRadius: '8px',
+                                                border: isDark 
+                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                                             }}
                                         >
                                             <Grid container spacing={2} alignItems="flex-start">
@@ -1143,7 +1365,7 @@ export default function DoctorPatients() {
                                                         sx={{ 
                                                             fontWeight: 500,
                                                             pt: 1.5,
-                                                            color: 'text.primary'
+                                                            color: isDark ? '#ffffff' : '#1a1a1a',
                                                         }}
                                                     >
                                                         {t('complaints') || 'Shikoyalar'}
@@ -1163,16 +1385,38 @@ export default function DoctorPatients() {
                                                         sx={{
                                                             '& .MuiOutlinedInput-root': {
                                                                 borderRadius: '8px',
-                                                                backgroundColor: '#fff',
+                                                                backgroundColor: isDark 
+                                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                                    : '#ffffff',
+                                                                color: isDark ? '#ffffff' : '#1a1a1a',
                                                                 '&:hover': {
-                                                                    backgroundColor: '#fff',
+                                                                    backgroundColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                        : '#ffffff',
                                                                 },
                                                                 '&.Mui-focused': {
-                                                                    backgroundColor: '#fff',
+                                                                    backgroundColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                        : '#ffffff',
+                                                                },
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.2) 
+                                                                        : hexToRgba(theme.colors.primary, 0.15),
+                                                                },
+                                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                },
+                                                                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
                                                                 },
                                                             },
                                                             '& .MuiOutlinedInput-input': {
                                                                 padding: '12px 14px',
+                                                                color: isDark ? '#ffffff' : '#1a1a1a',
+                                                            },
+                                                            '& .MuiInputLabel-root': {
+                                                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
                                                             },
                                                         }}
                                                     />
@@ -1185,8 +1429,13 @@ export default function DoctorPatients() {
                                             elevation={0}
                                             sx={{
                                                 p: 2,
-                                                backgroundColor: '#f5f5f5',
+                                                backgroundColor: isDark 
+                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                    : hexToRgba(theme.colors.primary, 0.03),
                                                 borderRadius: '8px',
+                                                border: isDark 
+                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                                             }}
                                         >
                                             <Grid container spacing={2} alignItems="flex-start">
@@ -1196,7 +1445,7 @@ export default function DoctorPatients() {
                                                         sx={{ 
                                                             fontWeight: 500,
                                                             pt: 1.5,
-                                                            color: 'text.primary'
+                                                            color: isDark ? '#ffffff' : '#1a1a1a',
                                                         }}
                                                     >
                                                         Anamnesis Morbi
@@ -1216,16 +1465,38 @@ export default function DoctorPatients() {
                                                         sx={{
                                                             '& .MuiOutlinedInput-root': {
                                                                 borderRadius: '8px',
-                                                                backgroundColor: '#fff',
+                                                                backgroundColor: isDark 
+                                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                                    : '#ffffff',
+                                                                color: isDark ? '#ffffff' : '#1a1a1a',
                                                                 '&:hover': {
-                                                                    backgroundColor: '#fff',
+                                                                    backgroundColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                        : '#ffffff',
                                                                 },
                                                                 '&.Mui-focused': {
-                                                                    backgroundColor: '#fff',
+                                                                    backgroundColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                        : '#ffffff',
+                                                                },
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.2) 
+                                                                        : hexToRgba(theme.colors.primary, 0.15),
+                                                                },
+                                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                },
+                                                                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
                                                                 },
                                                             },
                                                             '& .MuiOutlinedInput-input': {
                                                                 padding: '12px 14px',
+                                                                color: isDark ? '#ffffff' : '#1a1a1a',
+                                                            },
+                                                            '& .MuiInputLabel-root': {
+                                                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
                                                             },
                                                         }}
                                                     />
@@ -1238,8 +1509,13 @@ export default function DoctorPatients() {
                                             elevation={0}
                                             sx={{
                                                 p: 2,
-                                                backgroundColor: '#f5f5f5',
+                                                backgroundColor: isDark 
+                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                    : hexToRgba(theme.colors.primary, 0.03),
                                                 borderRadius: '8px',
+                                                border: isDark 
+                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                                             }}
                                         >
                                             <Grid container spacing={2} alignItems="flex-start">
@@ -1249,7 +1525,7 @@ export default function DoctorPatients() {
                                                         sx={{ 
                                                             fontWeight: 500,
                                                             pt: 1.5,
-                                                            color: 'text.primary'
+                                                            color: isDark ? '#ffffff' : '#1a1a1a',
                                                         }}
                                                     >
                                                         Anamnesis Vitae
@@ -1269,16 +1545,38 @@ export default function DoctorPatients() {
                                                         sx={{
                                                             '& .MuiOutlinedInput-root': {
                                                                 borderRadius: '8px',
-                                                                backgroundColor: '#fff',
+                                                                backgroundColor: isDark 
+                                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                                    : '#ffffff',
+                                                                color: isDark ? '#ffffff' : '#1a1a1a',
                                                                 '&:hover': {
-                                                                    backgroundColor: '#fff',
+                                                                    backgroundColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                        : '#ffffff',
                                                                 },
                                                                 '&.Mui-focused': {
-                                                                    backgroundColor: '#fff',
+                                                                    backgroundColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                        : '#ffffff',
+                                                                },
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.2) 
+                                                                        : hexToRgba(theme.colors.primary, 0.15),
+                                                                },
+                                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                },
+                                                                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
                                                                 },
                                                             },
                                                             '& .MuiOutlinedInput-input': {
                                                                 padding: '12px 14px',
+                                                                color: isDark ? '#ffffff' : '#1a1a1a',
+                                                            },
+                                                            '& .MuiInputLabel-root': {
+                                                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
                                                             },
                                                         }}
                                                     />
@@ -1290,7 +1588,15 @@ export default function DoctorPatients() {
                             )}
                             {activeStep === 1 && (
                                 <Box>
-                                    <Typography variant="h6" gutterBottom sx={{ mb: 3, fontWeight: 'bold' }}>
+                                    <Typography 
+                                        variant="h6" 
+                                        gutterBottom 
+                                        sx={{ 
+                                            mb: 3, 
+                                            fontWeight: 700,
+                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                        }}
+                                    >
                                         {t('examination') || 'Ko\'rik'}
                                     </Typography>
                                     
@@ -1300,8 +1606,13 @@ export default function DoctorPatients() {
                                             elevation={0}
                                             sx={{
                                                 p: 2,
-                                                backgroundColor: '#f5f5f5',
+                                                backgroundColor: isDark 
+                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                    : hexToRgba(theme.colors.primary, 0.03),
                                                 borderRadius: '8px',
+                                                border: isDark 
+                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                                             }}
                                         >
                                             <Grid container spacing={2} alignItems="flex-start">
@@ -1311,7 +1622,7 @@ export default function DoctorPatients() {
                                                         sx={{ 
                                                             fontWeight: 500,
                                                             pt: 1.5,
-                                                            color: 'text.primary'
+                                                            color: isDark ? '#ffffff' : '#1a1a1a',
                                                         }}
                                                     >
                                                         {t('status_praesens_objectivus') || 'Status praesens objectivus'}
@@ -1331,16 +1642,38 @@ export default function DoctorPatients() {
                                                         sx={{
                                                             '& .MuiOutlinedInput-root': {
                                                                 borderRadius: '8px',
-                                                                backgroundColor: '#fff',
+                                                                backgroundColor: isDark 
+                                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                                    : '#ffffff',
+                                                                color: isDark ? '#ffffff' : '#1a1a1a',
                                                                 '&:hover': {
-                                                                    backgroundColor: '#fff',
+                                                                    backgroundColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                        : '#ffffff',
                                                                 },
                                                                 '&.Mui-focused': {
-                                                                    backgroundColor: '#fff',
+                                                                    backgroundColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                        : '#ffffff',
+                                                                },
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.2) 
+                                                                        : hexToRgba(theme.colors.primary, 0.15),
+                                                                },
+                                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                },
+                                                                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
                                                                 },
                                                             },
                                                             '& .MuiOutlinedInput-input': {
                                                                 padding: '12px 14px',
+                                                                color: isDark ? '#ffffff' : '#1a1a1a',
+                                                            },
+                                                            '& .MuiInputLabel-root': {
+                                                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
                                                             },
                                                         }}
                                                     />
@@ -1353,8 +1686,13 @@ export default function DoctorPatients() {
                                             elevation={0}
                                             sx={{
                                                 p: 2,
-                                                backgroundColor: '#f5f5f5',
+                                                backgroundColor: isDark 
+                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                    : hexToRgba(theme.colors.primary, 0.03),
                                                 borderRadius: '8px',
+                                                border: isDark 
+                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                                             }}
                                         >
                                             <Grid container spacing={2} alignItems="flex-start">
@@ -1364,7 +1702,7 @@ export default function DoctorPatients() {
                                                         sx={{ 
                                                             fontWeight: 500,
                                                             pt: 1.5,
-                                                            color: 'text.primary'
+                                                            color: isDark ? '#ffffff' : '#1a1a1a',
                                                         }}
                                                     >
                                                         {t('status_localls') || 'Status localls'}
@@ -1384,16 +1722,38 @@ export default function DoctorPatients() {
                                                         sx={{
                                                             '& .MuiOutlinedInput-root': {
                                                                 borderRadius: '8px',
-                                                                backgroundColor: '#fff',
+                                                                backgroundColor: isDark 
+                                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                                    : '#ffffff',
+                                                                color: isDark ? '#ffffff' : '#1a1a1a',
                                                                 '&:hover': {
-                                                                    backgroundColor: '#fff',
+                                                                    backgroundColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                        : '#ffffff',
                                                                 },
                                                                 '&.Mui-focused': {
-                                                                    backgroundColor: '#fff',
+                                                                    backgroundColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                        : '#ffffff',
+                                                                },
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: isDark 
+                                                                        ? hexToRgba(theme.colors.primary, 0.2) 
+                                                                        : hexToRgba(theme.colors.primary, 0.15),
+                                                                },
+                                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                },
+                                                                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
                                                                 },
                                                             },
                                                             '& .MuiOutlinedInput-input': {
                                                                 padding: '12px 14px',
+                                                                color: isDark ? '#ffffff' : '#1a1a1a',
+                                                            },
+                                                            '& .MuiInputLabel-root': {
+                                                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
                                                             },
                                                         }}
                                                     />
@@ -1406,8 +1766,13 @@ export default function DoctorPatients() {
                                             elevation={0}
                                             sx={{
                                                 p: 2,
-                                                backgroundColor: '#f5f5f5',
+                                                backgroundColor: isDark 
+                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                    : hexToRgba(theme.colors.primary, 0.03),
                                                 borderRadius: '8px',
+                                                border: isDark 
+                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                                             }}
                                         >
                                             <Grid container spacing={2} alignItems="flex-start">
@@ -1417,7 +1782,7 @@ export default function DoctorPatients() {
                                                         sx={{ 
                                                             fontWeight: 500,
                                                             pt: 1.5,
-                                                            color: 'text.primary'
+                                                            color: isDark ? '#ffffff' : '#1a1a1a',
                                                         }}
                                                     >
                                                         {t('examination') || 'Ko\'rik'}
@@ -1425,16 +1790,40 @@ export default function DoctorPatients() {
                                                 </Grid>
                                                 <Grid item xs={12} sm={9}>
                                                     <Box sx={{ 
-                                                        backgroundColor: '#fff', 
+                                                        backgroundColor: isDark 
+                                                            ? hexToRgba(theme.colors.primary, 0.05) 
+                                                            : '#ffffff', 
                                                         borderRadius: '8px',
                                                         minHeight: '400px',
+                                                        border: isDark 
+                                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                                         '& .ql-container': {
                                                             minHeight: '400px',
                                                             fontSize: '14px',
+                                                            backgroundColor: isDark 
+                                                                ? hexToRgba(theme.colors.primary, 0.05) 
+                                                                : '#ffffff',
+                                                            color: isDark ? '#ffffff' : '#1a1a1a',
                                                         },
                                                         '& .ql-editor': {
                                                             minHeight: '400px',
-                                                        }
+                                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                                        },
+                                                        '& .ql-toolbar': {
+                                                            backgroundColor: isDark 
+                                                                ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                : '#f5f5f5',
+                                                            borderColor: isDark 
+                                                                ? hexToRgba(theme.colors.primary, 0.2) 
+                                                                : hexToRgba(theme.colors.primary, 0.15),
+                                                        },
+                                                        '& .ql-stroke': {
+                                                            stroke: isDark ? '#ffffff' : '#1a1a1a',
+                                                        },
+                                                        '& .ql-fill': {
+                                                            fill: isDark ? '#ffffff' : '#1a1a1a',
+                                                        },
                                                     }}>
                                                         <ReactQuill
                                                             theme="snow"
@@ -1476,7 +1865,15 @@ export default function DoctorPatients() {
                             )}
                             {activeStep === 2 && (
                                 <Box>
-                                    <Typography variant="h6" gutterBottom sx={{ mb: 3, fontWeight: 'bold' }}>
+                                    <Typography 
+                                        variant="h6" 
+                                        gutterBottom 
+                                        sx={{ 
+                                            mb: 3, 
+                                            fontWeight: 700,
+                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                        }}
+                                    >
                                         {t('wizard_step_diagnosis') || 'Tashxis'}
                                     </Typography>
                                     
@@ -1484,8 +1881,13 @@ export default function DoctorPatients() {
                                         elevation={0}
                                         sx={{
                                             p: 2,
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark 
+                                                ? hexToRgba(theme.colors.primary, 0.05) 
+                                                : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '8px',
+                                            border: isDark 
+                                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                                         }}
                                     >
                                         <Grid container spacing={2} alignItems="flex-start">
@@ -1495,7 +1897,7 @@ export default function DoctorPatients() {
                                                     sx={{ 
                                                         fontWeight: 500,
                                                         pt: 1.5,
-                                                        color: 'text.primary'
+                                                        color: isDark ? '#ffffff' : '#1a1a1a',
                                                     }}
                                                 >
                                                     {t('wizard_step_diagnosis') || 'Tashxis'}
@@ -1512,16 +1914,38 @@ export default function DoctorPatients() {
                                                     sx={{
                                                         '& .MuiOutlinedInput-root': {
                                                             borderRadius: '8px',
-                                                            backgroundColor: '#fff',
+                                                            backgroundColor: isDark 
+                                                                ? hexToRgba(theme.colors.primary, 0.05) 
+                                                                : '#ffffff',
+                                                            color: isDark ? '#ffffff' : '#1a1a1a',
                                                             '&:hover': {
-                                                                backgroundColor: '#fff',
+                                                                backgroundColor: isDark 
+                                                                    ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                    : '#ffffff',
                                                             },
                                                             '&.Mui-focused': {
-                                                                backgroundColor: '#fff',
+                                                                backgroundColor: isDark 
+                                                                    ? hexToRgba(theme.colors.primary, 0.08) 
+                                                                    : '#ffffff',
+                                                            },
+                                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                                borderColor: isDark 
+                                                                    ? hexToRgba(theme.colors.primary, 0.2) 
+                                                                    : hexToRgba(theme.colors.primary, 0.15),
+                                                            },
+                                                            '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                                borderColor: theme.colors.primary,
+                                                            },
+                                                            '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                                                borderColor: theme.colors.primary,
                                                             },
                                                         },
                                                         '& .MuiOutlinedInput-input': {
                                                             padding: '12px 14px',
+                                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                                        },
+                                                        '& .MuiInputLabel-root': {
+                                                            color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
                                                         },
                                                     }}
                                                 />
@@ -1532,7 +1956,15 @@ export default function DoctorPatients() {
                             )}
                             {activeStep === 3 && (
                                 <Box>
-                                    <Typography variant="h6" gutterBottom sx={{ mb: 3, fontWeight: 'bold' }}>
+                                    <Typography 
+                                        variant="h6" 
+                                        gutterBottom 
+                                        sx={{ 
+                                            mb: 3, 
+                                            fontWeight: 700,
+                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                        }}
+                                    >
                                         {t('wizard_step_recommendation') || 'Tavsiya'}
                                     </Typography>
                                     
@@ -1540,8 +1972,13 @@ export default function DoctorPatients() {
                                         elevation={0}
                                         sx={{
                                             p: 2,
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark 
+                                                ? hexToRgba(theme.colors.primary, 0.05) 
+                                                : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '8px',
+                                            border: isDark 
+                                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                                         }}
                                     >
                                         <Grid container spacing={2} alignItems="flex-start">
@@ -1551,7 +1988,7 @@ export default function DoctorPatients() {
                                                     sx={{ 
                                                         fontWeight: 500,
                                                         pt: 1.5,
-                                                        color: 'text.primary'
+                                                        color: isDark ? '#ffffff' : '#1a1a1a',
                                                     }}
                                                 >
                                                     {t('wizard_step_recommendation') || 'Tavsiya'}
@@ -1559,16 +1996,40 @@ export default function DoctorPatients() {
                                             </Grid>
                                             <Grid item xs={12} sm={9}>
                                                 <Box sx={{ 
-                                                    backgroundColor: '#fff', 
+                                                    backgroundColor: isDark 
+                                                        ? hexToRgba(theme.colors.primary, 0.05) 
+                                                        : '#ffffff', 
                                                     borderRadius: '8px',
                                                     minHeight: '500px',
+                                                    border: isDark 
+                                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                                     '& .ql-container': {
                                                         minHeight: '500px',
                                                         fontSize: '14px',
+                                                        backgroundColor: isDark 
+                                                            ? hexToRgba(theme.colors.primary, 0.05) 
+                                                            : '#ffffff',
+                                                        color: isDark ? '#ffffff' : '#1a1a1a',
                                                     },
                                                     '& .ql-editor': {
                                                         minHeight: '500px',
-                                                    }
+                                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                                    },
+                                                    '& .ql-toolbar': {
+                                                        backgroundColor: isDark 
+                                                            ? hexToRgba(theme.colors.primary, 0.08) 
+                                                            : '#f5f5f5',
+                                                        borderColor: isDark 
+                                                            ? hexToRgba(theme.colors.primary, 0.2) 
+                                                            : hexToRgba(theme.colors.primary, 0.15),
+                                                    },
+                                                    '& .ql-stroke': {
+                                                        stroke: isDark ? '#ffffff' : '#1a1a1a',
+                                                    },
+                                                    '& .ql-fill': {
+                                                        fill: isDark ? '#ffffff' : '#1a1a1a',
+                                                    },
                                                 }}>
                                                     <ReactQuill
                                                         theme="snow"
@@ -1988,16 +2449,40 @@ export default function DoctorPatients() {
                             <Box
                                 sx={{
                                     p: 3,
-                                    borderTop: '1px solid #e0e0e0',
+                                    borderTop: isDark 
+                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                                     display: 'flex',
                                     justifyContent: 'space-between',
-                                    backgroundColor: '#f5f5f5',
+                                    backgroundColor: isDark 
+                                        ? hexToRgba(theme.colors.primary, 0.05) 
+                                        : hexToRgba(theme.colors.primary, 0.03),
                                 }}
                             >
                                 <Button
                                     onClick={handleBackStep}
                                     disabled={activeStep === 0}
                                     variant="outlined"
+                                    sx={{
+                                        borderRadius: '8px',
+                                        textTransform: 'none',
+                                        fontWeight: 600,
+                                        px: 3,
+                                        borderColor: isDark 
+                                            ? hexToRgba(theme.colors.primary, 0.3) 
+                                            : hexToRgba(theme.colors.primary, 0.2),
+                                        color: isDark ? '#ffffff' : theme.colors.primary,
+                                        '&:hover': {
+                                            borderColor: theme.colors.primary,
+                                            backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.1 : 0.05),
+                                        },
+                                        '&:disabled': {
+                                            borderColor: isDark 
+                                                ? hexToRgba(theme.colors.primary, 0.1) 
+                                                : hexToRgba(theme.colors.primary, 0.08),
+                                            color: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                                        },
+                                    }}
                                 >
                                     {t('back') || 'Orqaga'}
                                 </Button>
@@ -2005,8 +2490,17 @@ export default function DoctorPatients() {
                                     <Button
                                         onClick={handleNextStep}
                                         variant="contained"
-                                        color="primary"
                                         disabled={savingReport}
+                                        sx={{
+                                            borderRadius: '8px',
+                                            textTransform: 'none',
+                                            fontWeight: 600,
+                                            px: 3,
+                                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                            '&:hover': {
+                                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primaryDark} 100%)`,
+                                            },
+                                        }}
                                     >
                                         {savingReport ? '...' : (t('next') || 'Keyingi')}
                                     </Button>

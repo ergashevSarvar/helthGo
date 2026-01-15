@@ -229,6 +229,7 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                     border: isDark ? `1px solid rgba(255, 255, 255, 0.1)` : `1px solid ${theme.colors.primary}15`,
                     borderRadius: '16px',
                     boxShadow: isDark ? '0 8px 32px rgba(0, 0, 0, 0.4)' : `0 8px 32px ${theme.colors.primary}08`,
+                    overflow: 'hidden',
                     overflowX: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
@@ -288,10 +289,6 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                             p: 1.5,
                             borderRadius: '12px',
                             cursor: 'pointer',
-                            transition: 'all 0.2s ease',
-                            '&:hover': {
-                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
-                            },
                         }}
                     >
                         <Avatar
@@ -361,10 +358,13 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
 
             {/* Menu Items */}
             <List sx={{ 
-                px: sidebarExpanded ? 1.5 : 1,
+                px: sidebarExpanded ? 0.75 : 1,
                 flexGrow: 1,
                 overflowY: 'auto',
                 overflowX: 'hidden',
+                width: '100%',
+                maxWidth: '100%',
+                boxSizing: 'border-box',
                 '&::-webkit-scrollbar': {
                     width: '4px',
                 },
@@ -398,13 +398,16 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                                 borderRadius: sidebarExpanded ? '12px' : '50%',
                                 mb: 0.5,
                                 minHeight: 48,
-                                width: sidebarExpanded ? 'auto' : 48,
+                                width: sidebarExpanded ? 'calc(100% - 12px)' : 48,
+                                maxWidth: sidebarExpanded ? 'calc(100% - 12px)' : 48,
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: sidebarExpanded ? 'flex-start' : 'center',
-                                px: sidebarExpanded ? 2 : 0,
-                                mx: sidebarExpanded ? 0 : 'auto',
-                                gap: sidebarExpanded ? 1.5 : 0,
+                                px: sidebarExpanded ? 1.25 : 0,
+                                mx: sidebarExpanded ? '6px' : 'auto',
+                                gap: sidebarExpanded ? 1 : 0,
+                                overflow: 'hidden',
+                                boxSizing: 'border-box',
                                 background: isActive 
                                     ? `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`
                                     : isExit
@@ -443,17 +446,33 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 flexShrink: 0,
+                                minWidth: '24px',
+                                width: '24px',
                             }}>
                                 {item.icon}
                             </Box>
                             {sidebarExpanded && (
                                 <ListItemText
                                     primary={item.text}
+                                    sx={{
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                        minWidth: 0,
+                                        flex: 1,
+                                        maxWidth: '100%',
+                                        margin: 0,
+                                        padding: 0,
+                                    }}
                                     primaryTypographyProps={{
                                         sx: {
                                             fontWeight: isActive ? 600 : 500,
                                             fontSize: '0.875rem',
                                             color: 'inherit',
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            whiteSpace: 'nowrap',
+                                            maxWidth: '100%',
                                         }
                                     }}
                                 />

@@ -18,8 +18,8 @@ import {
     Notifications as NotificationsIcon,
     Person as PersonIcon,
     Logout as LogoutIcon,
-    Settings as SettingsIcon,
     Palette as PaletteIcon,
+    KeyboardArrowDown as KeyboardArrowDownIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -32,7 +32,7 @@ import { useTheme as useMuiTheme } from '@mui/material';
 export default function ModernHeader({ user, title }) {
     const navigate = useNavigate();
     const { t } = useTranslation();
-    const { actualMode } = useTheme();
+    const { actualMode, sidebarExpanded } = useTheme();
     const muiTheme = useMuiTheme();
     const isDark = actualMode === 'dark';
     const [anchorEl, setAnchorEl] = React.useState(null);
@@ -48,11 +48,6 @@ export default function ModernHeader({ user, title }) {
 
     const handleProfileClick = () => {
         navigate('/profile');
-        handleProfileMenuClose();
-    };
-
-    const handleSettingsClick = () => {
-        navigate('/settings');
         handleProfileMenuClose();
     };
 
@@ -93,8 +88,22 @@ export default function ModernHeader({ user, title }) {
                 px: 3,
                 background: 'transparent !important',
                 backgroundColor: 'transparent !important',
-                justifyContent: 'flex-end',
+                justifyContent: 'space-between',
             }}>
+                {/* Left side - User Full Name */}
+                <Typography 
+                    variant="h6" 
+                    sx={{ 
+                        fontWeight: 600,
+                        paddingLeft: sidebarExpanded ? '228px' : '60px',
+                        color: isDark ? '#ffffff' : '#1a1a1a',
+                        fontSize: '1.25rem',
+                        transition: 'padding-left 0.3s ease',
+                    }}
+                >
+                    {fullName}
+                </Typography>
+
                 {/* Right side actions */}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                     {/* Language Switcher */}
@@ -159,17 +168,7 @@ export default function ModernHeader({ user, title }) {
                         >
                             {!getPhotoSrc(user?.photo) && (user?.firstname?.[0]?.toUpperCase() || 'U')}
                         </Avatar>
-                        <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-                            <Typography 
-                                variant="body2" 
-                                sx={{ 
-                                    fontWeight: 600, 
-                                    lineHeight: 1.2,
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                }}
-                            >
-                                {fullName}
-                            </Typography>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                             <Typography 
                                 variant="caption" 
                                 sx={{ 
@@ -179,6 +178,14 @@ export default function ModernHeader({ user, title }) {
                             >
                                 {user?.userType || user?.user_type || 'User'}
                             </Typography>
+                            <KeyboardArrowDownIcon 
+                                sx={{ 
+                                    fontSize: '16px',
+                                    color: isDark ? '#a1a1aa' : '#666666',
+                                    transition: 'transform 0.2s ease',
+                                    transform: anchorEl ? 'rotate(180deg)' : 'rotate(0deg)',
+                                }} 
+                            />
                         </Box>
                     </Box>
 
@@ -205,16 +212,6 @@ export default function ModernHeader({ user, title }) {
                             <ListItemText>
                                 <Typography variant="body2" fontWeight={500}>
                                     {t('profile') || 'Profil'}
-                                </Typography>
-                            </ListItemText>
-                        </MenuItem>
-                        <MenuItem onClick={handleSettingsClick}>
-                            <ListItemIcon>
-                                <SettingsIcon fontSize="small" />
-                            </ListItemIcon>
-                            <ListItemText>
-                                <Typography variant="body2" fontWeight={500}>
-                                    {t('settings') || 'Sozlamalar'}
                                 </Typography>
                             </ListItemText>
                         </MenuItem>

@@ -20,6 +20,7 @@ import {
     CircularProgress,
     Collapse,
     Grow,
+    useTheme as useMuiTheme,
 } from '@mui/material';
 import {
     Fullscreen as FullscreenIcon,
@@ -30,14 +31,33 @@ import {
     CheckCircle as CheckIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from '../context/ThemeContext';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import logoImage from '../assets/logo_main.png';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
 
+// Helper function to convert hex to rgba
+const hexToRgba = (hex, alpha) => {
+    if (!hex || typeof hex !== 'string') {
+        return `rgba(102, 126, 234, ${alpha || 1})`;
+    }
+    const cleanHex = hex.startsWith('#') ? hex : `#${hex}`;
+    if (cleanHex.length !== 7) {
+        return `rgba(102, 126, 234, ${alpha || 1})`;
+    }
+    const r = parseInt(cleanHex.slice(1, 3), 16);
+    const g = parseInt(cleanHex.slice(3, 5), 16);
+    const b = parseInt(cleanHex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
+};
+
 export default function QueueDisplay() {
     const { t, i18n } = useTranslation();
+    const { theme, actualMode } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = actualMode === 'dark';
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -409,7 +429,7 @@ export default function QueueDisplay() {
 
     const getCardIcon = (titleKey) => {
         switch (titleKey) {
-            case "queue_all": return <PeopleIcon sx={{ fontSize: 56, color: '#667eea' }} />;
+            case "queue_all": return <PeopleIcon sx={{ fontSize: 56, color: theme.colors.primary }} />;
             case "queue_in_queue": return <TimeIcon sx={{ fontSize: 56, color: '#f57c00' }} />;
             case "queue_in_consultation": return <MedicalIcon sx={{ fontSize: 56, color: '#1976d2' }} />;
             case "queue_completed": return <CheckIcon sx={{ fontSize: 56, color: '#388e3c' }} />;
@@ -421,15 +441,24 @@ export default function QueueDisplay() {
         const title = t(titleKey);
         return (
         <Card sx={{
-            background: '#ffffff',
-            color: '#333',
-            borderRadius: 2,
-            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-            border: '1px solid #e0e0e0',
-            transition: 'transform 0.2s ease-in-out',
+            background: isDark ? hexToRgba(theme.colors.primary, 0.05) : 'rgba(255, 255, 255, 0.8)',
+            backdropFilter: 'blur(20px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+            color: isDark ? '#ffffff' : '#333',
+            borderRadius: 3,
+            boxShadow: isDark 
+                ? `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.1)}` 
+                : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.08)}`,
+            border: isDark 
+                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+            transition: 'all 0.3s ease',
             '&:hover': {
-                transform: 'translateY(-2px)',
-                boxShadow: '0 6px 20px rgba(0,0,0,0.2)',
+                transform: 'translateY(-4px)',
+                boxShadow: isDark 
+                    ? `0px 8px 24px ${hexToRgba(theme.colors.primary, 0.2)}` 
+                    : `0px 8px 24px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                background: isDark ? hexToRgba(theme.colors.primary, 0.08) : 'rgba(255, 255, 255, 0.95)',
             },
         }}>
             <CardContent sx={{
@@ -437,7 +466,7 @@ export default function QueueDisplay() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'flex-start',
-                p: 2,
+                p: 3,
                 gap: 2,
                 minHeight: 'auto',
             }}>
@@ -450,15 +479,21 @@ export default function QueueDisplay() {
                     flex: 1,
                 }}>
                     <Typography variant="h4" component="div" sx={{
-                        fontWeight: 'bold',
+                        fontWeight: 700,
                         mb: 0.5,
-                        color: '#333',
+                        color: isDark ? '#ffffff' : '#1a1a1a',
                         lineHeight: 1.2,
                         transition: 'all 0.3s ease-in-out'
                     }}>
                         {loading && isInitialLoad ? <CircularProgress size={24} /> : `${value} ta`}
                     </Typography>
-                    <Typography variant="body2" sx={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#666', textTransform: 'uppercase' }}>
+                    <Typography variant="body2" sx={{ 
+                        fontSize: '0.875rem', 
+                        fontWeight: 600, 
+                        color: isDark ? 'rgba(255, 255, 255, 0.7)' : '#666',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.5px',
+                    }}>
                         {title.toUpperCase()}
                     </Typography>
                 </Box>
@@ -470,27 +505,56 @@ export default function QueueDisplay() {
     return (
         <Box sx={{
             minHeight: '100vh',
-            background: '#ffffff',
+            background: isDark 
+                ? theme.colors.background 
+                : `linear-gradient(135deg, ${theme.colors.background} 0%, ${theme.colors.background} 50%, ${theme.colors.background} 100%)`,
             display: 'flex',
             flexDirection: 'column',
             margin: 0,
             padding: 0,
             width: '100%',
+            position: 'relative',
+            '&::before': {
+                content: '""',
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                background: isDark
+                    ? 'none'
+                    : `radial-gradient(circle at 20% 50%, ${hexToRgba(theme.colors.primary, 0.06)} 0%, transparent 50%), radial-gradient(circle at 80% 80%, ${hexToRgba(theme.colors.secondary, 0.04)} 0%, transparent 50%)`,
+                pointerEvents: 'none',
+                zIndex: 0,
+            }
         }}>
-            {/* AppBar */}
-            <AppBar position="static" sx={{
-                background: 'rgba(255, 255, 255, 0.98)',
-                backdropFilter: 'blur(15px)',
-                boxShadow: '0 2px 10px rgba(0,0,0,0.08)',
-                borderBottom: '1px solid rgba(102, 126, 234, 0.1)',
-                margin: 0,
-                padding: 0,
-                minHeight: 'auto',
-            }}>
+            {/* AppBar with Glassmorphism */}
+            <AppBar 
+                position="static" 
+                elevation={0}
+                sx={{
+                    background: isDark 
+                        ? 'rgba(26, 26, 26, 0.8)' 
+                        : 'rgba(255, 255, 255, 0.7)',
+                    backdropFilter: 'blur(20px) saturate(180%)',
+                    WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                    boxShadow: isDark 
+                        ? '0px 2px 10px rgba(0, 0, 0, 0.3)' 
+                        : `0px 2px 10px ${hexToRgba(theme.colors.primary, 0.08)}`,
+                    borderBottom: isDark 
+                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                        : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                    margin: 0,
+                    padding: 0,
+                    minHeight: 'auto',
+                    position: 'relative',
+                    zIndex: 1,
+                }}
+            >
                 <Toolbar sx={{ 
                     justifyContent: 'space-between', 
-                    px: 2, 
-                    py: 1.5,
+                    px: 3, 
+                    py: 2,
                     minHeight: 'auto !important',
                     margin: 0,
                 }}>
@@ -501,26 +565,32 @@ export default function QueueDisplay() {
                             alt="Hadicha Medical Logo"
                             sx={{ height: 40, width: 'auto' }}
                         />
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                             <Typography
                                 variant="h5"
                                 sx={{
-                                    fontWeight: 'bold',
-                                    background: 'linear-gradient(45deg, #667eea 30%, #764ba2 90%)',
+                                    fontWeight: 700,
+                                    background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                                     WebkitBackgroundClip: 'text',
                                     WebkitTextFillColor: 'transparent',
                                 }}
                             >
                                 Hadicha Medical
                             </Typography>
-                            <Typography variant="h5" sx={{ color: '#666', fontWeight: 'bold' }}>
+                            <Typography 
+                                variant="h5" 
+                                sx={{ 
+                                    color: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)', 
+                                    fontWeight: 'bold' 
+                                }}
+                            >
                                 |
                             </Typography>
                             <Typography
                                 variant="h5"
                                 sx={{
-                                    fontWeight: 'bold',
-                                    color: '#333',
+                                    fontWeight: 600,
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
                                 }}
                             >
                                 {t('queue_management')}
@@ -533,9 +603,9 @@ export default function QueueDisplay() {
                         <IconButton
                             onClick={toggleFullscreen}
                             sx={{
-                                color: '#667eea',
+                                color: theme.colors.primary,
                                 '&:hover': {
-                                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                                    backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
                                 }
                             }}
                         >
@@ -549,10 +619,21 @@ export default function QueueDisplay() {
             <Box sx={{
                 mx: 2,
                 my: 3,
-                background: '#ffffff',
+                background: isDark 
+                    ? hexToRgba(theme.colors.primary, 0.03) 
+                    : 'rgba(255, 255, 255, 0.8)',
+                backdropFilter: 'blur(20px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
                 borderRadius: 3,
-                boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
+                boxShadow: isDark 
+                    ? `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.1)}` 
+                    : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.08)}`,
+                border: isDark 
+                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                    : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                 overflow: 'hidden',
+                position: 'relative',
+                zIndex: 1,
             }}>
                 {/* Statistics Cards */}
                 <Box sx={{ p: 3, pt: 2 }}>
@@ -590,38 +671,81 @@ export default function QueueDisplay() {
                     {/* Bookings Table */}
                 <TableContainer
                     component={Paper}
+                    elevation={0}
                     sx={{
                         borderRadius: 2,
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                        background: '#ffffff',
-                        border: '1px solid #e0e0e0',
+                        boxShadow: isDark 
+                            ? `0px 2px 8px ${hexToRgba(theme.colors.primary, 0.1)}` 
+                            : `0px 2px 8px ${hexToRgba(theme.colors.primary, 0.06)}`,
+                        background: isDark 
+                            ? hexToRgba(theme.colors.primary, 0.02) 
+                            : 'rgba(255, 255, 255, 0.6)',
+                        backdropFilter: 'blur(10px)',
+                        WebkitBackdropFilter: 'blur(10px)',
+                        border: isDark 
+                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                            : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                     }}
                 >
                     <Table>
                         <TableHead>
-                            <TableRow sx={{ backgroundColor: '#f8f9fa', borderBottom: '2px solid #e9ecef' }}>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem', width: '80px', textAlign: 'center' }}>
+                            <TableRow sx={{ 
+                                backgroundColor: isDark 
+                                    ? hexToRgba(theme.colors.primary, 0.1) 
+                                    : hexToRgba(theme.colors.primary, 0.05),
+                                borderBottom: isDark 
+                                    ? `2px solid ${hexToRgba(theme.colors.primary, 0.3)}` 
+                                    : `2px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                            }}>
+                                <TableCell sx={{ 
+                                    fontWeight: 700, 
+                                    fontSize: '1rem', 
+                                    width: '80px', 
+                                    textAlign: 'center',
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                }}>
                                     {t('queue_table_number')}
                                 </TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
+                                <TableCell sx={{ 
+                                    fontWeight: 700, 
+                                    fontSize: '1rem',
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                }}>
                                     {t('queue_table_patient')}
                                 </TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
+                                <TableCell sx={{ 
+                                    fontWeight: 700, 
+                                    fontSize: '1rem',
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                }}>
                                     {t('queue_table_doctor')}
                                 </TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
+                                <TableCell sx={{ 
+                                    fontWeight: 700, 
+                                    fontSize: '1rem',
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                }}>
                                     {t('queue_table_top_category')}
                                 </TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
+                                <TableCell sx={{ 
+                                    fontWeight: 700, 
+                                    fontSize: '1rem',
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                }}>
                                     {t('queue_table_low_category')}
                                 </TableCell>
                                 <TableCell sx={{
-                                    fontWeight: 'bold',
-                                    fontSize: '1.1rem',
+                                    fontWeight: 700,
+                                    fontSize: '1rem',
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
                                 }}>
                                     {t('queue_table_status')}
                                 </TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
+                                <TableCell sx={{ 
+                                    fontWeight: 700, 
+                                    fontSize: '1rem',
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                }}>
                                     {t('queue_table_booking_time')}
                                 </TableCell>
                             </TableRow>
@@ -630,8 +754,15 @@ export default function QueueDisplay() {
                             {loading ? (
                                 <TableRow>
                                     <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
-                                        <CircularProgress size={50} />
-                                        <Typography variant="h6" sx={{ mt: 2 }}>
+                                        <CircularProgress size={50} sx={{ color: theme.colors.primary }} />
+                                        <Typography 
+                                            variant="h6" 
+                                            sx={{ 
+                                                mt: 2,
+                                                color: isDark ? '#ffffff' : '#1a1a1a',
+                                                fontWeight: 600,
+                                            }}
+                                        >
                                             {t('queue_loading')}
                                         </Typography>
                                     </TableCell>
@@ -639,7 +770,13 @@ export default function QueueDisplay() {
                             ) : bookings.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
-                                        <Typography variant="h6" color="text.secondary">
+                                        <Typography 
+                                            variant="h6" 
+                                            sx={{ 
+                                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                                fontWeight: 500,
+                                            }}
+                                        >
                                             {t('queue_no_data')}
                                         </Typography>
                                     </TableCell>
@@ -655,36 +792,76 @@ export default function QueueDisplay() {
                                         <TableRow
                                         sx={{
                                             '&:nth-of-type(odd)': {
-                                                backgroundColor: '#f8f9fa',
+                                                backgroundColor: isDark 
+                                                    ? hexToRgba(theme.colors.primary, 0.03) 
+                                                    : hexToRgba(theme.colors.primary, 0.02),
                                             },
                                             '&:hover': {
-                                                backgroundColor: '#e9ecef',
+                                                backgroundColor: isDark 
+                                                    ? hexToRgba(theme.colors.primary, 0.08) 
+                                                    : hexToRgba(theme.colors.primary, 0.05),
                                             },
                                             transition: 'background-color 0.2s ease',
                                                 ...(newBookingIds.has(booking.id) && {
-                                                    backgroundColor: '#e8f5e8 !important',
+                                                    backgroundColor: isDark 
+                                                        ? hexToRgba('#388e3c', 0.2) + ' !important'
+                                                        : '#e8f5e8 !important',
                                                     animation: 'newBookingHighlight 3s ease-in-out',
                                                     '@keyframes newBookingHighlight': {
-                                                        '0%': { backgroundColor: '#e8f5e8' },
-                                                        '50%': { backgroundColor: '#c8e6c9' },
-                                                        '100%': { backgroundColor: '#f8f9fa' },
+                                                        '0%': { 
+                                                            backgroundColor: isDark 
+                                                                ? hexToRgba('#388e3c', 0.2)
+                                                                : '#e8f5e8' 
+                                                        },
+                                                        '50%': { 
+                                                            backgroundColor: isDark 
+                                                                ? hexToRgba('#388e3c', 0.3)
+                                                                : '#c8e6c9' 
+                                                        },
+                                                        '100%': { 
+                                                            backgroundColor: isDark 
+                                                                ? hexToRgba(theme.colors.primary, 0.03)
+                                                                : hexToRgba(theme.colors.primary, 0.02) 
+                                                        },
                                                     },
                                                 }),
                                         }}
                                     >
-                                        <TableCell sx={{ fontSize: '1.1rem', py: 2, fontWeight: 'bold', textAlign: 'center' }}>
+                                        <TableCell sx={{ 
+                                            fontSize: '1rem', 
+                                            py: 2, 
+                                            fontWeight: 600, 
+                                            textAlign: 'center',
+                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                        }}>
                                             {rowIndex + 1}
                                         </TableCell>
-                                        <TableCell sx={{ fontSize: '1rem', py: 2 }}>
+                                        <TableCell sx={{ 
+                                            fontSize: '0.95rem', 
+                                            py: 2,
+                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                        }}>
                                             {getPatientName(booking.patientId)}
                                         </TableCell>
-                                        <TableCell sx={{ fontSize: '1rem', py: 2 }}>
+                                        <TableCell sx={{ 
+                                            fontSize: '0.95rem', 
+                                            py: 2,
+                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                        }}>
                                             {getDoctorName(booking.doctorId)}
                                         </TableCell>
-                                        <TableCell sx={{ fontSize: '1rem', py: 2 }}>
+                                        <TableCell sx={{ 
+                                            fontSize: '0.95rem', 
+                                            py: 2,
+                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                        }}>
                                             {booking.topCategoryName}
                                         </TableCell>
-                                        <TableCell sx={{ fontSize: '1rem', py: 2 }}>
+                                        <TableCell sx={{ 
+                                            fontSize: '0.95rem', 
+                                            py: 2,
+                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                        }}>
                                             {booking.lowCategoryName}
                                         </TableCell>
                                         <TableCell sx={{ py: 2 }}>
@@ -692,14 +869,18 @@ export default function QueueDisplay() {
                                                 label={getStatusText(booking)}
                                                 color={getStatusColor(booking)}
                                                 sx={{
-                                                    fontSize: '1rem',
-                                                    fontWeight: 'bold',
+                                                    fontSize: '0.875rem',
+                                                    fontWeight: 600,
                                                     px: 2,
-                                                    py: 1,
+                                                    py: 0.5,
                                                 }}
                                             />
                                         </TableCell>
-                                        <TableCell sx={{ fontSize: '1rem', py: 2 }}>
+                                        <TableCell sx={{ 
+                                            fontSize: '0.95rem', 
+                                            py: 2,
+                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                        }}>
                                             {formatDateTime(booking.bookingTime || booking.startTime)}
                                         </TableCell>
                                     </TableRow>

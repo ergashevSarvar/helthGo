@@ -17,10 +17,13 @@ import {
     CheckCircle as CheckIcon,
     Palette as PaletteIcon,
 } from '@mui/icons-material';
+import { useTheme as useMuiTheme } from '@mui/material';
 
 export default function ThemeSelector() {
     const { t, i18n } = useTranslation();
-    const { theme, themeId, changeTheme } = useTheme();
+    const { theme, themeId, themeMode, actualMode, changeTheme, changeThemeMode } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = actualMode === 'dark';
     const themes = getThemeList();
 
     const getThemeName = (themeItem) => {
@@ -29,22 +32,33 @@ export default function ThemeSelector() {
         return themeItem.name;
     };
 
+    const handleThemeChange = (newThemeId) => {
+        // Rang tanlanganda, avtomatik light mode'ga o'tkazamiz
+        if (themeMode === 'dark') {
+            changeThemeMode('light');
+        }
+        changeTheme(newThemeId);
+        // changeTheme funksiyasi allaqachon API'ga saqlaydi
+    };
+
     return (
         <Paper 
             elevation={0}
             sx={{
                 p: 3,
                 borderRadius: '12px',
-                border: '1px solid #e0e0e0',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                backgroundImage: 'none',
             }}
         >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
                 <PaletteIcon sx={{ fontSize: 32, color: theme.colors.primary }} />
                 <Box>
-                    <Typography variant="h6" fontWeight="bold">
+                    <Typography variant="h6" fontWeight="bold" sx={{ color: 'text.primary' }}>
                         {t('theme_customization') || 'Mavzu sozlamalari'}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                         {t('theme_customization_desc') || 'O\'zingizga mos rangni tanlang'}
                     </Typography>
                 </Box>
@@ -52,7 +66,7 @@ export default function ThemeSelector() {
 
             <RadioGroup
                 value={themeId}
-                onChange={(e) => changeTheme(e.target.value)}
+                onChange={(e) => handleThemeChange(e.target.value)}
             >
                 <Grid container spacing={2}>
                     {themes.map((themeItem) => (
@@ -61,18 +75,22 @@ export default function ThemeSelector() {
                                 elevation={themeId === themeItem.id ? 3 : 0}
                                 sx={{
                                     p: 2,
-                                    border: `2px solid ${themeId === themeItem.id ? themeItem.colors.primary : '#e0e0e0'}`,
+                                    border: `2px solid ${themeId === themeItem.id ? themeItem.colors.primary : (isDark ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0')}`,
                                     borderRadius: '12px',
                                     cursor: 'pointer',
                                     transition: 'all 0.3s',
                                     position: 'relative',
+                                    backgroundColor: themeId === themeItem.id 
+                                        ? `${themeItem.colors.primary}08` 
+                                        : (isDark ? 'rgba(255, 255, 255, 0.05)' : '#fff'),
                                     '&:hover': {
                                         borderColor: themeItem.colors.primary,
                                         transform: 'translateY(-2px)',
-                                        boxShadow: 3,
+                                        boxShadow: isDark ? '0px 4px 12px rgba(0, 0, 0, 0.3)' : 3,
+                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f5f5f5',
                                     },
                                 }}
-                                onClick={() => changeTheme(themeItem.id)}
+                                onClick={() => handleThemeChange(themeItem.id)}
                             >
                                 {themeId === themeItem.id && (
                                     <CheckIcon
@@ -100,7 +118,10 @@ export default function ThemeSelector() {
                                             <Typography 
                                                 variant="subtitle1" 
                                                 fontWeight="bold"
-                                                sx={{ mb: 1 }}
+                                                sx={{ 
+                                                    mb: 1,
+                                                    color: 'text.primary',
+                                                }}
                                             >
                                                 {getThemeName(themeItem)}
                                             </Typography>
