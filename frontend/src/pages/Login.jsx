@@ -1,7 +1,7 @@
 // src/pages/Login.jsx
 import React, { useState, useEffect } from 'react';
 import {
-    Box, Button, Container, TextField, Typography, Link, Stack
+    Box, Button, Container, TextField, Typography, Link, Stack, InputAdornment, IconButton
 } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
@@ -9,6 +9,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import backgroundImage from '../assets/background.jpg';
 import logoImage from '../assets/logo_main.png';
 import { styled } from '@mui/material/styles';
+import { Visibility as VisibilityIcon, VisibilityOff as VisibilityOffIcon } from '@mui/icons-material';
 import api from '../api/axios';
 import { getUrlParams, isTelegramWebApp, isTelegramBotUser } from '../utils/telegram';
 import { setFavicon } from '../utils/favicon';
@@ -23,7 +24,10 @@ const BackgroundBox = styled(Box)(({ theme }) => ({
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: theme.spacing(4),
+    paddingTop: 0,
+    paddingLeft: 0,
+    paddingBottom: 0,
+    paddingRight: { xs: theme.spacing(2), md: theme.spacing(4) },
     textAlign: 'center',
     minHeight: { xs: '50vh', md: '100vh' },
     height: { xs: '50vh', md: '100vh' },
@@ -31,11 +35,14 @@ const BackgroundBox = styled(Box)(({ theme }) => ({
     margin: 0,
     position: 'relative',
     overflow: 'hidden',
-    borderRadius: { xs: '0', md: '40px' },
+    borderRadius: 0,
     marginRight: { xs: 0, md: theme.spacing(2) },
     [theme.breakpoints.down('md')]: {
-        padding: theme.spacing(2),
-        borderRadius: '0',
+        paddingTop: 0,
+        paddingLeft: 0,
+        paddingBottom: 0,
+        paddingRight: theme.spacing(2),
+        borderRadius: 0,
         marginRight: 0,
     },
 }));
@@ -44,7 +51,6 @@ const GlassInfoBox = styled(Box)(({ theme }) => ({
     background: 'rgba(255, 255, 255, 0.25)',
     backdropFilter: 'blur(20px) saturate(180%)',
     WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-    borderRadius: 0,
     border: 'none',
     boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
     padding: theme.spacing(2, 3),
@@ -59,22 +65,12 @@ const FormBox = styled(Box)(({ theme }) => ({
     flexDirection: 'column',
     justifyContent: 'center',
     padding: theme.spacing(4),
-    background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
+    background: 'transparent',
     minHeight: { xs: 'auto', md: '100vh' },
     width: '100%',
     margin: 0,
     position: 'relative',
     overflow: 'hidden',
-    '&::before': {
-        content: '""',
-        position: 'absolute',
-        top: '-50%',
-        right: '-50%',
-        width: '200%',
-        height: '200%',
-        background: 'radial-gradient(circle, rgba(99, 102, 241, 0.05) 0%, transparent 70%)',
-        pointerEvents: 'none',
-    },
     [theme.breakpoints.down('md')]: {
         padding: theme.spacing(3),
     },
@@ -162,6 +158,7 @@ const GlassTextField = styled(TextField)(({ theme }) => ({
 export default function Login() {
     const [login, setLogin] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
@@ -317,20 +314,36 @@ export default function Login() {
                 display: 'flex', 
                 flexDirection: { xs: 'column', md: 'row' },
                 margin: 0,
-                padding: { xs: 0, md: 2 },
+                padding: 0,
                 overflow: 'hidden',
                 WebkitOverflowScrolling: 'touch',
-                background: { xs: '#f8fafc', md: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)' },
+                background: { 
+                    xs: 'linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 50%, #fce7f3 100%)', 
+                    md: 'linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 25%, #fce7f3 50%, #dbeafe 75%, #e0f2fe 100%)' 
+                },
+                backgroundSize: '400% 400%',
+                animation: 'gradientShift 15s ease infinite',
+                '@keyframes gradientShift': {
+                    '0%': {
+                        backgroundPosition: '0% 50%',
+                    },
+                    '50%': {
+                        backgroundPosition: '100% 50%',
+                    },
+                    '100%': {
+                        backgroundPosition: '0% 50%',
+                    },
+                },
             }}>
                 {/* Left Hero */}
-                <BackgroundBox flex={1}>
+                <BackgroundBox flex={1} sx={{ borderRadius: '0' }}>
                     <Box sx={{ 
                         display: 'flex', 
                         flexDirection: 'column', 
                         alignItems: 'center',
                         justifyContent: 'center',
                         position: 'absolute',
-                        borderRadius: '50px',
+                        borderRadius: '0px',
                         top: '50%',
                         left: '50%',
                         transform: 'translate(-50%, -50%)',
@@ -344,7 +357,6 @@ export default function Login() {
                             textAlign: 'center',
                             width: '100%',
                             margin: 0,
-                            borderRadius: '0px',
                             paddingLeft: 0,
                             paddingRight: 0,
                         }}>
@@ -373,6 +385,7 @@ export default function Login() {
                                 sx={{ 
                                     mt: 'auto', 
                                     pt: { xs: 6, md: 10 }, 
+                                    pb: { xs: 4, md: 6 },
                                     fontSize: { xs: '0.75rem', md: '0.875rem' },
                                     color: '#ffffff',
                                     textShadow: '0 2px 8px rgba(0,0,0,0.3)',
@@ -463,14 +476,25 @@ export default function Login() {
                                         fullWidth 
                                         label="Parol" 
                                         variant="outlined" 
-                                        type="password"
+                                        type={showPassword ? 'text' : 'password'}
                                         value={password} 
                                         onChange={(e) => setPassword(e.target.value)}
                                         InputProps={{ 
                                             style: { 
                                                 fontSize: '1rem',
                                                 padding: '12px 16px',
-                                            } 
+                                            },
+                                            endAdornment: (
+                                                <InputAdornment position="end">
+                                                    <IconButton
+                                                        onClick={() => setShowPassword(!showPassword)}
+                                                        edge="end"
+                                                        sx={{ color: 'text.secondary' }}
+                                                    >
+                                                        {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                                                    </IconButton>
+                                                </InputAdornment>
+                                            ),
                                         }}
                                         InputLabelProps={{
                                             style: {
