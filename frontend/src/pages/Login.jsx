@@ -344,6 +344,7 @@ export default function Login() {
                             textAlign: 'center',
                             width: '100%',
                             margin: 0,
+                            borderRadius: '0px',
                             paddingLeft: 0,
                             paddingRight: 0,
                         }}>
