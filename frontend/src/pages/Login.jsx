@@ -316,6 +316,7 @@ export default function Login() {
                 display: 'flex', 
                 flexDirection: { xs: 'column', md: 'row' },
                 margin: 0,
+                borderRadius: 40,
                 padding: { xs: 0, md: 2 },
                 overflow: 'hidden',
                 WebkitOverflowScrolling: 'touch',
@@ -327,30 +328,25 @@ export default function Login() {
                         display: 'flex', 
                         flexDirection: 'column', 
                         alignItems: 'center',
-                        mb: 4,
+                        justifyContent: 'center',
                         position: 'relative',
                         zIndex: 1,
+                        width: '100%',
                     }}>
-                        <Typography variant="h1" fontWeight="bold"
-                                    sx={{ 
-                                        fontSize: { xs: '2.5rem', sm: '3.5rem', md: '4.5rem' }, 
-                                        lineHeight: 1.2,
-                                        textShadow: '0 4px 20px rgba(0,0,0,0.5)',
-                                        mb: 1,
-                                        color: '#ffffff',
-                                    }}>
-                            Xush kelibsiz!
-                        </Typography>
-                        <Typography variant="h4" fontWeight="medium"
-                                    sx={{ 
-                                        fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }, 
-                                        mt: 1,
-                                        textShadow: '0 2px 10px rgba(0,0,0,0.4)',
-                                        color: '#ffffff',
-                                    }}>
-                            Hadicha Medical
-                        </Typography>
-                        <GlassInfoBox>
+                        <GlassInfoBox sx={{ 
+                            textAlign: 'center',
+                            maxWidth: { xs: '90%', md: '500px' },
+                        }}>
+                            <Typography variant="h4" fontWeight="bold"
+                                        sx={{ 
+                                            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' },
+                                            color: '#ffffff',
+                                            fontWeight: 700,
+                                            textShadow: '0 2px 10px rgba(0,0,0,0.4)',
+                                            mb: 1.5,
+                                        }}>
+                                Hadicha Medical
+                            </Typography>
                             <Typography variant="body1"
                                         sx={{ 
                                             fontSize: { xs: '1rem', md: '1.125rem' },
