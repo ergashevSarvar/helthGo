@@ -44,13 +44,14 @@ const GlassInfoBox = styled(Box)(({ theme }) => ({
     background: 'rgba(255, 255, 255, 0.25)',
     backdropFilter: 'blur(20px) saturate(180%)',
     WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-    borderRadius: '16px',
-    border: '1px solid rgba(255, 255, 255, 0.3)',
+    borderRadius: '0',
+    border: 'none',
     boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
     padding: theme.spacing(2, 3),
     position: 'relative',
     zIndex: 1,
     width: '100%',
+    margin: 0,
 }));
 
 const FormBox = styled(Box)(({ theme }) => ({
@@ -316,7 +317,6 @@ export default function Login() {
                 display: 'flex', 
                 flexDirection: { xs: 'column', md: 'row' },
                 margin: 0,
-                borderRadius: '40px',
                 padding: { xs: 0, md: 2 },
                 overflow: 'hidden',
                 WebkitOverflowScrolling: 'touch',
@@ -330,15 +330,21 @@ export default function Login() {
                         alignItems: 'center',
                         justifyContent: 'center',
                         position: 'absolute',
+                        borderRadius: '40px',
                         top: '50%',
                         left: '50%',
                         transform: 'translate(-50%, -50%)',
                         zIndex: 1,
                         width: '100%',
-                        px: { xs: 2, md: 4 },
+                        px: 0,
+                        margin: 0,
                     }}>
                         <GlassInfoBox sx={{ 
                             textAlign: 'center',
+                            width: '100%',
+                            margin: 0,
+                            paddingLeft: 0,
+                            paddingRight: 0,
                         }}>
                             <Typography variant="h4" fontWeight="bold"
                                         sx={{ 
