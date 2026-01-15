@@ -14,7 +14,7 @@ import { getUrlParams, isTelegramWebApp, isTelegramBotUser } from '../utils/tele
 import { setFavicon } from '../utils/favicon';
 
 const BackgroundBox = styled(Box)(({ theme }) => ({
-    background: `linear-gradient(135deg, rgba(102, 126, 234, 0.9) 0%, rgba(118, 75, 162, 0.9) 100%), url(${backgroundImage})`,
+    backgroundImage: `url(${backgroundImage})`,
     backgroundSize: 'cover',
     backgroundPosition: 'center',
     backgroundRepeat: 'no-repeat',
@@ -33,31 +33,24 @@ const BackgroundBox = styled(Box)(({ theme }) => ({
     overflow: 'hidden',
     borderRadius: { xs: '0', md: '24px' },
     marginRight: { xs: 0, md: theme.spacing(2) },
-    '&::before': {
-        content: '""',
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: 'radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.15) 0%, transparent 50%)',
-        pointerEvents: 'none',
-    },
-    '&::after': {
-        content: '""',
-        position: 'absolute',
-        top: '-50%',
-        right: '-50%',
-        width: '200%',
-        height: '200%',
-        background: 'radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%)',
-        pointerEvents: 'none',
-    },
     [theme.breakpoints.down('md')]: {
         padding: theme.spacing(2),
         borderRadius: '0',
         marginRight: 0,
     },
+}));
+
+const GlassInfoBox = styled(Box)(({ theme }) => ({
+    background: 'rgba(255, 255, 255, 0.25)',
+    backdropFilter: 'blur(20px) saturate(180%)',
+    WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+    borderRadius: '16px',
+    border: '1px solid rgba(255, 255, 255, 0.3)',
+    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
+    padding: theme.spacing(2, 3),
+    marginTop: theme.spacing(2),
+    position: 'relative',
+    zIndex: 1,
 }));
 
 const FormBox = styled(Box)(({ theme }) => ({
@@ -342,12 +335,9 @@ export default function Login() {
                                     sx={{ 
                                         fontSize: { xs: '2.5rem', sm: '3.5rem', md: '4.5rem' }, 
                                         lineHeight: 1.2,
-                                        textShadow: '0 4px 20px rgba(0,0,0,0.3)',
+                                        textShadow: '0 4px 20px rgba(0,0,0,0.5)',
                                         mb: 1,
-                                        background: 'linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%)',
-                                        WebkitBackgroundClip: 'text',
-                                        WebkitTextFillColor: 'transparent',
-                                        backgroundClip: 'text',
+                                        color: '#ffffff',
                                     }}>
                             Xush kelibsiz!
                         </Typography>
@@ -355,28 +345,30 @@ export default function Login() {
                                     sx={{ 
                                         fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }, 
                                         mt: 1,
-                                        textShadow: '0 2px 10px rgba(0,0,0,0.2)',
-                                        opacity: 0.95,
+                                        textShadow: '0 2px 10px rgba(0,0,0,0.4)',
+                                        color: '#ffffff',
                                     }}>
                             Hadicha Medical
                         </Typography>
-                        <Typography variant="body1"
-                                    sx={{ 
-                                        mt: 2,
-                                        fontSize: { xs: '1rem', md: '1.125rem' },
-                                        opacity: 0.9,
-                                        maxWidth: '500px',
-                                        px: 2,
-                                    }}>
-                            Tibbiy xizmatlar uchun professional platforma
-                        </Typography>
+                        <GlassInfoBox>
+                            <Typography variant="body1"
+                                        sx={{ 
+                                            fontSize: { xs: '1rem', md: '1.125rem' },
+                                            color: '#ffffff',
+                                            fontWeight: 500,
+                                            textShadow: '0 2px 8px rgba(0,0,0,0.3)',
+                                        }}>
+                                Tibbiy xizmatlar uchun professional platforma
+                            </Typography>
+                        </GlassInfoBox>
                     </Box>
                     <Typography variant="caption"
                                 sx={{ 
                                     mt: 'auto', 
                                     pt: { xs: 6, md: 10 }, 
                                     fontSize: { xs: '0.75rem', md: '0.875rem' },
-                                    opacity: 0.8,
+                                    color: '#ffffff',
+                                    textShadow: '0 2px 8px rgba(0,0,0,0.3)',
                                     position: 'relative',
                                     zIndex: 1,
                                 }}>
