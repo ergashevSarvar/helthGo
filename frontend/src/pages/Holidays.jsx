@@ -20,6 +20,7 @@ import {
     Grid,
     Fab,
     InputAdornment,
+    useTheme as useMuiTheme,
 } from '@mui/material';
 import { DataGrid, useGridApiRef } from '@mui/x-data-grid';
 import {
@@ -30,17 +31,28 @@ import {
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import Sidebar from '../components/Sidebar';
+import ModernLayout from '../components/ModernLayout';
 import { holidayAPI } from '../api/categories';
 import api from '../api/axios';
 import { setFavicon } from '../utils/favicon';
+import { useTheme } from '../context/ThemeContext';
 
 export default function Holidays() {
-    const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('holidays');
     const [loading, setLoading] = useState(true);
     const [dialogLoading, setDialogLoading] = useState(false);
     const [userData, setUserData] = useState(null);
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
+    const { theme } = useTheme();
+    
+    // Helper function to convert hex to rgba
+    const hexToRgba = (hex, alpha) => {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
     const [holidays, setHolidays] = useState([]);
     const [doctors, setDoctors] = useState([]);
     const [openDialog, setOpenDialog] = useState(false);
@@ -138,10 +150,6 @@ export default function Holidays() {
 
     const handleMenuItemClick = (itemId) => {
         setActiveItem(itemId);
-    };
-
-    const handleSidebarToggle = () => {
-        setSidebarOpen(!sidebarOpen);
     };
 
     const handleOpenDialog = async (mode, holiday = null) => {
@@ -450,95 +458,58 @@ export default function Holidays() {
 
     if (loading) {
         return (
-            <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
-                <Sidebar
-                    user={userData}
-                    onMenuItemClick={handleMenuItemClick}
-                    activeItem={activeItem}
-                    open={sidebarOpen}
-                    onToggle={handleSidebarToggle}
-                />
+            <ModernLayout
+                user={userData}
+                activeItem={activeItem}
+                onMenuItemClick={handleMenuItemClick}
+                title={t('page_holidays') || 'Ta\'tillar'}
+            >
                 <Box
-                    component="main"
                     sx={{
-                        flexGrow: 1,
-                        p: 3,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
+                        minHeight: '400px',
                     }}
                 >
                     <CircularProgress />
                 </Box>
-            </Box>
+            </ModernLayout>
         );
     }
 
     return (
         <>
-            <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
-                <Sidebar
-                    user={userData}
-                    onMenuItemClick={handleMenuItemClick}
-                    activeItem={activeItem}
-                    open={sidebarOpen}
-                    onToggle={handleSidebarToggle}
-                />
-
-                <Box
-                    component="main"
-                    sx={{
-                        flexGrow: 1,
-                        width: '100%',
-                        maxWidth: '100%',
-                        overflow: 'auto',
-                        backgroundColor: '#f8f9fa',
-                        minHeight: '100vh',
-                        display: 'flex',
-                        flexDirection: 'column',
-                    }}
-                >
-                    {/* Header */}
-                    <Box
-                        sx={{
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                            color: 'white',
-                            p: 2.5,
-                            mx: 2,
-                            mt: 2,
-                            borderRadius: '12px',
-                            boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
-                        }}
-                    >
-                        <Typography variant="h6" fontWeight="600">
-                            {t('page_holidays')}
-                        </Typography>
-                        <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
-                            {t('page_holidays_subtitle')}
-                        </Typography>
-                    </Box>
-
-                    {/* Content */}
-                    <Box sx={{ 
-                        p: 3, 
-                        pt: 2, 
-                        flex: 1,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 3
-                    }}>
+            <ModernLayout
+                user={userData}
+                activeItem={activeItem}
+                onMenuItemClick={handleMenuItemClick}
+                title={t('page_holidays') || 'Ta\'tillar'}
+            >
+                {/* Content */}
+                <Box sx={{ 
+                    p: 3, 
+                    pt: 2, 
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 3
+                }}>
                         {/* Search and DataGrid */}
                         <Paper elevation={0} sx={{ 
-                            borderRadius: '20px', 
+                            borderRadius: 3, 
                             overflow: 'hidden',
-                            boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
-                            border: '1px solid rgba(0,0,0,0.05)'
+                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
+                            background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
+                            backdropFilter: 'blur(20px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                            boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
                         }}>
                             <Box sx={{ 
                                 px: 3, 
                                 py: 2,
-                                borderBottom: '1px solid rgba(0,0,0,0.06)',
-                                backgroundColor: '#f8f9fa',
+                                borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'space-between'
@@ -552,7 +523,7 @@ export default function Holidays() {
                             </Box>
 
                             {/* Search Field */}
-                            <Box sx={{ px: 3, py: 2, borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
+                            <Box sx={{ px: 3, py: 2, borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}` }}>
                                 <TextField
                                     fullWidth
                                     variant="outlined"
@@ -568,17 +539,17 @@ export default function Holidays() {
                                     }}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
-                                            borderRadius: '16px',
-                                            backgroundColor: '#f8f9fa',
+                                            borderRadius: 2.5,
+                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
                                             border: '2px solid transparent',
                                             '&:hover': {
-                                                backgroundColor: '#f0f0f0',
-                                                border: '2px solid rgba(102, 126, 234, 0.2)',
+                                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.06),
+                                                border: isDark ? `2px solid ${hexToRgba(theme.colors.primary, 0.3)}` : `2px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#fff',
-                                                border: '2px solid #667eea',
-                                                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+                                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#fff',
+                                                border: `2px solid ${theme.colors.primary}`,
+                                                boxShadow: isDark ? `0 4px 12px ${hexToRgba(theme.colors.primary, 0.3)}` : `0 4px 12px ${hexToRgba(theme.colors.primary, 0.15)}`,
                                             },
                                         },
                                     }}
@@ -608,13 +579,13 @@ export default function Holidays() {
                                             borderRadius: 0,
                                         },
                                         '& .MuiDataGrid-cell': {
-                                            borderBottom: '1px solid rgba(0,0,0,0.06)',
+                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.05)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                                             py: 1.5,
                                             px: 2,
                                         },
                                         '& .MuiDataGrid-columnHeaders': {
-                                            backgroundColor: '#f8f9fa',
-                                            borderBottom: '2px solid #e9ecef',
+                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                                            borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                             fontWeight: 'bold',
                                             fontSize: '14px',
                                             color: 'text.primary',
@@ -624,18 +595,18 @@ export default function Holidays() {
                                         },
                                         '& .MuiDataGrid-row': {
                                             '&:hover': {
-                                                backgroundColor: 'rgba(102, 126, 234, 0.04)',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.1) : hexToRgba(theme.colors.primary, 0.05),
                                                 transform: 'scale(1.001)',
-                                                boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                                                boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.08)',
                                             },
                                             '&:nth-of-type(even)': {
-                                                backgroundColor: 'rgba(0,0,0,0.02)',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
                                             },
                                             transition: 'all 0.2s ease',
                                         },
                                         '& .MuiDataGrid-footerContainer': {
-                                            borderTop: '2px solid #e9ecef',
-                                            backgroundColor: '#f8f9fa',
+                                            borderTop: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
                                             minHeight: '52px',
                                             px: 2,
                                         },
@@ -664,14 +635,14 @@ export default function Holidays() {
                         position: 'fixed',
                         bottom: 24,
                         right: 24,
-                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                        boxShadow: '0 8px 24px rgba(102, 126, 234, 0.4)',
+                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                        boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
                         width: 64,
                         height: 64,
                         zIndex: 1000,
                         '&:hover': {
-                            background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
-                            boxShadow: '0 12px 32px rgba(102, 126, 234, 0.6)',
+                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
+                            boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
                             transform: 'scale(1.1)',
                         },
                         transition: 'all 0.3s ease'
@@ -680,8 +651,7 @@ export default function Holidays() {
                 >
                     <AddIcon sx={{ fontSize: 28 }} />
                 </Fab>
-                </Box>
-            </Box>
+            </ModernLayout>
 
             {/* Dialog */}
             <Dialog
@@ -690,7 +660,14 @@ export default function Holidays() {
                 maxWidth="md"
                 fullWidth
                 PaperProps={{
-                    sx: { borderRadius: '16px' }
+                    sx: { 
+                        borderRadius: 3,
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
+                        background: isDark ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                    }
                 }}
             >
                 <DialogTitle>
@@ -814,7 +791,10 @@ export default function Holidays() {
                             variant="contained"
                             onClick={handleSave}
                             sx={{
-                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                '&:hover': {
+                                    background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
+                                },
                             }}
                         >
                             {t('save')}
@@ -831,8 +811,12 @@ export default function Holidays() {
                 fullWidth
                 PaperProps={{
                     sx: { 
-                        borderRadius: '16px',
-                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+                        borderRadius: 3,
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
+                        background: isDark ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
                     }
                 }}
             >

@@ -31,17 +31,38 @@ import { Fab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import Sidebar from '../components/Sidebar';
-import DashboardHeader from '../components/DashboardHeader';
+import ModernLayout from '../components/ModernLayout';
 import { partnerAPI } from '../api/partners';
 import { specializationAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
+import { useTheme } from '../context/ThemeContext';
+import { useTheme as useMuiTheme } from '@mui/material';
 
 export default function Partners() {
     const { t, i18n } = useTranslation();
-    const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('partners');
     const [userData, setUserData] = useState(null);
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
+    const { theme } = useTheme();
+    
+    // Helper function to convert hex to rgba
+    const hexToRgba = (hex, alpha) => {
+        if (!hex || typeof hex !== 'string') {
+            // Fallback to default color if hex is undefined or invalid
+            return `rgba(102, 126, 234, ${alpha || 1})`; // Default primary color
+        }
+        // Remove # if present
+        const cleanHex = hex.startsWith('#') ? hex : `#${hex}`;
+        if (cleanHex.length !== 7) {
+            // Invalid hex format, return fallback
+            return `rgba(102, 126, 234, ${alpha || 1})`;
+        }
+        const r = parseInt(cleanHex.slice(1, 3), 16);
+        const g = parseInt(cleanHex.slice(3, 5), 16);
+        const b = parseInt(cleanHex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
+    };
     const [partners, setPartners] = useState([]);
     const [doctorTypes, setDoctorTypes] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -297,17 +318,29 @@ export default function Partners() {
     };
 
     return (
-        <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-            <Sidebar
+        <>
+            <ModernLayout
                 user={userData}
-                onMenuItemClick={setActiveItem}
                 activeItem={activeItem}
-                open={sidebarOpen}
-                onToggle={() => setSidebarOpen(!sidebarOpen)}
-            />
-            <Box sx={{ flexGrow: 1, p: 3 }}>
-                <DashboardHeader />
-                <Paper sx={{ p: 3, mt: 2 }}>
+                onMenuItemClick={setActiveItem}
+            >
+                <Box sx={{ 
+                    p: 3, 
+                    pt: 2, 
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 3
+                }}>
+                    <Paper sx={{ 
+                        p: 3,
+                        borderRadius: 3,
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
+                        background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
+                    }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                         <Typography variant="h4" fontWeight="bold">
                             {t('partners')}
@@ -322,17 +355,41 @@ export default function Partners() {
                         <TableContainer>
                             <Table>
                                 <TableHead>
-                                    <TableRow>
-                                        <TableCell><strong>{t('full_name')}</strong></TableCell>
-                                        <TableCell><strong>{t('doctor_type')}</strong></TableCell>
-                                        <TableCell><strong>{t('bonus_percent')}</strong></TableCell>
-                                        <TableCell><strong>{t('actions')}</strong></TableCell>
+                                    <TableRow sx={{
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                    }}>
+                                        <TableCell sx={{ 
+                                            fontWeight: 'bold',
+                                            color: 'text.primary',
+                                            borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        }}><strong>{t('full_name')}</strong></TableCell>
+                                        <TableCell sx={{ 
+                                            fontWeight: 'bold',
+                                            color: 'text.primary',
+                                            borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        }}><strong>{t('doctor_type')}</strong></TableCell>
+                                        <TableCell sx={{ 
+                                            fontWeight: 'bold',
+                                            color: 'text.primary',
+                                            borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        }}><strong>{t('bonus_percent')}</strong></TableCell>
+                                        <TableCell sx={{ 
+                                            fontWeight: 'bold',
+                                            color: 'text.primary',
+                                            borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        }}><strong>{t('actions')}</strong></TableCell>
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>
                                     {partners.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={4} align="center">
+                                            <TableCell 
+                                                colSpan={4} 
+                                                align="center"
+                                                sx={{
+                                                    borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                                }}
+                                            >
                                                 <Typography color="text.secondary" sx={{ py: 4 }}>
                                                     {t('no_data')}
                                                 </Typography>
@@ -343,11 +400,34 @@ export default function Partners() {
                                             const doctorTypeObj = findDoctorTypeByName(partner.doctorType);
                                             const doctorTypeDisplay = doctorTypeObj ? getDoctorTypeName(doctorTypeObj) : (partner.doctorType || '-');
                                             return (
-                                                <TableRow key={partner.id} hover>
-                                                    <TableCell>{getFullName(partner)}</TableCell>
-                                                    <TableCell>{doctorTypeDisplay}</TableCell>
-                                                    <TableCell>{partner.bonusPercent}%</TableCell>
-                                                <TableCell>
+                                                <TableRow 
+                                                    key={partner.id} 
+                                                    hover
+                                                    sx={{
+                                                        '&:hover': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.1) : hexToRgba(theme.colors.primary, 0.05),
+                                                        },
+                                                        '&:nth-of-type(even)': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
+                                                        },
+                                                        transition: 'all 0.2s ease',
+                                                    }}
+                                                >
+                                                    <TableCell sx={{
+                                                        borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                                        color: 'text.primary',
+                                                    }}>{getFullName(partner)}</TableCell>
+                                                    <TableCell sx={{
+                                                        borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                                        color: 'text.primary',
+                                                    }}>{doctorTypeDisplay}</TableCell>
+                                                    <TableCell sx={{
+                                                        borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                                        color: 'text.primary',
+                                                    }}>{partner.bonusPercent}%</TableCell>
+                                                    <TableCell sx={{
+                                                        borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                                    }}>
                                                     <IconButton
                                                         color="primary"
                                                         onClick={() => handleOpenDialog(partner)}
@@ -371,14 +451,60 @@ export default function Partners() {
                             </Table>
                         </TableContainer>
                     )}
-                </Paper>
+                    </Paper>
+                </Box>
 
-                {/* Create/Edit Dialog */}
-                <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
-                    <DialogTitle>
-                        {selectedPartner ? t('edit_partner') : t('add_partner')}
-                    </DialogTitle>
-                    <DialogContent>
+                {/* Floating Action Button */}
+                <Fab
+                    color="primary"
+                    aria-label="add"
+                    sx={{
+                        position: 'fixed',
+                        bottom: 24,
+                        right: 24,
+                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                        boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
+                        width: 64,
+                        height: 64,
+                        zIndex: 1000,
+                        '&:hover': {
+                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                            boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
+                            transform: 'scale(1.1)',
+                        },
+                        transition: 'all 0.3s ease'
+                    }}
+                    onClick={() => handleOpenDialog()}
+                >
+                    <AddIcon sx={{ fontSize: 28 }} />
+                </Fab>
+            </ModernLayout>
+
+            {/* Create/Edit Dialog */}
+            <Dialog 
+                open={dialogOpen} 
+                onClose={handleCloseDialog} 
+                maxWidth="sm" 
+                fullWidth
+                PaperProps={{
+                    sx: { 
+                        borderRadius: '16px',
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        backgroundImage: 'none',
+                    }
+                }}
+            >
+                <DialogTitle sx={{ 
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                    borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
+                    {selectedPartner ? t('edit_partner') : t('add_partner')}
+                </DialogTitle>
+                <DialogContent sx={{ 
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                }}>
                         <Stack spacing={2} sx={{ mt: 1 }}>
                             <TextField
                                 fullWidth
@@ -397,6 +523,31 @@ export default function Partners() {
                                 }}
                                 error={!!errors.firstname}
                                 helperText={errors.firstname}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: theme.colors.primary,
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: theme.colors.primary,
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: theme.colors.primary,
+                                        },
+                                    },
+                                }}
                             />
                             <TextField
                                 fullWidth
@@ -415,6 +566,31 @@ export default function Partners() {
                                 }}
                                 error={!!errors.lastname}
                                 helperText={errors.lastname}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: theme.colors.primary,
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: theme.colors.primary,
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: theme.colors.primary,
+                                        },
+                                    },
+                                }}
                             />
                             <TextField
                                 fullWidth
@@ -433,6 +609,31 @@ export default function Partners() {
                                 }}
                                 error={!!errors.middlename}
                                 helperText={errors.middlename}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: theme.colors.primary,
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: theme.colors.primary,
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: theme.colors.primary,
+                                        },
+                                    },
+                                }}
                             />
                             <Autocomplete
                                 fullWidth
@@ -458,6 +659,31 @@ export default function Partners() {
                                         placeholder={t('doctor_type')}
                                         error={!!errors.doctorType}
                                         helperText={errors.doctorType}
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                borderRadius: '12px',
+                                                transition: 'all 0.3s ease',
+                                                '&:hover': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                    },
+                                                },
+                                                '&.Mui-focused': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                        borderWidth: '2px',
+                                                    },
+                                                },
+                                            },
+                                            '& .MuiInputLabel-root': {
+                                                '&.Mui-focused': {
+                                                    color: theme.colors.primary,
+                                                },
+                                            },
+                                        }}
                                     />
                                 )}
                                 noOptionsText={t('no_data')}
@@ -493,60 +719,110 @@ export default function Partners() {
                                 helperText={errors.bonusPercent || '1 dan 99 gacha bo\'lgan butun son'}
                                 placeholder="Masalan: 5"
                                 inputProps={{ maxLength: 2 }}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: theme.colors.primary,
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: theme.colors.primary,
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: theme.colors.primary,
+                                        },
+                                    },
+                                }}
                             />
                         </Stack>
                     </DialogContent>
-                    <DialogActions>
+                    <DialogActions sx={{ 
+                        p: 3,
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                    }}>
                         <Button onClick={handleCloseDialog}>{t('cancel')}</Button>
-                        <Button onClick={handleSave} variant="contained" disabled={loading}>
+                        <Button 
+                            onClick={handleSave} 
+                            variant="contained" 
+                            disabled={loading}
+                            sx={{
+                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                '&:hover': {
+                                    background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                },
+                            }}
+                        >
                             {loading ? <CircularProgress size={20} /> : t('save')}
                         </Button>
                     </DialogActions>
                 </Dialog>
 
                 {/* Delete Confirmation Dialog */}
-                <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
-                    <DialogTitle>{t('delete_partner')}</DialogTitle>
-                    <DialogContent>
+                <Dialog 
+                    open={deleteDialogOpen} 
+                    onClose={() => setDeleteDialogOpen(false)}
+                    PaperProps={{
+                        sx: { 
+                            borderRadius: '16px',
+                            boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                            backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                            backgroundImage: 'none',
+                        }
+                    }}
+                >
+                    <DialogTitle sx={{ 
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        color: 'text.primary',
+                        borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                    }}>
+                        {t('delete_partner')}
+                    </DialogTitle>
+                    <DialogContent sx={{ 
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        color: 'text.primary',
+                    }}>
                         <Typography>
                             {t('delete_partner_confirm', { name: selectedPartner ? getFullName(selectedPartner) : '' })}
                         </Typography>
                     </DialogContent>
-                    <DialogActions>
+                    <DialogActions sx={{ 
+                        p: 3,
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                    }}>
                         <Button onClick={() => setDeleteDialogOpen(false)}>{t('cancel')}</Button>
-                        <Button onClick={handleDelete} variant="contained" color="error" disabled={loading}>
+                        <Button 
+                            onClick={handleDelete} 
+                            variant="contained" 
+                            color="error" 
+                            disabled={loading}
+                            sx={{
+                                background: `linear-gradient(135deg, ${theme.colors.error} 0%, ${theme.colors.errorDark} 100%)`,
+                                boxShadow: `0 4px 12px ${hexToRgba(theme.colors.error, 0.3)}`,
+                                '&:hover': {
+                                    background: `linear-gradient(135deg, ${theme.colors.errorDark} 0%, ${hexToRgba(theme.colors.errorDark, 0.8)} 100%)`,
+                                    boxShadow: `0 6px 16px ${hexToRgba(theme.colors.error, 0.4)}`
+                                }
+                            }}
+                        >
                             {loading ? <CircularProgress size={20} /> : t('delete')}
                         </Button>
                     </DialogActions>
                 </Dialog>
 
-                <ToastContainer />
-                
-                {/* Floating Action Button */}
-                <Fab
-                    color="primary"
-                    aria-label="add"
-                    sx={{
-                        position: 'fixed',
-                        bottom: 24,
-                        right: 24,
-                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                        boxShadow: '0 8px 24px rgba(102, 126, 234, 0.4)',
-                        width: 64,
-                        height: 64,
-                        zIndex: 1000,
-                        '&:hover': {
-                            background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
-                            boxShadow: '0 12px 32px rgba(102, 126, 234, 0.6)',
-                            transform: 'scale(1.1)',
-                        },
-                        transition: 'all 0.3s ease'
-                    }}
-                    onClick={() => handleOpenDialog()}
-                >
-                    <AddIcon sx={{ fontSize: 28 }} />
-                </Fab>
-            </Box>
-        </Box>
+            <ToastContainer />
+        </>
     );
 }

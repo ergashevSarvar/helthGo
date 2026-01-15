@@ -93,20 +93,8 @@ export default function ModernHeader({ user, title }) {
                 px: 3,
                 background: 'transparent !important',
                 backgroundColor: 'transparent !important',
+                justifyContent: 'flex-end',
             }}>
-                {/* Title */}
-                <Box sx={{ flexGrow: 1 }}>
-                    <Typography 
-                        variant="h5" 
-                        sx={{ 
-                            fontWeight: 700,
-                            color: 'text.primary',
-                        }}
-                    >
-                        {title}
-                    </Typography>
-                </Box>
-
                 {/* Right side actions */}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                     {/* Language Switcher */}

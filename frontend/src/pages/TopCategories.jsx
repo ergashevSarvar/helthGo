@@ -32,16 +32,34 @@ import { Fab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import Sidebar from '../components/Sidebar';
-import DashboardHeader from '../components/DashboardHeader';
+import ModernLayout from '../components/ModernLayout';
 import { topCategoryAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
+import { useTheme } from '../context/ThemeContext';
+import { useTheme as useMuiTheme } from '@mui/material';
 
 export default function TopCategories() {
     const { t } = useTranslation();
-    const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('top_categories');
     const [userData, setUserData] = useState(null);
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
+    const { theme } = useTheme();
+    
+    // Helper function to convert hex to rgba
+    const hexToRgba = (hex, alpha) => {
+        if (!hex || typeof hex !== 'string') {
+            return `rgba(102, 126, 234, ${alpha || 1})`;
+        }
+        const cleanHex = hex.startsWith('#') ? hex : `#${hex}`;
+        if (cleanHex.length !== 7) {
+            return `rgba(102, 126, 234, ${alpha || 1})`;
+        }
+        const r = parseInt(cleanHex.slice(1, 3), 16);
+        const g = parseInt(cleanHex.slice(3, 5), 16);
+        const b = parseInt(cleanHex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
+    };
     const [topCategories, setTopCategories] = useState([]);
     const [loading, setLoading] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -87,10 +105,6 @@ export default function TopCategories() {
 
     const handleMenuItemClick = (itemId) => {
         setActiveItem(itemId);
-    };
-
-    const handleSidebarToggle = () => {
-        setSidebarOpen(!sidebarOpen);
     };
 
     const handleOpenDialog = (category = null) => {
@@ -182,38 +196,32 @@ export default function TopCategories() {
     };
 
     return (
-        <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
-            <Sidebar
+        <>
+            <ModernLayout
                 user={userData}
-                onMenuItemClick={handleMenuItemClick}
                 activeItem={activeItem}
-                open={sidebarOpen}
-                onToggle={handleSidebarToggle}
-            />
-
-            <Box
-                component="main"
-                sx={{
-                    flexGrow: 1,
-                    p: { xs: 2, md: 3 },
-                    transition: 'all 0.3s',
-                    width: '100%',
-                    maxWidth: '100%',
-                    overflow: { xs: 'auto', md: 'auto' },
-                    overflowX: 'hidden',
-                }}
+                onMenuItemClick={handleMenuItemClick}
             >
-                <DashboardHeader user={userData} title={t('top_categories')} />
-
-                <Paper
-                    elevation={0}
-                    sx={{
-                        p: 3,
-                        borderRadius: '12px',
-                        border: '1px solid #e0e0e0',
-                        mt: 3,
-                    }}
-                >
+                <Box sx={{ 
+                    p: 3, 
+                    pt: 2, 
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 3
+                }}>
+                    <Paper
+                        elevation={0}
+                        sx={{
+                            p: 3,
+                            borderRadius: 3,
+                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
+                            background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
+                            backdropFilter: 'blur(20px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                            boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
+                        }}
+                    >
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                             <CategoryIcon color="primary" />
@@ -232,35 +240,72 @@ export default function TopCategories() {
                     <TableContainer>
                         <Table>
                             <TableHead>
-                                <TableRow>
-                                    <TableCell sx={{ fontWeight: 600 }} align="center">№</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>Nomi (UZ)</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>Nomi (RU)</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>Amallar</TableCell>
+                                <TableRow sx={{
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                }}>
+                                    <TableCell sx={{ 
+                                        fontWeight: 600,
+                                        color: 'text.primary',
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                    }} align="center">№</TableCell>
+                                    <TableCell sx={{ 
+                                        fontWeight: 600,
+                                        color: 'text.primary',
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                    }}>Nomi (UZ)</TableCell>
+                                    <TableCell sx={{ 
+                                        fontWeight: 600,
+                                        color: 'text.primary',
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                    }}>Nomi (RU)</TableCell>
+                                    <TableCell sx={{ 
+                                        fontWeight: 600,
+                                        color: 'text.primary',
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                    }}>Amallar</TableCell>
                                 </TableRow>
                             </TableHead>
                             <TableBody>
                                 {topCategories.map((category, index) => (
                                     <TableRow
                                         key={category.id}
-                                        sx={{ '&:hover': { backgroundColor: '#f5f5f5' } }}
+                                        sx={{ 
+                                            '&:hover': { 
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.1) : hexToRgba(theme.colors.primary, 0.05),
+                                            },
+                                            '&:nth-of-type(even)': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
+                                            },
+                                            transition: 'all 0.2s ease',
+                                        }}
                                     >
-                                        <TableCell align="center">
+                                        <TableCell sx={{
+                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                            color: 'text.primary',
+                                        }} align="center">
                                             <Typography variant="body2" fontWeight="600" color="text.secondary">
                                                 {index + 1}
                                             </Typography>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell sx={{
+                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                            color: 'text.primary',
+                                        }}>
                                             <Typography variant="body2" fontWeight={500}>
                                                 {category.nameUz || '-'}
                                             </Typography>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell sx={{
+                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                            color: 'text.primary',
+                                        }}>
                                             <Typography variant="body2">
                                                 {category.nameRu || '-'}
                                             </Typography>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell sx={{
+                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                        }}>
                                             <Stack direction="row" spacing={1}>
                                                 <IconButton
                                                     size="small"
@@ -282,7 +327,14 @@ export default function TopCategories() {
                                 ))}
                                 {topCategories.length === 0 && !loading && (
                                     <TableRow>
-                                        <TableCell colSpan={4} align="center" sx={{ py: 4 }}>
+                                        <TableCell 
+                                            colSpan={4} 
+                                            align="center" 
+                                            sx={{ 
+                                                py: 4,
+                                                borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                            }}
+                                        >
                                             <Typography color="text.secondary">
                                                 {t('no_data')}
                                             </Typography>
@@ -293,14 +345,59 @@ export default function TopCategories() {
                         </Table>
                     </TableContainer>
                 </Paper>
-            </Box>
+                </Box>
+
+                {/* Floating Action Button */}
+                <Fab
+                    color="primary"
+                    aria-label="add"
+                    sx={{
+                        position: 'fixed',
+                        bottom: 24,
+                        right: 24,
+                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                        boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
+                        width: 64,
+                        height: 64,
+                        zIndex: 1000,
+                        '&:hover': {
+                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                            boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
+                            transform: 'scale(1.1)',
+                        },
+                        transition: 'all 0.3s ease'
+                    }}
+                    onClick={() => handleOpenDialog()}
+                >
+                    <AddIcon sx={{ fontSize: 28 }} />
+                </Fab>
+            </ModernLayout>
 
             {/* Create/Edit Dialog */}
-            <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
-                <DialogTitle>
+            <Dialog 
+                open={dialogOpen} 
+                onClose={handleCloseDialog} 
+                maxWidth="sm" 
+                fullWidth
+                PaperProps={{
+                    sx: { 
+                        borderRadius: '16px',
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        backgroundImage: 'none',
+                    }
+                }}
+            >
+                <DialogTitle sx={{ 
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                    borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     {selectedCategory ? 'Yuqori kategoriyani tahrirlash' : 'Yangi yuqori kategoriya'}
                 </DialogTitle>
-                <DialogContent>
+                <DialogContent sx={{ 
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                }}>
                     <Stack spacing={3} sx={{ mt: 2 }}>
                         <TextField
                             fullWidth
@@ -308,16 +405,70 @@ export default function TopCategories() {
                             value={formData.nameUz}
                             onChange={(e) => setFormData({ ...formData, nameUz: e.target.value })}
                             required
+                            sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                    borderRadius: '12px',
+                                    transition: 'all 0.3s ease',
+                                    '&:hover': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                    },
+                                    '&.Mui-focused': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                            borderWidth: '2px',
+                                        },
+                                    },
+                                },
+                                '& .MuiInputLabel-root': {
+                                    '&.Mui-focused': {
+                                        color: theme.colors.primary,
+                                    },
+                                },
+                            }}
                         />
                         <TextField
                             fullWidth
                             label="Nomi (RU)"
                             value={formData.nameRu}
                             onChange={(e) => setFormData({ ...formData, nameRu: e.target.value })}
+                            sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                    borderRadius: '12px',
+                                    transition: 'all 0.3s ease',
+                                    '&:hover': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                    },
+                                    '&.Mui-focused': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                            borderWidth: '2px',
+                                        },
+                                    },
+                                },
+                                '& .MuiInputLabel-root': {
+                                    '&.Mui-focused': {
+                                        color: theme.colors.primary,
+                                    },
+                                },
+                            }}
                         />
                     </Stack>
                 </DialogContent>
-                <DialogActions>
+                <DialogActions sx={{ 
+                    p: 3,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     <Button onClick={handleCloseDialog}>
                         {t('cancel')}
                     </Button>
@@ -325,6 +476,12 @@ export default function TopCategories() {
                         onClick={handleSave} 
                         variant="contained"
                         disabled={loading}
+                        sx={{
+                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                            },
+                        }}
                     >
                         {loading ? <CircularProgress size={20} /> : t('save')}
                     </Button>
@@ -332,14 +489,38 @@ export default function TopCategories() {
             </Dialog>
 
             {/* Delete Confirmation Dialog */}
-            <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
-                <DialogTitle>O'chirishni tasdiqlash</DialogTitle>
-                <DialogContent>
+            <Dialog 
+                open={deleteDialogOpen} 
+                onClose={() => setDeleteDialogOpen(false)}
+                PaperProps={{
+                    sx: { 
+                        borderRadius: '16px',
+                        boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        backgroundImage: 'none',
+                    }
+                }}
+            >
+                <DialogTitle sx={{ 
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                    borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
+                    O'chirishni tasdiqlash
+                </DialogTitle>
+                <DialogContent sx={{ 
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                }}>
                     <Typography>
                         "{selectedCategory?.nameUz}" kategoriyasini o'chirishni xohlaysizmi?
                     </Typography>
                 </DialogContent>
-                <DialogActions>
+                <DialogActions sx={{ 
+                    p: 3,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     <Button onClick={() => setDeleteDialogOpen(false)}>
                         {t('cancel')}
                     </Button>
@@ -348,6 +529,14 @@ export default function TopCategories() {
                         color="error" 
                         variant="contained"
                         disabled={loading}
+                        sx={{
+                            background: `linear-gradient(135deg, ${theme.colors.error} 0%, ${theme.colors.errorDark} 100%)`,
+                            boxShadow: `0 4px 12px ${hexToRgba(theme.colors.error, 0.3)}`,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.errorDark} 0%, ${hexToRgba(theme.colors.errorDark, 0.8)} 100%)`,
+                                boxShadow: `0 6px 16px ${hexToRgba(theme.colors.error, 0.4)}`
+                            }
+                        }}
                     >
                         {loading ? <CircularProgress size={20} /> : t('delete')}
                     </Button>
@@ -355,31 +544,6 @@ export default function TopCategories() {
             </Dialog>
 
             <ToastContainer position="top-right" autoClose={3000} />
-            
-            {/* Floating Action Button */}
-            <Fab
-                color="primary"
-                aria-label="add"
-                sx={{
-                    position: 'fixed',
-                    bottom: 24,
-                    right: 24,
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    boxShadow: '0 8px 24px rgba(102, 126, 234, 0.4)',
-                    width: 64,
-                    height: 64,
-                    zIndex: 1000,
-                    '&:hover': {
-                        background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
-                        boxShadow: '0 12px 32px rgba(102, 126, 234, 0.6)',
-                        transform: 'scale(1.1)',
-                    },
-                    transition: 'all 0.3s ease'
-                }}
-                onClick={() => handleOpenDialog()}
-            >
-                <AddIcon sx={{ fontSize: 28 }} />
-            </Fab>
-        </Box>
+        </>
     );
 }

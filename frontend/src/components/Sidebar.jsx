@@ -28,8 +28,6 @@ import { useTheme } from '../context/ThemeContext';
 import {
     Dashboard as DashboardIcon,
     Person as PersonIcon,
-    MenuOpen as MenuOpenIcon,
-    Menu as MenuIcon,
     LocalHospital as DoctorIcon,
     Schedule as ScheduleIcon,
     People as PatientsIcon,
@@ -344,19 +342,6 @@ export default function Sidebar({ user, onMenuItemClick, activeItem }) {
                         }}
                     />
                 )}
-                <IconButton 
-                    onClick={toggleSidebar} 
-                    size="small" 
-                    sx={{ 
-                        flexShrink: 0,
-                        color: theme.colors.primary,
-                        '&:hover': {
-                            backgroundColor: `${theme.colors.primary}15`,
-                        }
-                    }}
-                >
-                    {sidebarExpanded ? <MenuOpenIcon /> : <MenuIcon />}
-                </IconButton>
             </Box>
 
             <Divider />

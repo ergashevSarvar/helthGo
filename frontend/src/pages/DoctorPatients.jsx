@@ -44,13 +44,11 @@ import html2canvas from 'html2canvas';
 import QRCodeLib from 'qrcode';
 import { QRCodeSVG } from 'qrcode.react';
 import logoImage from '../assets/logo_main.png';
-import Sidebar from '../components/Sidebar';
-import DashboardHeader from '../components/DashboardHeader';
+import ModernLayout from '../components/ModernLayout';
 import api from '../api/axios';
 import { setFavicon } from '../utils/favicon';
 
 export default function DoctorPatients() {
-    const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('doctor_patients');
     const [loading, setLoading] = useState(true);
     const [userData, setUserData] = useState(null);
@@ -514,9 +512,6 @@ export default function DoctorPatients() {
         setActiveItem(itemId);
     };
 
-    const handleSidebarToggle = () => {
-        setSidebarOpen(!sidebarOpen);
-    };
 
     const handleToggleArrival = (booking) => {
         // If status is 3 (arrived), toggle to 0 without confirmation
@@ -854,37 +849,24 @@ export default function DoctorPatients() {
     ];
 
     return (
-        <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
-            <Sidebar
-                user={userData}
-                onMenuItemClick={handleMenuItemClick}
-                activeItem={activeItem}
-                open={sidebarOpen}
-                onToggle={handleSidebarToggle}
-            />
-            <Box
-                component="main"
+        <ModernLayout
+            user={userData}
+            activeItem={activeItem}
+            onMenuItemClick={handleMenuItemClick}
+            title={t('patients') || 'Bemorlar'}
+        >
+            <Paper
+                elevation={0}
                 sx={{
-                    flexGrow: 1,
-                    p: { xs: 2, md: 3 },
-                    transition: 'all 0.3s',
-                    width: '100%',
-                    maxWidth: '100%',
-                    overflow: { xs: 'auto', md: 'auto' },
-                    overflowX: 'hidden',
+                    p: 3,
+                    borderRadius: 3,
+                    border: '1px solid rgba(255, 255, 255, 0.4)',
+                    background: 'rgba(255, 255, 255, 0.6)',
+                    backdropFilter: 'blur(20px) saturate(180%)',
+                    WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                    boxShadow: '0px 4px 16px rgba(76, 91, 167, 0.06)',
                 }}
             >
-                <DashboardHeader user={userData} title={t('patients') || 'Bemorlar'} />
-                
-                <Paper
-                    elevation={0}
-                    sx={{
-                        p: 3,
-                        borderRadius: '12px',
-                        border: '1px solid #e0e0e0',
-                        backgroundColor: '#fff',
-                    }}
-                >
 
                     {/* Filters */}
                     <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -2033,8 +2015,7 @@ export default function DoctorPatients() {
                         )}
                     </Box>
                 </Drawer>
-            </Box>
-        </Box>
+            </ModernLayout>
     );
 }
 

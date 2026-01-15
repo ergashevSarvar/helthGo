@@ -43,12 +43,14 @@ import {
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { QRCodeCanvas } from 'qrcode.react';
-import Sidebar from '../components/Sidebar';
+import ModernLayout from '../components/ModernLayout';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
 import { partnerAPI } from '../api/partners';
 import { setFavicon } from '../utils/favicon';
 import logoImage from '../assets/logo_main.png';
+import { useTheme } from '../context/ThemeContext';
+import { useTheme as useMuiTheme } from '@mui/material';
 
 // Helper function to safely format dates
 const safeDateToISOString = (dateValue, format = 'full') => {
@@ -62,11 +64,31 @@ const safeDateToISOString = (dateValue, format = 'full') => {
 };
 
 export default function Bookings() {
-    const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('bookings');
     const [loading, setLoading] = useState(true);
     const [dialogLoading, setDialogLoading] = useState(false);
     const [userData, setUserData] = useState(null);
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
+    const { theme } = useTheme();
+    
+    // Helper function to convert hex to rgba
+    const hexToRgba = (hex, alpha) => {
+        if (!hex || typeof hex !== 'string') {
+            // Fallback to default color if hex is undefined or invalid
+            return `rgba(102, 126, 234, ${alpha || 1})`; // Default primary color
+        }
+        // Remove # if present
+        const cleanHex = hex.startsWith('#') ? hex : `#${hex}`;
+        if (cleanHex.length !== 7) {
+            // Invalid hex format, return fallback
+            return `rgba(102, 126, 234, ${alpha || 1})`;
+        }
+        const r = parseInt(cleanHex.slice(1, 3), 16);
+        const g = parseInt(cleanHex.slice(3, 5), 16);
+        const b = parseInt(cleanHex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
+    };
     const [bookings, setBookings] = useState([]);
     const [filteredBookings, setFilteredBookings] = useState([]);
     const [doctors, setDoctors] = useState([]);
@@ -724,10 +746,6 @@ export default function Bookings() {
 
     const handleMenuItemClick = (itemId) => {
         setActiveItem(itemId);
-    };
-
-    const handleSidebarToggle = () => {
-        setSidebarOpen(!sidebarOpen);
     };
 
     const handleOpenDialog = async (mode, booking = null) => {
@@ -1524,90 +1542,51 @@ export default function Bookings() {
 
     if (loading) {
         return (
-            <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
-                <Sidebar
-                    user={userData}
-                    onMenuItemClick={handleMenuItemClick}
-                    activeItem={activeItem}
-                    open={sidebarOpen}
-                    onToggle={handleSidebarToggle}
-                />
+            <ModernLayout
+                user={userData}
+                activeItem={activeItem}
+                onMenuItemClick={handleMenuItemClick}
+            >
                 <Box
-                    component="main"
                     sx={{
-                        flexGrow: 1,
-                        p: 3,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
+                        minHeight: '400px',
                     }}
                 >
                     <CircularProgress />
                 </Box>
-            </Box>
+            </ModernLayout>
         );
     }
 
     return (
         <>
-            <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
-                <Sidebar
-                    user={userData}
-                    onMenuItemClick={handleMenuItemClick}
-                    activeItem={activeItem}
-                    open={sidebarOpen}
-                    onToggle={handleSidebarToggle}
-                />
-
-                <Box
-                    component="main"
-                    sx={{
-                        flexGrow: 1,
-                        width: '100%',
-                        maxWidth: '100%',
-                        overflow: 'auto',
-                        backgroundColor: '#f8f9fa',
-                        minHeight: '100vh',
-                        display: 'flex',
-                        flexDirection: 'column',
-                    }}
-                >
-                    {/* Header */}
-                    <Box
-                        sx={{
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                            color: 'white',
-                            p: 2.5,
-                            mx: 2,
-                            mt: 2,
-                            borderRadius: '12px',
-                            boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
-                        }}
-                    >
-                        <Typography variant="h6" fontWeight="600">
-                            {t('page_bookings')}
-                        </Typography>
-                        <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
-                            {t('page_bookings_subtitle')}
-                        </Typography>
-                    </Box>
-
-                    {/* Content */}
-                    <Box sx={{ 
-                        p: 3, 
-                        pt: 2, 
-                        flex: 1,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 3
+            <ModernLayout
+                user={userData}
+                activeItem={activeItem}
+                onMenuItemClick={handleMenuItemClick}
+            >
+                {/* Content */}
+                <Box sx={{ 
+                    p: 3, 
+                    pt: 2, 
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 3
+                }}>
+                    {/* Filters */}
+                    <Paper elevation={0} sx={{ 
+                        p: 3,
+                        borderRadius: 3,
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
+                        background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
                     }}>
-                        {/* Filters */}
-                        <Paper elevation={0} sx={{ 
-                            p: 3,
-                            borderRadius: '16px',
-                            boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-                            border: '1px solid rgba(0,0,0,0.05)'
-                        }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                                 <FilterIcon sx={{ mr: 1, color: 'primary.main' }} />
                                 <Typography variant="h6" fontWeight="600">
@@ -1626,13 +1605,26 @@ export default function Bookings() {
                                         InputLabelProps={{ shrink: true }}
                                         sx={{
                                             '& .MuiOutlinedInput-root': {
-                                                backgroundColor: '#f5f5f5',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                                 borderRadius: '12px',
+                                                transition: 'all 0.3s ease',
                                                 '&:hover': {
-                                                    backgroundColor: '#eeeeee',
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                    },
                                                 },
                                                 '&.Mui-focused': {
-                                                    backgroundColor: '#ffffff',
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                        borderWidth: '2px',
+                                                    },
+                                                },
+                                            },
+                                            '& .MuiInputLabel-root': {
+                                                '&.Mui-focused': {
+                                                    color: theme.colors.primary,
                                                 },
                                             },
                                         }}
@@ -1649,13 +1641,26 @@ export default function Bookings() {
                                         InputLabelProps={{ shrink: true }}
                                         sx={{
                                             '& .MuiOutlinedInput-root': {
-                                                backgroundColor: '#f5f5f5',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                                 borderRadius: '12px',
+                                                transition: 'all 0.3s ease',
                                                 '&:hover': {
-                                                    backgroundColor: '#eeeeee',
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                    },
                                                 },
                                                 '&.Mui-focused': {
-                                                    backgroundColor: '#ffffff',
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                        borderWidth: '2px',
+                                                    },
+                                                },
+                                            },
+                                            '& .MuiInputLabel-root': {
+                                                '&.Mui-focused': {
+                                                    color: theme.colors.primary,
                                                 },
                                             },
                                         }}
@@ -1668,8 +1673,11 @@ export default function Bookings() {
                                         onClick={handleDateFilterChange}
                                         sx={{
                                             height: '56px',
-                                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                                             borderRadius: '12px',
+                                            '&:hover': {
+                                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                            },
                                         }}
                                     >
                                         {t('search')}
@@ -1684,13 +1692,21 @@ export default function Bookings() {
                                             onChange={handleFilterChange}
                                             label={t('booking_filter_status')}
                                             sx={{
-                                                backgroundColor: '#f5f5f5',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                                 borderRadius: '12px',
+                                                transition: 'all 0.3s ease',
                                                 '&:hover': {
-                                                    backgroundColor: '#eeeeee',
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                    },
                                                 },
                                                 '&.Mui-focused': {
-                                                    backgroundColor: '#ffffff',
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                        borderWidth: '2px',
+                                                    },
                                                 },
                                             }}
                                         >
@@ -1711,13 +1727,21 @@ export default function Bookings() {
                                             onChange={handleFilterChange}
                                             label={t('booking_filter_payment')}
                                             sx={{
-                                                backgroundColor: '#f5f5f5',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                                 borderRadius: '12px',
+                                                transition: 'all 0.3s ease',
                                                 '&:hover': {
-                                                    backgroundColor: '#eeeeee',
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                    },
                                                 },
                                                 '&.Mui-focused': {
-                                                    backgroundColor: '#ffffff',
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                        borderWidth: '2px',
+                                                    },
                                                 },
                                             }}
                                         >
@@ -1730,22 +1754,25 @@ export default function Bookings() {
                             </Grid>
                         </Paper>
 
-                        {/* Bookings DataGrid */}
-                        <Paper elevation={0} sx={{ 
-                            borderRadius: '20px', 
-                            overflow: 'hidden',
-                            boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
-                            border: '1px solid rgba(0,0,0,0.05)'
+                    {/* Bookings DataGrid */}
+                    <Paper elevation={0} sx={{ 
+                        borderRadius: 3, 
+                        overflow: 'hidden',
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
+                        background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
+                    }}>
+                        <Box sx={{ 
+                            px: 3, 
+                            py: 2,
+                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between'
                         }}>
-                            <Box sx={{ 
-                                px: 3, 
-                                py: 2,
-                                borderBottom: '1px solid rgba(0,0,0,0.06)',
-                                backgroundColor: '#f8f9fa',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between'
-                            }}>
                                 <Typography variant="h6" fontWeight="600" color="text.primary">
                                     {t('booking_list')}
                                 </Typography>
@@ -1754,95 +1781,112 @@ export default function Bookings() {
                                 </Typography>
                             </Box>
 
-                            {/* Search Field */}
-                            <Box sx={{ px: 3, py: 2, borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
-                                <TextField
-                                    fullWidth
-                                    variant="outlined"
-                                    placeholder={t('booking_search_placeholder')}
-                                    value={searchText}
-                                    onChange={(e) => setSearchText(e.target.value)}
-                                    InputProps={{
-                                        startAdornment: (
-                                            <InputAdornment position="start">
-                                                <SearchIcon color="action" />
-                                            </InputAdornment>
-                                        ),
-                                    }}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            borderRadius: '16px',
-                                            backgroundColor: '#f8f9fa',
-                                            border: '2px solid transparent',
-                                            '&:hover': {
-                                                backgroundColor: '#f0f0f0',
-                                                border: '2px solid rgba(102, 126, 234, 0.2)',
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: '#fff',
-                                                border: '2px solid #667eea',
-                                                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
-                                            },
+                        {/* Search Field */}
+                        <Box sx={{ px: 3, py: 2, borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}` }}>
+                            <TextField
+                                fullWidth
+                                variant="outlined"
+                                placeholder={t('booking_search_placeholder')}
+                                value={searchText}
+                                onChange={(e) => setSearchText(e.target.value)}
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon color="action" />
+                                        </InputAdornment>
+                                    ),
+                                }}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        border: '2px solid transparent',
+                                        '&:hover': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.06),
+                                            border: isDark ? `2px solid ${hexToRgba(theme.colors.primary, 0.3)}` : `2px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
                                         },
-                                    }}
-                                />
-                            </Box>
-                            
-                            {/* DataGrid */}
-                            <Box sx={{ 
-                                height: 'auto',
-                                minHeight: 400,
-                                maxHeight: 'calc(100vh - 500px)',
-                                width: '100%'
-                            }}>
-                                <DataGrid
-                                    apiRef={apiRef}
-                                    rows={filteredBookings}
-                                    columns={columns}
-                                    paginationModel={paginationModel}
-                                    onPaginationModelChange={setPaginationModel}
-                                    pageSizeOptions={[5, 10, 25, 50]}
-                                    checkboxSelection={false}
-                                    disableRowSelectionOnClick
-                                    autoHeight
-                                    sx={{
-                                        border: 'none',
-                                        '& .MuiDataGrid-main': {
-                                            borderRadius: 0,
+                                        '&.Mui-focused': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#fff',
+                                            border: `2px solid ${theme.colors.primary}`,
+                                            boxShadow: isDark ? `0 4px 12px ${hexToRgba(theme.colors.primary, 0.3)}` : `0 4px 12px ${hexToRgba(theme.colors.primary, 0.15)}`,
                                         },
-                                        '& .MuiDataGrid-cell': {
-                                            borderBottom: '1px solid rgba(0,0,0,0.06)',
-                                            py: 1.5,
+                                    },
+                                }}
+                            />
+                        </Box>
+                        
+                        {/* DataGrid */}
+                        <Box sx={{ 
+                            height: 'auto',
+                            minHeight: 400,
+                            maxHeight: 'calc(100vh - 400px)',
+                            width: '100%'
+                        }}>
+                            <DataGrid
+                                apiRef={apiRef}
+                                rows={filteredBookings}
+                                columns={columns}
+                                paginationModel={paginationModel}
+                                onPaginationModelChange={setPaginationModel}
+                                pageSizeOptions={[5, 10, 25, 50]}
+                                checkboxSelection={false}
+                                disableRowSelectionOnClick
+                                autoHeight
+                                sx={{
+                                    border: 'none',
+                                    '& .MuiDataGrid-main': {
+                                        borderRadius: 0,
+                                    },
+                                    '& .MuiDataGrid-cell': {
+                                        borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                        py: 1.5,
+                                        px: 2,
+                                    },
+                                    '& .MuiDataGrid-columnHeaders': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        fontWeight: 'bold',
+                                        fontSize: '14px',
+                                        color: 'text.primary',
+                                        '& .MuiDataGrid-columnHeader': {
                                             px: 2,
                                         },
-                                        '& .MuiDataGrid-columnHeaders': {
-                                            backgroundColor: '#f8f9fa',
-                                            borderBottom: '2px solid #e9ecef',
-                                            fontWeight: 'bold',
-                                            fontSize: '14px',
-                                            color: 'text.primary',
-                                            '& .MuiDataGrid-columnHeader': {
-                                                px: 2,
-                                            },
+                                    },
+                                    '& .MuiDataGrid-row': {
+                                        '&:hover': {
+                                            backgroundColor: isDark ? `${theme.colors.primary}1A` : hexToRgba(theme.colors.primary, 0.05),
+                                            transform: 'scale(1.001)',
+                                            boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.08)',
                                         },
-                                        '& .MuiDataGrid-row': {
+                                        '&:nth-of-type(even)': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
+                                        },
+                                        transition: 'all 0.2s ease',
+                                    },
+                                    '& .MuiDataGrid-footerContainer': {
+                                        borderTop: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        minHeight: '52px',
+                                        px: 2,
+                                    },
+                                    '& .MuiDataGrid-virtualScroller': {
+                                        '&::-webkit-scrollbar': {
+                                            width: '8px',
+                                            height: '8px',
+                                        },
+                                        '&::-webkit-scrollbar-track': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.05) : hexToRgba(theme.colors.primary, 0.05),
+                                            borderRadius: '4px',
+                                        },
+                                        '&::-webkit-scrollbar-thumb': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.2) : hexToRgba(theme.colors.primary, 0.2),
+                                            borderRadius: '4px',
                                             '&:hover': {
-                                                backgroundColor: 'rgba(102, 126, 234, 0.04)',
-                                                transform: 'scale(1.001)',
-                                                boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.4) : hexToRgba(theme.colors.primary, 0.4),
                                             },
-                                            '&:nth-of-type(even)': {
-                                                backgroundColor: 'rgba(0,0,0,0.02)',
-                                            },
-                                            transition: 'all 0.2s ease',
                                         },
-                                        '& .MuiDataGrid-footerContainer': {
-                                            borderTop: '2px solid #e9ecef',
-                                            backgroundColor: '#f8f9fa',
-                                            minHeight: '52px',
-                                            px: 2,
-                                        },
-                                    }}
+                                    },
+                                }}
                                     localeText={{
                                         footerRowSelected: (count) => `${count} ta tanlangan`,
                                         footerTotalRows: 'Jami qatorlar:',
@@ -1855,43 +1899,42 @@ export default function Bookings() {
                                         },
                                     }}
                                 />
-                            </Box>
-                        </Paper>
-                    </Box>
-
-                    {/* Floating Action Button - Show for admin and superadmin (create allowed, edit restricted) */}
-                    {(userData?.userType?.toLowerCase() === 'admin' || userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
-                        <Fab
-                            color="primary"
-                            aria-label="add booking"
-                            title={
-                                (userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin')
-                                    ? 'Yangi bron qo\'shish (Super Admin - barcha ruxsatlar)'
-                                    : 'Yangi bron qo\'shish (Admin - faqat yaratish mumkin)'
-                            }
-                            sx={{
-                                position: 'fixed',
-                                bottom: 24,
-                                right: 24,
-                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                                boxShadow: '0 8px 24px rgba(102, 126, 234, 0.4)',
-                                width: 64,
-                                height: 64,
-                                zIndex: 1000,
-                                '&:hover': {
-                                    background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
-                                    boxShadow: '0 12px 32px rgba(102, 126, 234, 0.6)',
-                                    transform: 'scale(1.1)',
-                                },
-                                transition: 'all 0.3s ease'
-                            }}
-                            onClick={() => handleOpenDialog('create')}
-                        >
-                            <AddIcon sx={{ fontSize: 28 }} />
-                        </Fab>
-                    )}
+                        </Box>
+                    </Paper>
                 </Box>
-            </Box>
+
+                {/* Floating Action Button - Show for admin and superadmin (create allowed, edit restricted) */}
+                {(userData?.userType?.toLowerCase() === 'admin' || userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
+                    <Fab
+                        color="primary"
+                        aria-label="add booking"
+                        title={
+                            (userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin')
+                                ? 'Yangi bron qo\'shish (Super Admin - barcha ruxsatlar)'
+                                : 'Yangi bron qo\'shish (Admin - faqat yaratish mumkin)'
+                        }
+                        sx={{
+                            position: 'fixed',
+                            bottom: 24,
+                            right: 24,
+                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                            boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
+                            width: 64,
+                            height: 64,
+                            zIndex: 1000,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
+                                transform: 'scale(1.1)',
+                            },
+                            transition: 'all 0.3s ease'
+                        }}
+                        onClick={() => handleOpenDialog('create')}
+                    >
+                        <AddIcon sx={{ fontSize: 28 }} />
+                    </Fab>
+                )}
+            </ModernLayout>
 
             {/* Dialog */}
             <Dialog
@@ -1900,16 +1943,27 @@ export default function Bookings() {
                 maxWidth="lg"
                 fullWidth
                 PaperProps={{
-                    sx: { borderRadius: '16px' }
+                    sx: { 
+                        borderRadius: '16px',
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        backgroundImage: 'none',
+                    }
                 }}
             >
-                <DialogTitle>
+                <DialogTitle sx={{ 
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                    borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     {dialogMode === 'create' && t('booking_create_title')}
                     {dialogMode === 'edit' && t('booking_edit_title')}
                     {dialogMode === 'view' && t('booking_view_title')}
                 </DialogTitle>
                 
-                <DialogContent>
+                <DialogContent sx={{ 
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                }}>
                     {dialogLoading ? (
                         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
                             <CircularProgress />
@@ -2030,17 +2084,30 @@ export default function Bookings() {
                                             helperText={validationErrors.patientId || 'Bemor tanlang yoki yangi bemor FISH ni kiriting'}
                                             placeholder="Bemor qidirish yoki FISH kiriting"
                                         sx={{
-                                                '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
-                                            borderRadius: '12px',
-                                            '&:hover': {
-                                                backgroundColor: '#eeeeee',
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                borderRadius: '12px',
+                                                transition: 'all 0.3s ease',
+                                                '&:hover': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
                                                     },
                                                 },
-                                            }}
+                                                '&.Mui-focused': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                        borderWidth: '2px',
+                                                    },
+                                                },
+                                            },
+                                            '& .MuiInputLabel-root': {
+                                                '&.Mui-focused': {
+                                                    color: theme.colors.primary,
+                                                },
+                                            },
+                                        }}
                                         />
                                     )}
                                     renderOption={(props, option) => {
@@ -2152,13 +2219,25 @@ export default function Bookings() {
                                         disabled={dialogMode === 'view'}
                                         label="Bemor jinsi"
                                         sx={{
-                                            backgroundColor: formData.patientId ? '#e8f5e9' : '#f5f5f5',
+                                            backgroundColor: formData.patientId 
+                                                ? (isDark ? hexToRgba(theme.colors.success, 0.15) : hexToRgba(theme.colors.success, 0.1))
+                                                : (isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03)),
                                             borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                backgroundColor: formData.patientId ? '#e8f5e9' : '#eeeeee',
+                                                backgroundColor: formData.patientId 
+                                                    ? (isDark ? hexToRgba(theme.colors.success, 0.2) : hexToRgba(theme.colors.success, 0.15))
+                                                    : (isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08)),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
                                             },
                                         }}
                                     >
@@ -2206,13 +2285,21 @@ export default function Bookings() {
                                         label={`${t('booking_doctor')} *`}
                                         required
                                         sx={{
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                backgroundColor: '#eeeeee',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
                                             },
                                         }}
                                     >
@@ -2241,13 +2328,21 @@ export default function Bookings() {
                                         label={`${t('top_categories')} *`}
                                         required
                                         sx={{
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                backgroundColor: '#eeeeee',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
                                             },
                                         }}
                                     >
@@ -2287,13 +2382,21 @@ export default function Bookings() {
                                         label={`${t('categories')} *`}
                                         required
                                         sx={{
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                backgroundColor: '#eeeeee',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
                                             },
                                         }}
                                     >
@@ -2348,13 +2451,21 @@ export default function Bookings() {
                                         label={`${t('low_categories')} *`}
                                         required
                                         sx={{
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                backgroundColor: '#eeeeee',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
                                             },
                                         }}
                                     >
@@ -2402,13 +2513,26 @@ export default function Bookings() {
                                     disabled={dialogMode === 'view'}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                backgroundColor: '#eeeeee',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
                                             },
                                         },
                                     }}
@@ -2465,16 +2589,29 @@ export default function Bookings() {
                                             placeholder="Hamkor qidirish"
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                backgroundColor: '#eeeeee',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
                                             },
                                         },
-                                            }}
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
                                         />
                                     )}
                                     renderOption={(props, option) => {
@@ -2493,7 +2630,12 @@ export default function Bookings() {
                             {/* Available Time Slots */}
                             {formData.lowCategoryId && formData.doctorId && (
                                 <Grid item xs={12}>
-                                    <Paper sx={{ p: 2, backgroundColor: '#f8f9fa', borderRadius: '12px' }}>
+                                    <Paper sx={{ 
+                                        p: 2, 
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03), 
+                                        borderRadius: '12px',
+                                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                                    }}>
                                         <Typography variant="subtitle1" fontWeight="600" sx={{ mb: 2 }}>
                                             Mavjud vaqtlar (Bugungi sana):
                                         </Typography>
@@ -2601,17 +2743,30 @@ export default function Bookings() {
                                         onChange={handleInputChange}
                                         disabled={dialogMode === 'view'}
                                         sx={{
-                                                '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
-                                            borderRadius: '12px',
-                                            '&:hover': {
-                                                backgroundColor: '#eeeeee',
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                borderRadius: '12px',
+                                                transition: 'all 0.3s ease',
+                                                '&:hover': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
                                                     },
                                                 },
-                                            }}
+                                                '&.Mui-focused': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                        borderWidth: '2px',
+                                                    },
+                                                },
+                                            },
+                                            '& .MuiInputLabel-root': {
+                                                '&.Mui-focused': {
+                                                    color: theme.colors.primary,
+                                                },
+                                            },
+                                        }}
                                         />
                             </Grid>
                             <Grid item xs={12} sm={4}>
@@ -2625,13 +2780,26 @@ export default function Bookings() {
                                     disabled={dialogMode === 'view'}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                backgroundColor: '#eeeeee',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
                                             },
                                         },
                                     }}
@@ -2648,13 +2816,26 @@ export default function Bookings() {
                                     disabled={dialogMode === 'view'}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                backgroundColor: '#eeeeee',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
                                             },
                                         },
                                     }}
@@ -2676,13 +2857,26 @@ export default function Bookings() {
                                     rows={3}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                backgroundColor: '#eeeeee',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
                                             },
                                         },
                                     }}
@@ -2692,7 +2886,11 @@ export default function Bookings() {
                     )}
                 </DialogContent>
                 
-                <DialogActions sx={{ p: 3 }}>
+                <DialogActions sx={{ 
+                    p: 3,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     <Button onClick={handleCloseDialog}>
                         {dialogMode === 'view' ? t('close') : t('cancel')}
                     </Button>
@@ -2701,7 +2899,10 @@ export default function Bookings() {
                             variant="contained"
                             onClick={handleSave}
                             sx={{
-                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                '&:hover': {
+                                    background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                },
                             }}
                         >
                             {t('save')}
@@ -2719,13 +2920,15 @@ export default function Bookings() {
                 PaperProps={{
                     sx: { 
                         borderRadius: '16px',
-                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+                        boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        backgroundImage: 'none',
                     }
                 }}
             >
                 <DialogTitle sx={{ 
                     pb: 1,
-                    background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
+                    background: `linear-gradient(135deg, ${theme.colors.error} 0%, ${theme.colors.errorDark} 100%)`,
                     color: 'white',
                     borderRadius: '16px 16px 0 0'
                 }}>
@@ -2746,7 +2949,12 @@ export default function Bookings() {
                     </Box>
                 </DialogTitle>
                 
-                <DialogContent sx={{ pt: 3, pb: 2 }}>
+                <DialogContent sx={{ 
+                    pt: 3, 
+                    pb: 2,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                }}>
                     <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
                         {i18n.language === 'ru' 
                             ? 'Вы уверены, что хотите удалить бронирование?'
@@ -2755,10 +2963,10 @@ export default function Bookings() {
                     </Typography>
                     {bookingToDelete && (
                         <Box sx={{ 
-                            bgcolor: 'rgba(255, 107, 107, 0.1)', 
+                            bgcolor: isDark ? hexToRgba(theme.colors.error, 0.15) : hexToRgba(theme.colors.error, 0.1), 
                             borderRadius: '8px', 
                             p: 2,
-                            border: '1px solid rgba(255, 107, 107, 0.2)'
+                            border: isDark ? `1px solid ${hexToRgba(theme.colors.error, 0.3)}` : `1px solid ${hexToRgba(theme.colors.error, 0.2)}`
                         }}>
                             <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1, color: 'error.main' }}>
                                 {t('booking_patient')}: {getPatientName(bookingToDelete.patientId)}
@@ -2770,7 +2978,13 @@ export default function Bookings() {
                     )}
                 </DialogContent>
                 
-                <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
+                <DialogActions sx={{ 
+                    p: 3, 
+                    pt: 2, 
+                    gap: 2,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     <Button
                         onClick={handleDeleteCancel}
                         variant="outlined"
@@ -2778,6 +2992,12 @@ export default function Bookings() {
                             borderRadius: '8px',
                             textTransform: 'none',
                             px: 3,
+                            borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'grey.300',
+                            color: 'text.primary',
+                            '&:hover': {
+                                borderColor: isDark ? 'rgba(255, 255, 255, 0.5)' : 'grey.400',
+                                bgcolor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'grey.50'
+                            }
                         }}
                     >
                         {t('cancel')}
@@ -2790,7 +3010,12 @@ export default function Bookings() {
                             borderRadius: '8px',
                             textTransform: 'none',
                             px: 3,
-                            background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
+                            background: `linear-gradient(135deg, ${theme.colors.error} 0%, ${theme.colors.errorDark} 100%)`,
+                            boxShadow: `0 4px 12px ${hexToRgba(theme.colors.error, 0.3)}`,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.errorDark} 0%, ${hexToRgba(theme.colors.errorDark, 0.8)} 100%)`,
+                                boxShadow: `0 6px 16px ${hexToRgba(theme.colors.error, 0.4)}`
+                            }
                         }}
                         startIcon={<DeleteIcon />}
                     >
@@ -2808,7 +3033,9 @@ export default function Bookings() {
                 PaperProps={{
                     sx: { 
                         borderRadius: '16px',
-                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+                        boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        backgroundImage: 'none',
                         maxHeight: '90vh',
                         display: 'flex',
                         flexDirection: 'column'
@@ -2817,7 +3044,7 @@ export default function Bookings() {
             >
                 <DialogTitle sx={{ 
                     pb: 1,
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                     color: 'white',
                     borderRadius: '16px 16px 0 0',
                     flexShrink: 0
@@ -2842,7 +3069,9 @@ export default function Bookings() {
                 <DialogContent 
                     sx={{ 
                         pt: 3, 
-                        pb: 2, 
+                        pb: 2,
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        color: 'text.primary',
                         display: 'flex', 
                         flexDirection: 'column', 
                         alignItems: 'center',
@@ -2862,7 +3091,7 @@ export default function Bookings() {
                         <>
                             <Box sx={{ 
                                 p: 3, 
-                                bgcolor: '#f8f9fa', 
+                                bgcolor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03), 
                                 borderRadius: '12px',
                                 mb: 2,
                                 display: 'flex',
@@ -2923,7 +3152,13 @@ export default function Bookings() {
                     )}
                 </DialogContent>
                 
-                <DialogActions sx={{ p: 3, pt: 2, flexShrink: 0 }}>
+                <DialogActions sx={{ 
+                    p: 3, 
+                    pt: 2, 
+                    flexShrink: 0,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     <Button
                         onClick={handleQrDialogClose}
                         variant="contained"
@@ -2931,7 +3166,10 @@ export default function Bookings() {
                             borderRadius: '8px',
                             textTransform: 'none',
                             px: 3,
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                            },
                         }}
                     >
                         {t('close')}
@@ -2948,7 +3186,9 @@ export default function Bookings() {
                 PaperProps={{
                     sx: { 
                         borderRadius: '16px',
-                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+                        boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        backgroundImage: 'none',
                         maxHeight: '90vh',
                         display: 'flex',
                         flexDirection: 'column'
@@ -2957,7 +3197,7 @@ export default function Bookings() {
             >
                 <DialogTitle sx={{ 
                     pb: 1,
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                     color: 'white',
                     borderRadius: '16px 16px 0 0',
                     flexShrink: 0
@@ -2979,7 +3219,12 @@ export default function Bookings() {
                     </Box>
                 </DialogTitle>
                 
-                <DialogContent sx={{ pt: 3, pb: 2 }}>
+                <DialogContent sx={{ 
+                    pt: 3, 
+                    pb: 2,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                }}>
                     {checkBooking && (
                         <Box 
                             id="check-content"
@@ -3166,7 +3411,14 @@ export default function Bookings() {
                     )}
                 </DialogContent>
                 
-                <DialogActions sx={{ p: 3, pt: 2, flexShrink: 0, gap: 2 }}>
+                <DialogActions sx={{ 
+                    p: 3, 
+                    pt: 2, 
+                    flexShrink: 0, 
+                    gap: 2,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     <Button
                         onClick={handleCheckDialogClose}
                         variant="outlined"
@@ -3174,6 +3426,12 @@ export default function Bookings() {
                             borderRadius: '8px',
                             textTransform: 'none',
                             px: 3,
+                            borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'grey.300',
+                            color: 'text.primary',
+                            '&:hover': {
+                                borderColor: isDark ? 'rgba(255, 255, 255, 0.5)' : 'grey.400',
+                                bgcolor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'grey.50'
+                            }
                         }}
                     >
                         {t('close')}
@@ -3186,7 +3444,10 @@ export default function Bookings() {
                             borderRadius: '8px',
                             textTransform: 'none',
                             px: 3,
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                            },
                         }}
                     >
                         Печать / Печат

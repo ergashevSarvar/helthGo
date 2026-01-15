@@ -23,17 +23,36 @@ import {
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import Sidebar from '../components/Sidebar';
+import ModernLayout from '../components/ModernLayout';
 import api from '../api/axios';
 import { setFavicon } from '../utils/favicon';
+import { useTheme } from '../context/ThemeContext';
+import { useTheme as useMuiTheme } from '@mui/material';
 
 export default function Profile() {
     const { t } = useTranslation();
-    const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('profile');
     const [loading, setLoading] = useState(true);
     const [editMode, setEditMode] = useState(false);
     const [userData, setUserData] = useState(null);
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
+    const { theme } = useTheme();
+    
+    // Helper function to convert hex to rgba
+    const hexToRgba = (hex, alpha) => {
+        if (!hex || typeof hex !== 'string') {
+            return `rgba(102, 126, 234, ${alpha || 1})`;
+        }
+        const cleanHex = hex.startsWith('#') ? hex : `#${hex}`;
+        if (cleanHex.length !== 7) {
+            return `rgba(102, 126, 234, ${alpha || 1})`;
+        }
+        const r = parseInt(cleanHex.slice(1, 3), 16);
+        const g = parseInt(cleanHex.slice(3, 5), 16);
+        const b = parseInt(cleanHex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
+    };
     const [formData, setFormData] = useState({
         login: '',
         firstname: '',
@@ -324,77 +343,54 @@ export default function Profile() {
         setActiveItem(itemId);
     };
 
-    const handleSidebarToggle = () => {
-        setSidebarOpen(!sidebarOpen);
-    };
-
     if (loading) {
         return (
-            <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
-                <Sidebar
-                    user={userData}
-                    onMenuItemClick={handleMenuItemClick}
-                    activeItem={activeItem}
-                    open={sidebarOpen}
-                    onToggle={handleSidebarToggle}
-                />
+            <ModernLayout
+                user={userData}
+                activeItem={activeItem}
+                onMenuItemClick={handleMenuItemClick}
+            >
                 <Box
-                    component="main"
                     sx={{
-                        flexGrow: 1,
-                        p: 3,
+                        flex: 1,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
+                        minHeight: '100vh',
                     }}
                 >
                     <CircularProgress />
                 </Box>
-            </Box>
+            </ModernLayout>
         );
     }
 
     return (
-        <React.Fragment>
-            <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
-                <Sidebar
-                    user={userData}
-                    onMenuItemClick={handleMenuItemClick}
-                    activeItem={activeItem}
-                    open={sidebarOpen}
-                    onToggle={handleSidebarToggle}
-                />
-
-                <Box
-                    component="main"
-                    sx={{
-                        flexGrow: 1,
-                        width: '100%',
-                        maxWidth: '100%',
-                        overflow: { xs: 'auto', md: 'auto' },
-                        overflowX: 'hidden',
-                        backgroundColor: '#f8f9fa',
-                    }}
-                >
-                {/* Subtle Gradient Header */}
-                <Box
-                    sx={{
-                        background: 'linear-gradient(135deg, #e8f4f8 0%, #f5e8ff 100%)',
-                        height: '120px',
-                    }}
-                />
-
-                {/* Profile Content */}
-                <Box sx={{ px: { xs: 2, md: 4 }, pb: 4 }}>
+        <>
+            <ModernLayout
+                user={userData}
+                activeItem={activeItem}
+                onMenuItemClick={handleMenuItemClick}
+            >
+                <Box sx={{ 
+                    p: 3, 
+                    pt: 2, 
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 3
+                }}>
                     {/* Profile Header Card */}
                     <Paper
-                        elevation={3}
+                        elevation={0}
                         sx={{
                             p: 4,
-                            borderRadius: '20px',
-                            backgroundColor: '#fff',
-                            mt: -6,
-                            mb: 4,
+                            borderRadius: 3,
+                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
+                            background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
+                            backdropFilter: 'blur(20px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                            boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
                         }}
                     >
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -414,9 +410,9 @@ export default function Profile() {
                                         sx={{
                                             width: 100,
                                             height: 100,
-                                            border: '4px solid #fff',
-                                            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                                            bgcolor: photoPreview ? 'transparent' : '#667eea',
+                                            border: isDark ? '4px solid rgba(255, 255, 255, 0.1)' : '4px solid #fff',
+                                            boxShadow: isDark ? `0 4px 12px ${hexToRgba(theme.colors.primary, 0.3)}` : `0 4px 12px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                            bgcolor: photoPreview ? 'transparent' : theme.colors.primary,
                                         }}
                                     >
                                         {!photoPreview && (userData?.firstname?.[0]?.toUpperCase() || userData?.lastname?.[0]?.toUpperCase() || 'U')}
@@ -428,12 +424,14 @@ export default function Profile() {
                                                 position: 'absolute',
                                                 bottom: 0,
                                                 right: 0,
-                                                backgroundColor: '#667eea',
+                                                backgroundColor: theme.colors.primary,
                                                 color: 'white',
                                                 width: 36,
                                                 height: 36,
+                                                boxShadow: `0 2px 8px ${hexToRgba(theme.colors.primary, 0.4)}`,
                                                 '&:hover': {
-                                                    backgroundColor: '#764ba2',
+                                                    backgroundColor: theme.colors.primaryDark,
+                                                    boxShadow: `0 4px 12px ${hexToRgba(theme.colors.primary, 0.6)}`,
                                                 },
                                             }}
                                         >
@@ -448,12 +446,12 @@ export default function Profile() {
                                     )}
                                 </Box>
                                 <Box>
-                                    <Typography variant="h4" fontWeight="bold" sx={{ color: '#2d3748', mb: 0.5 }}>
+                                    <Typography variant="h4" fontWeight="bold" sx={{ color: 'text.primary', mb: 0.5 }}>
                                         {[userData?.lastname, userData?.firstname, userData?.middlename]
                                             .filter(Boolean)
                                             .join(' ')}
                                     </Typography>
-                                    <Typography variant="body1" sx={{ color: '#667eea', fontWeight: 600, mb: 0.5 }}>
+                                    <Typography variant="body1" sx={{ color: theme.colors.primary, fontWeight: 600, mb: 0.5 }}>
                                         {userData?.userType}
                                     </Typography>
                                     <Typography variant="body2" color="text.secondary">
@@ -469,13 +467,18 @@ export default function Profile() {
                                     startIcon={<EditIcon />}
                                     onClick={() => setEditMode(true)}
                                     sx={{
-                                        borderRadius: '12px',
-                                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                        borderRadius: 2.5,
+                                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                                         textTransform: 'none',
                                         fontSize: '15px',
                                         fontWeight: 600,
                                         px: 3,
                                         py: 1.2,
+                                        boxShadow: `0 4px 12px ${hexToRgba(theme.colors.primary, 0.3)}`,
+                                        '&:hover': {
+                                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                            boxShadow: `0 6px 16px ${hexToRgba(theme.colors.primary, 0.4)}`,
+                                        },
                                     }}
                                 >
                                     Tahrirlash
@@ -487,13 +490,13 @@ export default function Profile() {
                                         startIcon={<CancelIcon />}
                                         onClick={handleCancel}
                                         sx={{
-                                            borderRadius: '12px',
+                                            borderRadius: 2.5,
                                             textTransform: 'none',
-                                            borderColor: '#e0e0e0',
-                                            color: '#718096',
+                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.2)' : '#e0e0e0',
+                                            color: isDark ? 'text.secondary' : '#718096',
                                             '&:hover': {
-                                                borderColor: '#cbd5e0',
-                                                backgroundColor: '#f7fafc',
+                                                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : '#cbd5e0',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f7fafc',
                                             },
                                         }}
                                     >
@@ -504,10 +507,15 @@ export default function Profile() {
                                         startIcon={<SaveIcon />}
                                         onClick={handleSave}
                                         sx={{
-                                            borderRadius: '12px',
+                                            borderRadius: 2.5,
                                             textTransform: 'none',
-                                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                                             fontWeight: 600,
+                                            boxShadow: `0 4px 12px ${hexToRgba(theme.colors.primary, 0.3)}`,
+                                            '&:hover': {
+                                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                                boxShadow: `0 6px 16px ${hexToRgba(theme.colors.primary, 0.4)}`,
+                                            },
                                         }}
                                     >
                                         Saqlash
@@ -519,14 +527,18 @@ export default function Profile() {
 
                     {/* Profile Details */}
                     <Paper
-                        elevation={3}
+                        elevation={0}
                         sx={{
                             p: 4,
-                            borderRadius: '20px',
-                            backgroundColor: '#fff',
+                            borderRadius: 3,
+                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
+                            background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
+                            backdropFilter: 'blur(20px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                            boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
                         }}
                     >
-                        <Typography variant="h5" fontWeight="bold" sx={{ color: '#2d3748', mb: 4 }}>
+                        <Typography variant="h5" fontWeight="bold" sx={{ color: 'text.primary', mb: 4 }}>
                             Shaxsiy Ma'lumotlar
                         </Typography>
 
@@ -541,6 +553,31 @@ export default function Profile() {
                                     onChange={handleInputChange}
                                     disabled={!editMode}
                                     variant="outlined"
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
                                 />
                             </Grid>
 
@@ -554,6 +591,31 @@ export default function Profile() {
                                     onChange={handleInputChange}
                                     disabled={!editMode}
                                     variant="outlined"
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
                                 />
                             </Grid>
 
@@ -567,6 +629,31 @@ export default function Profile() {
                                     onChange={handleInputChange}
                                     disabled={!editMode}
                                     variant="outlined"
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
                                 />
                             </Grid>
 
@@ -580,6 +667,31 @@ export default function Profile() {
                                     onChange={handleInputChange}
                                     disabled={!editMode}
                                     variant="outlined"
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
                                 />
                             </Grid>
 
@@ -594,6 +706,31 @@ export default function Profile() {
                                     onChange={handleInputChange}
                                     disabled={!editMode}
                                     variant="outlined"
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
                                 />
                             </Grid>
 
@@ -607,6 +744,31 @@ export default function Profile() {
                                     onChange={handleInputChange}
                                     disabled={!editMode}
                                     variant="outlined"
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
                                 />
                             </Grid>
 
@@ -622,6 +784,31 @@ export default function Profile() {
                                     variant="outlined"
                                     multiline
                                     rows={3}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
                                 />
                             </Grid>
 
@@ -634,6 +821,24 @@ export default function Profile() {
                                         value={formData.gender}
                                         onChange={handleSelectChange}
                                         label="Jins"
+                                        sx={{
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        }}
                                     >
                                         <MenuItem value="male">Erkak</MenuItem>
                                         <MenuItem value="female">Ayol</MenuItem>
@@ -651,6 +856,31 @@ export default function Profile() {
                                     onChange={handleInputChange}
                                     disabled={!editMode}
                                     variant="outlined"
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
                                 />
                             </Grid>
 
@@ -664,6 +894,31 @@ export default function Profile() {
                                     onChange={handleInputChange}
                                     disabled={!editMode}
                                     variant="outlined"
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
                                 />
                             </Grid>
 
@@ -677,6 +932,31 @@ export default function Profile() {
                                     onChange={handleInputChange}
                                     disabled={!editMode}
                                     variant="outlined"
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
                                 />
                             </Grid>
 
@@ -692,6 +972,31 @@ export default function Profile() {
                                     variant="outlined"
                                     multiline
                                     rows={4}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
                                 />
                             </Grid>
 
@@ -707,6 +1012,31 @@ export default function Profile() {
                                             value={formData.passwordOpen}
                                             onChange={handleInputChange}
                                             variant="outlined"
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
                                         />
                                     </Grid>
                                     <Grid item xs={12} sm={6}>
@@ -718,6 +1048,31 @@ export default function Profile() {
                                             value={formData.passwordConfirm}
                                             onChange={handleInputChange}
                                             variant="outlined"
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
                                         />
                                     </Grid>
                                 </>
@@ -725,10 +1080,9 @@ export default function Profile() {
                         </Grid>
                     </Paper>
                 </Box>
-                </Box>
-            </Box>
+            </ModernLayout>
             <ToastContainer position="top-right" autoClose={3000} />
-        </React.Fragment>
+        </>
     );
 }
 

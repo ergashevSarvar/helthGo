@@ -27,16 +27,34 @@ import { Fab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import Sidebar from '../components/Sidebar';
-import DashboardHeader from '../components/DashboardHeader';
+import ModernLayout from '../components/ModernLayout';
 import { specializationAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
+import { useTheme } from '../context/ThemeContext';
+import { useTheme as useMuiTheme } from '@mui/material';
 
 export default function Specializations() {
     const { t } = useTranslation();
-    const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeItem, setActiveItem] = useState('specializations');
     const [userData, setUserData] = useState(null);
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
+    const { theme } = useTheme();
+    
+    // Helper function to convert hex to rgba
+    const hexToRgba = (hex, alpha) => {
+        if (!hex || typeof hex !== 'string') {
+            return `rgba(102, 126, 234, ${alpha || 1})`;
+        }
+        const cleanHex = hex.startsWith('#') ? hex : `#${hex}`;
+        if (cleanHex.length !== 7) {
+            return `rgba(102, 126, 234, ${alpha || 1})`;
+        }
+        const r = parseInt(cleanHex.slice(1, 3), 16);
+        const g = parseInt(cleanHex.slice(3, 5), 16);
+        const b = parseInt(cleanHex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
+    };
     const [specializations, setSpecializations] = useState([]);
     const [loading, setLoading] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -88,10 +106,6 @@ export default function Specializations() {
 
     const handleMenuItemClick = (itemId) => {
         setActiveItem(itemId);
-    };
-
-    const handleSidebarToggle = () => {
-        setSidebarOpen(!sidebarOpen);
     };
 
     const handleOpenDialog = (specialization = null) => {
@@ -327,48 +341,41 @@ export default function Specializations() {
     ];
 
     return (
-        <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
-            <Sidebar
+        <>
+            <ModernLayout
                 user={userData}
-                onMenuItemClick={handleMenuItemClick}
                 activeItem={activeItem}
-                open={sidebarOpen}
-                onToggle={handleSidebarToggle}
-            />
-
-            <Box
-                component="main"
-                sx={{
-                    flexGrow: 1,
-                    p: { xs: 2, md: 3 },
-                    transition: 'all 0.3s',
-                    width: '100%',
-                    maxWidth: '100%',
-                    overflow: { xs: 'auto', md: 'auto' },
-                    overflowX: 'hidden',
-                }}
+                onMenuItemClick={handleMenuItemClick}
             >
-                <DashboardHeader user={userData} title={t('specializations')} />
-
-                <Paper
-                    elevation={0}
-                    sx={{
-                        borderRadius: '20px',
-                        overflow: 'hidden',
-                        boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
-                        border: '1px solid rgba(0,0,0,0.05)',
-                        mt: 3,
-                    }}
-                >
-                    <Box sx={{ 
-                        px: 3, 
-                        py: 2,
-                        borderBottom: '1px solid rgba(0,0,0,0.06)',
-                        backgroundColor: '#f8f9fa',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between'
-                    }}>
+                <Box sx={{ 
+                    p: 3, 
+                    pt: 2, 
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 3
+                }}>
+                    <Paper
+                        elevation={0}
+                        sx={{
+                            borderRadius: 3,
+                            overflow: 'hidden',
+                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
+                            background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
+                            backdropFilter: 'blur(20px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                            boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
+                        }}
+                    >
+                        <Box sx={{ 
+                            px: 3, 
+                            py: 2,
+                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between'
+                        }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                             <WorkIcon color="primary" />
                             <Typography variant="h5" fontWeight="bold">
@@ -380,127 +387,186 @@ export default function Specializations() {
                         </Typography>
                     </Box>
 
-                    {/* Search Field */}
-                    <Box sx={{ px: 3, py: 2, borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
-                        <TextField
-                            fullWidth
-                            variant="outlined"
-                            placeholder={t('search_specializations') || "Mutaxassislik qidirish (nomi, ID...)"}
-                            value={searchText}
-                            onChange={(e) => setSearchText(e.target.value)}
-                            InputProps={{
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <SearchIcon color="action" />
-                                    </InputAdornment>
-                                ),
-                            }}
-                            sx={{
-                                '& .MuiOutlinedInput-root': {
-                                    borderRadius: '16px',
-                                    backgroundColor: '#f8f9fa',
-                                    border: '2px solid transparent',
-                                    '&:hover': {
-                                        backgroundColor: '#f0f0f0',
-                                        border: '2px solid rgba(102, 126, 234, 0.2)',
-                                    },
-                                    '&.Mui-focused': {
-                                        backgroundColor: '#fff',
-                                        border: '2px solid #667eea',
-                                        boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
-                                    },
-                                },
-                            }}
-                        />
-                    </Box>
-                    
-                    {/* DataGrid */}
-                    {loading ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
-                            <CircularProgress />
-                        </Box>
-                    ) : (
-                        <Box sx={{ 
-                            height: 'calc(100vh - 400px)',
-                            minHeight: 500,
-                            width: '100%'
-                        }}>
-                            <DataGrid
-                                apiRef={apiRef}
-                                rows={filteredSpecializations}
-                                columns={columns}
-                                paginationModel={paginationModel}
-                                onPaginationModelChange={setPaginationModel}
-                                pageSizeOptions={[5, 10, 25, 50]}
-                                checkboxSelection={false}
-                                disableRowSelectionOnClick
-                                pagination
-                                sx={{
-                                    border: 'none',
-                                    '& .MuiDataGrid-main': {
-                                        borderRadius: 0,
-                                    },
-                                    '& .MuiDataGrid-cell': {
-                                        borderBottom: '1px solid rgba(0,0,0,0.06)',
-                                        py: 1.5,
-                                        px: 2,
-                                    },
-                                    '& .MuiDataGrid-columnHeaders': {
-                                        backgroundColor: '#f8f9fa',
-                                        borderBottom: '2px solid #e9ecef',
-                                        fontWeight: 'bold',
-                                        fontSize: '14px',
-                                        color: 'text.primary',
-                                        '& .MuiDataGrid-columnHeader': {
-                                            px: 2,
-                                        },
-                                    },
-                                    '& .MuiDataGrid-row': {
-                                        '&:hover': {
-                                            backgroundColor: 'rgba(102, 126, 234, 0.04)',
-                                        },
-                                        '&:nth-of-type(even)': {
-                                            backgroundColor: 'rgba(0,0,0,0.02)',
-                                        },
-                                        transition: 'all 0.2s ease',
-                                    },
-                                    '& .MuiDataGrid-footerContainer': {
-                                        borderTop: '2px solid #e9ecef',
-                                        backgroundColor: '#f8f9fa',
-                                        minHeight: '52px',
-                                        px: 2,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                    },
-                                }}
-                                getRowId={(row) => row.id}
-                                slots={{
-                                    noRowsOverlay: () => (
-                                        <Box sx={{ 
-                                            display: 'flex', 
-                                            justifyContent: 'center', 
-                                            alignItems: 'center', 
-                                            height: '100%',
-                                            py: 4
-                                        }}>
-                                            <Typography color="text.secondary">
-                                                {t('no_data')}
-                                            </Typography>
-                                        </Box>
+                        {/* Search Field */}
+                        <Box sx={{ px: 3, py: 2, borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}` }}>
+                            <TextField
+                                fullWidth
+                                variant="outlined"
+                                placeholder={t('search_specializations') || "Mutaxassislik qidirish (nomi, ID...)"}
+                                value={searchText}
+                                onChange={(e) => setSearchText(e.target.value)}
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon color="action" />
+                                        </InputAdornment>
                                     ),
+                                }}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        border: '2px solid transparent',
+                                        '&:hover': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.06),
+                                            border: isDark ? `2px solid ${hexToRgba(theme.colors.primary, 0.3)}` : `2px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#fff',
+                                            border: `2px solid ${theme.colors.primary}`,
+                                            boxShadow: isDark ? `0 4px 12px ${hexToRgba(theme.colors.primary, 0.3)}` : `0 4px 12px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                        },
+                                    },
                                 }}
                             />
                         </Box>
-                    )}
-                </Paper>
-            </Box>
+                    
+                        {/* DataGrid */}
+                        {loading ? (
+                            <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+                                <CircularProgress />
+                            </Box>
+                        ) : (
+                            <Box sx={{ 
+                                height: 'auto',
+                                minHeight: 400,
+                                maxHeight: 'calc(100vh - 400px)',
+                                width: '100%'
+                            }}>
+                                <DataGrid
+                                    apiRef={apiRef}
+                                    rows={filteredSpecializations}
+                                    columns={columns}
+                                    paginationModel={paginationModel}
+                                    onPaginationModelChange={setPaginationModel}
+                                    pageSizeOptions={[5, 10, 25, 50]}
+                                    checkboxSelection={false}
+                                    disableRowSelectionOnClick
+                                    autoHeight
+                                    sx={{
+                                        border: 'none',
+                                        '& .MuiDataGrid-main': {
+                                            borderRadius: 0,
+                                        },
+                                        '& .MuiDataGrid-cell': {
+                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                            py: 1.5,
+                                            px: 2,
+                                        },
+                                        '& .MuiDataGrid-columnHeaders': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                            fontWeight: 'bold',
+                                            fontSize: '14px',
+                                            color: 'text.primary',
+                                            '& .MuiDataGrid-columnHeader': {
+                                                px: 2,
+                                            },
+                                        },
+                                        '& .MuiDataGrid-row': {
+                                            '&:hover': {
+                                                backgroundColor: isDark ? `${theme.colors.primary}1A` : hexToRgba(theme.colors.primary, 0.05),
+                                                transform: 'scale(1.001)',
+                                                boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.08)',
+                                            },
+                                            '&:nth-of-type(even)': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
+                                            },
+                                            transition: 'all 0.2s ease',
+                                        },
+                                        '& .MuiDataGrid-footerContainer': {
+                                            borderTop: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            minHeight: '52px',
+                                            px: 2,
+                                        },
+                                        '& .MuiDataGrid-virtualScroller': {
+                                            '&::-webkit-scrollbar': {
+                                                width: '8px',
+                                                height: '8px',
+                                            },
+                                            '&::-webkit-scrollbar-track': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.05) : hexToRgba(theme.colors.primary, 0.05),
+                                                borderRadius: '4px',
+                                            },
+                                            '&::-webkit-scrollbar-thumb': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.2) : hexToRgba(theme.colors.primary, 0.2),
+                                                borderRadius: '4px',
+                                                '&:hover': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.4) : hexToRgba(theme.colors.primary, 0.4),
+                                                },
+                                            },
+                                        },
+                                    }}
+                                    getRowId={(row) => row.id}
+                                    localeText={{
+                                        footerRowSelected: (count) => `${count} ta tanlangan`,
+                                        footerTotalRows: 'Jami qatorlar:',
+                                        noRowsLabel: t('no_data'),
+                                        errorOverlayDefaultLabel: 'Xatolik yuz berdi',
+                                        MuiTablePagination: {
+                                            labelRowsPerPage: 'Sahifada:',
+                                            labelDisplayedRows: ({ from, to, count }) => 
+                                                `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
+                                        },
+                                    }}
+                                />
+                            </Box>
+                        )}
+                    </Paper>
+                </Box>
+
+                {/* Floating Action Button */}
+                <Fab
+                    color="primary"
+                    aria-label="add"
+                    sx={{
+                        position: 'fixed',
+                        bottom: 24,
+                        right: 24,
+                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                        boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
+                        width: 64,
+                        height: 64,
+                        zIndex: 1000,
+                        '&:hover': {
+                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                            boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
+                            transform: 'scale(1.1)',
+                        },
+                        transition: 'all 0.3s ease'
+                    }}
+                    onClick={() => handleOpenDialog()}
+                >
+                    <AddIcon sx={{ fontSize: 28 }} />
+                </Fab>
+            </ModernLayout>
 
             {/* Create/Edit Dialog */}
-            <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
-                <DialogTitle>
+            <Dialog 
+                open={dialogOpen} 
+                onClose={handleCloseDialog} 
+                maxWidth="sm" 
+                fullWidth
+                PaperProps={{
+                    sx: { 
+                        borderRadius: '16px',
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        backgroundImage: 'none',
+                    }
+                }}
+            >
+                <DialogTitle sx={{ 
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                    borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     {selectedSpecialization ? t('edit_specialization') : t('add_specialization')}
                 </DialogTitle>
-                <DialogContent>
+                <DialogContent sx={{ 
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                }}>
                     <Stack spacing={3} sx={{ mt: 2 }}>
                         <TextField
                             fullWidth
@@ -508,16 +574,70 @@ export default function Specializations() {
                             value={formData.nameUz}
                             onChange={(e) => setFormData({ ...formData, nameUz: e.target.value })}
                             required
+                            sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                    borderRadius: '12px',
+                                    transition: 'all 0.3s ease',
+                                    '&:hover': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                    },
+                                    '&.Mui-focused': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                            borderWidth: '2px',
+                                        },
+                                    },
+                                },
+                                '& .MuiInputLabel-root': {
+                                    '&.Mui-focused': {
+                                        color: theme.colors.primary,
+                                    },
+                                },
+                            }}
                         />
                         <TextField
                             fullWidth
                             label="Nomi (RU)"
                             value={formData.nameRu}
                             onChange={(e) => setFormData({ ...formData, nameRu: e.target.value })}
+                            sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                    borderRadius: '12px',
+                                    transition: 'all 0.3s ease',
+                                    '&:hover': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                    },
+                                    '&.Mui-focused': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                            borderWidth: '2px',
+                                        },
+                                    },
+                                },
+                                '& .MuiInputLabel-root': {
+                                    '&.Mui-focused': {
+                                        color: theme.colors.primary,
+                                    },
+                                },
+                            }}
                         />
                     </Stack>
                 </DialogContent>
-                <DialogActions>
+                <DialogActions sx={{ 
+                    p: 3,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     <Button onClick={handleCloseDialog}>
                         {t('cancel')}
                     </Button>
@@ -525,6 +645,12 @@ export default function Specializations() {
                         onClick={handleSave} 
                         variant="contained"
                         disabled={loading}
+                        sx={{
+                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                            },
+                        }}
                     >
                         {loading ? <CircularProgress size={20} /> : t('save')}
                     </Button>
@@ -532,14 +658,38 @@ export default function Specializations() {
             </Dialog>
 
             {/* Delete Confirmation Dialog */}
-            <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
-                <DialogTitle>{t('confirm_delete')}</DialogTitle>
-                <DialogContent>
+            <Dialog 
+                open={deleteDialogOpen} 
+                onClose={() => setDeleteDialogOpen(false)}
+                PaperProps={{
+                    sx: { 
+                        borderRadius: '16px',
+                        boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        backgroundImage: 'none',
+                    }
+                }}
+            >
+                <DialogTitle sx={{ 
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                    borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
+                    {t('confirm_delete')}
+                </DialogTitle>
+                <DialogContent sx={{ 
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                }}>
                     <Typography>
                         "{selectedSpecialization?.nameUz}" {t('confirm_delete_specialization')}?
                     </Typography>
                 </DialogContent>
-                <DialogActions>
+                <DialogActions sx={{ 
+                    p: 3,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     <Button onClick={() => setDeleteDialogOpen(false)}>
                         {t('cancel')}
                     </Button>
@@ -548,6 +698,14 @@ export default function Specializations() {
                         color="error" 
                         variant="contained"
                         disabled={loading}
+                        sx={{
+                            background: `linear-gradient(135deg, ${theme.colors.error} 0%, ${theme.colors.errorDark} 100%)`,
+                            boxShadow: `0 4px 12px ${hexToRgba(theme.colors.error, 0.3)}`,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.errorDark} 0%, ${hexToRgba(theme.colors.errorDark, 0.8)} 100%)`,
+                                boxShadow: `0 6px 16px ${hexToRgba(theme.colors.error, 0.4)}`
+                            }
+                        }}
                     >
                         {loading ? <CircularProgress size={20} /> : t('delete')}
                     </Button>
@@ -555,32 +713,7 @@ export default function Specializations() {
             </Dialog>
 
             <ToastContainer position="top-right" autoClose={3000} />
-            
-            {/* Floating Action Button */}
-            <Fab
-                color="primary"
-                aria-label="add"
-                sx={{
-                    position: 'fixed',
-                    bottom: 24,
-                    right: 24,
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    boxShadow: '0 8px 24px rgba(102, 126, 234, 0.4)',
-                    width: 64,
-                    height: 64,
-                    zIndex: 1000,
-                    '&:hover': {
-                        background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
-                        boxShadow: '0 12px 32px rgba(102, 126, 234, 0.6)',
-                        transform: 'scale(1.1)',
-                    },
-                    transition: 'all 0.3s ease'
-                }}
-                onClick={() => handleOpenDialog()}
-            >
-                <AddIcon sx={{ fontSize: 28 }} />
-            </Fab>
-        </Box>
+        </>
     );
 }
 
