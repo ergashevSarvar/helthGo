@@ -31,7 +31,7 @@ const BackgroundBox = styled(Box)(({ theme }) => ({
     margin: 0,
     position: 'relative',
     overflow: 'hidden',
-    borderRadius: { xs: '0', md: '24px' },
+    borderRadius: { xs: '0', md: '40px' },
     marginRight: { xs: 0, md: theme.spacing(2) },
     [theme.breakpoints.down('md')]: {
         padding: theme.spacing(2),
@@ -48,9 +48,9 @@ const GlassInfoBox = styled(Box)(({ theme }) => ({
     border: '1px solid rgba(255, 255, 255, 0.3)',
     boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
     padding: theme.spacing(2, 3),
-    marginTop: theme.spacing(2),
     position: 'relative',
     zIndex: 1,
+    width: '100%',
 }));
 
 const FormBox = styled(Box)(({ theme }) => ({
@@ -316,7 +316,7 @@ export default function Login() {
                 display: 'flex', 
                 flexDirection: { xs: 'column', md: 'row' },
                 margin: 0,
-                borderRadius: 40,
+                borderRadius: '40px',
                 padding: { xs: 0, md: 2 },
                 overflow: 'hidden',
                 WebkitOverflowScrolling: 'touch',
@@ -329,13 +329,16 @@ export default function Login() {
                         flexDirection: 'column', 
                         alignItems: 'center',
                         justifyContent: 'center',
-                        position: 'relative',
+                        position: 'absolute',
+                        top: '50%',
+                        left: '50%',
+                        transform: 'translate(-50%, -50%)',
                         zIndex: 1,
                         width: '100%',
+                        px: { xs: 2, md: 4 },
                     }}>
                         <GlassInfoBox sx={{ 
                             textAlign: 'center',
-                            maxWidth: { xs: '90%', md: '500px' },
                         }}>
                             <Typography variant="h4" fontWeight="bold"
                                         sx={{ 
