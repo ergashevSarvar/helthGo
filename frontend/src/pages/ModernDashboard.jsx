@@ -546,32 +546,72 @@ export default function ModernDashboard() {
                     },
                 ];
             case 'doctor':
+                if (!dailyStatistics) {
+                    return [
+                        {
+                            title: 'Jami shifokorlar',
+                            value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
+                            icon: LocalHospitalIcon,
+                            color: '#4299E1',
+                            loading: loadingStatistics,
+                        },
+                        {
+                            title: 'Jami bronlar',
+                            value: loadingStatistics ? '...' : '0',
+                            subtitle: 'Yuklanmoqda...',
+                            icon: BookIcon,
+                            color: '#667eea',
+                            loading: loadingStatistics,
+                        },
+                        {
+                            title: 'Jami tushum',
+                            value: loadingStatistics ? '...' : '0 so\'m',
+                            subtitle: 'Yuklanmoqda...',
+                            icon: MoneyIcon,
+                            color: '#48BB78',
+                            loading: loadingStatistics,
+                        },
+                        {
+                            title: 'Jami tushum (0.5%)',
+                            value: loadingStatistics ? '...' : '0 so\'m',
+                            subtitle: 'Yuklanmoqda...',
+                            icon: MoneyIcon,
+                            color: '#F6AD55',
+                            loading: loadingStatistics,
+                        },
+                    ];
+                }
                 return [
                     {
-                        title: t('patients') || 'Bemorlar',
-                        value: `${patients.length}`,
-                        icon: PersonIcon,
+                        title: 'Jami shifokorlar',
+                        value: `${dailyStatistics.totalDoctors || 0} nafar`,
+                        subtitle: `Jami shifokorlar: ${dailyStatistics.totalDoctors || 0} nafar | Faol shifokorlar: ${dailyStatistics.activeDoctors || 0} nafar | Ta'tildagi shifokorlar: ${dailyStatistics.doctorsOnHoliday || 0} nafar`,
+                        icon: LocalHospitalIcon,
                         color: '#4299E1',
                         loading: false,
                     },
                     {
-                        title: t('queues') || 'Navbatlar',
-                        value: `${recentBookings.length}`,
-                        icon: TrendingUpIcon,
+                        title: 'Jami bronlar',
+                        value: `${dailyStatistics.totalBookings || 0} ta`,
+                        subtitle: `Jami bronlar: ${dailyStatistics.totalBookings || 0} ta | Yakunlangan bronlar: ${dailyStatistics.completedBookings || 0} ta | Kutilayotgan bronlar: ${dailyStatistics.pendingBookings || 0} ta`,
+                        icon: BookIcon,
                         color: '#667eea',
                         loading: false,
                     },
                     {
-                        title: t('reports') || 'Hisobotlar',
-                        value: '94%',
+                        title: 'Jami tushum',
+                        value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString('uz-UZ')} so'm` : '0 so\'m',
+                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
                         icon: MoneyIcon,
                         color: '#48BB78',
                         loading: false,
                     },
                     {
-                        title: t('dashboard') || 'Dashboard',
-                        value: '100%',
-                        icon: BookIcon,
+                        title: 'Jami tushum (0.5%)',
+                        value: dailyStatistics.totalRevenue ? `${(dailyStatistics.totalRevenue * 0.005).toLocaleString('uz-UZ')} so'm` : '0 so\'m',
+                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
+                        icon: MoneyIcon,
                         color: '#F6AD55',
                         loading: false,
                     },

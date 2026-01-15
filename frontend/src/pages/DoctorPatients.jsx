@@ -902,6 +902,10 @@ export default function DoctorPatients() {
                         ? `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.1)}` 
                         : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.08)}`,
                     p: 3,
+                    width: '100%',
+                    maxWidth: '100%',
+                    boxSizing: 'border-box',
+                    overflow: 'hidden',
                 }}
             >
 
@@ -1044,7 +1048,7 @@ export default function DoctorPatients() {
                             </Typography>
                         </Box>
                     ) : (
-                        <Box sx={{ height: 600, width: '100%' }}>
+                        <Box sx={{ height: 600, width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
                             <DataGrid
                                 rows={filteredBookings}
                                 columns={columns}
@@ -1053,6 +1057,9 @@ export default function DoctorPatients() {
                                 disableSelectionOnClick
                                 sx={{
                                     border: 'none',
+                                    width: '100%',
+                                    maxWidth: '100%',
+                                    boxSizing: 'border-box',
                                     '& .MuiDataGrid-cell': {
                                         borderBottom: isDark 
                                             ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}` 

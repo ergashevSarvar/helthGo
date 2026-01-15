@@ -50,7 +50,8 @@ export default function ModernLayout({
                 sx={{
                     flexGrow: 1,
                     ml: '20px', // Static 20px margin-left
-                    width: 'calc(100vw - 20px)', // Static width calculation
+                    mr: '20px', // Static 20px margin-right
+                    width: 'calc(100vw - 40px)', // 20px left margin + 20px right margin
                     minHeight: '100vh',
                     display: 'flex',
                     flexDirection: 'column',
@@ -69,6 +70,7 @@ export default function ModernLayout({
                         mt: '64px', // Header height
                         p: 1,
                         px: 1,
+                        pr: 1.5, // Right padding to prevent content from sticking to the edge
                     }}
                 >
                     {children}
