@@ -14,10 +14,7 @@ import { getUrlParams, isTelegramWebApp, isTelegramBotUser } from '../utils/tele
 import { setFavicon } from '../utils/favicon';
 
 const BackgroundBox = styled(Box)(({ theme }) => ({
-    backgroundImage: `linear-gradient(135deg, rgba(99, 102, 241, 0.85) 0%, rgba(139, 92, 246, 0.85) 100%), url(${backgroundImage})`,
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
-    backgroundRepeat: 'no-repeat',
+    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
     color: 'white',
     display: 'flex',
     flexDirection: 'column',
@@ -30,6 +27,8 @@ const BackgroundBox = styled(Box)(({ theme }) => ({
     margin: 0,
     position: 'relative',
     overflow: 'hidden',
+    borderRadius: { xs: '0', md: '24px 0 0 24px' },
+    marginRight: { xs: 0, md: theme.spacing(2) },
     '&::before': {
         content: '""',
         position: 'absolute',
@@ -37,11 +36,23 @@ const BackgroundBox = styled(Box)(({ theme }) => ({
         left: 0,
         right: 0,
         bottom: 0,
-        background: 'radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%)',
+        background: 'radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.15) 0%, transparent 50%)',
+        pointerEvents: 'none',
+    },
+    '&::after': {
+        content: '""',
+        position: 'absolute',
+        top: '-50%',
+        right: '-50%',
+        width: '200%',
+        height: '200%',
+        background: 'radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%)',
         pointerEvents: 'none',
     },
     [theme.breakpoints.down('md')]: {
         padding: theme.spacing(2),
+        borderRadius: '0',
+        marginRight: 0,
     },
 }));
 
@@ -72,19 +83,20 @@ const FormBox = styled(Box)(({ theme }) => ({
 }));
 
 const GlassCard = styled(Box)(({ theme }) => ({
-    background: 'rgba(255, 255, 255, 0.95)',
+    background: 'rgba(255, 255, 255, 0.25)',
     backdropFilter: 'blur(20px) saturate(180%)',
     WebkitBackdropFilter: 'blur(20px) saturate(180%)',
     borderRadius: '24px',
-    border: '1px solid rgba(255, 255, 255, 0.3)',
-    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.05)',
+    border: '1px solid rgba(255, 255, 255, 0.18)',
+    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
     padding: theme.spacing(4),
     position: 'relative',
     zIndex: 1,
     transition: 'all 0.3s ease',
     '&:hover': {
-        boxShadow: '0 12px 40px rgba(0, 0, 0, 0.15), 0 4px 12px rgba(0, 0, 0, 0.08)',
+        boxShadow: '0 12px 40px rgba(0, 0, 0, 0.15), 0 4px 12px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.4)',
         transform: 'translateY(-2px)',
+        background: 'rgba(255, 255, 255, 0.3)',
     },
     [theme.breakpoints.down('md')]: {
         padding: theme.spacing(3),
@@ -93,49 +105,62 @@ const GlassCard = styled(Box)(({ theme }) => ({
 }));
 
 const GlassButton = styled(Button)(({ theme }) => ({
-    background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+    background: 'rgba(255, 255, 255, 0.25)',
+    backdropFilter: 'blur(10px)',
     color: '#fff',
     padding: theme.spacing(1.5, 3),
     borderRadius: '12px',
     fontSize: '1rem',
     fontWeight: 600,
     textTransform: 'none',
-    boxShadow: '0 4px 16px rgba(99, 102, 241, 0.4)',
+    border: '1px solid rgba(255, 255, 255, 0.3)',
+    boxShadow: '0 4px 16px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
     transition: 'all 0.3s ease',
     '&:hover': {
-        background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
-        boxShadow: '0 6px 24px rgba(99, 102, 241, 0.5)',
+        background: 'rgba(255, 255, 255, 0.35)',
+        boxShadow: '0 6px 24px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
         transform: 'translateY(-2px)',
+        borderColor: 'rgba(255, 255, 255, 0.4)',
     },
     '&:disabled': {
-        background: 'linear-gradient(135deg, #cbd5e1 0%, #94a3b8 100%)',
+        background: 'rgba(255, 255, 255, 0.1)',
+        color: 'rgba(255, 255, 255, 0.5)',
         boxShadow: 'none',
+        borderColor: 'rgba(255, 255, 255, 0.1)',
     },
 }));
 
 const GlassTextField = styled(TextField)(({ theme }) => ({
     '& .MuiOutlinedInput-root': {
-        background: 'rgba(255, 255, 255, 0.8)',
+        background: 'rgba(255, 255, 255, 0.2)',
         backdropFilter: 'blur(10px)',
         borderRadius: '12px',
         transition: 'all 0.3s ease',
+        border: '1px solid rgba(255, 255, 255, 0.2)',
         '&:hover': {
-            background: 'rgba(255, 255, 255, 0.95)',
+            background: 'rgba(255, 255, 255, 0.3)',
+            borderColor: 'rgba(255, 255, 255, 0.3)',
         },
         '&.Mui-focused': {
-            background: 'rgba(255, 255, 255, 1)',
-            boxShadow: '0 0 0 3px rgba(99, 102, 241, 0.1)',
+            background: 'rgba(255, 255, 255, 0.35)',
+            boxShadow: '0 0 0 3px rgba(255, 255, 255, 0.2)',
+            borderColor: 'rgba(255, 255, 255, 0.4)',
         },
         '& fieldset': {
-            borderColor: 'rgba(0, 0, 0, 0.1)',
-            borderWidth: '1px',
+            border: 'none',
         },
-        '&:hover fieldset': {
-            borderColor: 'rgba(99, 102, 241, 0.3)',
+        '& input': {
+            color: '#fff',
+            '&::placeholder': {
+                color: 'rgba(255, 255, 255, 0.7)',
+                opacity: 1,
+            },
         },
-        '&.Mui-focused fieldset': {
-            borderColor: '#6366f1',
-            borderWidth: '2px',
+    },
+    '& .MuiInputLabel-root': {
+        color: 'rgba(255, 255, 255, 0.8)',
+        '&.Mui-focused': {
+            color: 'rgba(255, 255, 255, 0.95)',
         },
     },
 }));
@@ -297,10 +322,11 @@ export default function Login() {
                 display: 'flex', 
                 flexDirection: { xs: 'column', md: 'row' },
                 margin: 0,
-                padding: 0,
+                padding: { xs: 0, md: 2 },
                 overflow: { xs: 'auto', md: 'hidden' },
                 overflowX: 'hidden',
                 WebkitOverflowScrolling: 'touch',
+                background: { xs: '#f8fafc', md: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)' },
             }}>
                 {/* Left Hero */}
                 <BackgroundBox flex={1}>
@@ -312,22 +338,6 @@ export default function Login() {
                         position: 'relative',
                         zIndex: 1,
                     }}>
-                        <Box
-                            component="img"
-                            src={logoImage}
-                            alt="Hadicha Medical Logo"
-                            sx={{
-                                width: { xs: '100px', sm: '120px', md: '140px' },
-                                height: 'auto',
-                                mb: 3,
-                                filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.2))',
-                                animation: 'float 3s ease-in-out infinite',
-                                '@keyframes float': {
-                                    '0%, 100%': { transform: 'translateY(0px)' },
-                                    '50%': { transform: 'translateY(-10px)' },
-                                },
-                            }}
-                        />
                         <Typography variant="h1" fontWeight="bold"
                                     sx={{ 
                                         fontSize: { xs: '2.5rem', sm: '3.5rem', md: '4.5rem' }, 
@@ -398,17 +408,15 @@ export default function Login() {
                                 <Typography variant="h4" fontWeight="bold" gutterBottom
                                             sx={{ 
                                                 fontSize: { xs: '1.75rem', md: '2.25rem' },
-                                                background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-                                                WebkitBackgroundClip: 'text',
-                                                WebkitTextFillColor: 'transparent',
-                                                backgroundClip: 'text',
+                                                color: '#fff',
+                                                textShadow: '0 2px 8px rgba(0, 0, 0, 0.2)',
                                             }}>
                                     Hadicha Medical
                                 </Typography>
                                 <Typography variant="h6" gutterBottom
                                             sx={{ 
                                                 fontSize: { xs: '1.1rem', md: '1.25rem' }, 
-                                                color: 'text.secondary',
+                                                color: 'rgba(255, 255, 255, 0.9)',
                                                 fontWeight: 400,
                                             }}>
                                     Tizimga kirish
@@ -472,7 +480,7 @@ export default function Login() {
                             </Box>
 
                             <Box sx={{ mt: 3, textAlign: 'center' }}>
-                                <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.875rem', mb: 1 }}>
+                                <Typography variant="body2" sx={{ fontSize: '0.875rem', mb: 1, color: 'rgba(255, 255, 255, 0.8)' }}>
                                     Tizimda profilingiz yo'qmi?
                                 </Typography>
                                 <Link 
@@ -480,10 +488,10 @@ export default function Login() {
                                     underline="none" 
                                     sx={{ 
                                         fontSize: '0.9rem',
-                                        color: '#6366f1',
+                                        color: 'rgba(255, 255, 255, 0.95)',
                                         fontWeight: 500,
                                         '&:hover': {
-                                            color: '#4f46e5',
+                                            color: '#fff',
                                             textDecoration: 'underline',
                                         },
                                     }}
@@ -498,9 +506,9 @@ export default function Login() {
                                     underline="none" 
                                     sx={{ 
                                         fontSize: '0.875rem',
-                                        color: 'text.secondary',
+                                        color: 'rgba(255, 255, 255, 0.8)',
                                         '&:hover': {
-                                            color: '#6366f1',
+                                            color: '#fff',
                                             textDecoration: 'underline',
                                         },
                                     }}
