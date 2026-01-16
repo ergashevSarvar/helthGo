@@ -260,6 +260,9 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                             height: 40,
                             objectFit: 'contain',
                             cursor: 'pointer',
+                            backgroundColor: isDark ? '#ffffff' : 'transparent',
+                            borderRadius: isDark ? '8px' : '0',
+                            padding: isDark ? '4px' : '0',
                         }}
                         onClick={() => navigate('/dashboard')}
                     />
