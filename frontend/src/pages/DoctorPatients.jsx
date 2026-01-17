@@ -424,10 +424,12 @@ export default function DoctorPatients() {
         {
             field: 'patientName',
             headerName: t('patient') || 'Bemor',
-            width: 250,
+            width: 180,
+            minWidth: 150,
+            flex: 1,
             renderCell: (params) => {
                 return (
-                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>
                         {getPatientFullName(params.row)}
                     </Typography>
                 );
@@ -436,11 +438,13 @@ export default function DoctorPatients() {
         {
             field: 'patientPhone',
             headerName: t('phone') || 'Telefon',
-            width: 150,
+            width: 120,
+            minWidth: 100,
+            flex: 0.8,
             renderCell: (params) => {
                 const patient = params.row.patient || {};
                 return (
-                    <Typography variant="body2">
+                    <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
                         {patient.phone || patient.phone1 || '-'}
                     </Typography>
                 );
@@ -449,13 +453,15 @@ export default function DoctorPatients() {
         {
             field: 'doctorName',
             headerName: t('doctor') || 'Shifokor',
-            width: 200,
+            width: 160,
+            minWidth: 140,
+            flex: 1,
             renderCell: (params) => {
                 const userType = userData?.userType || userData?.user_type;
                 // Admin va superadmin uchun doctor nomini ko'rsatish
                 if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
                     return (
-                        <Typography variant="body2">
+                        <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
                             {getDoctorName(params.row.doctorId || params.row.doctor?.id)}
                         </Typography>
                     );
@@ -471,10 +477,12 @@ export default function DoctorPatients() {
         {
             field: 'service',
             headerName: t('service') || 'Xizmat',
-            width: 200,
+            width: 150,
+            minWidth: 120,
+            flex: 1,
             renderCell: (params) => {
                 return (
-                    <Typography variant="body2">
+                    <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
                         {getLowCategoryName(params.row)}
                     </Typography>
                 );
@@ -483,10 +491,12 @@ export default function DoctorPatients() {
         {
             field: 'startTime',
             headerName: t('visit_date') || 'Tashrif sanasi',
-            width: 150,
+            width: 120,
+            minWidth: 110,
+            flex: 0.8,
             renderCell: (params) => {
                 return (
-                    <Typography variant="body2">
+                    <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
                         {formatDate(params.row.startTime)}
                     </Typography>
                 );
@@ -495,7 +505,9 @@ export default function DoctorPatients() {
         {
             field: 'startTimeFull',
             headerName: t('visit_time') || 'Tashrif vaqti',
-            width: 150,
+            width: 100,
+            minWidth: 90,
+            flex: 0.7,
             renderCell: (params) => {
                 if (!params.row.startTime) return '-';
                 try {
@@ -512,13 +524,16 @@ export default function DoctorPatients() {
         {
             field: 'statusPayment',
             headerName: t('payment_status') || 'To\'lov holati',
-            width: 150,
+            width: 130,
+            minWidth: 120,
+            flex: 0.9,
             renderCell: (params) => {
                 return (
                     <Chip
                         label={getPaymentStatusText(params.row.statusPayment)}
                         color={getPaymentStatusColor(params.row.statusPayment)}
                         size="small"
+                        sx={{ fontSize: '0.75rem' }}
                     />
                 );
             }
@@ -526,13 +541,16 @@ export default function DoctorPatients() {
         {
             field: 'status',
             headerName: t('status') || 'Holat',
-            width: 150,
+            width: 130,
+            minWidth: 120,
+            flex: 0.9,
             renderCell: (params) => {
                 return (
                     <Chip
                         label={getStatusText(params.row.status)}
                         color={getStatusColor(params.row.status)}
                         size="small"
+                        sx={{ fontSize: '0.75rem' }}
                     />
                 );
             }
@@ -540,7 +558,9 @@ export default function DoctorPatients() {
         {
             field: 'actions',
             headerName: t('actions') || 'Amallar',
-            width: 120,
+            width: 110,
+            minWidth: 100,
+            flex: 0.8,
             sortable: false,
             renderCell: (params) => {
                 const isArrived = params.row.status === 3;
@@ -553,6 +573,7 @@ export default function DoctorPatients() {
                             onClick={() => handleOpenReport(params.row)}
                             sx={{ 
                                 color: theme.colors.primary,
+                                padding: '4px',
                                 '&:hover': { 
                                     backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
                                     color: theme.colors.primary,
@@ -583,9 +604,11 @@ export default function DoctorPatients() {
             field: 'price',
             headerName: t('price') || 'Narx',
             width: 120,
+            minWidth: 100,
+            flex: 0.9,
             renderCell: (params) => {
                 return (
-                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>
                         {params.row.price ? params.row.price.toLocaleString() : '0'} {t('sum') || 'sum'}
                     </Typography>
                 );
@@ -594,10 +617,12 @@ export default function DoctorPatients() {
         {
             field: 'insTime',
             headerName: t('created_date') || 'Yaratilgan sana',
-            width: 150,
+            width: 120,
+            minWidth: 110,
+            flex: 0.8,
             renderCell: (params) => {
                 return (
-                    <Typography variant="body2">
+                    <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
                         {formatDate(params.row.insTime)}
                     </Typography>
                 );
@@ -972,6 +997,7 @@ export default function DoctorPatients() {
                     maxWidth: '100%',
                     boxSizing: 'border-box',
                     overflow: 'hidden',
+                    position: 'relative',
                 }}
             >
 
@@ -1170,7 +1196,13 @@ export default function DoctorPatients() {
                             </Typography>
                         </Box>
                     ) : (
-                        <Box sx={{ height: 600, width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
+                        <Box sx={{ 
+                            height: 600, 
+                            width: '100%', 
+                            maxWidth: '100%', 
+                            boxSizing: 'border-box',
+                            overflow: 'hidden',
+                        }}>
                             <DataGrid
                                 rows={filteredBookings}
                                 columns={columns.filter(col => {
@@ -1183,16 +1215,32 @@ export default function DoctorPatients() {
                                 pageSize={10}
                                 rowsPerPageOptions={[10, 25, 50]}
                                 disableSelectionOnClick
+                                autoHeight={false}
                                 sx={{
                                     border: 'none',
                                     width: '100%',
                                     maxWidth: '100%',
                                     boxSizing: 'border-box',
+                                    overflowX: 'auto',
+                                    '& .MuiDataGrid-root': {
+                                        width: '100%',
+                                        maxWidth: '100%',
+                                    },
+                                    '& .MuiDataGrid-main': {
+                                        width: '100%',
+                                        maxWidth: '100%',
+                                        overflowX: 'auto',
+                                    },
+                                    '& .MuiDataGrid-virtualScroller': {
+                                        width: '100% !important',
+                                        maxWidth: '100% !important',
+                                    },
                                     '& .MuiDataGrid-cell': {
                                         borderBottom: isDark 
                                             ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}` 
                                             : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                                         color: isDark ? '#ffffff' : '#1a1a1a',
+                                        fontSize: '0.875rem',
                                     },
                                     '& .MuiDataGrid-columnHeaders': {
                                         backgroundColor: isDark 
@@ -1203,6 +1251,7 @@ export default function DoctorPatients() {
                                         borderBottom: isDark 
                                             ? `2px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
                                             : `2px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                        fontSize: '0.875rem',
                                     },
                                     '& .MuiDataGrid-row:hover': {
                                         backgroundColor: isDark 
