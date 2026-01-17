@@ -170,9 +170,15 @@ public class BookingService {
                     // Filter by created date (insTime)
                     if (dateFrom != null && dateTo != null) {
                         if (booking.getInsTime() != null) {
-                            LocalDate insDate = booking.getInsTime().toInstant()
+                            // Convert java.util.Date to LocalDate
+                            java.util.Date insTime = booking.getInsTime();
+                            LocalDate insDate = insTime.toInstant()
                                 .atZone(java.time.ZoneId.systemDefault())
                                 .toLocalDate();
+                            // Include dates that are on or after dateFrom AND on or before dateTo
+                            // isBefore returns true if insDate < dateFrom
+                            // isAfter returns true if insDate > dateTo
+                            // So we want to keep bookings where: dateFrom <= insDate <= dateTo
                             if (insDate.isBefore(dateFrom) || insDate.isAfter(dateTo)) {
                                 return false;
                             }

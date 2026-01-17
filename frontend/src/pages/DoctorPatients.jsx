@@ -29,6 +29,8 @@ import {
     Grid,
     useTheme as useMuiTheme,
     Autocomplete,
+    Tooltip,
+    Checkbox,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -248,10 +250,11 @@ export default function DoctorPatients() {
                     doctorId: doctorFilter?.id || null,
                     status: statusFilter !== 'all' ? parseInt(statusFilter) : null,
                     statusPayment: paymentFilter !== 'all' ? parseInt(paymentFilter) : null,
-                    dateFrom: dateFrom || null,
-                    dateTo: dateTo || null,
-                    searchText: searchText || null,
+                    dateFrom: (dateFrom && dateFrom.trim() !== '') ? dateFrom : null,
+                    dateTo: (dateTo && dateTo.trim() !== '') ? dateTo : null,
+                    searchText: (searchText && searchText.trim() !== '') ? searchText : null,
                 };
+                console.log('Fetching bookings with filters:', requestData);
                 response = await api.post('/api/booking/getAll', requestData);
             } else {
                 // Doctor uchun faqat o'zining bookinglarini olish
@@ -625,23 +628,47 @@ export default function DoctorPatients() {
                 const userType = userData?.userType || userData?.user_type;
                 const isAdmin = userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin';
                 
-                // Admin va superadmin uchun faqat xulosa icon (ko'rish uchun)
+                // Admin va superadmin uchun xulosa icon va readonly checkbox
                 if (isAdmin) {
                     return (
-                        <IconButton
-                            size="small"
-                            onClick={() => handleOpenReport(params.row)}
-                            sx={{ 
-                                color: theme.colors.primary,
-                                padding: '4px',
-                                '&:hover': { 
-                                    backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <IconButton
+                                size="small"
+                                onClick={() => handleOpenReport(params.row)}
+                                sx={{ 
                                     color: theme.colors.primary,
-                                }
-                            }}
-                        >
-                            <ReportIcon fontSize="small" />
-                        </IconButton>
+                                    padding: '4px',
+                                    '&:hover': { 
+                                        backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
+                                        color: theme.colors.primary,
+                                    }
+                                }}
+                            >
+                                <ReportIcon fontSize="small" />
+                            </IconButton>
+                            <Tooltip 
+                                title={t('arrival_status_readonly_tooltip') || 'Admin va superadmin uchun etib kelganlik holatini o\'zgartirish imkoniyati yo\'q'}
+                                arrow
+                            >
+                                <span>
+                                    <Checkbox
+                                        checked={isArrived}
+                                        size="small"
+                                        disabled={true}
+                                        sx={{
+                                            padding: '4px',
+                                            color: isArrived ? theme.colors.success : (isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)'),
+                                            '&.Mui-checked': {
+                                                color: theme.colors.success,
+                                            },
+                                            '&.Mui-disabled': {
+                                                color: isArrived ? theme.colors.success : (isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)'),
+                                            },
+                                        }}
+                                    />
+                                </span>
+                            </Tooltip>
+                        </Box>
                     );
                 }
                 
