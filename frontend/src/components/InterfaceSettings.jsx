@@ -14,8 +14,6 @@ import {
 import {
     Close as CloseIcon,
     Circle as CircleIcon,
-    ViewSidebar as ViewSidebarIcon,
-    ViewCompact as ViewCompactIcon,
     LightMode as LightModeIcon,
     DarkMode as DarkModeIcon,
     BrightnessAuto as BrightnessAutoIcon,
@@ -27,16 +25,10 @@ import { useTheme as useMuiTheme } from '@mui/material';
 
 export default function InterfaceSettings({ open, onClose }) {
     const { t } = useTranslation();
-    const { theme, themeId, themeMode, actualMode, changeTheme, changeThemeMode, sidebarExpanded, setSidebarExpanded } = useTheme();
+    const { theme, themeId, themeMode, actualMode, changeTheme, changeThemeMode } = useTheme();
     const muiTheme = useMuiTheme();
     const isDark = actualMode === 'dark';
     const themes = getThemeList(true); // Dark theme'ni menu color'dan olib tashlaymiz
-
-    const handleLayoutChange = (event, newLayout) => {
-        if (newLayout !== null) {
-            setSidebarExpanded(newLayout === 'expanded');
-        }
-    };
 
     const handleModeChange = (event, newMode) => {
         if (newMode !== null) {
@@ -222,93 +214,6 @@ export default function InterfaceSettings({ open, onClose }) {
                         </Grid>
                     </Box>
 
-                    {/* Andoza */}
-                    <Box>
-                        <Typography
-                            variant="subtitle2"
-                            sx={{
-                                mb: 2,
-                                color: 'text.secondary',
-                                fontWeight: 600,
-                                fontSize: '0.875rem',
-                            }}
-                        >
-                            {t('layout') || 'Andoza'}
-                        </Typography>
-                        <ToggleButtonGroup
-                            value={sidebarExpanded ? 'expanded' : 'compact'}
-                            exclusive
-                            onChange={handleLayoutChange}
-                            fullWidth
-                            sx={{
-                                '& .MuiToggleButton-root': {
-                                    py: 1.5,
-                                    borderRadius: '12px',
-                                    border: '2px solid #e0e0e0',
-                                    textTransform: 'none',
-                                    fontWeight: 600,
-                                    flex: 1,
-                                    '&:first-of-type': {
-                                        marginRight: '8px',
-                                    },
-                                    '&.Mui-selected': {
-                                        backgroundColor: `${theme.colors.primary}15`,
-                                        borderColor: theme.colors.primary,
-                                        color: theme.colors.primary,
-                                        '&:hover': {
-                                            backgroundColor: `${theme.colors.primary}25`,
-                                        },
-                                    },
-                                },
-                            }}
-                        >
-                            <ToggleButton value="compact">
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                    <ViewCompactIcon />
-                                    <Typography variant="body2" fontWeight="inherit">
-                                        {t('classic') || 'Klassik'}
-                                    </Typography>
-                                </Box>
-                            </ToggleButton>
-                            <ToggleButton value="expanded">
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                    <ViewSidebarIcon />
-                                    <Typography variant="body2" fontWeight="inherit">
-                                        {t('standard') || 'Standart'}
-                                    </Typography>
-                                </Box>
-                            </ToggleButton>
-                        </ToggleButtonGroup>
-
-                        {/* Layout Preview */}
-                        <Box
-                            sx={{
-                                mt: 2,
-                                p: 2,
-                                borderRadius: '12px',
-                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f5f5f5',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 1.5,
-                            }}
-                        >
-                            <Box
-                                sx={{
-                                    width: sidebarExpanded ? 80 : 40,
-                                    height: 60,
-                                    backgroundColor: theme.colors.primary,
-                                    borderRadius: '8px',
-                                    transition: 'all 0.3s',
-                                }}
-                            />
-                            <Box sx={{ 
-                                flex: 1, 
-                                height: 60, 
-                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#fff', 
-                                borderRadius: '8px' 
-                            }} />
-                        </Box>
-                    </Box>
                 </Box>
             </Box>
         </Drawer>

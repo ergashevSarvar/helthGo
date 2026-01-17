@@ -48,7 +48,6 @@ const SIDEBAR_WIDTH_COMPACT = 72;
 const getMenuItems = (userType, t) => {
     const commonItems = [
         { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('hisobotlar'), icon: <DescriptionIcon />, id: 'reports' },
         'divider',
         { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
         { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit', color: 'error' },
@@ -80,7 +79,7 @@ const getMenuItems = (userType, t) => {
     const doctorItems = [
         { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
         { text: t('patients'), icon: <PatientsIcon />, id: 'doctor_patients' },
-        { text: t('hisobotlar'), icon: <DescriptionIcon />, id: 'doctor_reports' },
+        { text: t('hisobot'), icon: <DescriptionIcon />, id: 'doctor_reports' },
         'divider',
         { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
         { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit', color: 'error' },
@@ -88,7 +87,6 @@ const getMenuItems = (userType, t) => {
 
     const userItems = [
         { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('hisobotlar'), icon: <DescriptionIcon />, id: 'reports' },
         'divider',
         { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
         { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit', color: 'error' },

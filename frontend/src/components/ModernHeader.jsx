@@ -22,6 +22,8 @@ import {
     Palette as PaletteIcon,
     KeyboardArrowDown as KeyboardArrowDownIcon,
     Queue as QueueIcon,
+    ViewSidebar as ViewSidebarIcon,
+    ViewCompact as ViewCompactIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +37,7 @@ import { useTheme as useMuiTheme } from '@mui/material';
 export default function ModernHeader({ user, title }) {
     const navigate = useNavigate();
     const { t } = useTranslation();
-    const { actualMode, sidebarExpanded } = useTheme();
+    const { actualMode, sidebarExpanded, toggleSidebar } = useTheme();
     const muiTheme = useMuiTheme();
     const isDark = actualMode === 'dark';
     const [anchorEl, setAnchorEl] = React.useState(null);
@@ -94,19 +96,39 @@ export default function ModernHeader({ user, title }) {
                 backgroundColor: 'transparent !important',
                 justifyContent: 'space-between',
             }}>
-                {/* Left side - User Full Name */}
-                <Typography 
-                    variant="h6" 
-                    sx={{ 
-                        fontWeight: 600,
-                        paddingLeft: sidebarExpanded ? '228px' : '60px',
-                        color: isDark ? '#ffffff' : '#1a1a1a',
-                        fontSize: '1.25rem',
-                        transition: 'padding-left 0.3s ease',
-                    }}
-                >
-                    {fullName}
-                </Typography>
+                {/* Left side - Sidebar Toggle Icon and User Full Name */}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    {/* Sidebar Toggle Icon */}
+                    <IconButton
+                        onClick={toggleSidebar}
+                        sx={{
+                            color: isDark ? '#ffffff' : '#1a1a1a',
+                            '&:hover': {
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                            },
+                        }}
+                        title={sidebarExpanded ? (t('classic') || 'Klassik') : (t('standard') || 'Standart')}
+                    >
+                        {sidebarExpanded ? (
+                            <ViewSidebarIcon sx={{ fontSize: '24px' }} />
+                        ) : (
+                            <ViewCompactIcon sx={{ fontSize: '24px' }} />
+                        )}
+                    </IconButton>
+                    
+                    {/* User Full Name */}
+                    <Typography 
+                        variant="h6" 
+                        sx={{ 
+                            fontWeight: 600,
+                            paddingLeft: sidebarExpanded ? '0px' : '0px',
+                            color: isDark ? '#ffffff' : '#1a1a1a',
+                            fontSize: '1.25rem',
+                        }}
+                    >
+                        {fullName}
+                    </Typography>
+                </Box>
 
                 {/* Right side actions */}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
