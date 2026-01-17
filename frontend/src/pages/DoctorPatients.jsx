@@ -28,6 +28,7 @@ import {
     Divider,
     Grid,
     useTheme as useMuiTheme,
+    Autocomplete,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -77,6 +78,8 @@ export default function DoctorPatients() {
     const [searchText, setSearchText] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [paymentFilter, setPaymentFilter] = useState('all');
+    const [doctorFilter, setDoctorFilter] = useState(null); // For admin/superadmin doctor filter
+    const [doctors, setDoctors] = useState([]); // List of all doctors for admin/superadmin
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
     const [selectedBooking, setSelectedBooking] = useState(null);
     const [updatingStatus, setUpdatingStatus] = useState(false);
@@ -210,20 +213,45 @@ export default function DoctorPatients() {
 
     useEffect(() => {
         if (userData?.id) {
+            const userType = userData?.userType || userData?.user_type;
+            // Admin va superadmin uchun doctorlar ro'yxatini yuklash
+            if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
+                fetchDoctors();
+            }
             fetchBookings();
         }
     }, [userData]);
 
     useEffect(() => {
         filterBookings();
-    }, [bookings, searchText, statusFilter, paymentFilter]);
+    }, [bookings, searchText, statusFilter, paymentFilter, doctorFilter]);
+
+    const fetchDoctors = async () => {
+        try {
+            const response = await api.post('/api/doctor/all', {});
+            if (response.data.resultCode === 0) {
+                setDoctors(response.data.data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching doctors:', error);
+        }
+    };
 
     const fetchBookings = async () => {
         try {
             setLoading(true);
-            const response = await api.post('/api/booking/getAllByDoctorIdEnhanced', {
-                doctorId: userData.id,
-            });
+            const userType = userData?.userType || userData?.user_type;
+            let response;
+
+            // Admin va superadmin uchun barcha bookinglarni olish
+            if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
+                response = await api.post('/api/booking/getAll', {});
+            } else {
+                // Doctor uchun faqat o'zining bookinglarini olish
+                response = await api.post('/api/booking/getAllByDoctorIdEnhanced', {
+                    doctorId: userData.id,
+                });
+            }
 
             if (response.data.resultCode === 0) {
                 const bookingsData = response.data.data || [];
@@ -242,6 +270,14 @@ export default function DoctorPatients() {
 
     const filterBookings = () => {
         let filtered = [...bookings];
+
+        // Doctor filter (for admin/superadmin)
+        if (doctorFilter) {
+            filtered = filtered.filter(booking => {
+                const bookingDoctorId = booking.doctorId || booking.doctor?.id;
+                return bookingDoctorId === doctorFilter.id;
+            });
+        }
 
         // Search filter
         if (searchText) {
@@ -375,6 +411,15 @@ export default function DoctorPatients() {
         }
     };
 
+    const getDoctorName = (doctorId) => {
+        if (!doctorId) return 'Noma\'lum';
+        const doctor = doctors.find(d => d.id === doctorId);
+        if (doctor) {
+            return [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || 'Noma\'lum';
+        }
+        return 'Noma\'lum';
+    };
+
     const columns = [
         {
             field: 'patientName',
@@ -399,6 +444,28 @@ export default function DoctorPatients() {
                         {patient.phone || patient.phone1 || '-'}
                     </Typography>
                 );
+            }
+        },
+        {
+            field: 'doctorName',
+            headerName: t('doctor') || 'Shifokor',
+            width: 200,
+            renderCell: (params) => {
+                const userType = userData?.userType || userData?.user_type;
+                // Admin va superadmin uchun doctor nomini ko'rsatish
+                if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
+                    return (
+                        <Typography variant="body2">
+                            {getDoctorName(params.row.doctorId || params.row.doctor?.id)}
+                        </Typography>
+                    );
+                }
+                return null;
+            },
+            hide: () => {
+                const userType = userData?.userType || userData?.user_type;
+                // Doctor uchun bu ustunni yashirish
+                return userType?.toLowerCase() !== 'admin' && userType?.toLowerCase() !== 'superadmin';
             }
         },
         {
@@ -1028,6 +1095,62 @@ export default function DoctorPatients() {
                                 <MenuItem value="1">{t('booking_payment_paid')}</MenuItem>
                             </Select>
                         </FormControl>
+                        {/* Doctor Filter - Only for admin and superadmin */}
+                        {(userData?.userType?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'admin' ||
+                          userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
+                            <Autocomplete
+                                options={doctors}
+                                getOptionLabel={(option) => {
+                                    const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ');
+                                    return name || 'Noma\'lum';
+                                }}
+                                value={doctorFilter}
+                                onChange={(event, newValue) => {
+                                    setDoctorFilter(newValue);
+                                }}
+                                size="small"
+                                sx={{
+                                    minWidth: 200,
+                                    flexShrink: 0,
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: isDark 
+                                            ? hexToRgba(theme.colors.primary, 0.05) 
+                                            : 'rgba(255, 255, 255, 0.9)',
+                                        border: isDark 
+                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                        '&:hover': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                        '&.Mui-focused': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                    },
+                                    '& .MuiInputBase-input': {
+                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                    },
+                                }}
+                                renderInput={(params) => (
+                                    <TextField
+                                        {...params}
+                                        label={t('doctor') || 'Shifokor'}
+                                        placeholder={t('select_doctor') || 'Shifokorni tanlang'}
+                                    />
+                                )}
+                                renderOption={(props, option) => (
+                                    <Box component="li" {...props}>
+                                        <Typography variant="body2">
+                                            {[option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || 'Noma\'lum'}
+                                        </Typography>
+                                    </Box>
+                                )}
+                                isOptionEqualToValue={(option, value) => option.id === value?.id}
+                                noOptionsText={t('no_doctors_found') || 'Shifokorlar topilmadi'}
+                            />
+                        )}
                     </Box>
 
                     {/* Data Grid */}
@@ -1050,7 +1173,13 @@ export default function DoctorPatients() {
                         <Box sx={{ height: 600, width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
                             <DataGrid
                                 rows={filteredBookings}
-                                columns={columns}
+                                columns={columns.filter(col => {
+                                    // Hide column if hide function returns true
+                                    if (col.hide && typeof col.hide === 'function') {
+                                        return !col.hide();
+                                    }
+                                    return true;
+                                })}
                                 pageSize={10}
                                 rowsPerPageOptions={[10, 25, 50]}
                                 disableSelectionOnClick

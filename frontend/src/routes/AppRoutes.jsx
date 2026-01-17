@@ -105,11 +105,8 @@ export default function AppRoutes() {
                 </RoleProtectedRoute>
             } />
             <Route path="/patients" element={
-                <RoleProtectedRoute roles={["superadmin", "admin"]}>
-                    <div style={{ padding: '20px' }}>
-                        <h2>Bemorlar sahifasi</h2>
-                        <p>Bu sahifa hozircha ishlab chiqilmoqda...</p>
-                    </div>
+                <RoleProtectedRoute roles={["superadmin", "admin", "doctor"]}>
+                    <DoctorPatients />
                 </RoleProtectedRoute>
             } />
             <Route path="/settings" element={
