@@ -224,35 +224,6 @@ export default function DoctorPatients() {
         }
     }, [userData]);
 
-    // Debounce function for API calls
-    const debounce = (func, delay) => {
-        let timeoutId;
-        return (...args) => {
-            clearTimeout(timeoutId);
-            timeoutId = setTimeout(() => func.apply(null, args), delay);
-        };
-    };
-
-    // Debounced fetch function
-    const debouncedFetchBookings = useMemo(
-        () => debounce(() => {
-            fetchBookings();
-        }, 500),
-        [fetchBookings]
-    );
-
-    // Fetch bookings when filters change (for admin/superadmin)
-    useEffect(() => {
-        const userType = userData?.userType || userData?.user_type;
-        if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
-            debouncedFetchBookings();
-        }
-    }, [statusFilter, paymentFilter, doctorFilter, dateFrom, dateTo, searchText, debouncedFetchBookings]);
-
-    useEffect(() => {
-        filterBookings();
-    }, [bookings, searchText, statusFilter, paymentFilter, doctorFilter, dateFrom, dateTo]);
-
     const fetchDoctors = async () => {
         try {
             const response = await api.post('/api/doctor/all', {});
@@ -302,6 +273,35 @@ export default function DoctorPatients() {
             setLoading(false);
         }
     }, [userData, doctorFilter, statusFilter, paymentFilter, dateFrom, dateTo, searchText]);
+
+    // Debounce function for API calls
+    const debounce = (func, delay) => {
+        let timeoutId;
+        return (...args) => {
+            clearTimeout(timeoutId);
+            timeoutId = setTimeout(() => func.apply(null, args), delay);
+        };
+    };
+
+    // Debounced fetch function
+    const debouncedFetchBookings = useMemo(
+        () => debounce(() => {
+            fetchBookings();
+        }, 500),
+        [fetchBookings]
+    );
+
+    // Fetch bookings when filters change (for admin/superadmin)
+    useEffect(() => {
+        const userType = userData?.userType || userData?.user_type;
+        if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
+            debouncedFetchBookings();
+        }
+    }, [statusFilter, paymentFilter, doctorFilter, dateFrom, dateTo, searchText, debouncedFetchBookings]);
+
+    useEffect(() => {
+        filterBookings();
+    }, [bookings, searchText, statusFilter, paymentFilter, doctorFilter, dateFrom, dateTo]);
 
     const filterBookings = () => {
         let filtered = [...bookings];
