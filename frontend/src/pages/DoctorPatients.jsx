@@ -1,5 +1,5 @@
 // src/pages/DoctorPatients.jsx
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
     Box,
     Paper,
@@ -80,6 +80,8 @@ export default function DoctorPatients() {
     const [paymentFilter, setPaymentFilter] = useState('all');
     const [doctorFilter, setDoctorFilter] = useState(null); // For admin/superadmin doctor filter
     const [doctors, setDoctors] = useState([]); // List of all doctors for admin/superadmin
+    const [dateFrom, setDateFrom] = useState(''); // Yaratilgan sana "dan"
+    const [dateTo, setDateTo] = useState(''); // Yaratilgan sana "gacha"
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
     const [selectedBooking, setSelectedBooking] = useState(null);
     const [updatingStatus, setUpdatingStatus] = useState(false);
@@ -222,9 +224,34 @@ export default function DoctorPatients() {
         }
     }, [userData]);
 
+    // Debounce function for API calls
+    const debounce = (func, delay) => {
+        let timeoutId;
+        return (...args) => {
+            clearTimeout(timeoutId);
+            timeoutId = setTimeout(() => func.apply(null, args), delay);
+        };
+    };
+
+    // Debounced fetch function
+    const debouncedFetchBookings = useMemo(
+        () => debounce(() => {
+            fetchBookings();
+        }, 500),
+        [fetchBookings]
+    );
+
+    // Fetch bookings when filters change (for admin/superadmin)
+    useEffect(() => {
+        const userType = userData?.userType || userData?.user_type;
+        if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
+            debouncedFetchBookings();
+        }
+    }, [statusFilter, paymentFilter, doctorFilter, dateFrom, dateTo, searchText, debouncedFetchBookings]);
+
     useEffect(() => {
         filterBookings();
-    }, [bookings, searchText, statusFilter, paymentFilter, doctorFilter]);
+    }, [bookings, searchText, statusFilter, paymentFilter, doctorFilter, dateFrom, dateTo]);
 
     const fetchDoctors = async () => {
         try {
@@ -237,15 +264,23 @@ export default function DoctorPatients() {
         }
     };
 
-    const fetchBookings = async () => {
+    const fetchBookings = useCallback(async () => {
         try {
             setLoading(true);
             const userType = userData?.userType || userData?.user_type;
             let response;
 
-            // Admin va superadmin uchun barcha bookinglarni olish
+            // Admin va superadmin uchun barcha bookinglarni olish (filtrlar bilan)
             if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
-                response = await api.post('/api/booking/getAll', {});
+                const requestData = {
+                    doctorId: doctorFilter?.id || null,
+                    status: statusFilter !== 'all' ? parseInt(statusFilter) : null,
+                    statusPayment: paymentFilter !== 'all' ? parseInt(paymentFilter) : null,
+                    dateFrom: dateFrom || null,
+                    dateTo: dateTo || null,
+                    searchText: searchText || null,
+                };
+                response = await api.post('/api/booking/getAll', requestData);
             } else {
                 // Doctor uchun faqat o'zining bookinglarini olish
                 response = await api.post('/api/booking/getAllByDoctorIdEnhanced', {
@@ -266,46 +301,67 @@ export default function DoctorPatients() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [userData, doctorFilter, statusFilter, paymentFilter, dateFrom, dateTo, searchText]);
 
     const filterBookings = () => {
         let filtered = [...bookings];
+        const userType = userData?.userType || userData?.user_type;
 
-        // Doctor filter (for admin/superadmin)
-        if (doctorFilter) {
-            filtered = filtered.filter(booking => {
-                const bookingDoctorId = booking.doctorId || booking.doctor?.id;
-                return bookingDoctorId === doctorFilter.id;
-            });
-        }
+        // Admin/superadmin uchun backend'da filtr qilingan, shuning uchun faqat frontend'da qo'shimcha filtrlar
+        // Doctor uchun frontend'da filtr qilish
+        if (userType?.toLowerCase() !== 'admin' && userType?.toLowerCase() !== 'superadmin') {
+            // Doctor filter (for admin/superadmin) - frontend'da faqat doctor uchun
+            if (doctorFilter) {
+                filtered = filtered.filter(booking => {
+                    const bookingDoctorId = booking.doctorId || booking.doctor?.id;
+                    return bookingDoctorId === doctorFilter.id;
+                });
+            }
 
-        // Search filter
-        if (searchText) {
-            const searchLower = searchText.toLowerCase();
-            filtered = filtered.filter(booking => {
-                const patient = booking.patient || {};
-                const patientName = [
-                    patient.lastname || '',
-                    patient.firstname || '',
-                    patient.middlename || ''
-                ].filter(Boolean).join(' ').toLowerCase();
-                const patientPhone = (patient.phone || patient.phone1 || '').toLowerCase();
-                const patientId = (booking.patientId || '').toLowerCase();
-                
-                return patientName.includes(searchLower) ||
-                       patientPhone.includes(searchLower) ||
-                       patientId.includes(searchLower);
-            });
-        }
+            // Search filter
+            if (searchText) {
+                const searchLower = searchText.toLowerCase();
+                filtered = filtered.filter(booking => {
+                    const patient = booking.patient || {};
+                    const patientName = [
+                        patient.lastname || '',
+                        patient.firstname || '',
+                        patient.middlename || ''
+                    ].filter(Boolean).join(' ').toLowerCase();
+                    const patientPhone = (patient.phone || patient.phone1 || '').toLowerCase();
+                    const patientId = (booking.patientId || '').toLowerCase();
+                    
+                    return patientName.includes(searchLower) ||
+                           patientPhone.includes(searchLower) ||
+                           patientId.includes(searchLower);
+                });
+            }
 
-        // Status filter
-        if (statusFilter !== 'all') {
-            filtered = filtered.filter(booking => booking.status === parseInt(statusFilter));
-        }
+            // Status filter
+            if (statusFilter !== 'all') {
+                filtered = filtered.filter(booking => booking.status === parseInt(statusFilter));
+            }
 
-        // Payment filter
-        if (paymentFilter !== 'all') {
-            filtered = filtered.filter(booking => booking.statusPayment === parseInt(paymentFilter));
+            // Payment filter
+            if (paymentFilter !== 'all') {
+                filtered = filtered.filter(booking => booking.statusPayment === parseInt(paymentFilter));
+            }
+
+            // Date filter (Yaratilgan sana bo'yicha)
+            if (dateFrom || dateTo) {
+                filtered = filtered.filter(booking => {
+                    if (!booking.insTime) return false;
+                    const bookingDate = new Date(booking.insTime).toISOString().split('T')[0];
+                    if (dateFrom && dateTo) {
+                        return bookingDate >= dateFrom && bookingDate <= dateTo;
+                    } else if (dateFrom) {
+                        return bookingDate >= dateFrom;
+                    } else if (dateTo) {
+                        return bookingDate <= dateTo;
+                    }
+                    return true;
+                });
+            }
         }
 
         setFilteredBookings(filtered);
@@ -565,6 +621,12 @@ export default function DoctorPatients() {
             renderCell: (params) => {
                 const isArrived = params.row.status === 3;
                 const canEdit = params.row.status === 0 || params.row.status === 3;
+                const userType = userData?.userType || userData?.user_type;
+                
+                // Admin va superadmin uchun yashirish
+                if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
+                    return null;
+                }
                 
                 return (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -598,6 +660,11 @@ export default function DoctorPatients() {
                         />
                     </Box>
                 );
+            },
+            hide: () => {
+                const userType = userData?.userType || userData?.user_type;
+                // Admin va superadmin uchun bu ustunni yashirish
+                return userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin';
             }
         },
         {
@@ -1002,7 +1069,224 @@ export default function DoctorPatients() {
             >
 
                     {/* Filters */}
-                    <Box sx={{ display: 'flex', gap: 2.5, mb: 3, flexWrap: 'wrap', alignItems: 'center', width: '100%' }}>
+                    <Box sx={{ display: 'flex', gap: 2.5, mb: 3, flexWrap: 'wrap', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
+                        {/* Left side - 3 Select inputs and date filters */}
+                        <Box sx={{ display: 'flex', gap: 2, flex: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+                            <FormControl size="small" sx={{ minWidth: 180, flexShrink: 0 }}>
+                                <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
+                                    {t('status') || 'Holat'}
+                                </InputLabel>
+                                <Select
+                                    value={statusFilter}
+                                    label={t('status') || 'Holat'}
+                                    onChange={(e) => setStatusFilter(e.target.value)}
+                                    sx={{
+                                        backgroundColor: isDark 
+                                            ? hexToRgba(theme.colors.primary, 0.05) 
+                                            : 'rgba(255, 255, 255, 0.9)',
+                                        border: isDark 
+                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                        '&:hover': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                        '&.Mui-focused': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: isDark 
+                                                ? hexToRgba(theme.colors.primary, 0.2) 
+                                                : hexToRgba(theme.colors.primary, 0.15),
+                                        },
+                                        '&:hover .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                        '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                    }}
+                                >
+                                    <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
+                                    <MenuItem value="0">{t('booking_status_created')}</MenuItem>
+                                    <MenuItem value="1">{t('booking_status_completed')}</MenuItem>
+                                    <MenuItem value="2">{t('booking_status_cancelled')}</MenuItem>
+                                    <MenuItem value="3">{t('booking_status_arrived')}</MenuItem>
+                                </Select>
+                            </FormControl>
+                            <FormControl size="small" sx={{ minWidth: 180, flexShrink: 0 }}>
+                                <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
+                                    {t('payment_status') || 'To\'lov holati'}
+                                </InputLabel>
+                                <Select
+                                    value={paymentFilter}
+                                    label={t('payment_status') || 'To\'lov holati'}
+                                    onChange={(e) => setPaymentFilter(e.target.value)}
+                                    sx={{
+                                        backgroundColor: isDark 
+                                            ? hexToRgba(theme.colors.primary, 0.05) 
+                                            : 'rgba(255, 255, 255, 0.9)',
+                                        border: isDark 
+                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                        '&:hover': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                        '&.Mui-focused': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: isDark 
+                                                ? hexToRgba(theme.colors.primary, 0.2) 
+                                                : hexToRgba(theme.colors.primary, 0.15),
+                                        },
+                                        '&:hover .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                        '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                    }}
+                                >
+                                    <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
+                                    <MenuItem value="0">{t('booking_payment_pending')}</MenuItem>
+                                    <MenuItem value="1">{t('booking_payment_paid')}</MenuItem>
+                                </Select>
+                            </FormControl>
+                            {/* Doctor Filter - Only for admin and superadmin */}
+                            {(userData?.userType?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'admin' ||
+                              userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
+                                <Autocomplete
+                                    options={doctors}
+                                    getOptionLabel={(option) => {
+                                        const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ');
+                                        return name || 'Noma\'lum';
+                                    }}
+                                    value={doctorFilter}
+                                    onChange={(event, newValue) => {
+                                        setDoctorFilter(newValue);
+                                    }}
+                                    size="small"
+                                    sx={{
+                                        minWidth: 220,
+                                        flexShrink: 0,
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark 
+                                                ? hexToRgba(theme.colors.primary, 0.05) 
+                                                : 'rgba(255, 255, 255, 0.9)',
+                                            border: isDark 
+                                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                            '&:hover': {
+                                                borderColor: theme.colors.primary,
+                                            },
+                                            '&.Mui-focused': {
+                                                borderColor: theme.colors.primary,
+                                            },
+                                        },
+                                        '& .MuiInputBase-input': {
+                                            color: isDark ? '#ffffff' : '#1a1a1a',
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                        },
+                                    }}
+                                    renderInput={(params) => (
+                                        <TextField
+                                            {...params}
+                                            label={t('doctor') || 'Shifokor'}
+                                            placeholder={t('select_doctor') || 'Shifokorni tanlang'}
+                                        />
+                                    )}
+                                    renderOption={(props, option) => (
+                                        <Box component="li" {...props}>
+                                            <Typography variant="body2">
+                                                {[option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || 'Noma\'lum'}
+                                            </Typography>
+                                        </Box>
+                                    )}
+                                    isOptionEqualToValue={(option, value) => option.id === value?.id}
+                                    noOptionsText={t('no_doctors_found') || 'Shifokorlar topilmadi'}
+                                />
+                            )}
+                            {/* Date Filters - Only for admin and superadmin */}
+                            {(userData?.userType?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'admin' ||
+                              userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
+                                <>
+                                    <TextField
+                                        type="date"
+                                        label={t('from_date') || 'Dan'}
+                                        size="small"
+                                        value={dateFrom}
+                                        onChange={(e) => setDateFrom(e.target.value)}
+                                        InputLabelProps={{
+                                            shrink: true,
+                                        }}
+                                        sx={{
+                                            minWidth: 160,
+                                            flexShrink: 0,
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark 
+                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                    : 'rgba(255, 255, 255, 0.9)',
+                                                border: isDark 
+                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                                '&:hover': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                                '&.Mui-focused': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '& .MuiInputBase-input': {
+                                                color: isDark ? '#ffffff' : '#1a1a1a',
+                                            },
+                                            '& .MuiInputLabel-root': {
+                                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                            },
+                                        }}
+                                    />
+                                    <TextField
+                                        type="date"
+                                        label={t('to_date') || 'Gacha'}
+                                        size="small"
+                                        value={dateTo}
+                                        onChange={(e) => setDateTo(e.target.value)}
+                                        InputLabelProps={{
+                                            shrink: true,
+                                        }}
+                                        sx={{
+                                            minWidth: 160,
+                                            flexShrink: 0,
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark 
+                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                    : 'rgba(255, 255, 255, 0.9)',
+                                                border: isDark 
+                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                                '&:hover': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                                '&.Mui-focused': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '& .MuiInputBase-input': {
+                                                color: isDark ? '#ffffff' : '#1a1a1a',
+                                            },
+                                            '& .MuiInputLabel-root': {
+                                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                            },
+                                        }}
+                                    />
+                                </>
+                            )}
+                        </Box>
+                        
+                        {/* Right side - Search */}
                         <TextField
                             placeholder={t('search') || 'Qidirish...'}
                             variant="outlined"
@@ -1010,9 +1294,8 @@ export default function DoctorPatients() {
                             value={searchText}
                             onChange={(e) => setSearchText(e.target.value)}
                             sx={{ 
-                                flexGrow: 1, 
-                                minWidth: 200,
-                                flexBasis: { xs: '100%', sm: 'auto' },
+                                minWidth: 250,
+                                flexShrink: 0,
                                 '& .MuiOutlinedInput-root': {
                                     backgroundColor: isDark 
                                         ? hexToRgba(theme.colors.primary, 0.05) 
@@ -1039,144 +1322,6 @@ export default function DoctorPatients() {
                                 ),
                             }}
                         />
-                        <FormControl size="small" sx={{ minWidth: 150, flexShrink: 0 }}>
-                            <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
-                                {t('status') || 'Holat'}
-                            </InputLabel>
-                            <Select
-                                value={statusFilter}
-                                label={t('status') || 'Holat'}
-                                onChange={(e) => setStatusFilter(e.target.value)}
-                                sx={{
-                                    backgroundColor: isDark 
-                                        ? hexToRgba(theme.colors.primary, 0.05) 
-                                        : 'rgba(255, 255, 255, 0.9)',
-                                    border: isDark 
-                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
-                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                    '&:hover': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                    '&.Mui-focused': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                    '& .MuiOutlinedInput-notchedOutline': {
-                                        borderColor: isDark 
-                                            ? hexToRgba(theme.colors.primary, 0.2) 
-                                            : hexToRgba(theme.colors.primary, 0.15),
-                                    },
-                                    '&:hover .MuiOutlinedInput-notchedOutline': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                }}
-                            >
-                                <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
-                                <MenuItem value="0">{t('booking_status_created')}</MenuItem>
-                                <MenuItem value="1">{t('booking_status_completed')}</MenuItem>
-                                <MenuItem value="2">{t('booking_status_cancelled')}</MenuItem>
-                                <MenuItem value="3">{t('booking_status_arrived')}</MenuItem>
-                            </Select>
-                        </FormControl>
-                        <FormControl size="small" sx={{ minWidth: 150, flexShrink: 0 }}>
-                            <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
-                                {t('payment_status') || 'To\'lov holati'}
-                            </InputLabel>
-                            <Select
-                                value={paymentFilter}
-                                label={t('payment_status') || 'To\'lov holati'}
-                                onChange={(e) => setPaymentFilter(e.target.value)}
-                                sx={{
-                                    backgroundColor: isDark 
-                                        ? hexToRgba(theme.colors.primary, 0.05) 
-                                        : 'rgba(255, 255, 255, 0.9)',
-                                    border: isDark 
-                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
-                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                    '&:hover': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                    '&.Mui-focused': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                    '& .MuiOutlinedInput-notchedOutline': {
-                                        borderColor: isDark 
-                                            ? hexToRgba(theme.colors.primary, 0.2) 
-                                            : hexToRgba(theme.colors.primary, 0.15),
-                                    },
-                                    '&:hover .MuiOutlinedInput-notchedOutline': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                }}
-                            >
-                                <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
-                                <MenuItem value="0">{t('booking_payment_pending')}</MenuItem>
-                                <MenuItem value="1">{t('booking_payment_paid')}</MenuItem>
-                            </Select>
-                        </FormControl>
-                        {/* Doctor Filter - Only for admin and superadmin */}
-                        {(userData?.userType?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'admin' ||
-                          userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
-                            <Autocomplete
-                                options={doctors}
-                                getOptionLabel={(option) => {
-                                    const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ');
-                                    return name || 'Noma\'lum';
-                                }}
-                                value={doctorFilter}
-                                onChange={(event, newValue) => {
-                                    setDoctorFilter(newValue);
-                                }}
-                                size="small"
-                                sx={{
-                                    minWidth: 200,
-                                    flexShrink: 0,
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark 
-                                            ? hexToRgba(theme.colors.primary, 0.05) 
-                                            : 'rgba(255, 255, 255, 0.9)',
-                                        border: isDark 
-                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
-                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                        '&:hover': {
-                                            borderColor: theme.colors.primary,
-                                        },
-                                        '&.Mui-focused': {
-                                            borderColor: theme.colors.primary,
-                                        },
-                                    },
-                                    '& .MuiInputBase-input': {
-                                        color: isDark ? '#ffffff' : '#1a1a1a',
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                    },
-                                }}
-                                renderInput={(params) => (
-                                    <TextField
-                                        {...params}
-                                        label={t('doctor') || 'Shifokor'}
-                                        placeholder={t('select_doctor') || 'Shifokorni tanlang'}
-                                    />
-                                )}
-                                renderOption={(props, option) => (
-                                    <Box component="li" {...props}>
-                                        <Typography variant="body2">
-                                            {[option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || 'Noma\'lum'}
-                                        </Typography>
-                                    </Box>
-                                )}
-                                isOptionEqualToValue={(option, value) => option.id === value?.id}
-                                noOptionsText={t('no_doctors_found') || 'Shifokorlar topilmadi'}
-                            />
-                        )}
                     </Box>
 
                     {/* Data Grid */}
