@@ -97,12 +97,22 @@ export default function ModernHeader({ user, title }) {
                 justifyContent: 'space-between',
             }}>
                 {/* Left side - Sidebar Toggle Icon and User Full Name */}
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <Box sx={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: 2,
+                    marginLeft: sidebarExpanded ? '220px' : '52px', // Sidebar left (10px) + sidebar width (240px/72px) = 250px/82px
+                    position: 'relative',
+                    zIndex: 10, // Icon va fullName sidebar ustida bo'lishi uchun
+                    transition: 'margin-left 0.3s ease',
+                }}>
                     {/* Sidebar Toggle Icon */}
                     <IconButton
                         onClick={toggleSidebar}
                         sx={{
                             color: isDark ? '#ffffff' : '#1a1a1a',
+                            position: 'relative',
+                            zIndex: 11,
                             '&:hover': {
                                 backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
                             },
@@ -121,9 +131,10 @@ export default function ModernHeader({ user, title }) {
                         variant="h6" 
                         sx={{ 
                             fontWeight: 600,
-                            paddingLeft: sidebarExpanded ? '0px' : '0px',
                             color: isDark ? '#ffffff' : '#1a1a1a',
                             fontSize: '1.25rem',
+                            position: 'relative',
+                            zIndex: 11,
                         }}
                     >
                         {fullName}

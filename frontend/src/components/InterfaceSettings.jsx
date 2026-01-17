@@ -17,6 +17,8 @@ import {
     LightMode as LightModeIcon,
     DarkMode as DarkModeIcon,
     BrightnessAuto as BrightnessAutoIcon,
+    ViewSidebar as ViewSidebarIcon,
+    ViewCompact as ViewCompactIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
@@ -25,7 +27,7 @@ import { useTheme as useMuiTheme } from '@mui/material';
 
 export default function InterfaceSettings({ open, onClose }) {
     const { t } = useTranslation();
-    const { theme, themeId, themeMode, actualMode, changeTheme, changeThemeMode } = useTheme();
+    const { theme, themeId, themeMode, actualMode, changeTheme, changeThemeMode, sidebarExpanded, setSidebarExpanded } = useTheme();
     const muiTheme = useMuiTheme();
     const isDark = actualMode === 'dark';
     const themes = getThemeList(true); // Dark theme'ni menu color'dan olib tashlaymiz
@@ -43,6 +45,15 @@ export default function InterfaceSettings({ open, onClose }) {
         }
         changeTheme(newThemeId);
         // changeTheme funksiyasi allaqachon API'ga saqlaydi
+    };
+
+    const handleLayoutChange = (event, newLayout) => {
+        if (newLayout !== null) {
+            // newLayout = 'standard' yoki 'classic'
+            // 'standard' = expanded (true), 'classic' = compact (false)
+            const isExpanded = newLayout === 'standard';
+            setSidebarExpanded(isExpanded);
+        }
     };
 
     return (
@@ -86,6 +97,70 @@ export default function InterfaceSettings({ open, onClose }) {
 
                 {/* Content */}
                 <Box>
+                    {/* Andoza (Layout) */}
+                    <Box sx={{ mb: 4 }}>
+                        <Typography
+                            variant="subtitle2"
+                            sx={{
+                                mb: 2,
+                                color: 'text.secondary',
+                                fontWeight: 600,
+                                fontSize: '0.875rem',
+                            }}
+                        >
+                            {t('layout') || 'Andoza'}
+                        </Typography>
+                        <ToggleButtonGroup
+                            value={sidebarExpanded ? 'standard' : 'classic'}
+                            exclusive
+                            onChange={handleLayoutChange}
+                            fullWidth
+                            sx={{
+                                '& .MuiToggleButton-root': {
+                                    py: 1.5,
+                                    borderRadius: '12px',
+                                    border: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : '2px solid #e0e0e0',
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    flex: 1,
+                                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'transparent',
+                                    color: 'text.primary',
+                                    '&:not(:last-of-type)': {
+                                        marginRight: '8px',
+                                    },
+                                    '&.Mui-selected': {
+                                        backgroundColor: `${theme.colors.primary}15`,
+                                        borderColor: theme.colors.primary,
+                                        color: theme.colors.primary,
+                                        '&:hover': {
+                                            backgroundColor: `${theme.colors.primary}25`,
+                                        },
+                                    },
+                                    '&:hover': {
+                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                },
+                            }}
+                        >
+                            <ToggleButton value="standard">
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <ViewSidebarIcon fontSize="small" />
+                                    <Typography variant="body2" fontWeight="inherit">
+                                        {t('standard') || 'Standart'}
+                                    </Typography>
+                                </Box>
+                            </ToggleButton>
+                            <ToggleButton value="classic">
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <ViewCompactIcon fontSize="small" />
+                                    <Typography variant="body2" fontWeight="inherit">
+                                        {t('classic') || 'Klassik'}
+                                    </Typography>
+                                </Box>
+                            </ToggleButton>
+                        </ToggleButtonGroup>
+                    </Box>
+
                     {/* Theme Mode (Light/Dark/System) */}
                     <Box sx={{ mb: 4 }}>
                         <Typography

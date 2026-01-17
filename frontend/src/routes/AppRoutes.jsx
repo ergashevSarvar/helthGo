@@ -18,6 +18,7 @@ import DoctorPatients from '../pages/DoctorPatients';
 import DoctorReports from '../pages/DoctorReports';
 import QueueDisplay from '../pages/QueueDisplay';
 import Partners from '../pages/Partners';
+import Reports from '../pages/Reports';
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
 import PublicMedicalReport from '../pages/PublicMedicalReport';
 
@@ -102,6 +103,11 @@ export default function AppRoutes() {
             <Route path="/partners" element={
                 <RoleProtectedRoute roles={["admin", "superadmin"]}>
                     <Partners />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/reports" element={
+                <RoleProtectedRoute roles={["admin", "superadmin"]}>
+                    <Reports />
                 </RoleProtectedRoute>
             } />
             <Route path="/patients" element={
