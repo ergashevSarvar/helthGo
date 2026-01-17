@@ -102,6 +102,7 @@ export default function DoctorPatients() {
     const [recommendationData, setRecommendationData] = useState('');
     const [medicalReportId, setMedicalReportId] = useState(null);
     const [savingReport, setSavingReport] = useState(false);
+    const [isReadOnly, setIsReadOnly] = useState(false); // Admin va superadmin uchun faqat ko'rish rejimi
     const { t, i18n } = useTranslation();
     const qrCanvasRef = useRef(null);
 
@@ -622,12 +623,29 @@ export default function DoctorPatients() {
                 const isArrived = params.row.status === 3;
                 const canEdit = params.row.status === 0 || params.row.status === 3;
                 const userType = userData?.userType || userData?.user_type;
+                const isAdmin = userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin';
                 
-                // Admin va superadmin uchun yashirish
-                if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
-                    return null;
+                // Admin va superadmin uchun faqat xulosa icon (ko'rish uchun)
+                if (isAdmin) {
+                    return (
+                        <IconButton
+                            size="small"
+                            onClick={() => handleOpenReport(params.row)}
+                            sx={{ 
+                                color: theme.colors.primary,
+                                padding: '4px',
+                                '&:hover': { 
+                                    backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
+                                    color: theme.colors.primary,
+                                }
+                            }}
+                        >
+                            <ReportIcon fontSize="small" />
+                        </IconButton>
+                    );
                 }
                 
+                // Doctor uchun xulosa icon va switch
                 return (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <IconButton
@@ -662,9 +680,8 @@ export default function DoctorPatients() {
                 );
             },
             hide: () => {
-                const userType = userData?.userType || userData?.user_type;
-                // Admin va superadmin uchun bu ustunni yashirish
-                return userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin';
+                // Amallar ustuni barcha rollar uchun ko'rinadi
+                return false;
             }
         },
         {
@@ -777,8 +794,12 @@ export default function DoctorPatients() {
         console.log('Booking:', booking);
         console.log('Booking Status:', booking.status);
         
-        // Check if patient has arrived (status = 3) - Switch unchecked means status !== 3
-        if (booking.status !== 3) {
+        const userType = userData?.userType || userData?.user_type;
+        const isAdmin = userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin';
+        
+        // Admin va superadmin uchun status tekshiruvini o'tkazib yuborish (faqat ko'rish uchun)
+        // Doctor uchun status = 3 bo'lishi kerak
+        if (!isAdmin && booking.status !== 3) {
             const patientName = getPatientFullNameForDialog(booking);
             const message = `${patientName} ${t('patient_arrival_not_confirmed') || 'yetib kelganligi tasdiqlanmagan'}`;
             toast.error(message, {
@@ -788,7 +809,10 @@ export default function DoctorPatients() {
             return;
         }
         
-        // Status is 3 (arrived), open the report drawer
+        // Admin va superadmin uchun faqat ko'rish rejimi
+        setIsReadOnly(isAdmin);
+        
+        // Status is 3 (arrived) yoki admin/superadmin, open the report drawer
         setReportBooking(booking);
         setActiveStep(0);
         setMedicalReportId(null);

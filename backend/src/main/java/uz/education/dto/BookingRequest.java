@@ -17,9 +17,12 @@ public class BookingRequest {
     private String partnerId;    // Optional partner ID
     private LocalDate startDate; // For date range filtering
     private LocalDate endDate;   // For date range filtering
+    private LocalDate dateFrom;  // For created date (insTime) range filtering
+    private LocalDate dateTo;    // For created date (insTime) range filtering
     private LocalDate date;      // For single date filtering (e.g., available time slots)
     private String time;         // For time filtering (24 hourly format, e.g., "9:30", "15:25")
     private String lang;         // Language parameter for category names (uz/ru)
+    private String searchText;   // For search text filtering
 
     public String getId() {
         return id;
@@ -155,6 +158,30 @@ public class BookingRequest {
 
     public void setPartnerId(String partnerId) {
         this.partnerId = partnerId;
+    }
+
+    public LocalDate getDateFrom() {
+        return dateFrom;
+    }
+
+    public void setDateFrom(LocalDate dateFrom) {
+        this.dateFrom = dateFrom;
+    }
+
+    public LocalDate getDateTo() {
+        return dateTo;
+    }
+
+    public void setDateTo(LocalDate dateTo) {
+        this.dateTo = dateTo;
+    }
+
+    public String getSearchText() {
+        return searchText;
+    }
+
+    public void setSearchText(String searchText) {
+        this.searchText = searchText;
     }
 }
 

@@ -70,9 +70,36 @@ public class BookingController {
     public ResponseEntity<ApiResponse<List<Booking>>> getAllBookings(@RequestBody(required = false) BookingRequest request) {
         try {
             List<Booking> bookings;
-            if (request != null && request.getStartDate() != null && request.getEndDate() != null) {
+            
+            // If dateFrom and dateTo are provided, use new filter method (filters by insTime)
+            if (request != null && request.getDateFrom() != null && request.getDateTo() != null) {
+                bookings = bookingService.getAllBookingsWithFilters(
+                    request.getDoctorId(),
+                    request.getStatus(),
+                    request.getStatusPayment(),
+                    request.getDateFrom(),
+                    request.getDateTo(),
+                    request.getSearchText()
+                );
+            } 
+            // If startDate and endDate are provided, use old method (filters by startTime/finishedTime)
+            else if (request != null && request.getStartDate() != null && request.getEndDate() != null) {
                 bookings = bookingService.getAllBookingsByDateRange(request.getStartDate(), request.getEndDate());
-            } else {
+            } 
+            // If only filters are provided (without dates), filter by those
+            else if (request != null && (request.getDoctorId() != null || request.getStatus() != null || 
+                     request.getStatusPayment() != null || (request.getSearchText() != null && !request.getSearchText().trim().isEmpty()))) {
+                bookings = bookingService.getAllBookingsWithFilters(
+                    request.getDoctorId(),
+                    request.getStatus(),
+                    request.getStatusPayment(),
+                    null, // dateFrom
+                    null, // dateTo
+                    request.getSearchText()
+                );
+            } 
+            // Otherwise, get all bookings
+            else {
                 bookings = bookingService.getAllBookings();
             }
             return ResponseEntity.ok(ApiResponse.success(bookings, "Booking'lar muvaffaqiyatli olindi"));

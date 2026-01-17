@@ -114,6 +114,108 @@ public class BookingService {
         return bookingRepository.findAllActive();
     }
 
+    /**
+     * Get all bookings filtered by created date (insTime) range
+     */
+    public List<Booking> getAllBookingsByCreatedDateRange(LocalDate startDate, LocalDate endDate) {
+        if (startDate != null && endDate != null) {
+            return bookingRepository.findAllActive().stream()
+                    .filter(booking -> {
+                        // Filter by insTime (created date) only
+                        if (booking.getInsTime() != null) {
+                            LocalDate insDate = booking.getInsTime().toInstant()
+                                .atZone(java.time.ZoneId.systemDefault())
+                                .toLocalDate();
+                            return !insDate.isBefore(startDate) && !insDate.isAfter(endDate);
+                        }
+                        return false;
+                    })
+                    .toList();
+        }
+        return bookingRepository.findAllActive();
+    }
+
+    /**
+     * Get all bookings with multiple filters (doctorId, status, statusPayment, dateFrom, dateTo, searchText)
+     * dateFrom and dateTo filter by insTime (created date)
+     */
+    public List<Booking> getAllBookingsWithFilters(String doctorId, Integer status, Integer statusPayment, 
+                                                    LocalDate dateFrom, LocalDate dateTo, String searchText) {
+        return bookingRepository.findAllActive().stream()
+                .filter(booking -> {
+                    // Filter by doctorId
+                    if (doctorId != null && !doctorId.trim().isEmpty()) {
+                        String bookingDoctorId = booking.getDoctorId();
+                        if (bookingDoctorId == null || !bookingDoctorId.equals(doctorId)) {
+                            return false;
+                        }
+                    }
+
+                    // Filter by status
+                    if (status != null) {
+                        Integer bookingStatus = booking.getStatus();
+                        if (bookingStatus == null || !bookingStatus.equals(status)) {
+                            return false;
+                        }
+                    }
+
+                    // Filter by statusPayment
+                    if (statusPayment != null) {
+                        Integer bookingStatusPayment = booking.getStatusPayment();
+                        if (bookingStatusPayment == null || !bookingStatusPayment.equals(statusPayment)) {
+                            return false;
+                        }
+                    }
+
+                    // Filter by created date (insTime)
+                    if (dateFrom != null && dateTo != null) {
+                        if (booking.getInsTime() != null) {
+                            LocalDate insDate = booking.getInsTime().toInstant()
+                                .atZone(java.time.ZoneId.systemDefault())
+                                .toLocalDate();
+                            if (insDate.isBefore(dateFrom) || insDate.isAfter(dateTo)) {
+                                return false;
+                            }
+                        } else {
+                            return false;
+                        }
+                    }
+
+                    // Filter by searchText (patient name, phone, patientId)
+                    if (searchText != null && !searchText.trim().isEmpty()) {
+                        String searchLower = searchText.toLowerCase().trim();
+                        boolean matches = false;
+
+                        // Search in patient name
+                        if (booking.getPatientId() != null) {
+                            Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
+                            if (patientOpt.isPresent()) {
+                                User patient = patientOpt.get();
+                                String patientName = (patient.getLastname() + " " + 
+                                                    patient.getFirstname() + " " + 
+                                                    (patient.getMiddlename() != null ? patient.getMiddlename() : ""))
+                                                    .toLowerCase();
+                                String patientPhone = (patient.getPhone() != null ? patient.getPhone() : 
+                                                      (patient.getPhone1() != null ? patient.getPhone1() : ""))
+                                                      .toLowerCase();
+                                String patientId = booking.getPatientId().toLowerCase();
+
+                                matches = patientName.contains(searchLower) || 
+                                         patientPhone.contains(searchLower) || 
+                                         patientId.contains(searchLower);
+                            }
+                        }
+
+                        if (!matches) {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                })
+                .collect(Collectors.toList());
+    }
+
     public List<Booking> getBookingsByDoctorId(String doctorId) {
         return bookingRepository.findByDoctorId(doctorId);
     }
