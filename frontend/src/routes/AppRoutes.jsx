@@ -19,6 +19,14 @@ import DoctorReports from '../pages/DoctorReports';
 import QueueDisplay from '../pages/QueueDisplay';
 import Partners from '../pages/Partners';
 import Reports from '../pages/Reports';
+import FinancialRevenueReport from '../pages/reports/FinancialRevenueReport';
+import BookingStatisticsReport from '../pages/reports/BookingStatisticsReport';
+import DoctorPerformanceReport from '../pages/reports/DoctorPerformanceReport';
+import PatientDemographicsReport from '../pages/reports/PatientDemographicsReport';
+import ClinicKPIReport from '../pages/reports/ClinicKPIReport';
+import MedicalReportsReport from '../pages/reports/MedicalReportsReport';
+import PaymentTransactionReport from '../pages/reports/PaymentTransactionReport';
+import HolidayWorkingHoursReport from '../pages/reports/HolidayWorkingHoursReport';
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
 import PublicMedicalReport from '../pages/PublicMedicalReport';
 
@@ -108,6 +116,46 @@ export default function AppRoutes() {
             <Route path="/reports" element={
                 <RoleProtectedRoute roles={["admin", "superadmin"]}>
                     <Reports />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/reports/financial-revenue" element={
+                <RoleProtectedRoute roles={["admin", "superadmin"]}>
+                    <FinancialRevenueReport />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/reports/booking-statistics" element={
+                <RoleProtectedRoute roles={["admin", "superadmin"]}>
+                    <BookingStatisticsReport />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/reports/doctor-performance" element={
+                <RoleProtectedRoute roles={["admin", "superadmin"]}>
+                    <DoctorPerformanceReport />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/reports/patient-demographics" element={
+                <RoleProtectedRoute roles={["admin", "superadmin"]}>
+                    <PatientDemographicsReport />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/reports/clinic-kpi" element={
+                <RoleProtectedRoute roles={["admin", "superadmin"]}>
+                    <ClinicKPIReport />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/reports/medical-reports" element={
+                <RoleProtectedRoute roles={["admin", "superadmin"]}>
+                    <MedicalReportsReport />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/reports/payment-transactions" element={
+                <RoleProtectedRoute roles={["admin", "superadmin"]}>
+                    <PaymentTransactionReport />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/reports/holiday-working-hours" element={
+                <RoleProtectedRoute roles={["admin", "superadmin"]}>
+                    <HolidayWorkingHoursReport />
                 </RoleProtectedRoute>
             } />
             <Route path="/patients" element={

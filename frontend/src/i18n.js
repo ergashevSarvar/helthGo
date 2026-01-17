@@ -355,6 +355,120 @@ const resources = {
             "partner_lastname_required": "Familiya kiritilishi shart",
             "partner_bonus_percent_required": "Bonus foizi kiritilishi shart va 0 dan katta bo'lishi kerak",
 
+            // Reports
+            "reports": "Hisobotlar",
+            "financial_reports": "Moliyaviy hisobotlar",
+            "operational_reports": "Operatsion hisobotlar",
+            "medical_reports": "Tibbiy hisobotlar",
+            "management_reports": "Boshqaruv hisobotlari",
+
+            // Financial Revenue Report
+            "revenue_report": "Daromad hisoboti",
+            "revenue_report_title": "Moliyaviy daromad hisoboti",
+            "revenue_report_description": "Kunlik/oylik daromad statistikasi (naqd, karta, Payme)",
+            "total_revenue": "Umumiy daromad",
+            "cash_revenue": "Naqd daromad",
+            "card_revenue": "Karta daromadi",
+            "payme_revenue": "Payme daromadi",
+            "revenue_by_doctor": "Shifokorlar bo'yicha daromad",
+            "revenue_trend": "Daromad tendensiyasi",
+
+            // Booking and Queue Statistics
+            "booking_statistics": "Bron va navbat statistikasi",
+            "booking_statistics_title": "Bron va navbat statistikasi",
+            "booking_statistics_description": "Kunlik bronlar soni, holatlar va navbat uzunligi",
+            "total_bookings": "Umumiy bronlar",
+            "completed_bookings": "Yakunlangan bronlar",
+            "cancelled_bookings": "Bekor qilingan bronlar",
+            "pending_bookings": "Kutilayotgan bronlar",
+            "average_queue_length": "O'rtacha navbat uzunligi",
+            "booking_by_day": "Kunlar bo'yicha bronlar",
+
+            // Doctor Performance Report
+            "doctor_performance": "Shifokor ishlashi",
+            "doctor_performance_title": "Shifokor ishlashi hisoboti",
+            "doctor_performance_description": "Shifokorlarning bronlari, daromadi va ta'tillar statistikasi",
+            "doctor_bookings_count": "Bronlar soni",
+            "doctor_revenue": "Shifokor daromadi",
+            "doctor_holidays": "Ta'tillar",
+            "doctor_working_hours": "Ish vaqti",
+            "performance_by_doctor": "Shifokorlar bo'yicha ishlash",
+
+            // Patient Demographics
+            "patient_demographics": "Bemor demografiyasi",
+            "patient_demographics_title": "Bemor demografiyasi va statistikasi",
+            "patient_demographics_description": "Bemorlar yoshi, jinsi va shikoyatlari bo'yicha tahlil",
+            "total_patients": "Umumiy bemorlar",
+            "new_patients": "Yangi bemorlar",
+            "returning_patients": "Qaytgan bemorlar",
+            "patients_by_age": "Yosh bo'yicha bemorlar",
+            "patients_by_gender": "Jins bo'yicha bemorlar",
+            "common_complaints": "Keng tarqalgan shikoyatlar",
+
+            // Medical Reports and Diagnosis
+            "medical_diagnosis_report": "Tibbiy hisobotlar va tashxislar",
+            "medical_diagnosis_report_title": "Tibbiy hisobotlar va tashxislar",
+            "medical_diagnosis_report_description": "Kasallik turlari, tavsiyalar va hisobot holatlari",
+            "total_medical_reports": "Umumiy tibbiy hisobotlar",
+            "completed_reports": "Yakunlangan hisobotlar",
+            "pending_reports": "Kutilayotgan hisobotlar",
+            "diagnosis_types": "Tashxis turlari",
+            "treatment_recommendations": "Davolash tavsiyalari",
+
+            // Payment and Transaction Report
+            "payment_transaction_report": "To'lov va tranzaksiya hisoboti",
+            "payment_transaction_report_title": "To'lov va tranzaksiya hisoboti",
+            "payment_transaction_report_description": "To'lov holatlari, tranzaksiyalar va qaytarishlar",
+            "total_transactions": "Umumiy tranzaksiyalar",
+            "successful_payments": "Muvaffaqiyatli to'lovlar",
+            "failed_payments": "Muvaffaqiyatsiz to'lovlar",
+            "refunded_payments": "Qaytarilgan to'lovlar",
+            "payment_methods": "To'lov usullari",
+
+            // Holiday and Working Hours Report
+            "holiday_workhours_report": "Ta'til va ish vaqti hisoboti",
+            "holiday_workhours_report_title": "Ta'til va ish vaqti hisoboti",
+            "holiday_workhours_report_description": "Shifokorlarning ta'tillari va ish jadvali",
+            "total_holidays": "Umumiy ta'tillar",
+            "holidays_by_type": "Tur bo'yicha ta'tillar",
+            "working_days": "Ish kunlari",
+            "working_hours": "Ish soatlari",
+            "schedule_overview": "Jadval umumiy ko'rinishi",
+
+            // Clinic KPI Dashboard
+            "clinic_kpi_dashboard": "Klinika KPI boshqaruvi",
+            "clinic_kpi_dashboard_title": "Klinika KPI boshqaruvi",
+            "clinic_kpi_dashboard_description": "Umumiy bronlar, daromad va shifokor bandligi ko'rsatkichi",
+            "clinic_overview": "Klinika umumiy ko'rinishi",
+            "monthly_revenue": "Oylik daromad",
+            "booking_rate": "Bron qilish tezligi",
+            "doctor_utilization": "Shifokor bandligi",
+            "patient_satisfaction": "Bemor qoniqishi",
+
+            // Export and Filters
+            "export_excel": "Excelga eksport",
+            "export_pdf": "PDFga eksport",
+            "export_csv": "CSVga eksport",
+            "date_range": "Sana oralig'i",
+            "select_date_range": "Sana oralig'ini tanlang",
+            "from_date": "Dan",
+            "to_date": "Gacha",
+            "apply_filters": "Filtrlarni qo'llash",
+            "clear_filters": "Filtrlarni tozalash",
+            "loading_data": "Ma'lumotlar yuklanmoqda...",
+            "no_data_available": "Ma'lumot mavjud emas",
+            "refresh_data": "Ma'lumotlarni yangilash",
+            "view_report": "Ko'rish",
+            "report_categories": "Hisobot kategoriyalari",
+            "clinic_overview": "Klinika umumiy ko'rinishi",
+
+            // Additional Report Translations
+            "working_days_per_week": "Haftada ish kunlari",
+            "working_hours_per_week": "Haftada ish soatlari",
+            "doctor_name": "Shifokor ismi",
+            "working_hours_summary": "Ish vaqti umumiy ko'rinishi",
+            "total_transaction_amount": "Umumiy tranzaksiya summasi",
+
         }
     },
     ru: {
@@ -701,6 +815,120 @@ const resources = {
             "partner_firstname_required": "Имя обязательно для заполнения",
             "partner_lastname_required": "Фамилия обязательна для заполнения",
             "partner_bonus_percent_required": "Бонусный процент обязателен и должен быть больше 0",
+
+            // Reports
+            "reports": "Отчеты",
+            "financial_reports": "Финансовые отчеты",
+            "operational_reports": "Операционные отчеты",
+            "medical_reports": "Медицинские отчеты",
+            "management_reports": "Управленческие отчеты",
+
+            // Financial Revenue Report
+            "revenue_report": "Отчет о доходах",
+            "revenue_report_title": "Финансовый отчет о доходах",
+            "revenue_report_description": "Ежедневная/ежемесячная статистика доходов (наличные, карта, Payme)",
+            "total_revenue": "Общий доход",
+            "cash_revenue": "Наличный доход",
+            "card_revenue": "Доход по карте",
+            "payme_revenue": "Payme доход",
+            "revenue_by_doctor": "Доход по врачам",
+            "revenue_trend": "Тенденция доходов",
+
+            // Booking and Queue Statistics
+            "booking_statistics": "Статистика бронирования и очередей",
+            "booking_statistics_title": "Статистика бронирования и очередей",
+            "booking_statistics_description": "Количество ежедневных бронирований, статусы и длина очередей",
+            "total_bookings": "Всего бронирований",
+            "completed_bookings": "Завершенные бронирования",
+            "cancelled_bookings": "Отмененные бронирования",
+            "pending_bookings": "Ожидающие бронирования",
+            "average_queue_length": "Средняя длина очереди",
+            "booking_by_day": "Бронирования по дням",
+
+            // Doctor Performance Report
+            "doctor_performance": "Производительность врача",
+            "doctor_performance_title": "Отчет о производительности врача",
+            "doctor_performance_description": "Статистика бронирований, доходов и отпусков врачей",
+            "doctor_bookings_count": "Количество бронирований",
+            "doctor_revenue": "Доход врача",
+            "doctor_holidays": "Отпуска",
+            "doctor_working_hours": "Рабочие часы",
+            "performance_by_doctor": "Производительность по врачам",
+
+            // Patient Demographics
+            "patient_demographics": "Демография пациентов",
+            "patient_demographics_title": "Демография и статистика пациентов",
+            "patient_demographics_description": "Анализ возраста, пола и жалоб пациентов",
+            "total_patients": "Всего пациентов",
+            "new_patients": "Новые пациенты",
+            "returning_patients": "Возвращающиеся пациенты",
+            "patients_by_age": "Пациенты по возрасту",
+            "patients_by_gender": "Пациенты по полу",
+            "common_complaints": "Распространенные жалобы",
+
+            // Medical Reports and Diagnosis
+            "medical_diagnosis_report": "Медицинские отчеты и диагнозы",
+            "medical_diagnosis_report_title": "Медицинские отчеты и диагнозы",
+            "medical_diagnosis_report_description": "Типы заболеваний, рекомендации и статусы отчетов",
+            "total_medical_reports": "Всего медицинских отчетов",
+            "completed_reports": "Завершенные отчеты",
+            "pending_reports": "Ожидающие отчеты",
+            "diagnosis_types": "Типы диагнозов",
+            "treatment_recommendations": "Рекомендации по лечению",
+
+            // Payment and Transaction Report
+            "payment_transaction_report": "Отчет по платежам и транзакциям",
+            "payment_transaction_report_title": "Отчет по платежам и транзакциям",
+            "payment_transaction_report_description": "Статусы платежей, транзакции и возвраты",
+            "total_transactions": "Всего транзакций",
+            "successful_payments": "Успешные платежи",
+            "failed_payments": "Неудачные платежи",
+            "refunded_payments": "Возвращенные платежи",
+            "payment_methods": "Методы оплаты",
+
+            // Holiday and Working Hours Report
+            "holiday_workhours_report": "Отчет об отпусках и рабочих часах",
+            "holiday_workhours_report_title": "Отчет об отпусках и рабочих часах",
+            "holiday_workhours_report_description": "Отпуска врачей и рабочее расписание",
+            "total_holidays": "Всего отпусков",
+            "holidays_by_type": "Отпуска по типам",
+            "working_days": "Рабочие дни",
+            "working_hours": "Рабочие часы",
+            "schedule_overview": "Обзор расписания",
+
+            // Clinic KPI Dashboard
+            "clinic_kpi_dashboard": "Управление KPI клиники",
+            "clinic_kpi_dashboard_title": "Управление KPI клиники",
+            "clinic_kpi_dashboard_description": "Общие бронирования, доход и показатель занятости врачей",
+            "clinic_overview": "Обзор клиники",
+            "monthly_revenue": "Месячный доход",
+            "booking_rate": "Скорость бронирования",
+            "doctor_utilization": "Занятость врачей",
+            "patient_satisfaction": "Удовлетворенность пациентов",
+
+            // Export and Filters
+            "export_excel": "Экспорт в Excel",
+            "export_pdf": "Экспорт в PDF",
+            "export_csv": "Экспорт в CSV",
+            "date_range": "Диапазон дат",
+            "select_date_range": "Выберите диапазон дат",
+            "from_date": "С",
+            "to_date": "По",
+            "apply_filters": "Применить фильтры",
+            "clear_filters": "Очистить фильтры",
+            "loading_data": "Загрузка данных...",
+            "no_data_available": "Данные недоступны",
+            "refresh_data": "Обновить данные",
+            "view_report": "Просмотр",
+            "report_categories": "Категории отчетов",
+            "clinic_overview": "Обзор клиники",
+
+            // Additional Report Translations
+            "working_days_per_week": "Рабочие дни в неделю",
+            "working_hours_per_week": "Рабочие часы в неделю",
+            "doctor_name": "Имя врача",
+            "working_hours_summary": "Сводка рабочих часов",
+            "total_transaction_amount": "Общая сумма транзакций",
 
         }
     }

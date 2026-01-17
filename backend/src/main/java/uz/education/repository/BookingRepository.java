@@ -46,5 +46,8 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
     // Statistics queries - get all paid bookings, filtering will be done in service
     @Query("SELECT b FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
     List<Booking> findAllPaidBookings();
+
+    @Query("SELECT b FROM Booking b WHERE b.startTime >= ?1 AND b.startTime <= ?2 AND b.isDeleted = 0")
+    List<Booking> findByStartTimeBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
 }
 
