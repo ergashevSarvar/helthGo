@@ -13,6 +13,7 @@ import {
     ListItemIcon,
     ListItemText,
     Divider,
+    Drawer,
 } from '@mui/material';
 import {
     Notifications as NotificationsIcon,
@@ -20,12 +21,14 @@ import {
     Logout as LogoutIcon,
     Palette as PaletteIcon,
     KeyboardArrowDown as KeyboardArrowDownIcon,
+    Queue as QueueIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import InterfaceSettings from './InterfaceSettings';
 import LanguageSwitcher from './LanguageSwitcher';
+import QueueDisplay from '../pages/QueueDisplay';
 import api from '../api/axios';
 import { useTheme as useMuiTheme } from '@mui/material';
 
@@ -37,6 +40,7 @@ export default function ModernHeader({ user, title }) {
     const isDark = actualMode === 'dark';
     const [anchorEl, setAnchorEl] = React.useState(null);
     const [interfaceSettingsOpen, setInterfaceSettingsOpen] = React.useState(false);
+    const [queueDrawerOpen, setQueueDrawerOpen] = React.useState(false);
 
     const handleProfileMenuOpen = (event) => {
         setAnchorEl(event.currentTarget);
@@ -108,6 +112,19 @@ export default function ModernHeader({ user, title }) {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                     {/* Language Switcher */}
                     <LanguageSwitcher />
+
+                    {/* Navbatlar (Queues) Icon */}
+                    <IconButton
+                        onClick={() => setQueueDrawerOpen(true)}
+                        sx={{
+                            '&:hover': {
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                            },
+                        }}
+                        title={t('queues') || 'Navbatlar'}
+                    >
+                        <QueueIcon sx={{ fontSize: '24px', color: 'text.primary' }} />
+                    </IconButton>
 
                     {/* Notifications */}
                     <IconButton
@@ -233,6 +250,24 @@ export default function ModernHeader({ user, title }) {
                         open={interfaceSettingsOpen}
                         onClose={() => setInterfaceSettingsOpen(false)}
                     />
+
+                    {/* Queue Display Drawer */}
+                    <Drawer
+                        anchor="right"
+                        open={queueDrawerOpen}
+                        onClose={() => setQueueDrawerOpen(false)}
+                        sx={{
+                            '& .MuiDrawer-paper': {
+                                width: '100%',
+                                maxWidth: '100vw',
+                                height: '100vh',
+                            },
+                        }}
+                    >
+                        <Box sx={{ height: '100%', overflow: 'auto' }}>
+                            <QueueDisplay />
+                        </Box>
+                    </Drawer>
                 </Box>
             </Toolbar>
         </AppBar>

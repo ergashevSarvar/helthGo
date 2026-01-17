@@ -816,6 +816,68 @@ export default function DoctorPatients() {
         return parts.join(' ') || 'Noma\'lum';
     };
 
+    // Date validation function
+    const validateDateRange = (fromDate, toDate, showError = true) => {
+        if (!fromDate || !toDate) {
+            return true; // If one is empty, validation passes
+        }
+
+        const from = new Date(fromDate);
+        const to = new Date(toDate);
+
+        // Check if dates are valid
+        if (isNaN(from.getTime()) || isNaN(to.getTime())) {
+            if (showError) {
+                toast.error(t('date_validation_error') || 'Sana xato kiritildi', {
+                    position: 'top-right',
+                    autoClose: 3000,
+                });
+            }
+            return false;
+        }
+
+        // Check if "to" date is greater than or equal to "from" date
+        if (to < from) {
+            if (showError) {
+                toast.error(t('date_range_validation_error') || '"Gacha" sanasi "Dan" sanasidan kichik bo\'lmasligi kerak', {
+                    position: 'top-right',
+                    autoClose: 3000,
+                });
+            }
+            return false;
+        }
+
+        return true;
+    };
+
+    const handleDateFromChange = (e) => {
+        const newDateFrom = e.target.value;
+        
+        // If dateTo is set, validate the range
+        if (dateTo && newDateFrom) {
+            if (!validateDateRange(newDateFrom, dateTo)) {
+                // If validation fails, don't update dateFrom
+                return;
+            }
+        }
+        
+        setDateFrom(newDateFrom);
+    };
+
+    const handleDateToChange = (e) => {
+        const newDateTo = e.target.value;
+        
+        // If dateFrom is set, validate the range
+        if (dateFrom && newDateTo) {
+            if (!validateDateRange(dateFrom, newDateTo)) {
+                // If validation fails, don't update dateTo
+                return;
+            }
+        }
+        
+        setDateTo(newDateTo);
+    };
+
     const handleOpenReport = async (booking) => {
         console.log('=== OPENING REPORT ===');
         console.log('Booking:', booking);
@@ -1270,7 +1332,7 @@ export default function DoctorPatients() {
                                         label={t('from_date') || 'Dan'}
                                         size="small"
                                         value={dateFrom}
-                                        onChange={(e) => setDateFrom(e.target.value)}
+                                        onChange={handleDateFromChange}
                                         InputLabelProps={{
                                             shrink: true,
                                         }}
@@ -1304,7 +1366,10 @@ export default function DoctorPatients() {
                                         label={t('to_date') || 'Gacha'}
                                         size="small"
                                         value={dateTo}
-                                        onChange={(e) => setDateTo(e.target.value)}
+                                        onChange={handleDateToChange}
+                                        inputProps={{
+                                            min: dateFrom || undefined, // Set minimum date to dateFrom
+                                        }}
                                         InputLabelProps={{
                                             shrink: true,
                                         }}

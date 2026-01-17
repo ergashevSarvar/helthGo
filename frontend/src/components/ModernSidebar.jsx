@@ -48,7 +48,7 @@ const SIDEBAR_WIDTH_COMPACT = 72;
 const getMenuItems = (userType, t) => {
     const commonItems = [
         { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
+        { text: t('hisobotlar'), icon: <DescriptionIcon />, id: 'reports' },
         'divider',
         { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
         { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit', color: 'error' },
@@ -61,7 +61,6 @@ const getMenuItems = (userType, t) => {
         { text: t('holidays'), icon: <HolidayIcon />, id: 'holidays' },
         { text: t('bookings'), icon: <BookingIcon />, id: 'bookings' },
         { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
-        { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
         { text: t('partners'), icon: <PartnerIcon />, id: 'partners' },
         'divider',
         { text: t('top_categories'), icon: <LooksOneIcon />, id: 'top_categories' },
@@ -69,6 +68,7 @@ const getMenuItems = (userType, t) => {
         { text: t('low_categories'), icon: <Looks3Icon />, id: 'low_categories' },
         { text: t('specializations'), icon: <SpecializationIcon />, id: 'specializations' },
         'divider',
+        { text: t('hisobotlar'), icon: <DescriptionIcon />, id: 'reports' },
         { text: t('settings'), icon: <SettingsIcon />, id: 'settings' },
         'divider',
         { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
@@ -80,8 +80,7 @@ const getMenuItems = (userType, t) => {
     const doctorItems = [
         { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
         { text: t('patients'), icon: <PatientsIcon />, id: 'doctor_patients' },
-        { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
-        { text: t('hisobot'), icon: <DescriptionIcon />, id: 'doctor_reports' },
+        { text: t('hisobotlar'), icon: <DescriptionIcon />, id: 'doctor_reports' },
         'divider',
         { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
         { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit', color: 'error' },
@@ -89,7 +88,7 @@ const getMenuItems = (userType, t) => {
 
     const userItems = [
         { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('queues'), icon: <QueueIcon />, id: 'navbatlar' },
+        { text: t('hisobotlar'), icon: <DescriptionIcon />, id: 'reports' },
         'divider',
         { text: t('profile'), icon: <PersonIcon />, id: 'profile' },
         { text: t('exit_system'), icon: <LogoutIcon />, id: 'exit', color: 'error' },
@@ -153,13 +152,6 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
             case 'patients':
                 navigate('/patients');
                 break;
-            case 'queues':
-                if (userRole?.toLowerCase() === 'doctor') {
-                    navigate('/bookings');
-                } else {
-                    navigate('/queues');
-                }
-                break;
             case 'top_categories':
                 navigate('/top-categories');
                 break;
@@ -179,10 +171,12 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                 navigate('/doctor-patients');
                 break;
             case 'doctor_reports':
-                navigate('/doctor-reports');
-                break;
-            case 'navbatlar':
-                window.open('/navbatlar-display', '_blank');
+            case 'reports':
+                if (userRole?.toLowerCase() === 'doctor') {
+                    navigate('/doctor-reports');
+                } else {
+                    navigate('/reports');
+                }
                 break;
             case 'settings':
                 navigate('/settings');
