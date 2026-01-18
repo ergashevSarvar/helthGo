@@ -570,7 +570,45 @@ public class BookingService {
 
     public Map<String, Object> saveBooking(Booking booking) {
         Booking saved = bookingRepository.save(booking);
+        
+        // If booking is paid (statusPayment = 1), cancel conflicting unpaid bookings
+        if (saved.getStatusPayment() != null && saved.getStatusPayment() == 1) {
+            cancelConflictingUnpaidBookings(saved.getDoctorId(), saved.getStartTime(), saved.getId());
+        }
+        
         return createEnhancedBookingResponse(saved);
+    }
+    
+    /**
+     * Cancel conflicting unpaid bookings for the same doctor and start time
+     * This is a helper method used by both saveBooking and markBookingAsPaidAndCancelConflicts
+     * 
+     * @param doctorId The doctor ID
+     * @param startTime The start time
+     * @param excludeBookingId The booking ID to exclude (current booking)
+     */
+    private void cancelConflictingUnpaidBookings(String doctorId, LocalDateTime startTime, String excludeBookingId) {
+        if (doctorId == null || startTime == null || excludeBookingId == null) {
+            return;
+        }
+        
+        List<Booking> conflictingBookings = bookingRepository.findConflictingUnpaidBookings(
+            doctorId,
+            startTime,
+            excludeBookingId
+        );
+        
+        // Soft delete all conflicting unpaid bookings
+        for (Booking conflictingBooking : conflictingBookings) {
+            conflictingBooking.setDeleted(1);
+            bookingRepository.save(conflictingBooking);
+        }
+        
+        if (!conflictingBookings.isEmpty()) {
+            System.out.println("Cancelled " + conflictingBookings.size() + 
+                " conflicting unpaid bookings for doctor " + doctorId + 
+                " at time " + startTime);
+        }
     }
 
     /**
@@ -764,6 +802,12 @@ public class BookingService {
         Optional<Booking> optionalBooking = bookingRepository.findActiveById(id);
         if (optionalBooking.isPresent()) {
             Booking booking = optionalBooking.get();
+            
+            // Store old values to check if they changed
+            String oldDoctorId = booking.getDoctorId();
+            LocalDateTime oldStartTime = booking.getStartTime();
+            Integer oldStatusPayment = booking.getStatusPayment();
+            
             booking.setPatientId(bookingDetails.getPatientId());
             booking.setDoctorId(bookingDetails.getDoctorId());
             booking.setLowCategoryId(bookingDetails.getLowCategoryId());
@@ -779,6 +823,23 @@ public class BookingService {
             booking.setNotes(bookingDetails.getNotes());
             booking.setPartnerId(bookingDetails.getPartnerId());
             Booking updated = bookingRepository.save(booking);
+            
+            // If booking payment status is updated to paid (statusPayment = 1), 
+            // cancel conflicting unpaid bookings for the new doctor and start time
+            if (updated.getStatusPayment() != null && updated.getStatusPayment() == 1) {
+                // Only cancel conflicts if:
+                // 1. Payment status changed from unpaid (0) to paid (1), OR
+                // 2. Doctor or start time changed (and booking is now paid)
+                boolean paymentStatusChanged = (oldStatusPayment == null || oldStatusPayment == 0) && updated.getStatusPayment() == 1;
+                boolean doctorOrTimeChanged = (oldDoctorId != null && !oldDoctorId.equals(updated.getDoctorId())) || 
+                                             (oldStartTime != null && updated.getStartTime() != null && 
+                                              !oldStartTime.equals(updated.getStartTime()));
+                
+                if (paymentStatusChanged || doctorOrTimeChanged) {
+                    cancelConflictingUnpaidBookings(updated.getDoctorId(), updated.getStartTime(), updated.getId());
+                }
+            }
+            
             return createEnhancedBookingResponse(updated);
         }
         return null;
@@ -800,6 +861,32 @@ public class BookingService {
             return true;
         }
         return false;
+    }
+    
+    /**
+     * Update booking payment status to paid and cancel conflicting unpaid bookings
+     * Called when payment is successfully completed (PerformTransaction)
+     * 
+     * @param bookingId The booking ID that was paid
+     * @return true if successful, false if booking not found
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public boolean markBookingAsPaidAndCancelConflicts(String bookingId) {
+        Optional<Booking> bookingOpt = bookingRepository.findActiveById(bookingId);
+        if (bookingOpt.isEmpty()) {
+            return false;
+        }
+        
+        Booking booking = bookingOpt.get();
+        
+        // Update booking payment status to paid
+        booking.setStatusPayment(1);
+        bookingRepository.save(booking);
+        
+        // Cancel conflicting unpaid bookings using helper method
+        cancelConflictingUnpaidBookings(booking.getDoctorId(), booking.getStartTime(), bookingId);
+        
+        return true;
     }
 
     /**

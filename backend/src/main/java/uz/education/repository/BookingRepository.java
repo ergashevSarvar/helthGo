@@ -49,5 +49,12 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
     @Query("SELECT b FROM Booking b WHERE b.startTime >= ?1 AND b.startTime <= ?2 AND b.isDeleted = 0")
     List<Booking> findByStartTimeBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
+    
+    /**
+     * Find conflicting unpaid bookings for the same doctor and start time
+     * Excludes the current booking ID and only returns unpaid bookings (statusPayment = 0)
+     */
+    @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.startTime = ?2 AND b.statusPayment = 0 AND b.isDeleted = 0 AND b.id != ?3")
+    List<Booking> findConflictingUnpaidBookings(String doctorId, java.time.LocalDateTime startTime, String excludeBookingId);
 }
 

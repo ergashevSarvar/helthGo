@@ -10,6 +10,7 @@ import uz.education.entity.Queue;
 import uz.education.entity.Transaction;
 import uz.education.services.PaymeService;
 import uz.education.services.QueueService;
+import uz.education.services.BookingService;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -28,6 +29,9 @@ public class PaymeController {
 
     @Autowired
     private QueueService queueService;
+
+    @Autowired
+    private BookingService bookingService;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -411,6 +415,21 @@ public class PaymeController {
                 "Транзакция топилмади ёки амалга ошириб бўлмайди",
                 "transaction"
             ));
+        }
+
+        // Update booking payment status and cancel conflicting unpaid bookings
+        try {
+            String bookingId = transaction.getServiceId();
+            boolean updated = bookingService.markBookingAsPaidAndCancelConflicts(bookingId);
+            if (updated) {
+                System.out.println("Booking payment status updated to paid and conflicting bookings cancelled for booking: " + bookingId);
+            } else {
+                System.err.println("Failed to update booking payment status for booking: " + bookingId);
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to update booking payment status for booking: " + transaction.getServiceId() + ", Error: " + e.getMessage());
+            // Don't fail the transaction if booking update fails
+            // Log the error but continue with the transaction response
         }
 
         // Generate queue number for the booking after successful payment

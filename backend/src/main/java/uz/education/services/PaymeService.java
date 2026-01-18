@@ -227,14 +227,10 @@ public class PaymeService {
         transaction.setState(2); // 2 = completed (Paycom API standard)
         transaction.setPerformTime(performTime);
 
-        // Update booking payment status
-        Optional<Booking> bookingOpt = bookingRepository.findActiveById(transaction.getServiceId());
-        if (bookingOpt.isPresent()) {
-            Booking booking = bookingOpt.get();
-            booking.setStatusPayment(1); // Paid
-            bookingRepository.save(booking);
-        }
-
+        // Note: Booking payment status update is now handled in PaymeController
+        // after performTransaction completes, to also handle conflicting bookings cancellation
+        // This ensures the transaction is completed first, then booking is updated
+        
         return transactionRepository.save(transaction);
     }
 
