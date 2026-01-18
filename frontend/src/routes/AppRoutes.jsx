@@ -13,6 +13,7 @@ import Doctors from '../pages/Doctors';
 import DoctorWorkingHours from '../pages/DoctorWorkingHours';
 import Holidays from '../pages/Holidays';
 import Specializations from '../pages/Specializations';
+import Classifier from '../pages/Classifier';
 import Bookings from '../pages/Bookings';
 import DoctorPatients from '../pages/DoctorPatients';
 import DoctorReports from '../pages/DoctorReports';
@@ -86,6 +87,11 @@ export default function AppRoutes() {
             <Route path="/specializations" element={
                 <RoleProtectedRoute roles={["superadmin", "admin"]}>
                     <Specializations />
+                </RoleProtectedRoute>
+            } />
+            <Route path="/classifier" element={
+                <RoleProtectedRoute roles={["superadmin", "admin"]}>
+                    <Classifier />
                 </RoleProtectedRoute>
             } />
             <Route path="/bookings" element={

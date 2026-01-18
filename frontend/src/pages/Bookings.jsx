@@ -1591,7 +1591,7 @@ export default function Bookings() {
                                     {t('booking_date_range')}
                                 </Typography>
                             </Box>
-                            <Grid container spacing={2}>
+                            <Grid container spacing={2} alignItems="center">
                                 <Grid item xs={12} sm={6} md={3}>
                                     <TextField
                                         fullWidth
@@ -1665,23 +1665,6 @@ export default function Bookings() {
                                     />
                                 </Grid>
                                 <Grid item xs={12} sm={6} md={2}>
-                                    <Button
-                                        fullWidth
-                                        variant="contained"
-                                        onClick={handleDateFilterChange}
-                                        sx={{
-                                            height: '56px',
-                                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                                            borderRadius: '12px',
-                                            '&:hover': {
-                                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
-                                            },
-                                        }}
-                                    >
-                                        {t('search')}
-                                    </Button>
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={2}>
                                     <FormControl fullWidth>
                                         <InputLabel>{t('booking_filter_status')}</InputLabel>
                                         <Select
@@ -1748,6 +1731,25 @@ export default function Bookings() {
                                             <MenuItem value="1">{t('booking_payment_paid')}</MenuItem>
                                         </Select>
                                     </FormControl>
+                                </Grid>
+                                <Grid item xs={12} sm={12} md={2} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                    <Button
+                                        variant="contained"
+                                        onClick={handleDateFilterChange}
+                                        sx={{
+                                            height: '56px',
+                                            minWidth: '160px',
+                                            width: '100%',
+                                            maxWidth: '200px',
+                                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                            borderRadius: '12px',
+                                            '&:hover': {
+                                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                            },
+                                        }}
+                                    >
+                                        {t('search')}
+                                    </Button>
                                 </Grid>
                             </Grid>
                         </Paper>

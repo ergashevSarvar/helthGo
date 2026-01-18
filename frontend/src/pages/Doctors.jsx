@@ -103,6 +103,7 @@ export default function Doctors() {
         description: '',
         passwordOpen: '',
         experience: '',
+        room: '',
     });
     const [selectedPhoto, setSelectedPhoto] = useState(null);
     const [photoPreview, setPhotoPreview] = useState(null);
@@ -555,6 +556,7 @@ export default function Doctors() {
                 description: '',
                 passwordOpen: '',
                 experience: '',
+                room: '',
             });
             setSelectedPhoto(null);
             setPhotoPreview(null);
@@ -590,6 +592,7 @@ export default function Doctors() {
                         description: doctorDetails.description || '',
                         passwordOpen: '',
                         experience: doctorDetails.experience || '',
+                        room: doctorDetails.room || '',
                     });
                     setSelectedPhoto(null);
                     setPhotoPreview(getPhotoUrl(doctorDetails.photo));
@@ -618,6 +621,7 @@ export default function Doctors() {
                         description: doctor.description || '',
                         passwordOpen: '',
                         experience: doctor.experience || '',
+                        room: doctor.room || '',
                     });
                     setSelectedPhoto(null);
                     setPhotoPreview(getPhotoUrl(doctor.photo));
@@ -678,6 +682,8 @@ export default function Doctors() {
                     smena: doctor.smena || 'day',
                     description: doctor.description || '',
                     passwordOpen: '',
+                    experience: doctor.experience || '',
+                    room: doctor.room || '',
                 });
                 setSelectedPhoto(null);
                 setPhotoPreview(getPhotoUrl(doctor.photo));
@@ -751,7 +757,9 @@ export default function Doctors() {
                 id: dialogMode === 'edit' ? selectedDoctor.id : null,
                 userType: 'doctor',
                 // If passwordOpen is provided, also set it as password for backend processing
-                password: formData.passwordOpen || formData.password || ''
+                password: formData.passwordOpen || formData.password || '',
+                // Convert room to integer if provided
+                room: formData.room ? parseInt(formData.room) : null
             };
 
             const formDataToSend = new FormData();
@@ -1854,21 +1862,27 @@ export default function Doctors() {
                     sx: { 
                         borderRadius: 3,
                         maxWidth: '90vw',
-                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
-                        background: isDark ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-                        backdropFilter: 'blur(20px) saturate(180%)',
-                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
+                        background: isDark ? theme.colors.surface : '#ffffff',
+                        backgroundImage: 'none',
                         boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
                     }
                 }}
             >
-                <DialogTitle>
+                <DialogTitle sx={{
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                    borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     {dialogMode === 'create' && 'Yangi shifokor qo\'shish'}
                     {dialogMode === 'edit' && 'Shifokor ma\'lumotlarini tahrirlash'}
                     {dialogMode === 'view' && 'Shifokor ma\'lumotlari'}
                 </DialogTitle>
                 
-                <DialogContent>
+                <DialogContent sx={{
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                }}>
                     {dialogLoading ? (
                         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
                             <CircularProgress />
@@ -1928,17 +1942,17 @@ export default function Doctors() {
                                 placeholder={dialogMode === 'view' && !formData.login ? 'Ma\'lumot kiritilmagan' : ''}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -1981,17 +1995,17 @@ export default function Doctors() {
                             ) : (
                                 <FormControl fullWidth error={!!validationErrors.speciality}                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -2040,6 +2054,7 @@ export default function Doctors() {
                             {dialogMode === 'view' ? (
                                 <TextField
                                     fullWidth
+                                    size="small"
                                     label="Ish tajribasi"
                                     value={(() => {
                                         const experience = formData.experience;
@@ -2079,20 +2094,20 @@ export default function Doctors() {
                                     inputProps={{ min: 1950, max: new Date().getFullYear() }}
                                     helperText={formData.experience && !isNaN(parseInt(formData.experience)) && parseInt(formData.experience) > 1900 && parseInt(formData.experience) <= new Date().getFullYear() 
                                         ? `Ish tajribasi: ${new Date().getFullYear() - parseInt(formData.experience)} yil`
-                                        : 'Ish faoliyati boshlangan yilni kiriting'}
+                                        : ''}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
                                             transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                backgroundColor: hexToRgba(theme.colors.primary, 0.08),
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                                 '& .MuiOutlinedInput-notchedOutline': {
                                                     borderColor: theme.colors.primary,
                                                 },
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                                 '& .MuiOutlinedInput-notchedOutline': {
                                                     borderColor: theme.colors.primary,
                                                     borderWidth: '2px',
@@ -2114,17 +2129,17 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <FormControl fullWidth                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -2153,6 +2168,47 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
+                                label="Xona raqami"
+                                name="room"
+                                type="number"
+                                value={formData.room}
+                                onChange={handleInputChange}
+                                disabled={dialogMode === 'view'}
+                                placeholder="Masalan: 101"
+                                inputProps={{ min: 1 }}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
+                                        transition: 'all 0.3s ease',
+                                        '&:hover': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: theme.colors.primary,
+                                            },
+                                        },
+                                        '&.Mui-focused': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                borderColor: theme.colors.primary,
+                                                borderWidth: '2px',
+                                            },
+                                        },
+                                        '&.Mui-disabled': {
+                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                        },
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        '&.Mui-focused': {
+                                            color: theme.colors.primary,
+                                        },
+                                    },
+                                }}
+                            />
+                        </Grid>
+                        <Grid item xs={12} sm={6}>
+                            <TextField
+                                fullWidth
                                 label="Familiya *"
                                 name="lastname"
                                 value={formData.lastname}
@@ -2174,17 +2230,17 @@ export default function Doctors() {
                                 placeholder={dialogMode === 'view' && !formData.lastname ? 'Ma\'lumot kiritilmagan' : ''}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -2226,17 +2282,17 @@ export default function Doctors() {
                                 placeholder={dialogMode === 'view' && !formData.firstname ? 'Ma\'lumot kiritilmagan' : ''}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -2271,17 +2327,17 @@ export default function Doctors() {
                                 disabled={dialogMode === 'view'}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -2313,17 +2369,17 @@ export default function Doctors() {
                                 helperText={validationErrors.email}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -2393,22 +2449,22 @@ export default function Doctors() {
                                 disabled={dialogMode === 'view'}
                                 required
                                 error={!!validationErrors.phone}
-                                helperText={validationErrors.phone || `Format: +998XXXXXXXXX (${formData.phone.length}/13)`}
+                                helperText={validationErrors.phone || ''}
                                 placeholder="+998XXXXXXXXX"
                                 inputProps={{ maxLength: 13 }}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -2429,17 +2485,17 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <FormControl fullWidth error={!!validationErrors.gender}                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -2510,22 +2566,22 @@ export default function Doctors() {
                                 disabled={dialogMode === 'view'}
                                 required
                                 error={!!validationErrors.passport_no}
-                                helperText={validationErrors.passport_no || 'Format: AA1234567'}
+                                helperText={validationErrors.passport_no || ''}
                                 placeholder="AA1234567"
                                 inputProps={{ maxLength: 9 }}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -2566,22 +2622,22 @@ export default function Doctors() {
                                 disabled={dialogMode === 'view'}
                                 required
                                 error={!!validationErrors.pinfl}
-                                helperText={validationErrors.pinfl || '14 xonali raqam'}
+                                helperText={validationErrors.pinfl || ''}
                                 placeholder="12345678901234"
                                 inputProps={{ maxLength: 14 }}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -2613,17 +2669,17 @@ export default function Doctors() {
                                     helperText={validationErrors.passwordOpen || (dialogMode === 'edit' ? 'Parolni o\'zgartirish uchun kiriting' : '')}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
                                             transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                backgroundColor: hexToRgba(theme.colors.primary, 0.08),
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                                 '& .MuiOutlinedInput-notchedOutline': {
                                                     borderColor: theme.colors.primary,
                                                 },
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                                 '& .MuiOutlinedInput-notchedOutline': {
                                                     borderColor: theme.colors.primary,
                                                     borderWidth: '2px',
@@ -2654,17 +2710,17 @@ export default function Doctors() {
                                 rows={2}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -2696,17 +2752,17 @@ export default function Doctors() {
                                 rows={3}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                        borderRadius: '12px',
                                         transition: 'all 0.3s ease',
                                         '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.08),
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                             },
                                         },
                                         '&.Mui-focused': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#ffffff',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             '& .MuiOutlinedInput-notchedOutline': {
                                                 borderColor: theme.colors.primary,
                                                 borderWidth: '2px',
@@ -2833,7 +2889,11 @@ export default function Doctors() {
                     )}
                 </DialogContent>
                 
-                <DialogActions sx={{ p: 3 }}>
+                <DialogActions sx={{ 
+                    p: 3,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
                     <Button onClick={handleCloseDialog}>
                         {dialogMode === 'view' ? 'Yopish' : 'Bekor qilish'}
                     </Button>
@@ -2844,7 +2904,7 @@ export default function Doctors() {
                             sx={{
                                 background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                                 '&:hover': {
-                                    background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
+                                    background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
                                 },
                             }}
                         >

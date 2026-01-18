@@ -41,7 +41,7 @@ import { setFavicon } from '../utils/favicon';
 import { useTheme } from '../context/ThemeContext';
 import { useTheme as useMuiTheme } from '@mui/material';
 
-export default function LowCategories() {
+export default function LowCategories({ hideLayout = false }) {
     const { t, i18n } = useTranslation();
     const [activeItem, setActiveItem] = useState('low_categories');
     const [userData, setUserData] = useState(null);
@@ -396,24 +396,20 @@ export default function LowCategories() {
         return `${minutes} daqiqa`;
     };
 
-    return (
+    const content = (
         <>
-            <ModernLayout
-                user={userData}
-                activeItem={activeItem}
-                onMenuItemClick={handleMenuItemClick}
-            >
                 <Box sx={{ 
-                    flex: 1,
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 2
+                    width: '100%'
                 }}>
                     <Paper
                         elevation={0}
                         sx={{
                             p: 3,
                             borderRadius: 3,
+                            width: '100%',
+                            overflow: 'hidden',
                             border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
                             background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
                             backdropFilter: 'blur(20px) saturate(180%)',
@@ -436,7 +432,7 @@ export default function LowCategories() {
                         </Box>
                     )}
 
-                    <TableContainer>
+                    <TableContainer sx={{ width: '100%', overflowX: 'auto' }}>
                         <Table>
                             <TableHead>
                                 <TableRow sx={{
@@ -648,6 +644,21 @@ export default function LowCategories() {
                 >
                     <AddIcon sx={{ fontSize: 28 }} />
                 </Fab>
+        </>
+    );
+
+    if (hideLayout) {
+        return content;
+    }
+
+    return (
+        <>
+            <ModernLayout
+                user={userData}
+                activeItem={activeItem}
+                onMenuItemClick={handleMenuItemClick}
+            >
+                {content}
             </ModernLayout>
 
             {/* Create/Edit Dialog */}

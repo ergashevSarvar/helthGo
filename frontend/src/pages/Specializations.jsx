@@ -33,7 +33,7 @@ import { setFavicon } from '../utils/favicon';
 import { useTheme } from '../context/ThemeContext';
 import { useTheme as useMuiTheme } from '@mui/material';
 
-export default function Specializations() {
+export default function Specializations({ hideLayout = false }) {
     const { t } = useTranslation();
     const [activeItem, setActiveItem] = useState('specializations');
     const [userData, setUserData] = useState(null);
@@ -340,23 +340,18 @@ export default function Specializations() {
         },
     ];
 
-    return (
+    const content = (
         <>
-            <ModernLayout
-                user={userData}
-                activeItem={activeItem}
-                onMenuItemClick={handleMenuItemClick}
-            >
                 <Box sx={{ 
-                    flex: 1,
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 2
+                    width: '100%'
                 }}>
                     <Paper
                         elevation={0}
                         sx={{
                             borderRadius: 3,
+                            width: '100%',
                             overflow: 'hidden',
                             border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
                             background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
@@ -429,7 +424,8 @@ export default function Specializations() {
                                 height: 'auto',
                                 minHeight: 400,
                                 maxHeight: 'calc(100vh - 400px)',
-                                width: '100%'
+                                width: '100%',
+                                overflowX: 'auto'
                             }}>
                                 <DataGrid
                                     apiRef={apiRef}
@@ -538,6 +534,21 @@ export default function Specializations() {
                 >
                     <AddIcon sx={{ fontSize: 28 }} />
                 </Fab>
+        </>
+    );
+
+    if (hideLayout) {
+        return content;
+    }
+
+    return (
+        <>
+            <ModernLayout
+                user={userData}
+                activeItem={activeItem}
+                onMenuItemClick={handleMenuItemClick}
+            >
+                {content}
             </ModernLayout>
 
             {/* Create/Edit Dialog */}

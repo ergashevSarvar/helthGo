@@ -143,6 +143,10 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Builder.Default
     private String sidebarExpanded = "true";
 
+    @Column(name = "room")
+    @Builder.Default
+    private Integer room = null;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of();
@@ -401,6 +405,14 @@ public class User extends AbstractAuditingEntity implements UserDetails {
 
     public void setSidebarExpanded(String sidebarExpanded) {
         this.sidebarExpanded = sidebarExpanded;
+    }
+
+    public Integer getRoom() {
+        return room;
+    }
+
+    public void setRoom(Integer room) {
+        this.room = room;
     }
 }
 

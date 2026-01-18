@@ -79,6 +79,7 @@ const resources = {
             "categories": "Категориялар", 
             "low_categories": "Қуйи категориялар",
             "specializations": "Мутахассисликлар",
+            "classifier": "Таснифлагич",
             "qr_scanner_menu": "QR код",
             "qr_scanner_title": "QR кодни ўқинг",
             "qr_scanner_instruction": "Камерани QR кодга қаратинг",

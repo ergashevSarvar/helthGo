@@ -36,9 +36,7 @@ import {
     BookOnline as BookingIcon,
     Handshake as PartnerIcon,
     Description as DescriptionIcon,
-    LooksOne as LooksOneIcon,
-    LooksTwo as LooksTwoIcon,
-    Looks3 as Looks3Icon,
+    Category as CategoryIcon,
 } from '@mui/icons-material';
 
 const SIDEBAR_WIDTH_EXPANDED = 240;
@@ -62,10 +60,7 @@ const getMenuItems = (userType, t) => {
         { text: t('patients'), icon: <PatientsIcon />, id: 'patients' },
         { text: t('partners'), icon: <PartnerIcon />, id: 'partners' },
         'divider',
-        { text: t('top_categories'), icon: <LooksOneIcon />, id: 'top_categories' },
-        { text: t('categories'), icon: <LooksTwoIcon />, id: 'categories' },
-        { text: t('low_categories'), icon: <Looks3Icon />, id: 'low_categories' },
-        { text: t('specializations'), icon: <SpecializationIcon />, id: 'specializations' },
+        { text: t('classifier'), icon: <CategoryIcon />, id: 'classifier' },
         'divider',
         { text: t('hisobotlar'), icon: <DescriptionIcon />, id: 'reports' },
         { text: t('settings'), icon: <SettingsIcon />, id: 'settings' },
@@ -152,17 +147,8 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
             case 'patients':
                 navigate('/patients');
                 break;
-            case 'top_categories':
-                navigate('/top-categories');
-                break;
-            case 'categories':
-                navigate('/categories');
-                break;
-            case 'low_categories':
-                navigate('/low-categories');
-                break;
-            case 'specializations':
-                navigate('/specializations');
+            case 'classifier':
+                navigate('/classifier');
                 break;
             case 'bookings':
                 navigate('/bookings');
