@@ -1,5 +1,5 @@
 // src/pages/Reports.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     Box,
     Paper,
@@ -112,9 +112,9 @@ export default function Reports() {
         }
     }, []);
 
-    const handleReportClick = (reportId) => {
+    const handleReportClick = useCallback((reportId) => {
         navigate(`/reports/${reportId}`);
-    };
+    }, [navigate]);
 
     const getCategoryColor = (category) => {
         switch (category) {
