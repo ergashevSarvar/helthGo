@@ -19,6 +19,7 @@ import {
     Card,
     CardContent,
     CircularProgress,
+    Tooltip,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -40,6 +41,7 @@ import {
     Event as BookingIcon,
     EventBusy as HolidayIcon,
     Assignment as ReportIcon,
+    Info as InfoIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import ModernLayout from '../components/ModernLayout';
@@ -128,6 +130,18 @@ export default function Reports() {
     const [dummyData] = useState(generateDummyData());
     const [generalStatistics, setGeneralStatistics] = useState(null);
     const [loadingStatistics, setLoadingStatistics] = useState(true);
+    
+    // Report 1 - Bookings
+    const [bookings, setBookings] = useState([]);
+    const [loadingBookings, setLoadingBookings] = useState(false);
+    const [dateFrom, setDateFrom] = useState(() => {
+        const today = new Date();
+        return today.toISOString().split('T')[0];
+    });
+    const [dateTo, setDateTo] = useState(() => {
+        const today = new Date();
+        return today.toISOString().split('T')[0];
+    });
 
     useEffect(() => {
         const storedUserData = localStorage.getItem('userData');
@@ -155,14 +169,35 @@ export default function Reports() {
         }
     };
 
+    const fetchBookings = async () => {
+        try {
+            setLoadingBookings(true);
+            const response = await api.post('/api/booking/getAll', {
+                status: 1, // Only completed bookings
+                dateFrom: dateFrom || null,
+                dateTo: dateTo || null,
+            });
+            if (response.data.resultCode === 0) {
+                setBookings(response.data.data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching bookings:', error);
+        } finally {
+            setLoadingBookings(false);
+        }
+    };
+
     useEffect(() => {
         if (activeTab === 0) {
             fetchGeneralStatistics();
+        } else if (activeTab === 1) {
+            fetchBookings();
         }
-    }, [activeTab]);
+    }, [activeTab, dateFrom, dateTo]);
 
     const tabs = [
         t('general') || 'Umumiy',
+        t('report_1') || 'Hisobot - 1',
         t('data_rules') || 'Data rules',
         t('columns') || 'Columns',
         t('data_quality') || 'Data quality',
@@ -336,71 +371,152 @@ export default function Reports() {
         return `${formatted} ${t('ta') || 'ta'}`;
     };
 
-    const StatCard = ({ title, value, icon: Icon, color, isRevenue = false }) => (
-        <Card
-            sx={{
-                height: '100%',
-                backgroundColor: isDark
-                    ? hexToRgba(theme.colors.surface, 0.6)
-                    : hexToRgba('#ffffff', 0.8),
-                backdropFilter: 'blur(20px) saturate(180%)',
-                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                border: isDark
-                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`
-                    : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-                boxShadow: isDark
-                    ? `0px 4px 16px ${hexToRgba('#000000', 0.3)}`
-                    : `0px 4px 16px ${hexToRgba('#000000', 0.08)}`,
-                transition: 'all 0.3s ease',
-                '&:hover': {
-                    transform: 'translateY(-4px)',
+    const StatCard = ({ title, value, icon: Icon, color, isRevenue = false, infoKey, showNumber = false, number }) => {
+        const infoText = infoKey ? t(infoKey) : '';
+        
+        return (
+            <Card
+                sx={{
+                    height: '100%',
+                    backgroundColor: isDark
+                        ? hexToRgba(theme.colors.surface, 0.95)
+                        : '#ffffff',
+                    borderRadius: '16px',
+                    border: 'none',
                     boxShadow: isDark
-                        ? `0px 8px 24px ${hexToRgba('#000000', 0.4)}`
-                        : `0px 8px 24px ${hexToRgba('#000000', 0.12)}`,
-                },
-            }}
-        >
-            <CardContent sx={{ p: 3 }}>
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 2.5 }}>
+                        ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
+                        : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    '&:hover': {
+                        transform: 'translateY(-2px)',
+                        boxShadow: isDark
+                            ? '0px 4px 12px rgba(0, 0, 0, 0.2), 0px 8px 24px rgba(0, 0, 0, 0.15)'
+                            : '0px 4px 12px rgba(0, 0, 0, 0.08), 0px 8px 24px rgba(0, 0, 0, 0.06)',
+                    },
+                }}
+            >
+                <CardContent sx={{ p: 3.5, '&:last-child': { pb: 3.5 } }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 2.5 }}>
+                        <Box sx={{ flex: 1, pr: 2 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                                <Typography
+                                    variant="h6"
+                                    sx={{
+                                        color: isDark ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 0, 0, 0.8)',
+                                        fontWeight: 600,
+                                        fontSize: '1.1rem',
+                                        lineHeight: 1.3,
+                                    }}
+                                >
+                                    {title}
+                                </Typography>
+                                {infoText && (
+                                    <Tooltip
+                                        title={
+                                            <Box sx={{ p: 1 }}>
+                                                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                                                    {title}
+                                                </Typography>
+                                                <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
+                                                    {infoText}
+                                                </Typography>
+                                            </Box>
+                                        }
+                                        arrow
+                                        placement="top"
+                                        PopperProps={{
+                                            modifiers: [
+                                                {
+                                                    name: 'offset',
+                                                    options: {
+                                                        offset: [0, -10],
+                                                    },
+                                                },
+                                            ],
+                                            style: {
+                                                marginTop: '-8px',
+                                            },
+                                        }}
+                                        componentsProps={{
+                                            tooltip: {
+                                                sx: {
+                                                    mt: '0 !important',
+                                                    '& .MuiTooltip-arrow': {
+                                                        mt: '0 !important',
+                                                    },
+                                                },
+                                            },
+                                        }}
+                                    >
+                                        <InfoIcon
+                                            sx={{
+                                                fontSize: '1rem',
+                                                color: isDark ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.5)',
+                                                cursor: 'help',
+                                                '&:hover': {
+                                                    color: theme.colors.primary,
+                                                },
+                                            }}
+                                        />
+                                    </Tooltip>
+                                )}
+                            </Box>
+                        </Box>
+                        {showNumber ? (
+                            <Box
+                                sx={{
+                                    width: '3rem',
+                                    height: '3rem',
+                                    borderRadius: '50%',
+                                    backgroundColor: hexToRgba(color || theme.colors.primary, isDark ? 0.2 : 0.1),
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    flexShrink: 0,
+                                }}
+                            >
+                                <Typography
+                                    variant="h4"
+                                    sx={{
+                                        fontWeight: 700,
+                                        color: color || theme.colors.primary,
+                                        fontSize: '1.75rem',
+                                    }}
+                                >
+                                    {number}
+                                </Typography>
+                            </Box>
+                        ) : (
+                            <Icon
+                                sx={{
+                                    fontSize: '2.5rem',
+                                    color: color || theme.colors.primary,
+                                    flexShrink: 0,
+                                }}
+                            />
+                        )}
+                    </Box>
                     <Typography
-                        variant="h6"
+                        variant="h3"
                         sx={{
-                            color: isDark ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 0, 0, 0.8)',
-                            fontWeight: 600,
-                            fontSize: '1.1rem',
-                            lineHeight: 1.3,
-                            flex: 1,
-                            pr: 2,
+                            fontWeight: 700,
+                            color: isDark ? '#ffffff' : '#1a1a1a',
+                            fontSize: '2rem',
+                            lineHeight: 1.2,
                         }}
                     >
-                        {title}
+                        {loadingStatistics ? (
+                            <CircularProgress size={28} sx={{ color: theme.colors.primary }} />
+                        ) : (
+                            formatNumber(value, isRevenue)
+                        )}
                     </Typography>
-                    <Icon
-                        sx={{
-                            fontSize: '2.5rem',
-                            color: color || theme.colors.primary,
-                            flexShrink: 0,
-                        }}
-                    />
-                </Box>
-                <Typography
-                    variant="h3"
-                    sx={{
-                        fontWeight: 700,
-                        color: isDark ? '#ffffff' : '#1a1a1a',
-                        fontSize: '2rem',
-                        lineHeight: 1.2,
-                    }}
-                >
-                    {loadingStatistics ? (
-                        <CircularProgress size={28} sx={{ color: theme.colors.primary }} />
-                    ) : (
-                        formatNumber(value, isRevenue)
-                    )}
-                </Typography>
-            </CardContent>
-        </Card>
-    );
+                </CardContent>
+            </Card>
+        );
+    };
 
     return (
         <ModernLayout
@@ -469,74 +585,88 @@ export default function Reports() {
                         <Grid container spacing={3}>
                             <Grid item xs={12} sm={6} md={3}>
                                 <StatCard
-                                    title={t('total_revenue') || 'Undirilgan summa'}
+                                    title={t('total_revenue') || 'Ундирилган сумма'}
                                     value={generalStatistics?.totalRevenue || 0}
                                     icon={MoneyIcon}
                                     color={theme.colors.primary}
                                     isRevenue={true}
+                                    infoKey="total_revenue_info"
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
                                 <StatCard
-                                    title={t('cash_revenue') || 'Naqd undirilgan summa'}
+                                    title={t('cash_revenue') || 'Нақд ундирилган сумма'}
                                     value={generalStatistics?.cashRevenue || 0}
                                     icon={CashIcon}
                                     color="#4caf50"
                                     isRevenue={true}
+                                    infoKey="cash_revenue_info"
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
                                 <StatCard
-                                    title={t('electronic_revenue') || 'Elektron undirilgan summa'}
+                                    title={t('electronic_revenue') || 'Электрон ундирилган сумма'}
                                     value={generalStatistics?.electronicRevenue || 0}
                                     icon={CardIcon}
                                     color="#2196f3"
                                     isRevenue={true}
+                                    infoKey="electronic_revenue_info"
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
                                 <StatCard
-                                    title={t('completed_services') || 'Ko\'rsatilgan xizmatlar'}
+                                    title={t('completed_services') || 'Кўрсатилган хизматлар'}
                                     value={generalStatistics?.completedServices || 0}
                                     icon={ServiceIcon}
                                     color="#ff9800"
                                     isRevenue={false}
+                                    infoKey="completed_services_info"
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
                                 <StatCard
-                                    title={t('total_doctors') || 'Doktorlar'}
+                                    title={t('total_doctors') || 'Докторлар'}
                                     value={generalStatistics?.totalDoctors || 0}
                                     icon={DoctorIcon}
                                     color="#9c27b0"
                                     isRevenue={false}
+                                    infoKey="total_doctors_info"
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
                                 <StatCard
-                                    title={t('top_categories') || 'Yuqori kategoriya'}
+                                    title={t('top_categories') || 'Юқори категориялар'}
                                     value={generalStatistics?.topCategories || 0}
                                     icon={CategoryIcon}
                                     color="#f44336"
                                     isRevenue={false}
+                                    showNumber={true}
+                                    number={1}
+                                    infoKey="top_categories_info"
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
                                 <StatCard
-                                    title={t('categories') || 'Kategoriyalar'}
+                                    title={t('categories') || 'Категориялар'}
                                     value={generalStatistics?.categories || 0}
                                     icon={LabelIcon}
                                     color="#00bcd4"
                                     isRevenue={false}
+                                    showNumber={true}
+                                    number={2}
+                                    infoKey="categories_info"
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
                                 <StatCard
-                                    title={t('low_categories') || 'Quyi kategoriyalar'}
+                                    title={t('low_categories') || 'Қуйи категориялар'}
                                     value={generalStatistics?.lowCategories || 0}
                                     icon={FolderIcon}
                                     color="#795548"
                                     isRevenue={false}
+                                    showNumber={true}
+                                    number={3}
+                                    infoKey="low_categories_info"
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
@@ -546,6 +676,7 @@ export default function Reports() {
                                     icon={CancelIcon}
                                     color="#e91e63"
                                     isRevenue={false}
+                                    infoKey="cancelled_bookings_info"
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
@@ -555,6 +686,7 @@ export default function Reports() {
                                     icon={BookingIcon}
                                     color="#607d8b"
                                     isRevenue={false}
+                                    infoKey="total_bookings_info"
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
@@ -564,6 +696,7 @@ export default function Reports() {
                                     icon={HolidayIcon}
                                     color="#ff5722"
                                     isRevenue={false}
+                                    infoKey="total_holidays_info"
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
@@ -573,9 +706,172 @@ export default function Reports() {
                                     icon={ReportIcon}
                                     color="#009688"
                                     isRevenue={false}
+                                    infoKey="total_medical_reports_info"
                                 />
                             </Grid>
                         </Grid>
+                    </Box>
+                ) : activeTab === 1 ? (
+                    // Report 1 - Bookings Table
+                    <Box>
+                        {/* Date Range Filter */}
+                        <Paper
+                            sx={{
+                                p: 3,
+                                mb: 3,
+                                backgroundColor: isDark
+                                    ? hexToRgba(theme.colors.surface, 0.6)
+                                    : '#ffffff',
+                                borderRadius: '16px',
+                                boxShadow: isDark
+                                    ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
+                                    : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                            }}
+                        >
+                            <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+                                <TextField
+                                    label={t('from_date') || 'Дан'}
+                                    type="date"
+                                    value={dateFrom}
+                                    onChange={(e) => setDateFrom(e.target.value)}
+                                    InputLabelProps={{ shrink: true }}
+                                    size="small"
+                                    sx={{ minWidth: 200 }}
+                                />
+                                <TextField
+                                    label={t('to_date') || 'Гача'}
+                                    type="date"
+                                    value={dateTo}
+                                    onChange={(e) => setDateTo(e.target.value)}
+                                    InputLabelProps={{ shrink: true }}
+                                    size="small"
+                                    sx={{ minWidth: 200 }}
+                                />
+                            </Box>
+                        </Paper>
+
+                        {/* Bookings Table */}
+                        <Paper
+                            sx={{
+                                p: 3,
+                                backgroundColor: isDark
+                                    ? hexToRgba(theme.colors.surface, 0.6)
+                                    : '#ffffff',
+                                borderRadius: '16px',
+                                boxShadow: isDark
+                                    ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
+                                    : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                            }}
+                        >
+                            <DataGrid
+                                rows={bookings.map((booking, index) => ({
+                                    id: booking.id || index,
+                                    number: index + 1,
+                                    patient: booking.patient 
+                                        ? [booking.patient.lastname, booking.patient.firstname, booking.patient.middlename].filter(Boolean).join(' ')
+                                        : 'Noma\'lum',
+                                    topCategory: booking.topCategory?.nameUz || booking.topCategory?.nameRu || 'Noma\'lum',
+                                    category: booking.category?.nameUz || booking.category?.nameRu || 'Noma\'lum',
+                                    lowCategory: booking.lowCategory?.nameUz || booking.lowCategory?.nameRu || 'Noma\'lum',
+                                    summa: booking.price || 0,
+                                    doctor: booking.doctor
+                                        ? [booking.doctor.lastname, booking.doctor.firstname, booking.doctor.middlename].filter(Boolean).join(' ')
+                                        : 'Noma\'lum',
+                                    paymentType: booking.paymmentType === 'cash' 
+                                        ? (t('naqd') || 'Нақд')
+                                        : booking.paymmentType === 'card' || booking.paymmentType === 'payme'
+                                        ? (t('elektron') || 'Электрон')
+                                        : 'Noma\'lum',
+                                    createdAt: booking.insTime 
+                                        ? new Date(booking.insTime).toLocaleString('uz-UZ', {
+                                            year: 'numeric',
+                                            month: '2-digit',
+                                            day: '2-digit',
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                          })
+                                        : 'Noma\'lum',
+                                }))}
+                                columns={[
+                                    {
+                                        field: 'number',
+                                        headerName: '№',
+                                        width: 80,
+                                        headerAlign: 'center',
+                                        align: 'center',
+                                    },
+                                    {
+                                        field: 'patient',
+                                        headerName: t('patient') || 'Бемор',
+                                        flex: 1,
+                                        minWidth: 150,
+                                    },
+                                    {
+                                        field: 'topCategory',
+                                        headerName: t('top_categories') || 'Юқори',
+                                        flex: 1,
+                                        minWidth: 120,
+                                    },
+                                    {
+                                        field: 'category',
+                                        headerName: t('categories') || 'О\'рта',
+                                        flex: 1,
+                                        minWidth: 120,
+                                    },
+                                    {
+                                        field: 'lowCategory',
+                                        headerName: t('low_categories') || 'Қуйи',
+                                        flex: 1,
+                                        minWidth: 120,
+                                    },
+                                    {
+                                        field: 'summa',
+                                        headerName: t('summa') || 'Сумма',
+                                        flex: 1,
+                                        minWidth: 120,
+                                        headerAlign: 'right',
+                                        align: 'right',
+                                        renderCell: (params) => {
+                                            return `${new Intl.NumberFormat('uz-UZ').format(params.value)} ${t('sum') || 'сўм'}`;
+                                        },
+                                    },
+                                    {
+                                        field: 'doctor',
+                                        headerName: t('doctor') || 'Доктор',
+                                        flex: 1,
+                                        minWidth: 150,
+                                    },
+                                    {
+                                        field: 'paymentType',
+                                        headerName: t('tolov_turi') || 'Тўлов тури',
+                                        flex: 1,
+                                        minWidth: 120,
+                                    },
+                                    {
+                                        field: 'createdAt',
+                                        headerName: t('yaratilgan_sana') || 'Яратилган вақт',
+                                        flex: 1,
+                                        minWidth: 180,
+                                    },
+                                ]}
+                                loading={loadingBookings}
+                                autoHeight
+                                disableRowSelectionOnClick
+                                sx={{
+                                    border: 'none',
+                                    '& .MuiDataGrid-cell': {
+                                        borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                                    },
+                                    '& .MuiDataGrid-columnHeaders': {
+                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                                        borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                                    },
+                                    '& .MuiDataGrid-row:hover': {
+                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                                    },
+                                }}
+                            />
+                        </Paper>
                     </Box>
                 ) : (
                     // Other tabs - Filters and Table
