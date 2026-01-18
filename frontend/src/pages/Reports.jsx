@@ -323,12 +323,16 @@ export default function Reports() {
         console.log('Chart view clicked');
     };
 
-    const formatNumber = (num) => {
+    const formatNumber = (num, isRevenue = false) => {
         if (num === null || num === undefined) return '0';
-        return new Intl.NumberFormat('uz-UZ').format(num);
+        const formatted = new Intl.NumberFormat('uz-UZ').format(num);
+        if (isRevenue) {
+            return `${formatted} ${t('sum') || 'so\'m'}`;
+        }
+        return `${formatted} ${t('ta') || 'ta'}`;
     };
 
-    const StatCard = ({ title, value, icon: Icon, color }) => (
+    const StatCard = ({ title, value, icon: Icon, color, isRevenue = false }) => (
         <Card
             sx={{
                 height: '100%',
@@ -352,35 +356,42 @@ export default function Reports() {
                 },
             }}
         >
-            <CardContent>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+            <CardContent sx={{ p: 3 }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 2.5 }}>
                     <Typography
-                        variant="body2"
+                        variant="h6"
                         sx={{
-                            color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                            fontWeight: 500,
+                            color: isDark ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 0, 0, 0.8)',
+                            fontWeight: 600,
+                            fontSize: '1.1rem',
+                            lineHeight: 1.3,
+                            flex: 1,
+                            pr: 2,
                         }}
                     >
                         {title}
                     </Typography>
                     <Icon
                         sx={{
-                            fontSize: '2rem',
+                            fontSize: '2.5rem',
                             color: color || theme.colors.primary,
+                            flexShrink: 0,
                         }}
                     />
                 </Box>
                 <Typography
-                    variant="h4"
+                    variant="h3"
                     sx={{
                         fontWeight: 700,
                         color: isDark ? '#ffffff' : '#1a1a1a',
+                        fontSize: '2rem',
+                        lineHeight: 1.2,
                     }}
                 >
                     {loadingStatistics ? (
-                        <CircularProgress size={24} sx={{ color: theme.colors.primary }} />
+                        <CircularProgress size={28} sx={{ color: theme.colors.primary }} />
                     ) : (
-                        formatNumber(value)
+                        formatNumber(value, isRevenue)
                     )}
                 </Typography>
             </CardContent>
@@ -458,6 +469,7 @@ export default function Reports() {
                                     value={generalStatistics?.totalRevenue || 0}
                                     icon={MoneyIcon}
                                     color={theme.colors.primary}
+                                    isRevenue={true}
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
@@ -466,6 +478,7 @@ export default function Reports() {
                                     value={generalStatistics?.cashRevenue || 0}
                                     icon={CashIcon}
                                     color="#4caf50"
+                                    isRevenue={true}
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
@@ -474,6 +487,7 @@ export default function Reports() {
                                     value={generalStatistics?.electronicRevenue || 0}
                                     icon={CardIcon}
                                     color="#2196f3"
+                                    isRevenue={true}
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
@@ -482,6 +496,7 @@ export default function Reports() {
                                     value={generalStatistics?.completedServices || 0}
                                     icon={ServiceIcon}
                                     color="#ff9800"
+                                    isRevenue={false}
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
@@ -490,6 +505,7 @@ export default function Reports() {
                                     value={generalStatistics?.totalDoctors || 0}
                                     icon={DoctorIcon}
                                     color="#9c27b0"
+                                    isRevenue={false}
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
@@ -498,6 +514,7 @@ export default function Reports() {
                                     value={generalStatistics?.topCategories || 0}
                                     icon={CategoryIcon}
                                     color="#f44336"
+                                    isRevenue={false}
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
@@ -506,6 +523,7 @@ export default function Reports() {
                                     value={generalStatistics?.categories || 0}
                                     icon={LabelIcon}
                                     color="#00bcd4"
+                                    isRevenue={false}
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={3}>
@@ -514,6 +532,7 @@ export default function Reports() {
                                     value={generalStatistics?.lowCategories || 0}
                                     icon={FolderIcon}
                                     color="#795548"
+                                    isRevenue={false}
                                 />
                             </Grid>
                         </Grid>
