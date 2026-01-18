@@ -51,6 +51,7 @@ import ModernLayout from '../components/ModernLayout';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/axios';
 import { partnerAPI } from '../api/partners';
+import * as XLSX from 'xlsx';
 
 // Helper function to convert hex to rgba
 const hexToRgba = (hex, alpha) => {
@@ -578,8 +579,193 @@ export default function Reports() {
     };
 
     const handleDownload = () => {
-        // TODO: Implement download functionality
-        console.log('Download clicked');
+        if (activeTab !== 1 || bookings.length === 0) {
+            return;
+        }
+
+        try {
+            // Prepare data for Excel export
+            const exportData = bookings.map((booking, index) => {
+                // Get patient name
+                let patientName = 'Noma\'lum';
+                if (booking.patient) {
+                    const parts = [
+                        booking.patient.lastname,
+                        booking.patient.firstname,
+                        booking.patient.middlename
+                    ].filter(Boolean);
+                    patientName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
+                }
+                
+                // Get category names
+                const topCategoryName = booking.topCategory?.nameUz || booking.topCategory?.nameRu || 
+                                      (booking.categories?.topCategory?.nameUz || booking.categories?.topCategory?.nameRu) || 'Noma\'lum';
+                const categoryName = booking.category?.nameUz || booking.category?.nameRu || 
+                                    (booking.categories?.category?.nameUz || booking.categories?.category?.nameRu) || 'Noma\'lum';
+                const lowCategoryName = booking.lowCategory?.nameUz || booking.lowCategory?.nameRu || 
+                                       (booking.categories?.lowCategory?.nameUz || booking.categories?.lowCategory?.nameRu) || 'Noma\'lum';
+                
+                // Get doctor name
+                let doctorName = 'Noma\'lum';
+                if (booking.doctor) {
+                    const parts = [
+                        booking.doctor.lastname,
+                        booking.doctor.firstname,
+                        booking.doctor.middlename
+                    ].filter(Boolean);
+                    doctorName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
+                }
+                
+                // Get partner name
+                let partnerName = '-';
+                if (booking.partner) {
+                    const parts = [
+                        booking.partner.lastname,
+                        booking.partner.firstname,
+                        booking.partner.middlename
+                    ].filter(Boolean);
+                    partnerName = parts.length > 0 ? parts.join(' ') : '-';
+                }
+                
+                // Get payment type
+                const paymentType = booking.paymmentType || booking.paymentType || '';
+                const paymentTypeText = paymentType === 'cash' 
+                    ? (t('naqd') || 'Нақд')
+                    : paymentType === 'card' || paymentType === 'payme'
+                    ? (t('elektron') || 'Электрон')
+                    : 'Noma\'lum';
+                
+                // Format date
+                const createdAt = booking.insTime 
+                    ? new Date(booking.insTime).toLocaleString('uz-UZ', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : 'Noma\'lum';
+
+                return {
+                    '№': index + 1,
+                    [t('patient') || 'Бемор']: patientName,
+                    [t('top_categories') || 'Юқори категориялар']: topCategoryName,
+                    [t('categories') || 'Категориялар']: categoryName,
+                    [t('low_categories') || 'Қуйи категориялар']: lowCategoryName,
+                    [t('summa') || 'Сумма']: booking.price || 0,
+                    [t('doctor') || 'Шифокор']: doctorName,
+                    [t('partner') || 'Ҳамкор']: partnerName,
+                    [t('payment_type') || 'Тўлов тури']: paymentTypeText,
+                    [t('created_date') || 'Яратилган сана']: createdAt,
+                };
+            });
+
+            // Add summary rows at the top
+            const totalRevenue = bookings.reduce((sum, booking) => sum + (booking.price || 0), 0);
+            const cashRevenue = bookings.filter(booking => booking.paymmentType === 'cash').reduce((sum, booking) => sum + (booking.price || 0), 0);
+            const electronicRevenue = bookings.filter(booking => booking.paymmentType === 'card' || booking.paymmentType === 'payme').reduce((sum, booking) => sum + (booking.price || 0), 0);
+            const servicesCount = bookings.length;
+
+            // Create summary data
+            const summaryData = [
+                {
+                    '№': t('report_summary') || 'Ҳисобот хулосаси',
+                    [t('patient') || 'Бемор']: '',
+                    [t('top_categories') || 'Юқори категориялар']: '',
+                    [t('categories') || 'Категориялар']: '',
+                    [t('low_categories') || 'Қуйи категориялар']: '',
+                    [t('summa') || 'Сумма']: '',
+                    [t('doctor') || 'Шифокор']: '',
+                    [t('partner') || 'Ҳамкор']: '',
+                    [t('payment_type') || 'Тўлов тури']: '',
+                    [t('created_date') || 'Яратилган сана']: '',
+                },
+                {
+                    '№': t('total_revenue') || 'Жами даромад',
+                    [t('patient') || 'Бемор']: '',
+                    [t('top_categories') || 'Юқори категориялар']: '',
+                    [t('categories') || 'Категориялар']: '',
+                    [t('low_categories') || 'Қуйи категориялар']: '',
+                    [t('summa') || 'Сумма']: totalRevenue,
+                    [t('doctor') || 'Шифокор']: '',
+                    [t('partner') || 'Ҳамкор']: '',
+                    [t('payment_type') || 'Тўлов тури']: '',
+                    [t('created_date') || 'Яратилган сана']: '',
+                },
+                {
+                    '№': t('naqd') || 'Нақд',
+                    [t('patient') || 'Бемор']: '',
+                    [t('top_categories') || 'Юқори категориялар']: '',
+                    [t('categories') || 'Категориялар']: '',
+                    [t('low_categories') || 'Қуйи категориялар']: '',
+                    [t('summa') || 'Сумма']: cashRevenue,
+                    [t('doctor') || 'Шифокор']: '',
+                    [t('partner') || 'Ҳамкор']: '',
+                    [t('payment_type') || 'Тўлов тури']: '',
+                    [t('created_date') || 'Яратилган сана']: '',
+                },
+                {
+                    '№': t('elektron') || 'Электрон',
+                    [t('patient') || 'Бемор']: '',
+                    [t('top_categories') || 'Юқори категориялар']: '',
+                    [t('categories') || 'Категориялар']: '',
+                    [t('low_categories') || 'Қуйи категориялар']: '',
+                    [t('summa') || 'Сумма']: electronicRevenue,
+                    [t('doctor') || 'Шифокор']: '',
+                    [t('partner') || 'Ҳамкор']: '',
+                    [t('payment_type') || 'Тўлов тури']: '',
+                    [t('created_date') || 'Яратилган сана']: '',
+                },
+                {
+                    '№': t('completed_services') || 'Кўрсатилган хизматлар',
+                    [t('patient') || 'Бемор']: '',
+                    [t('top_categories') || 'Юқори категориялар']: '',
+                    [t('categories') || 'Категориялар']: '',
+                    [t('low_categories') || 'Қуйи категориялар']: '',
+                    [t('summa') || 'Сумма']: servicesCount,
+                    [t('doctor') || 'Шифокор']: '',
+                    [t('partner') || 'Ҳамкор']: '',
+                    [t('payment_type') || 'Тўлов тури']: '',
+                    [t('created_date') || 'Яратилган сана']: '',
+                },
+                {}, // Empty row
+            ];
+
+            // Combine summary and data
+            const allData = [...summaryData, ...exportData];
+            
+            // Create workbook and worksheet
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(allData);
+
+            // Set column widths
+            const colWidths = [
+                { wch: 6 },   // №
+                { wch: 25 },  // Бемор
+                { wch: 20 },  // Юқори категориялар
+                { wch: 20 },  // Категориялар
+                { wch: 20 },  // Қуйи категориялар
+                { wch: 15 },  // Сумма
+                { wch: 25 },  // Шифокор
+                { wch: 25 },  // Ҳамкор
+                { wch: 15 },  // Тўлов тури
+                { wch: 20 },  // Яратилган сана
+            ];
+            ws['!cols'] = colWidths;
+
+            // Add worksheet to workbook
+            XLSX.utils.book_append_sheet(wb, ws, t('report') || 'Ҳисобот');
+
+            // Generate filename with date range
+            const dateFromStr = dateFrom ? new Date(dateFrom).toLocaleDateString('uz-UZ') : '';
+            const dateToStr = dateTo ? new Date(dateTo).toLocaleDateString('uz-UZ') : '';
+            const filename = `Hisobot_${dateFromStr}_${dateToStr}_${new Date().toISOString().split('T')[0]}.xlsx`;
+
+            // Write file
+            XLSX.writeFile(wb, filename);
+        } catch (error) {
+            console.error('Error exporting to Excel:', error);
+        }
     };
 
     const handleRefresh = () => {
@@ -1514,6 +1700,24 @@ export default function Reports() {
                                     </Box>
                                 </Grid>
                             </Grid>
+
+                            {/* Export Button */}
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2, mt: 2 }}>
+                                <Button
+                                    variant="contained"
+                                    startIcon={<DownloadIcon />}
+                                    onClick={handleDownload}
+                                    disabled={bookings.length === 0 || loadingBookings}
+                                    sx={{
+                                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                        '&:hover': {
+                                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
+                                        },
+                                    }}
+                                >
+                                    {t('export_excel') || 'Excel\'ga eksport qilish'}
+                                </Button>
+                            </Box>
 
                             <DataGrid
                                 rows={bookings.map((booking, index) => {
