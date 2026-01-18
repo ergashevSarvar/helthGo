@@ -8,7 +8,7 @@ import ModernHeader from './ModernHeader';
 export default function ModernLayout({ 
     user, 
     activeItem, 
-    onMenuItemClick,
+    onMenuItemClick = () => {},
     title,
     children 
 }) {

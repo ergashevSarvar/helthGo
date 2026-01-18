@@ -140,7 +140,8 @@ public class BookingService {
      * dateFrom and dateTo filter by insTime (created date)
      */
     public List<Booking> getAllBookingsWithFilters(String doctorId, Integer status, Integer statusPayment, 
-                                                    LocalDate dateFrom, LocalDate dateTo, String searchText) {
+                                                    LocalDate dateFrom, LocalDate dateTo, String searchText,
+                                                    Long topCategoryId, Long categoryId, Long lowCategoryId) {
         return bookingRepository.findAllActive().stream()
                 .filter(booking -> {
                     // Filter by doctorId
@@ -163,6 +164,30 @@ public class BookingService {
                     if (statusPayment != null) {
                         Integer bookingStatusPayment = booking.getStatusPayment();
                         if (bookingStatusPayment == null || !bookingStatusPayment.equals(statusPayment)) {
+                            return false;
+                        }
+                    }
+                    
+                    // Filter by topCategoryId
+                    if (topCategoryId != null) {
+                        Long bookingTopCategoryId = booking.getTopCategoryId();
+                        if (bookingTopCategoryId == null || !bookingTopCategoryId.equals(topCategoryId)) {
+                            return false;
+                        }
+                    }
+                    
+                    // Filter by categoryId
+                    if (categoryId != null) {
+                        Long bookingCategoryId = booking.getCategoryId();
+                        if (bookingCategoryId == null || !bookingCategoryId.equals(categoryId)) {
+                            return false;
+                        }
+                    }
+                    
+                    // Filter by lowCategoryId
+                    if (lowCategoryId != null) {
+                        Long bookingLowCategoryId = booking.getLowCategoryId();
+                        if (bookingLowCategoryId == null || !bookingLowCategoryId.equals(lowCategoryId)) {
                             return false;
                         }
                     }

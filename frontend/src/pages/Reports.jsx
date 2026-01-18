@@ -20,6 +20,8 @@ import {
     CardContent,
     CircularProgress,
     Tooltip,
+    Fade,
+    Grow,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -142,6 +144,19 @@ export default function Reports() {
         const today = new Date();
         return today.toISOString().split('T')[0];
     });
+    
+    // Filters
+    const [topCategoryFilter, setTopCategoryFilter] = useState('');
+    const [categoryFilter, setCategoryFilter] = useState('');
+    const [lowCategoryFilter, setLowCategoryFilter] = useState('');
+    const [doctorFilter, setDoctorFilter] = useState('');
+    const [paymentTypeFilter, setPaymentTypeFilter] = useState('all');
+    
+    // Filter options
+    const [topCategories, setTopCategories] = useState([]);
+    const [categories, setCategories] = useState([]);
+    const [lowCategories, setLowCategories] = useState([]);
+    const [doctors, setDoctors] = useState([]);
 
     useEffect(() => {
         const storedUserData = localStorage.getItem('userData');
@@ -169,14 +184,67 @@ export default function Reports() {
         }
     };
 
+    const fetchFilterOptions = async () => {
+        try {
+            // Fetch top categories
+            const topCatsResponse = await api.post('/api/topcat/all', {});
+            if (topCatsResponse.data.resultCode === 0) {
+                setTopCategories(topCatsResponse.data.data || []);
+            }
+            
+            // Fetch categories
+            const catsResponse = await api.post('/api/cat/all', {});
+            if (catsResponse.data.resultCode === 0) {
+                setCategories(catsResponse.data.data || []);
+            }
+            
+            // Fetch low categories
+            const lowCatsResponse = await api.post('/api/lowcat/all', {});
+            if (lowCatsResponse.data.resultCode === 0) {
+                setLowCategories(lowCatsResponse.data.data || []);
+            }
+            
+            // Fetch doctors
+            const doctorsResponse = await api.post('/api/doctor/all', {});
+            if (doctorsResponse.data.resultCode === 0) {
+                setDoctors(doctorsResponse.data.data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching filter options:', error);
+        }
+    };
+
     const fetchBookings = async () => {
         try {
             setLoadingBookings(true);
-            const response = await api.post('/api/booking/getAll', {
+            const requestData = {
                 status: 1, // Only completed bookings
                 dateFrom: dateFrom || null,
                 dateTo: dateTo || null,
-            });
+            };
+            
+            // Add category filters
+            if (topCategoryFilter) {
+                requestData.topCategoryId = topCategoryFilter;
+            }
+            if (categoryFilter) {
+                requestData.categoryId = categoryFilter;
+            }
+            if (lowCategoryFilter) {
+                requestData.lowCategoryId = lowCategoryFilter;
+            }
+            
+            // Add doctor filter
+            if (doctorFilter) {
+                requestData.doctorId = doctorFilter;
+            }
+            
+            // Add payment type filter
+            if (paymentTypeFilter !== 'all') {
+                requestData.statusPayment = paymentTypeFilter === 'paid' ? 1 : 0;
+            }
+            
+            const response = await api.post('/api/booking/getAll', requestData);
             if (response.data.resultCode === 0) {
                 setBookings(response.data.data || []);
             }
@@ -191,20 +259,14 @@ export default function Reports() {
         if (activeTab === 0) {
             fetchGeneralStatistics();
         } else if (activeTab === 1) {
+            fetchFilterOptions();
             fetchBookings();
         }
-    }, [activeTab, dateFrom, dateTo]);
+    }, [activeTab, dateFrom, dateTo, topCategoryFilter, categoryFilter, lowCategoryFilter, doctorFilter, paymentTypeFilter]);
 
     const tabs = [
-        t('general') || 'Umumiy',
+        t('general_statistics') || 'Umumiy statistika',
         t('report_1') || 'Hisobot - 1',
-        t('data_rules') || 'Data rules',
-        t('columns') || 'Columns',
-        t('data_quality') || 'Data quality',
-        t('data_classes') || 'Data classes',
-        t('governance') || 'Governance',
-        t('data_types') || 'Data types',
-        t('keys') || 'Keys',
     ];
 
     // Filter data based on search and filters
@@ -523,66 +585,67 @@ export default function Reports() {
             user={userData}
             activeItem="reports"
             title={t('reports') || 'Hisobotlar'}
+            onMenuItemClick={() => {}}
         >
             <Box sx={{ p: 3 }}>
                 {/* Header Section */}
                 <Box sx={{ mb: 3 }}>
-                    <Typography
-                        variant="h4"
+                    {/* Tabs - Custom styled like the image */}
+                    <Box
                         sx={{
-                            fontWeight: 700,
-                            color: isDark ? '#ffffff' : '#1a1a1a',
-                            mb: 2,
+                            display: 'flex',
+                            gap: 1,
+                            p: 1,
+                            borderRadius: '12px',
+                            backgroundColor: isDark
+                                ? 'rgba(255, 255, 255, 0.05)'
+                                : '#ffffff',
+                            mb: 3,
+                            width: 'fit-content', // Chapdan o'ngga tekislash uchun
                         }}
                     >
-                        {t('reports') || 'Hisobot'}
-                    </Typography>
-
-                    {/* Tabs */}
-                    <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-                        <Tabs
-                            value={activeTab}
-                            onChange={handleTabChange}
-                            sx={{
-                                '& .MuiTab-root': {
+                        {tabs.map((tab, index) => (
+                            <Button
+                                key={index}
+                                onClick={() => handleTabChange(null, index)}
+                                sx={{
                                     textTransform: 'none',
-                                    fontWeight: 500,
-                                    fontSize: '0.95rem',
-                                    minHeight: '48px',
-                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                    '&.Mui-selected': {
-                                        color: theme.colors.primary,
-                                        fontWeight: 600,
+                                    fontWeight: activeTab === index ? 600 : 500,
+                                    fontSize: '0.875rem',
+                                    minHeight: '36px',
+                                    px: 2,
+                                    py: 0.75,
+                                    borderRadius: '8px',
+                                    whiteSpace: 'nowrap',
+                                    color: activeTab === index
+                                        ? theme.colors.primary
+                                        : 'text.primary',
+                                    backgroundColor: activeTab === index
+                                        ? `${theme.colors.primary}15`
+                                        : (isDark ? 'rgba(255, 255, 255, 0.05)' : 'transparent'),
+                                    border: 'none',
+                                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                    '&:hover': {
+                                        backgroundColor: activeTab === index
+                                            ? `${theme.colors.primary}25`
+                                            : (isDark
+                                                ? 'rgba(255, 255, 255, 0.08)'
+                                                : 'rgba(0, 0, 0, 0.04)'),
                                     },
-                                },
-                                '& .MuiTabs-indicator': {
-                                    backgroundColor: theme.colors.primary,
-                                    height: 3,
-                                },
-                            }}
-                        >
-                            {tabs.map((tab, index) => (
-                                <Tab key={index} label={tab} />
-                            ))}
-                        </Tabs>
+                                }}
+                            >
+                                {tab}
+                            </Button>
+                        ))}
                     </Box>
                 </Box>
 
                 {/* Content based on active tab */}
-                {activeTab === 0 ? (
-                    // Umumiy tab - Statistics
-                    <Box>
-                        <Typography
-                            variant="h6"
-                            sx={{
-                                fontWeight: 600,
-                                color: isDark ? '#ffffff' : '#1a1a1a',
-                                mb: 3,
-                            }}
-                        >
-                            {t('general_statistics') || 'Umumiy statistika'}
-                        </Typography>
-                        <Grid container spacing={3}>
+                {activeTab === 0 && (
+                    <Fade in={activeTab === 0} timeout={300}>
+                        <Box>
+                            {/* Umumiy tab - Statistics */}
+                            <Grid container spacing={3}>
                             <Grid item xs={12} sm={6} md={3}>
                                 <StatCard
                                     title={t('total_revenue') || 'Ундирилган сумма'}
@@ -709,12 +772,15 @@ export default function Reports() {
                                     infoKey="total_medical_reports_info"
                                 />
                             </Grid>
-                        </Grid>
-                    </Box>
-                ) : activeTab === 1 ? (
-                    // Report 1 - Bookings Table
-                    <Box>
-                        {/* Date Range Filter */}
+                            </Grid>
+                        </Box>
+                    </Fade>
+                )}
+                {activeTab === 1 && (
+                    <Fade in={activeTab === 1} timeout={300}>
+                        <Box>
+                            {/* Report 1 - Bookings Table */}
+                        {/* Filters */}
                         <Paper
                             sx={{
                                 p: 3,
@@ -729,6 +795,7 @@ export default function Reports() {
                             }}
                         >
                             <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+                                {/* Date Range */}
                                 <TextField
                                     label={t('from_date') || 'Дан'}
                                     type="date"
@@ -747,6 +814,88 @@ export default function Reports() {
                                     size="small"
                                     sx={{ minWidth: 200 }}
                                 />
+                                
+                                {/* Top Category Filter */}
+                                <FormControl size="small" sx={{ minWidth: 200 }}>
+                                    <InputLabel>{t('top_categories') || 'Юқори категория'}</InputLabel>
+                                    <Select
+                                        value={topCategoryFilter}
+                                        onChange={(e) => setTopCategoryFilter(e.target.value)}
+                                        label={t('top_categories') || 'Юқори категория'}
+                                    >
+                                        <MenuItem value="">{t('all') || 'Барчаси'}</MenuItem>
+                                        {topCategories.map((cat) => (
+                                            <MenuItem key={cat.id} value={cat.id}>
+                                                {cat.nameUz || cat.nameRu || `ID: ${cat.id}`}
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                </FormControl>
+                                
+                                {/* Category Filter */}
+                                <FormControl size="small" sx={{ minWidth: 200 }}>
+                                    <InputLabel>{t('categories') || 'Категория'}</InputLabel>
+                                    <Select
+                                        value={categoryFilter}
+                                        onChange={(e) => setCategoryFilter(e.target.value)}
+                                        label={t('categories') || 'Категория'}
+                                    >
+                                        <MenuItem value="">{t('all') || 'Барчаси'}</MenuItem>
+                                        {categories.map((cat) => (
+                                            <MenuItem key={cat.id} value={cat.id}>
+                                                {cat.nameUz || cat.nameRu || `ID: ${cat.id}`}
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                </FormControl>
+                                
+                                {/* Low Category Filter */}
+                                <FormControl size="small" sx={{ minWidth: 200 }}>
+                                    <InputLabel>{t('low_categories') || 'Қуйи категория'}</InputLabel>
+                                    <Select
+                                        value={lowCategoryFilter}
+                                        onChange={(e) => setLowCategoryFilter(e.target.value)}
+                                        label={t('low_categories') || 'Қуйи категория'}
+                                    >
+                                        <MenuItem value="">{t('all') || 'Барчаси'}</MenuItem>
+                                        {lowCategories.map((cat) => (
+                                            <MenuItem key={cat.id} value={cat.id}>
+                                                {cat.nameUz || cat.nameRu || `ID: ${cat.id}`}
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                </FormControl>
+                                
+                                {/* Doctor Filter */}
+                                <FormControl size="small" sx={{ minWidth: 200 }}>
+                                    <InputLabel>{t('doctor') || 'Доктор'}</InputLabel>
+                                    <Select
+                                        value={doctorFilter}
+                                        onChange={(e) => setDoctorFilter(e.target.value)}
+                                        label={t('doctor') || 'Доктор'}
+                                    >
+                                        <MenuItem value="">{t('all') || 'Барчаси'}</MenuItem>
+                                        {doctors.map((doctor) => (
+                                            <MenuItem key={doctor.id} value={doctor.id}>
+                                                {[doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || `ID: ${doctor.id}`}
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                </FormControl>
+                                
+                                {/* Payment Type Filter */}
+                                <FormControl size="small" sx={{ minWidth: 200 }}>
+                                    <InputLabel>{t('tolov_turi') || 'Тўлов тури'}</InputLabel>
+                                    <Select
+                                        value={paymentTypeFilter}
+                                        onChange={(e) => setPaymentTypeFilter(e.target.value)}
+                                        label={t('tolov_turi') || 'Тўлов тури'}
+                                    >
+                                        <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
+                                        <MenuItem value="paid">{t('booking_payment_paid') || 'Тўланган'}</MenuItem>
+                                        <MenuItem value="not_paid">{t('booking_payment_not_paid') || 'Тўланмаган'}</MenuItem>
+                                    </Select>
+                                </FormControl>
                             </Box>
                         </Paper>
 
@@ -763,6 +912,144 @@ export default function Reports() {
                                     : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
                             }}
                         >
+                            {/* Statistics Banner */}
+                            <Grid container spacing={2} sx={{ mb: 2 }}>
+                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 1,
+                                            px: 2,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e8f5e9',
+                                            border: '1px solid #4caf50',
+                                            width: '100%',
+                                            minHeight: '48px',
+                                        }}
+                                    >
+                                        <Typography
+                                            variant="body2"
+                                            sx={{
+                                                fontWeight: 600,
+                                                color: '#2e7d32',
+                                                textAlign: 'center',
+                                            }}
+                                        >
+                                            {t('total_revenue') || 'Жами сумма'}:{' '}
+                                            <span style={{ fontWeight: 700 }}>
+                                                {new Intl.NumberFormat('uz-UZ').format(
+                                                    bookings.reduce((sum, booking) => sum + (booking.price || 0), 0)
+                                                )} {t('sum') || 'сўм'}
+                                            </span>
+                                        </Typography>
+                                    </Box>
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 1,
+                                            px: 2,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e8f5e9',
+                                            border: '1px solid #4caf50',
+                                            width: '100%',
+                                            minHeight: '48px',
+                                        }}
+                                    >
+                                        <Typography
+                                            variant="body2"
+                                            sx={{
+                                                fontWeight: 600,
+                                                color: '#2e7d32',
+                                                textAlign: 'center',
+                                            }}
+                                        >
+                                            {t('naqd') || 'Нақд'}:{' '}
+                                            <span style={{ fontWeight: 700 }}>
+                                                {new Intl.NumberFormat('uz-UZ').format(
+                                                    bookings
+                                                        .filter(booking => booking.paymmentType === 'cash')
+                                                        .reduce((sum, booking) => sum + (booking.price || 0), 0)
+                                                )} {t('sum') || 'сўм'}
+                                            </span>
+                                        </Typography>
+                                    </Box>
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 1,
+                                            px: 2,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e8f5e9',
+                                            border: '1px solid #4caf50',
+                                            width: '100%',
+                                            minHeight: '48px',
+                                        }}
+                                    >
+                                        <Typography
+                                            variant="body2"
+                                            sx={{
+                                                fontWeight: 600,
+                                                color: '#2e7d32',
+                                                textAlign: 'center',
+                                            }}
+                                        >
+                                            {t('elektron') || 'Электрон'}:{' '}
+                                            <span style={{ fontWeight: 700 }}>
+                                                {new Intl.NumberFormat('uz-UZ').format(
+                                                    bookings
+                                                        .filter(booking => booking.paymmentType === 'card' || booking.paymmentType === 'payme')
+                                                        .reduce((sum, booking) => sum + (booking.price || 0), 0)
+                                                )} {t('sum') || 'сўм'}
+                                            </span>
+                                        </Typography>
+                                    </Box>
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 1,
+                                            px: 2,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e8f5e9',
+                                            border: '1px solid #4caf50',
+                                            width: '100%',
+                                            minHeight: '48px',
+                                        }}
+                                    >
+                                        <Typography
+                                            variant="body2"
+                                            sx={{
+                                                fontWeight: 600,
+                                                color: '#2e7d32',
+                                                textAlign: 'center',
+                                            }}
+                                        >
+                                            {t('completed_services') || 'Хизматлар сони'}:{' '}
+                                            <span style={{ fontWeight: 700 }}>
+                                                {bookings.length} {t('ta') || 'та'}
+                                            </span>
+                                        </Typography>
+                                    </Box>
+                                </Grid>
+                            </Grid>
+
                             <DataGrid
                                 rows={bookings.map((booking, index) => ({
                                     id: booking.id || index,
@@ -872,268 +1159,8 @@ export default function Reports() {
                                 }}
                             />
                         </Paper>
-                    </Box>
-                ) : (
-                    // Other tabs - Filters and Table
-                    <>
-                        {/* Filters Box */}
-                        <Paper
-                    sx={{
-                        p: 3,
-                        mb: 3,
-                        backgroundColor: isDark
-                            ? hexToRgba(theme.colors.surface, 0.6)
-                            : hexToRgba('#ffffff', 0.8),
-                        backdropFilter: 'blur(20px) saturate(180%)',
-                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                        border: isDark
-                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`
-                            : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-                        boxShadow: isDark
-                            ? `0px 4px 16px ${hexToRgba('#000000', 0.3)}`
-                            : `0px 4px 16px ${hexToRgba('#000000', 0.08)}`,
-                    }}
-                >
-                    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-                        {/* Search */}
-                        <TextField
-                            placeholder={t('report_search_placeholder') || 'Qidirish...'}
-                            value={searchText}
-                            onChange={(e) => setSearchText(e.target.value)}
-                            size="small"
-                            InputProps={{
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <SearchIcon sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.54)' }} />
-                                    </InputAdornment>
-                                ),
-                            }}
-                            sx={{
-                                flex: '1 1 300px',
-                                minWidth: '250px',
-                                '& .MuiOutlinedInput-root': {
-                                    backgroundColor: isDark
-                                        ? hexToRgba(theme.colors.surface, 0.5)
-                                        : hexToRgba('#ffffff', 0.9),
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                    '& fieldset': {
-                                        borderColor: isDark
-                                            ? hexToRgba(theme.colors.primary, 0.2)
-                                            : hexToRgba(theme.colors.primary, 0.2),
-                                    },
-                                    '&:hover fieldset': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                    '&.Mui-focused fieldset': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                },
-                            }}
-                        />
-
-                        {/* Rule Status Filter */}
-                        <FormControl size="small" sx={{ flex: '0 1 200px', minWidth: '150px' }}>
-                            <InputLabel
-                                sx={{
-                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                }}
-                            >
-                                {t('rule_status') || 'Rule status'}
-                            </InputLabel>
-                            <Select
-                                value={ruleStatusFilter}
-                                onChange={(e) => setRuleStatusFilter(e.target.value)}
-                                label={t('rule_status') || 'Rule status'}
-                                sx={{
-                                    backgroundColor: isDark
-                                        ? hexToRgba(theme.colors.surface, 0.5)
-                                        : hexToRgba('#ffffff', 0.9),
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                    '& .MuiOutlinedInput-notchedOutline': {
-                                        borderColor: isDark
-                                            ? hexToRgba(theme.colors.primary, 0.2)
-                                            : hexToRgba(theme.colors.primary, 0.2),
-                                    },
-                                    '&:hover .MuiOutlinedInput-notchedOutline': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                }}
-                            >
-                                <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
-                                <MenuItem value="Candidate">{t('report_candidate') || 'Candidate'}</MenuItem>
-                                <MenuItem value="Active">{t('report_active') || 'Active'}</MenuItem>
-                                <MenuItem value="Inactive">{t('report_inactive') || 'Inactive'}</MenuItem>
-                            </Select>
-                        </FormControl>
-
-                        {/* Rule Type Filter */}
-                        <FormControl size="small" sx={{ flex: '0 1 200px', minWidth: '150px' }}>
-                            <InputLabel
-                                sx={{
-                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                }}
-                            >
-                                {t('rule_type') || 'Rule type'}
-                            </InputLabel>
-                            <Select
-                                value={ruleTypeFilter}
-                                onChange={(e) => setRuleTypeFilter(e.target.value)}
-                                label={t('rule_type') || 'Rule type'}
-                                sx={{
-                                    backgroundColor: isDark
-                                        ? hexToRgba(theme.colors.surface, 0.5)
-                                        : hexToRgba('#ffffff', 0.9),
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                    '& .MuiOutlinedInput-notchedOutline': {
-                                        borderColor: isDark
-                                            ? hexToRgba(theme.colors.primary, 0.2)
-                                            : hexToRgba(theme.colors.primary, 0.2),
-                                    },
-                                    '&:hover .MuiOutlinedInput-notchedOutline': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                }}
-                            >
-                                <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
-                                <MenuItem value="Data rule">{t('report_data_rule') || 'Data rule'}</MenuItem>
-                                <MenuItem value="Rule set">{t('report_rule_set') || 'Rule set'}</MenuItem>
-                                <MenuItem value="Quality rule">{t('report_quality_rule') || 'Quality rule'}</MenuItem>
-                            </Select>
-                        </FormControl>
-
-                        {/* Action Buttons */}
-                        <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
-                            <IconButton
-                                onClick={handleDownload}
-                                sx={{
-                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.54)',
-                                    '&:hover': {
-                                        backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
-                                        color: theme.colors.primary,
-                                    },
-                                }}
-                                title={t('report_download') || 'Yuklab olish'}
-                            >
-                                <DownloadIcon />
-                            </IconButton>
-                            <IconButton
-                                onClick={handleRefresh}
-                                sx={{
-                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.54)',
-                                    '&:hover': {
-                                        backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
-                                        color: theme.colors.primary,
-                                    },
-                                }}
-                                title={t('report_refresh') || 'Yangilash'}
-                            >
-                                <RefreshIcon />
-                            </IconButton>
-                            <Button
-                                variant="outlined"
-                                startIcon={<ChartViewIcon />}
-                                onClick={handleChartView}
-                                sx={{
-                                    textTransform: 'none',
-                                    borderColor: isDark
-                                        ? hexToRgba(theme.colors.primary, 0.3)
-                                        : hexToRgba(theme.colors.primary, 0.5),
-                                    color: theme.colors.primary,
-                                    '&:hover': {
-                                        borderColor: theme.colors.primary,
-                                        backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.1 : 0.05),
-                                    },
-                                }}
-                            >
-                                {t('report_chart_view') || 'Chart view'}
-                            </Button>
                         </Box>
-                    </Box>
-                </Paper>
-
-                {/* Table */}
-                <Paper
-                    sx={{
-                        height: 'calc(100vh - 400px)',
-                        minHeight: '500px',
-                        backgroundColor: isDark
-                            ? hexToRgba(theme.colors.surface, 0.6)
-                            : hexToRgba('#ffffff', 0.8),
-                        backdropFilter: 'blur(20px) saturate(180%)',
-                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                        border: isDark
-                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`
-                            : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-                        boxShadow: isDark
-                            ? `0px 4px 16px ${hexToRgba('#000000', 0.3)}`
-                            : `0px 4px 16px ${hexToRgba('#000000', 0.08)}`,
-                    }}
-                >
-                    <DataGrid
-                        rows={filteredData}
-                        columns={columns}
-                        pageSize={10}
-                        rowsPerPageOptions={[10, 25, 50]}
-                        checkboxSelection
-                        disableSelectionOnClick
-                        sx={{
-                            border: 'none',
-                            '& .MuiDataGrid-root': {
-                                border: 'none',
-                            },
-                            '& .MuiDataGrid-main': {
-                                backgroundColor: 'transparent',
-                            },
-                            '& .MuiDataGrid-cell': {
-                                borderColor: isDark
-                                    ? hexToRgba(theme.colors.primary, 0.1)
-                                    : hexToRgba(theme.colors.primary, 0.1),
-                                color: isDark ? '#ffffff' : '#1a1a1a',
-                            },
-                            '& .MuiDataGrid-columnHeaders': {
-                                backgroundColor: isDark
-                                    ? hexToRgba(theme.colors.surface, 0.8)
-                                    : hexToRgba('#f5f5f5', 0.8),
-                                borderColor: isDark
-                                    ? hexToRgba(theme.colors.primary, 0.1)
-                                    : hexToRgba(theme.colors.primary, 0.1),
-                                '& .MuiDataGrid-columnHeader': {
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                    fontWeight: 600,
-                                    fontSize: '0.875rem',
-                                },
-                            },
-                            '& .MuiDataGrid-row:hover': {
-                                backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.1 : 0.05),
-                            },
-                            '& .MuiDataGrid-footerContainer': {
-                                borderColor: isDark
-                                    ? hexToRgba(theme.colors.primary, 0.1)
-                                    : hexToRgba(theme.colors.primary, 0.1),
-                                color: isDark ? '#ffffff' : '#1a1a1a',
-                            },
-                            '& .MuiDataGrid-selectedRowCount': {
-                                color: isDark ? '#ffffff' : '#1a1a1a',
-                            },
-                            '& .MuiTablePagination-root': {
-                                color: isDark ? '#ffffff' : '#1a1a1a',
-                            },
-                            '& .MuiCheckbox-root': {
-                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.54)',
-                                '&.Mui-checked': {
-                                    color: theme.colors.primary,
-                                },
-                            },
-                        }}
-                    />
-                </Paper>
-                    </>
+                    </Fade>
                 )}
             </Box>
         </ModernLayout>

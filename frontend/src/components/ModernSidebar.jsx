@@ -128,7 +128,9 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
     };
 
     const handleMenuClick = (itemId) => {
-        onMenuItemClick(itemId);
+        if (onMenuItemClick) {
+            onMenuItemClick(itemId);
+        }
         
         // Navigate to corresponding route
         switch (itemId) {

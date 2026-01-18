@@ -79,7 +79,10 @@ public class BookingController {
                     request.getStatusPayment(),
                     request.getDateFrom(),
                     request.getDateTo(),
-                    request.getSearchText()
+                    request.getSearchText(),
+                    request.getTopCategoryId(),
+                    request.getCategoryId(),
+                    request.getLowCategoryId()
                 );
             } 
             // If startDate and endDate are provided, use old method (filters by startTime/finishedTime)
@@ -88,14 +91,18 @@ public class BookingController {
             } 
             // If only filters are provided (without dates), filter by those
             else if (request != null && (request.getDoctorId() != null || request.getStatus() != null || 
-                     request.getStatusPayment() != null || (request.getSearchText() != null && !request.getSearchText().trim().isEmpty()))) {
+                     request.getStatusPayment() != null || (request.getSearchText() != null && !request.getSearchText().trim().isEmpty()) ||
+                     request.getTopCategoryId() != null || request.getCategoryId() != null || request.getLowCategoryId() != null)) {
                 bookings = bookingService.getAllBookingsWithFilters(
                     request.getDoctorId(),
                     request.getStatus(),
                     request.getStatusPayment(),
                     null, // dateFrom
                     null, // dateTo
-                    request.getSearchText()
+                    request.getSearchText(),
+                    request.getTopCategoryId(),
+                    request.getCategoryId(),
+                    request.getLowCategoryId()
                 );
             } 
             // Otherwise, get all bookings

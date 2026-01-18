@@ -260,7 +260,7 @@ const resources = {
             "smena_night": "Кечки",
 
             // Bookings
-            "bookings": "Брон қилиш",
+            "bookings": "Бронлар",
             "page_bookings": "Брон қилиш",
             "page_bookings_subtitle": "Бронларни бошқариш",
             "booking_list": "Бронлар рўйхати",
@@ -758,7 +758,7 @@ const resources = {
             "smena_night": "Ночная",
 
             // Bookings
-            "bookings": "Бронирование",
+            "bookings": "Бронирования",
             "page_bookings": "Бронирование",
             "page_bookings_subtitle": "Управление бронированиями",
             "booking_list": "Список бронирований",

@@ -37,12 +37,27 @@ import { useTheme as useMuiTheme } from '@mui/material';
 export default function ModernHeader({ user, title }) {
     const navigate = useNavigate();
     const { t } = useTranslation();
-    const { actualMode, sidebarExpanded, toggleSidebar } = useTheme();
+    const { theme, actualMode, sidebarExpanded, toggleSidebar } = useTheme();
     const muiTheme = useMuiTheme();
     const isDark = actualMode === 'dark';
     const [anchorEl, setAnchorEl] = React.useState(null);
     const [interfaceSettingsOpen, setInterfaceSettingsOpen] = React.useState(false);
     const [queueDrawerOpen, setQueueDrawerOpen] = React.useState(false);
+
+    // Helper function to convert hex to rgba
+    const hexToRgba = (hex, alpha) => {
+        if (!hex || typeof hex !== 'string') {
+            return `rgba(102, 126, 234, ${alpha || 1})`;
+        }
+        const cleanHex = hex.startsWith('#') ? hex : `#${hex}`;
+        if (cleanHex.length !== 7) {
+            return `rgba(102, 126, 234, ${alpha || 1})`;
+        }
+        const r = parseInt(cleanHex.slice(1, 3), 16);
+        const g = parseInt(cleanHex.slice(3, 5), 16);
+        const b = parseInt(cleanHex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
+    };
 
     const handleProfileMenuOpen = (event) => {
         setAnchorEl(event.currentTarget);
@@ -128,18 +143,35 @@ export default function ModernHeader({ user, title }) {
                     </IconButton>
                     
                     {/* User Full Name */}
-                    <Typography 
-                        variant="h6" 
-                        sx={{ 
-                            fontWeight: 600,
-                            color: isDark ? '#ffffff' : '#1a1a1a',
-                            fontSize: '1.25rem',
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            px: 1.5,
+                            py: 0.8,
+                            borderRadius: '8px',
+                            backgroundColor: isDark 
+                                ? hexToRgba(theme.colors.primary, 0.1)
+                                : hexToRgba(theme.colors.primary, 0.05),
+                            border: isDark 
+                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                                : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                            transition: 'all 0.2s',
                             position: 'relative',
                             zIndex: 11,
                         }}
                     >
-                        {fullName}
-                    </Typography>
+                        <Typography 
+                            variant="h6" 
+                            sx={{ 
+                                fontWeight: 600,
+                                color: isDark ? '#ffffff' : '#1a1a1a',
+                                fontSize: '1.25rem',
+                            }}
+                        >
+                            {fullName}
+                        </Typography>
+                    </Box>
                 </Box>
 
                 {/* Right side actions */}
