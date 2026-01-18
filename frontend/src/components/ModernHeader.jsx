@@ -33,6 +33,7 @@ import LanguageSwitcher from './LanguageSwitcher';
 import QueueDisplay from '../pages/QueueDisplay';
 import api from '../api/axios';
 import { useTheme as useMuiTheme } from '@mui/material';
+import logoImage from '../assets/logo_main.png';
 
 export default function ModernHeader({ user, title }) {
     const navigate = useNavigate();
@@ -96,11 +97,12 @@ export default function ModernHeader({ user, title }) {
                 backgroundColor: 'transparent !important',
                 justifyContent: 'space-between',
             }}>
-                {/* Left side - Sidebar Toggle Icon and User Full Name */}
+                {/* Left side - Sidebar Toggle Icon, Logo, and User Full Name */}
                 <Box sx={{ 
                     display: 'flex', 
                     alignItems: 'center', 
                     gap: 2,
+                    
                     marginLeft: sidebarExpanded ? '220px' : '52px', // Sidebar left (10px) + sidebar width (240px/72px) = 250px/82px
                     position: 'relative',
                     zIndex: 10, // Icon va fullName sidebar ustida bo'lishi uchun
@@ -125,6 +127,26 @@ export default function ModernHeader({ user, title }) {
                             <ViewCompactIcon sx={{ fontSize: '24px' }} />
                         )}
                     </IconButton>
+                    
+                    {/* Logo */}
+                    <Box
+                        component="img"
+                        src={logoImage}
+                        alt="Hadicha Medical Logo"
+                        onClick={() => navigate('/dashboard')}
+                        sx={{
+                            height: 40,
+                            width: 'auto',
+                            cursor: 'pointer',
+                            objectFit: 'contain',
+                            position: 'relative',
+                            zIndex: 11,
+                            transition: 'transform 0.2s ease',
+                            '&:hover': {
+                                transform: 'scale(1.05)',
+                            },
+                        }}
+                    />
                     
                     {/* User Full Name */}
                     <Typography 

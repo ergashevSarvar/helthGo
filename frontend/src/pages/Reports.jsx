@@ -1,104 +1,115 @@
 // src/pages/Reports.jsx
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
     Box,
     Paper,
     Typography,
-    Grid,
-    Card,
-    CardContent,
-    CardActions,
+    TextField,
+    InputAdornment,
+    Select,
+    MenuItem,
+    FormControl,
+    InputLabel,
+    IconButton,
     Button,
+    Tabs,
+    Tab,
     Chip,
 } from '@mui/material';
+import { DataGrid } from '@mui/x-data-grid';
 import {
-    Assessment as FinancialIcon,
-    EventAvailable as BookingIcon,
-    Person as DoctorIcon,
-    People as PatientIcon,
-    MedicalServices as MedicalIcon,
-    Payment as PaymentIcon,
-    DateRange as HolidayIcon,
-    Dashboard as DashboardIcon,
+    Search as SearchIcon,
+    Download as DownloadIcon,
+    Refresh as RefreshIcon,
+    BarChart as ChartViewIcon,
+    Folder as FolderIcon,
+    ArrowUpward as ArrowUpIcon,
+    ArrowDownward as ArrowDownIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import ModernLayout from '../components/ModernLayout';
 import { useTheme } from '../context/ThemeContext';
 
-const reportTypes = [
-    {
-        id: 'financial-revenue',
-        title: 'revenue_report_title',
-        description: 'revenue_report_description',
-        icon: FinancialIcon,
-        color: 'success',
-        category: 'financial_reports'
-    },
-    {
-        id: 'booking-statistics',
-        title: 'booking_statistics_title',
-        description: 'booking_statistics_description',
-        icon: BookingIcon,
-        color: 'primary',
-        category: 'operational_reports'
-    },
-    {
-        id: 'doctor-performance',
-        title: 'doctor_performance_title',
-        description: 'doctor_performance_description',
-        icon: DoctorIcon,
-        color: 'info',
-        category: 'management_reports'
-    },
-    {
-        id: 'patient-demographics',
-        title: 'patient_demographics_title',
-        description: 'patient_demographics_description',
-        icon: PatientIcon,
-        color: 'secondary',
-        category: 'operational_reports'
-    },
-    {
-        id: 'medical-reports',
-        title: 'medical_diagnosis_report_title',
-        description: 'medical_diagnosis_report_description',
-        icon: MedicalIcon,
-        color: 'warning',
-        category: 'medical_reports'
-    },
-    {
-        id: 'payment-transactions',
-        title: 'payment_transaction_report_title',
-        description: 'payment_transaction_report_description',
-        icon: PaymentIcon,
-        color: 'error',
-        category: 'financial_reports'
-    },
-    {
-        id: 'holiday-working-hours',
-        title: 'holiday_workhours_report_title',
-        description: 'holiday_workhours_report_description',
-        icon: HolidayIcon,
-        color: 'primary',
-        category: 'management_reports'
-    },
-    {
-        id: 'clinic-kpi',
-        title: 'clinic_kpi_dashboard_title',
-        description: 'clinic_kpi_dashboard_description',
-        icon: DashboardIcon,
-        color: 'success',
-        category: 'management_reports'
+// Helper function to convert hex to rgba
+const hexToRgba = (hex, alpha) => {
+    if (!hex || typeof hex !== 'string') {
+        return `rgba(102, 126, 234, ${alpha || 1})`;
     }
-];
+    const cleanHex = hex.startsWith('#') ? hex : `#${hex}`;
+    if (cleanHex.length !== 7) {
+        return `rgba(102, 126, 234, ${alpha || 1})`;
+    }
+    const r = parseInt(cleanHex.slice(1, 3), 16);
+    const g = parseInt(cleanHex.slice(3, 5), 16);
+    const b = parseInt(cleanHex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
+};
+
+// Generate dummy data
+const generateDummyData = () => {
+    const ruleSets = [
+        'ValidCreditCardNumber',
+        'ValidCreditCard',
+        'CreditRatingExist',
+        'ValidEmailAddress',
+        'ValidNameExist',
+        'QualityRule1',
+        'QualityRule2',
+        'QualityRule3',
+        'DataRule1',
+        'DataRule2',
+        'RuleSet1',
+        'RuleSet2',
+        'GovernanceRule1',
+        'DataClassRule1',
+        'DataTypeRule1',
+        'KeyRule1',
+        'KeyRule2',
+        'KeyRule3',
+        'QualityRule4',
+        'DataRule3',
+    ];
+
+    const ruleStatuses = ['Candidate', 'Active', 'Inactive'];
+    const runStatuses = ['Successful', 'Unsuccessful'];
+    const ruleTypes = ['Data rule', 'Rule set', 'Quality rule'];
+    const bindings = ['CCN', 'Email address', 'Credit_report', 'Name', '--'];
+
+    return ruleSets.map((ruleSet, index) => {
+        const ruleStatus = ruleStatuses[Math.floor(Math.random() * ruleStatuses.length)];
+        const runStatus = runStatuses[Math.floor(Math.random() * runStatuses.length)];
+        const ruleType = ruleTypes[Math.floor(Math.random() * ruleTypes.length)];
+        const binding = bindings[Math.floor(Math.random() * bindings.length)];
+        const failedRow = Math.floor(Math.random() * 100);
+        const deltaValue = Math.floor(Math.random() * 10);
+        const deltaDirection = Math.random() > 0.5 ? 'up' : 'down';
+        const hasDelta = Math.random() > 0.1; // 90% chance of having delta
+
+        return {
+            id: index + 1,
+            ruleSet,
+            ruleStatus,
+            runStatus,
+            ruleType,
+            binding,
+            failedRow,
+            delta: hasDelta ? (deltaDirection === 'up' ? `↑${deltaValue}%` : `↓${deltaValue}%`) : 'No change',
+            deltaDirection,
+            deltaValue,
+        };
+    });
+};
 
 export default function Reports() {
     const { theme, actualMode } = useTheme();
     const isDark = actualMode === 'dark';
     const { t } = useTranslation();
-    const navigate = useNavigate();
     const [userData, setUserData] = useState(null);
+    const [activeTab, setActiveTab] = useState(0);
+    const [searchText, setSearchText] = useState('');
+    const [ruleStatusFilter, setRuleStatusFilter] = useState('all');
+    const [ruleTypeFilter, setRuleTypeFilter] = useState('all');
+    const [dummyData] = useState(generateDummyData());
 
     useEffect(() => {
         const storedUserData = localStorage.getItem('userData');
@@ -112,27 +123,170 @@ export default function Reports() {
         }
     }, []);
 
-    const handleReportClick = useCallback((reportId) => {
-        navigate(`/reports/${reportId}`);
-    }, [navigate]);
+    const tabs = [
+        t('data_rules') || 'Data rules',
+        t('columns') || 'Columns',
+        t('data_quality') || 'Data quality',
+        t('data_classes') || 'Data classes',
+        t('governance') || 'Governance',
+        t('data_types') || 'Data types',
+        t('keys') || 'Keys',
+    ];
 
-    const getCategoryColor = (category) => {
-        switch (category) {
-            case 'financial_reports': return 'success';
-            case 'operational_reports': return 'primary';
-            case 'medical_reports': return 'warning';
-            case 'management_reports': return 'info';
-            default: return 'default';
-        }
+    // Filter data based on search and filters
+    const filteredData = useMemo(() => {
+        return dummyData.filter((row) => {
+            const matchesSearch = searchText === '' || 
+                row.ruleSet.toLowerCase().includes(searchText.toLowerCase()) ||
+                row.binding.toLowerCase().includes(searchText.toLowerCase());
+            
+            const matchesRuleStatus = ruleStatusFilter === 'all' || row.ruleStatus === ruleStatusFilter;
+            const matchesRuleType = ruleTypeFilter === 'all' || row.ruleType === ruleTypeFilter;
+
+            return matchesSearch && matchesRuleStatus && matchesRuleType;
+        });
+    }, [searchText, ruleStatusFilter, ruleTypeFilter, dummyData]);
+
+    const columns = [
+        {
+            field: 'ruleSet',
+            headerName: t('rule_set') || 'Rule set',
+            flex: 1,
+            minWidth: 200,
+        },
+        {
+            field: 'ruleStatus',
+            headerName: t('rule_status') || 'Rule status',
+            flex: 0.8,
+            minWidth: 150,
+            renderCell: (params) => {
+                const statusColors = {
+                    'Candidate': isDark ? '#9c27b0' : '#9c27b0',
+                    'Active': isDark ? '#4caf50' : '#4caf50',
+                    'Inactive': isDark ? '#757575' : '#757575',
+                };
+                return (
+                    <Chip
+                        label={params.value}
+                        size="small"
+                        sx={{
+                            backgroundColor: hexToRgba(statusColors[params.value] || '#757575', isDark ? 0.2 : 0.1),
+                            color: statusColors[params.value] || '#757575',
+                            fontWeight: 500,
+                        }}
+                    />
+                );
+            },
+        },
+        {
+            field: 'runStatus',
+            headerName: t('run_status') || 'Run status',
+            flex: 0.8,
+            minWidth: 150,
+            renderCell: (params) => {
+                const isSuccessful = params.value === 'Successful';
+                return (
+                    <Chip
+                        label={params.value}
+                        size="small"
+                        sx={{
+                            backgroundColor: isSuccessful
+                                ? hexToRgba('#4caf50', isDark ? 0.2 : 0.1)
+                                : hexToRgba('#f44336', isDark ? 0.2 : 0.1),
+                            color: isSuccessful ? '#4caf50' : '#f44336',
+                            fontWeight: 500,
+                        }}
+                    />
+                );
+            },
+        },
+        {
+            field: 'ruleType',
+            headerName: t('rule_type') || 'Rule type',
+            flex: 0.8,
+            minWidth: 150,
+        },
+        {
+            field: 'binding',
+            headerName: t('bindings') || 'Bindings',
+            flex: 0.8,
+            minWidth: 150,
+        },
+        {
+            field: 'failedRow',
+            headerName: t('failed_row') || 'Failed row (%)',
+            flex: 0.7,
+            minWidth: 120,
+            renderCell: (params) => `${params.value}%`,
+        },
+        {
+            field: 'delta',
+            headerName: t('delta') || 'Delta',
+            flex: 0.7,
+            minWidth: 120,
+            renderCell: (params) => {
+                const isUp = params.row.deltaDirection === 'up';
+                const isDown = params.row.deltaDirection === 'down';
+                const isNoChange = params.value === 'No change';
+                
+                return (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        {isUp && <ArrowUpIcon sx={{ fontSize: '16px', color: '#4caf50' }} />}
+                        {isDown && <ArrowDownIcon sx={{ fontSize: '16px', color: '#f44336' }} />}
+                        <Typography
+                            variant="body2"
+                            sx={{
+                                color: isUp ? '#4caf50' : isDown ? '#f44336' : 'text.secondary',
+                                fontWeight: 500,
+                            }}
+                        >
+                            {params.value}
+                        </Typography>
+                    </Box>
+                );
+            },
+        },
+        {
+            field: 'actions',
+            headerName: t('actions') || 'Actions',
+            flex: 0.5,
+            minWidth: 100,
+            sortable: false,
+            renderCell: () => (
+                <IconButton
+                    size="small"
+                    sx={{
+                        color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.54)',
+                        '&:hover': {
+                            backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
+                            color: theme.colors.primary,
+                        },
+                    }}
+                >
+                    <FolderIcon fontSize="small" />
+                </IconButton>
+            ),
+        },
+    ];
+
+    const handleTabChange = (event, newValue) => {
+        setActiveTab(newValue);
     };
 
-    const groupedReports = reportTypes.reduce((acc, report) => {
-        if (!acc[report.category]) {
-            acc[report.category] = [];
-        }
-        acc[report.category].push(report);
-        return acc;
-    }, {});
+    const handleDownload = () => {
+        // TODO: Implement download functionality
+        console.log('Download clicked');
+    };
+
+    const handleRefresh = () => {
+        // TODO: Implement refresh functionality
+        console.log('Refresh clicked');
+    };
+
+    const handleChartView = () => {
+        // TODO: Implement chart view functionality
+        console.log('Chart view clicked');
+    };
 
     return (
         <ModernLayout
@@ -141,155 +295,307 @@ export default function Reports() {
             title={t('reports') || 'Hisobotlar'}
         >
             <Box sx={{ p: 3 }}>
-                {/* Header */}
-                <Box sx={{ mb: 4 }}>
-                    <Typography variant="h4" sx={{ mb: 2, fontWeight: 700 }}>
-                        {t('reports') || 'Hisobotlar'}
+                {/* Header Section */}
+                <Box sx={{ mb: 3 }}>
+                    <Typography
+                        variant="h4"
+                        sx={{
+                            fontWeight: 700,
+                            color: isDark ? '#ffffff' : '#1a1a1a',
+                            mb: 2,
+                        }}
+                    >
+                        {t('reports') || 'Hisobot'}
                     </Typography>
-                    <Typography variant="body1" color="text.secondary">
-                        {t('clinic_overview') || 'Klinika faoliyati bo\'yicha batafsil hisobotlar'}
-                    </Typography>
+
+                    {/* Tabs */}
+                    <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+                        <Tabs
+                            value={activeTab}
+                            onChange={handleTabChange}
+                            sx={{
+                                '& .MuiTab-root': {
+                                    textTransform: 'none',
+                                    fontWeight: 500,
+                                    fontSize: '0.95rem',
+                                    minHeight: '48px',
+                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                    '&.Mui-selected': {
+                                        color: theme.colors.primary,
+                                        fontWeight: 600,
+                                    },
+                                },
+                                '& .MuiTabs-indicator': {
+                                    backgroundColor: theme.colors.primary,
+                                    height: 3,
+                                },
+                            }}
+                        >
+                            {tabs.map((tab, index) => (
+                                <Tab key={index} label={tab} />
+                            ))}
+                        </Tabs>
+                    </Box>
                 </Box>
 
-                {/* Reports by Category */}
-                {Object.entries(groupedReports).map(([category, reports]) => (
-                    <Box key={category} sx={{ mb: 4 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                            <Typography variant="h5" sx={{ fontWeight: 600, mr: 2 }}>
-                                {t(category) || category.replace('_', ' ').toUpperCase()}
-                            </Typography>
-                            <Chip
-                                label={`${reports.length} ${t('reports') || 'hisobot'}`}
-                                color={getCategoryColor(category)}
-                                size="small"
+                {/* Filters Box */}
+                <Paper
+                    sx={{
+                        p: 3,
+                        mb: 3,
+                        backgroundColor: isDark
+                            ? hexToRgba(theme.colors.surface, 0.6)
+                            : hexToRgba('#ffffff', 0.8),
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        border: isDark
+                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`
+                            : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                        boxShadow: isDark
+                            ? `0px 4px 16px ${hexToRgba('#000000', 0.3)}`
+                            : `0px 4px 16px ${hexToRgba('#000000', 0.08)}`,
+                    }}
+                >
+                    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+                        {/* Search */}
+                        <TextField
+                            placeholder={t('report_search_placeholder') || 'Qidirish...'}
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            size="small"
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.54)' }} />
+                                    </InputAdornment>
+                                ),
+                            }}
+                            sx={{
+                                flex: '1 1 300px',
+                                minWidth: '250px',
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.surface, 0.5)
+                                        : hexToRgba('#ffffff', 0.9),
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                    '& fieldset': {
+                                        borderColor: isDark
+                                            ? hexToRgba(theme.colors.primary, 0.2)
+                                            : hexToRgba(theme.colors.primary, 0.2),
+                                    },
+                                    '&:hover fieldset': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused fieldset': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                },
+                            }}
+                        />
+
+                        {/* Rule Status Filter */}
+                        <FormControl size="small" sx={{ flex: '0 1 200px', minWidth: '150px' }}>
+                            <InputLabel
+                                sx={{
+                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                }}
+                            >
+                                {t('rule_status') || 'Rule status'}
+                            </InputLabel>
+                            <Select
+                                value={ruleStatusFilter}
+                                onChange={(e) => setRuleStatusFilter(e.target.value)}
+                                label={t('rule_status') || 'Rule status'}
+                                sx={{
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.surface, 0.5)
+                                        : hexToRgba('#ffffff', 0.9),
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                    '& .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: isDark
+                                            ? hexToRgba(theme.colors.primary, 0.2)
+                                            : hexToRgba(theme.colors.primary, 0.2),
+                                    },
+                                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                }}
+                            >
+                                <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
+                                <MenuItem value="Candidate">{t('report_candidate') || 'Candidate'}</MenuItem>
+                                <MenuItem value="Active">{t('report_active') || 'Active'}</MenuItem>
+                                <MenuItem value="Inactive">{t('report_inactive') || 'Inactive'}</MenuItem>
+                            </Select>
+                        </FormControl>
+
+                        {/* Rule Type Filter */}
+                        <FormControl size="small" sx={{ flex: '0 1 200px', minWidth: '150px' }}>
+                            <InputLabel
+                                sx={{
+                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                }}
+                            >
+                                {t('rule_type') || 'Rule type'}
+                            </InputLabel>
+                            <Select
+                                value={ruleTypeFilter}
+                                onChange={(e) => setRuleTypeFilter(e.target.value)}
+                                label={t('rule_type') || 'Rule type'}
+                                sx={{
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.surface, 0.5)
+                                        : hexToRgba('#ffffff', 0.9),
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                    '& .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: isDark
+                                            ? hexToRgba(theme.colors.primary, 0.2)
+                                            : hexToRgba(theme.colors.primary, 0.2),
+                                    },
+                                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                }}
+                            >
+                                <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
+                                <MenuItem value="Data rule">{t('report_data_rule') || 'Data rule'}</MenuItem>
+                                <MenuItem value="Rule set">{t('report_rule_set') || 'Rule set'}</MenuItem>
+                                <MenuItem value="Quality rule">{t('report_quality_rule') || 'Quality rule'}</MenuItem>
+                            </Select>
+                        </FormControl>
+
+                        {/* Action Buttons */}
+                        <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
+                            <IconButton
+                                onClick={handleDownload}
+                                sx={{
+                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.54)',
+                                    '&:hover': {
+                                        backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
+                                        color: theme.colors.primary,
+                                    },
+                                }}
+                                title={t('report_download') || 'Yuklab olish'}
+                            >
+                                <DownloadIcon />
+                            </IconButton>
+                            <IconButton
+                                onClick={handleRefresh}
+                                sx={{
+                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.54)',
+                                    '&:hover': {
+                                        backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
+                                        color: theme.colors.primary,
+                                    },
+                                }}
+                                title={t('report_refresh') || 'Yangilash'}
+                            >
+                                <RefreshIcon />
+                            </IconButton>
+                            <Button
                                 variant="outlined"
-                            />
+                                startIcon={<ChartViewIcon />}
+                                onClick={handleChartView}
+                                sx={{
+                                    textTransform: 'none',
+                                    borderColor: isDark
+                                        ? hexToRgba(theme.colors.primary, 0.3)
+                                        : hexToRgba(theme.colors.primary, 0.5),
+                                    color: theme.colors.primary,
+                                    '&:hover': {
+                                        borderColor: theme.colors.primary,
+                                        backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.1 : 0.05),
+                                    },
+                                }}
+                            >
+                                {t('report_chart_view') || 'Chart view'}
+                            </Button>
                         </Box>
-
-                        <Grid container spacing={3}>
-                            {reports.map((report) => {
-                                const IconComponent = report.icon;
-                                return (
-                                    <Grid item xs={12} sm={6} md={4} lg={3} key={report.id}>
-                                        <Card
-                                            sx={{
-                                                height: '100%',
-                                                display: 'flex',
-                                                flexDirection: 'column',
-                                                cursor: 'pointer',
-                                                transition: 'all 0.3s ease',
-                                                '&:hover': {
-                                                    transform: 'translateY(-4px)',
-                                                    boxShadow: isDark
-                                                        ? `0 8px 25px rgba(255, 255, 255, 0.1)`
-                                                        : `0 8px 25px rgba(0, 0, 0, 0.1)`,
-                                                }
-                                            }}
-                                            onClick={() => handleReportClick(report.id)}
-                                        >
-                                            <CardContent sx={{ flexGrow: 1, textAlign: 'center', pb: 1 }}>
-                                                <Box
-                                                    sx={{
-                                                        display: 'flex',
-                                                        justifyContent: 'center',
-                                                        mb: 2,
-                                                        '& .MuiSvgIcon-root': {
-                                                            fontSize: '3rem',
-                                                            color: `${report.color}.main`
-                                                        }
-                                                    }}
-                                                >
-                                                    <IconComponent />
-                                                </Box>
-                                                <Typography
-                                                    variant="h6"
-                                                    sx={{
-                                                        fontWeight: 600,
-                                                        mb: 1,
-                                                        color: isDark ? '#ffffff' : '#1a1a1a'
-                                                    }}
-                                                >
-                                                    {t(report.title) || report.title}
-                                                </Typography>
-                                                <Typography
-                                                    variant="body2"
-                                                    color="text.secondary"
-                                                    sx={{
-                                                        lineHeight: 1.4,
-                                                        minHeight: '2.8em'
-                                                    }}
-                                                >
-                                                    {t(report.description) || report.description}
-                                                </Typography>
-                                            </CardContent>
-                                            <CardActions sx={{ justifyContent: 'center', pt: 0 }}>
-                                                <Button
-                                                    size="small"
-                                                    variant="outlined"
-                                                    color={report.color}
-                                                    sx={{ fontWeight: 500 }}
-                                                >
-                                                    {t('view_report') || 'Ko\'rish'}
-                                                </Button>
-                                            </CardActions>
-                                        </Card>
-                                    </Grid>
-                                );
-                            })}
-                        </Grid>
                     </Box>
-                ))}
+                </Paper>
 
-                {/* Quick Stats */}
-                <Paper sx={{ p: 3, mt: 4 }}>
-                    <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
-                        {t('report_categories') || 'Hisobot kategoriyalari'}
-                    </Typography>
-                    <Grid container spacing={3}>
-                        <Grid item xs={12} sm={6} md={3}>
-                            <Box sx={{ textAlign: 'center' }}>
-                                <Typography variant="h4" color="success.main" sx={{ fontWeight: 700 }}>
-                                    {reportTypes.filter(r => r.category === 'financial_reports').length}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    {t('financial_reports') || 'Moliyaviy hisobotlar'}
-                                </Typography>
-                            </Box>
-                        </Grid>
-                        <Grid item xs={12} sm={6} md={3}>
-                            <Box sx={{ textAlign: 'center' }}>
-                                <Typography variant="h4" color="primary.main" sx={{ fontWeight: 700 }}>
-                                    {reportTypes.filter(r => r.category === 'operational_reports').length}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    {t('operational_reports') || 'Operatsion hisobotlar'}
-                                </Typography>
-                            </Box>
-                        </Grid>
-                        <Grid item xs={12} sm={6} md={3}>
-                            <Box sx={{ textAlign: 'center' }}>
-                                <Typography variant="h4" color="warning.main" sx={{ fontWeight: 700 }}>
-                                    {reportTypes.filter(r => r.category === 'medical_reports').length}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    {t('medical_reports') || 'Tibbiy hisobotlar'}
-                                </Typography>
-                            </Box>
-                        </Grid>
-                        <Grid item xs={12} sm={6} md={3}>
-                            <Box sx={{ textAlign: 'center' }}>
-                                <Typography variant="h4" color="info.main" sx={{ fontWeight: 700 }}>
-                                    {reportTypes.filter(r => r.category === 'management_reports').length}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    {t('management_reports') || 'Boshqaruv hisobotlari'}
-                                </Typography>
-                            </Box>
-                        </Grid>
-                    </Grid>
+                {/* Table */}
+                <Paper
+                    sx={{
+                        height: 'calc(100vh - 400px)',
+                        minHeight: '500px',
+                        backgroundColor: isDark
+                            ? hexToRgba(theme.colors.surface, 0.6)
+                            : hexToRgba('#ffffff', 0.8),
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        border: isDark
+                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`
+                            : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                        boxShadow: isDark
+                            ? `0px 4px 16px ${hexToRgba('#000000', 0.3)}`
+                            : `0px 4px 16px ${hexToRgba('#000000', 0.08)}`,
+                    }}
+                >
+                    <DataGrid
+                        rows={filteredData}
+                        columns={columns}
+                        pageSize={10}
+                        rowsPerPageOptions={[10, 25, 50]}
+                        checkboxSelection
+                        disableSelectionOnClick
+                        sx={{
+                            border: 'none',
+                            '& .MuiDataGrid-root': {
+                                border: 'none',
+                            },
+                            '& .MuiDataGrid-main': {
+                                backgroundColor: 'transparent',
+                            },
+                            '& .MuiDataGrid-cell': {
+                                borderColor: isDark
+                                    ? hexToRgba(theme.colors.primary, 0.1)
+                                    : hexToRgba(theme.colors.primary, 0.1),
+                                color: isDark ? '#ffffff' : '#1a1a1a',
+                            },
+                            '& .MuiDataGrid-columnHeaders': {
+                                backgroundColor: isDark
+                                    ? hexToRgba(theme.colors.surface, 0.8)
+                                    : hexToRgba('#f5f5f5', 0.8),
+                                borderColor: isDark
+                                    ? hexToRgba(theme.colors.primary, 0.1)
+                                    : hexToRgba(theme.colors.primary, 0.1),
+                                '& .MuiDataGrid-columnHeader': {
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                    fontWeight: 600,
+                                    fontSize: '0.875rem',
+                                },
+                            },
+                            '& .MuiDataGrid-row:hover': {
+                                backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.1 : 0.05),
+                            },
+                            '& .MuiDataGrid-footerContainer': {
+                                borderColor: isDark
+                                    ? hexToRgba(theme.colors.primary, 0.1)
+                                    : hexToRgba(theme.colors.primary, 0.1),
+                                color: isDark ? '#ffffff' : '#1a1a1a',
+                            },
+                            '& .MuiDataGrid-selectedRowCount': {
+                                color: isDark ? '#ffffff' : '#1a1a1a',
+                            },
+                            '& .MuiTablePagination-root': {
+                                color: isDark ? '#ffffff' : '#1a1a1a',
+                            },
+                            '& .MuiCheckbox-root': {
+                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.54)',
+                                '&.Mui-checked': {
+                                    color: theme.colors.primary,
+                                },
+                            },
+                        }}
+                    />
                 </Paper>
             </Box>
         </ModernLayout>
     );
 }
-
