@@ -1586,7 +1586,9 @@ export default function Doctors() {
                         flex: 1,
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: 2
+                        gap: 2,
+                        overflow: 'visible',
+                        minHeight: 0,
                     }}>
                         {/* Stats Cards */}
                         <Grid container spacing={3}>
@@ -1683,7 +1685,7 @@ export default function Doctors() {
                         {/* Search and DataGrid */}
                         <Paper elevation={0} sx={{ 
                             borderRadius: 3, 
-                            overflow: 'hidden',
+                            overflow: 'visible',
                             border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
                             background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
                             backdropFilter: 'blur(20px) saturate(180%)',
@@ -1746,10 +1748,8 @@ export default function Doctors() {
                             
                             {/* DataGrid */}
                             <Box sx={{ 
-                                height: 'auto',
+                                width: '100%',
                                 minHeight: 400,
-                                maxHeight: 'calc(100vh - 400px)',
-                                width: '100%'
                             }}>
                                 <DataGrid
                                     rows={filteredDoctorsWithSearch}

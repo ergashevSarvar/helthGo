@@ -71,6 +71,8 @@ export default function ModernLayout({
                         p: 1,
                         px: 1,
                         pr: 1.5, // Right padding to prevent content from sticking to the edge
+                        overflow: 'visible',
+                        minHeight: 0,
                     }}
                 >
                     {children}

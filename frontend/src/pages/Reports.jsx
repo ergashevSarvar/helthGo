@@ -363,16 +363,31 @@ export default function Reports() {
             if (response.data.resultCode === 0) {
                 let bookingsData = response.data.data || [];
                 
-                // Enrich bookings with partner information
-                // Backend may return partner as a nested object or just partnerId
+                // Enrich bookings with all related information
                 bookingsData = bookingsData.map((booking) => {
-                    // If partner is already included as an object, use it
-                    if (booking.partner && typeof booking.partner === 'object') {
-                        return booking;
+                    // Backend returns categories in a nested structure: booking.categories.topCategory, etc.
+                    // Map them to top-level for easier access
+                    if (booking.categories) {
+                        if (booking.categories.topCategory) {
+                            booking.topCategory = booking.categories.topCategory;
+                        }
+                        if (booking.categories.category) {
+                            booking.category = booking.categories.category;
+                        }
+                        if (booking.categories.lowCategory) {
+                            booking.lowCategory = booking.categories.lowCategory;
+                        }
                     }
                     
-                    // If partnerId exists but partner object is missing, find it from partners list
-                    if (booking.partnerId && partners.length > 0) {
+                    // Map paymentType to paymmentType for consistency
+                    if (booking.paymentType && !booking.paymmentType) {
+                        booking.paymmentType = booking.paymentType;
+                    }
+                    
+                    // Enrich partner information
+                    if (booking.partner && typeof booking.partner === 'object') {
+                        // Partner already included
+                    } else if (booking.partnerId && partners.length > 0) {
                         const partner = partners.find(p => p.id === booking.partnerId);
                         if (partner) {
                             booking.partner = partner;
@@ -407,8 +422,14 @@ export default function Reports() {
             fetchGeneralStatistics();
         } else if (activeTab === 1) {
             fetchFilterOptions();
+        }
+    }, [activeTab]);
+
+    useEffect(() => {
+        if (activeTab === 1) {
             fetchBookings();
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeTab, dateFrom, dateTo, topCategoryFilter, categoryFilter, lowCategoryFilter, doctorFilter, patientFilter, partnerFilter, paymentStatusFilter, paymentTypeFilter]);
 
     const tabs = [
@@ -1495,37 +1516,78 @@ export default function Reports() {
                             </Grid>
 
                             <DataGrid
-                                rows={bookings.map((booking, index) => ({
-                                    id: booking.id || index,
-                                    number: index + 1,
-                                    patient: booking.patient 
-                                        ? [booking.patient.lastname, booking.patient.firstname, booking.patient.middlename].filter(Boolean).join(' ')
-                                        : 'Noma\'lum',
-                                    topCategory: booking.topCategory?.nameUz || booking.topCategory?.nameRu || 'Noma\'lum',
-                                    category: booking.category?.nameUz || booking.category?.nameRu || 'Noma\'lum',
-                                    lowCategory: booking.lowCategory?.nameUz || booking.lowCategory?.nameRu || 'Noma\'lum',
-                                    summa: booking.price || 0,
-                                    doctor: booking.doctor
-                                        ? [booking.doctor.lastname, booking.doctor.firstname, booking.doctor.middlename].filter(Boolean).join(' ')
-                                        : 'Noma\'lum',
-                                    partner: booking.partner
-                                        ? [booking.partner.lastname, booking.partner.firstname, booking.partner.middlename].filter(Boolean).join(' ')
-                                        : '-',
-                                    paymentType: booking.paymmentType === 'cash' 
+                                rows={bookings.map((booking, index) => {
+                                    // Get patient name
+                                    let patientName = 'Noma\'lum';
+                                    if (booking.patient) {
+                                        const parts = [
+                                            booking.patient.lastname,
+                                            booking.patient.firstname,
+                                            booking.patient.middlename
+                                        ].filter(Boolean);
+                                        patientName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
+                                    }
+                                    
+                                    // Get category names
+                                    const topCategoryName = booking.topCategory?.nameUz || booking.topCategory?.nameRu || 
+                                                          (booking.categories?.topCategory?.nameUz || booking.categories?.topCategory?.nameRu) || 'Noma\'lum';
+                                    const categoryName = booking.category?.nameUz || booking.category?.nameRu || 
+                                                        (booking.categories?.category?.nameUz || booking.categories?.category?.nameRu) || 'Noma\'lum';
+                                    const lowCategoryName = booking.lowCategory?.nameUz || booking.lowCategory?.nameRu || 
+                                                           (booking.categories?.lowCategory?.nameUz || booking.categories?.lowCategory?.nameRu) || 'Noma\'lum';
+                                    
+                                    // Get doctor name
+                                    let doctorName = 'Noma\'lum';
+                                    if (booking.doctor) {
+                                        const parts = [
+                                            booking.doctor.lastname,
+                                            booking.doctor.firstname,
+                                            booking.doctor.middlename
+                                        ].filter(Boolean);
+                                        doctorName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
+                                    }
+                                    
+                                    // Get partner name
+                                    let partnerName = '-';
+                                    if (booking.partner) {
+                                        const parts = [
+                                            booking.partner.lastname,
+                                            booking.partner.firstname,
+                                            booking.partner.middlename
+                                        ].filter(Boolean);
+                                        partnerName = parts.length > 0 ? parts.join(' ') : '-';
+                                    }
+                                    
+                                    // Get payment type
+                                    const paymentType = booking.paymmentType || booking.paymentType || '';
+                                    const paymentTypeText = paymentType === 'cash' 
                                         ? (t('naqd') || 'Нақд')
-                                        : booking.paymmentType === 'card' || booking.paymmentType === 'payme'
+                                        : paymentType === 'card' || paymentType === 'payme'
                                         ? (t('elektron') || 'Электрон')
-                                        : 'Noma\'lum',
-                                    createdAt: booking.insTime 
-                                        ? new Date(booking.insTime).toLocaleString('uz-UZ', {
-                                            year: 'numeric',
-                                            month: '2-digit',
-                                            day: '2-digit',
-                                            hour: '2-digit',
-                                            minute: '2-digit',
-                                          })
-                                        : 'Noma\'lum',
-                                }))}
+                                        : 'Noma\'lum';
+                                    
+                                    return {
+                                        id: booking.id || index,
+                                        number: index + 1,
+                                        patient: patientName,
+                                        topCategory: topCategoryName,
+                                        category: categoryName,
+                                        lowCategory: lowCategoryName,
+                                        summa: booking.price || 0,
+                                        doctor: doctorName,
+                                        partner: partnerName,
+                                        paymentType: paymentTypeText,
+                                        createdAt: booking.insTime 
+                                            ? new Date(booking.insTime).toLocaleString('uz-UZ', {
+                                                year: 'numeric',
+                                                month: '2-digit',
+                                                day: '2-digit',
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                              })
+                                            : 'Noma\'lum',
+                                    };
+                                })}
                                 columns={[
                                     {
                                         field: 'number',
@@ -1597,6 +1659,9 @@ export default function Reports() {
                                 loading={loadingBookings}
                                 autoHeight
                                 disableRowSelectionOnClick
+                                getRowClassName={(params) => {
+                                    return params.indexRelativeToCurrentPage % 2 === 0 ? 'even-row' : 'odd-row';
+                                }}
                                 sx={{
                                     border: 'none',
                                     '& .MuiDataGrid-cell': {
@@ -1607,6 +1672,12 @@ export default function Reports() {
                                         borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
                                     },
                                     '& .MuiDataGrid-row:hover': {
+                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                    '& .even-row': {
+                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
+                                    },
+                                    '& .odd-row': {
                                         backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
                                     },
                                 }}
