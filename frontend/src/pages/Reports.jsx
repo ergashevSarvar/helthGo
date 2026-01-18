@@ -36,6 +36,10 @@ import {
     Person as DoctorIcon,
     Category as CategoryIcon,
     Label as LabelIcon,
+    Cancel as CancelIcon,
+    Event as BookingIcon,
+    EventBusy as HolidayIcon,
+    Assignment as ReportIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import ModernLayout from '../components/ModernLayout';
@@ -532,6 +536,42 @@ export default function Reports() {
                                     value={generalStatistics?.lowCategories || 0}
                                     icon={FolderIcon}
                                     color="#795548"
+                                    isRevenue={false}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <StatCard
+                                    title={t('cancelled_bookings') || 'Бекор қилинганлар'}
+                                    value={generalStatistics?.cancelledBookings || 0}
+                                    icon={CancelIcon}
+                                    color="#e91e63"
+                                    isRevenue={false}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <StatCard
+                                    title={t('total_bookings') || 'Жами бронлар'}
+                                    value={generalStatistics?.totalBookings || 0}
+                                    icon={BookingIcon}
+                                    color="#607d8b"
+                                    isRevenue={false}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <StatCard
+                                    title={t('total_holidays') || 'Жами таътиллар'}
+                                    value={generalStatistics?.totalHolidays || 0}
+                                    icon={HolidayIcon}
+                                    color="#ff5722"
+                                    isRevenue={false}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <StatCard
+                                    title={t('total_medical_reports') || 'Жами хулосалар'}
+                                    value={generalStatistics?.totalMedicalReports || 0}
+                                    icon={ReportIcon}
+                                    color="#009688"
                                     isRevenue={false}
                                 />
                             </Grid>

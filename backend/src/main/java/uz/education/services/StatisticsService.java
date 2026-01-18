@@ -16,6 +16,8 @@ import uz.education.repository.UserRepository;
 import uz.education.repository.TopCategoryRepository;
 import uz.education.repository.CategoryRepository;
 import uz.education.repository.LowCategoryRepository;
+import uz.education.repository.MedicalReportRepository;
+import uz.education.entity.MedicalReport;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -47,6 +49,9 @@ public class StatisticsService {
 
     @Autowired
     private LowCategoryRepository lowCategoryRepository;
+
+    @Autowired
+    private MedicalReportRepository medicalReportRepository;
 
     /**
      * Get daily statistics for dashboard
@@ -255,6 +260,14 @@ public class StatisticsService {
             .filter(b -> b.getStatus() != null && b.getStatus() == 1)
             .count();
 
+        // Cancelled bookings (status = 2, isDeleted = 0)
+        long cancelledBookings = allBookings.stream()
+            .filter(b -> b.getStatus() != null && b.getStatus() == 2)
+            .count();
+
+        // Total bookings (isDeleted = 0)
+        long totalBookings = allBookings.size();
+
         // Total doctors (userType = 'doctor', isDeleted = 0)
         Long totalDoctors = userRepository.countAllDoctors();
         if (totalDoctors == null) totalDoctors = 0L;
@@ -271,6 +284,16 @@ public class StatisticsService {
         List<LowCategory> lowCategories = lowCategoryRepository.findAllActive();
         long lowCategoriesCount = lowCategories.size();
 
+        // Total holidays (isDeleted = 0)
+        List<Holiday> holidays = holidayRepository.findAllActive();
+        long totalHolidays = holidays.size();
+
+        // Total medical reports (isDeleted = 0)
+        List<MedicalReport> medicalReports = medicalReportRepository.findAll().stream()
+            .filter(mr -> mr.getIsDeleted() == 0)
+            .toList();
+        long totalMedicalReports = medicalReports.size();
+
         return new GeneralStatistics(
             totalRevenue,
             cashRevenue,
@@ -279,7 +302,11 @@ public class StatisticsService {
             totalDoctors.intValue(),
             topCategoriesCount,
             categoriesCount,
-            lowCategoriesCount
+            lowCategoriesCount,
+            cancelledBookings,
+            totalBookings,
+            totalHolidays,
+            totalMedicalReports
         );
     }
 
@@ -367,10 +394,15 @@ public class StatisticsService {
         private long topCategories;
         private long categories;
         private long lowCategories;
+        private long cancelledBookings;
+        private long totalBookings;
+        private long totalHolidays;
+        private long totalMedicalReports;
 
         public GeneralStatistics(long totalRevenue, long cashRevenue, long electronicRevenue,
                                long completedServices, int totalDoctors, long topCategories,
-                               long categories, long lowCategories) {
+                               long categories, long lowCategories, long cancelledBookings,
+                               long totalBookings, long totalHolidays, long totalMedicalReports) {
             this.totalRevenue = totalRevenue;
             this.cashRevenue = cashRevenue;
             this.electronicRevenue = electronicRevenue;
@@ -379,6 +411,10 @@ public class StatisticsService {
             this.topCategories = topCategories;
             this.categories = categories;
             this.lowCategories = lowCategories;
+            this.cancelledBookings = cancelledBookings;
+            this.totalBookings = totalBookings;
+            this.totalHolidays = totalHolidays;
+            this.totalMedicalReports = totalMedicalReports;
         }
 
         public long getTotalRevenue() { return totalRevenue; }
@@ -404,6 +440,18 @@ public class StatisticsService {
 
         public long getLowCategories() { return lowCategories; }
         public void setLowCategories(long lowCategories) { this.lowCategories = lowCategories; }
+
+        public long getCancelledBookings() { return cancelledBookings; }
+        public void setCancelledBookings(long cancelledBookings) { this.cancelledBookings = cancelledBookings; }
+
+        public long getTotalBookings() { return totalBookings; }
+        public void setTotalBookings(long totalBookings) { this.totalBookings = totalBookings; }
+
+        public long getTotalHolidays() { return totalHolidays; }
+        public void setTotalHolidays(long totalHolidays) { this.totalHolidays = totalHolidays; }
+
+        public long getTotalMedicalReports() { return totalMedicalReports; }
+        public void setTotalMedicalReports(long totalMedicalReports) { this.totalMedicalReports = totalMedicalReports; }
     }
 }
 
