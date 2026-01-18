@@ -40,27 +40,13 @@ payme:
     endpoint: "${PAYME_ENDPOINT:https://mctac.uz/api/payme/merchant}"
 
 # ────────────────────────────────────────────────
-# Logging konfiguratsiyasi (eng muhimi shu qism)
+# Logging konfiguratsiyasi - LOG YOZISH O'CHIRILGAN
 # ────────────────────────────────────────────────
 logging:
   level:
-    root: INFO                          # Umumiy daraja
-    org.springframework: INFO           # Spring framework loglari
-    org.hibernate: INFO                 # Hibernate SQL va tranzaksiyalar
-    org.hibernate.SQL: DEBUG            # Faqat SQL so‘rovlarni ko‘rsatish
-    org.hibernate.type.descriptor.sql: TRACE  # Parametr qiymatlarini ko‘rsatish (xavfli, faqat debugda yoqing)
-    com.yourpackage: DEBUG              # Sizning loyihangiz package (o‘zgartiring, masalan: uz.mermaid.education)
-
-  file:
-    name: logs/education-admin.log      # Log fayl nomi va joylashuvi
-    max-size: 50MB                      # Har bir fayl maksimal hajmi
-    max-history: 10                     # Saqlanadigan eski fayllar soni (10 ta → ~500MB jami)
-
-  pattern:
-    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr(${LOG_LEVEL_PATTERN:%5p}) %clr([%t]){magenta} %clr(%-40.40logger{39}){cyan} : %m%n${LOG_EXCEPTION_CONVERSION_WORD:%wEx}"
-    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
-
-  logback:
-    rollingpolicy:
-      clean-history-on-start: true      # Server qayta ishga tushganda eski loglarni tozalash
-      total-size-cap: 1GB               # Barcha log fayllari jami hajmi 1GB dan oshmasin
+    root: OFF                            # Barcha loglar o'chirilgan
+    org.springframework: OFF             # Spring framework loglari o'chirilgan
+    org.hibernate: OFF                   # Hibernate loglari o'chirilgan
+    org.hibernate.SQL: OFF               # SQL so'rovlar loglari o'chirilgan
+    org.hibernate.type.descriptor.sql: OFF  # Parametr qiymatlari loglari o'chirilgan
+    com.yourpackage: OFF                 # Barcha package loglari o'chirilgan
