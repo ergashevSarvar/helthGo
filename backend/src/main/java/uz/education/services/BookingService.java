@@ -138,8 +138,9 @@ public class BookingService {
     /**
      * Get all bookings with multiple filters (doctorId, status, statusPayment, dateFrom, dateTo, searchText)
      * dateFrom and dateTo filter by insTime (created date)
+     * Returns enhanced booking data with patient, doctor, categories, and partner information
      */
-    public List<Booking> getAllBookingsWithFilters(String doctorId, Integer status, Integer statusPayment, 
+    public List<Map<String, Object>> getAllBookingsWithFilters(String doctorId, Integer status, Integer statusPayment, 
                                                     LocalDate dateFrom, LocalDate dateTo, String searchText,
                                                     Long topCategoryId, Long categoryId, Long lowCategoryId, String partnerId, String patientId) {
         return bookingRepository.findAllActive().stream()
@@ -188,6 +189,22 @@ public class BookingService {
                     if (lowCategoryId != null) {
                         Long bookingLowCategoryId = booking.getLowCategoryId();
                         if (bookingLowCategoryId == null || !bookingLowCategoryId.equals(lowCategoryId)) {
+                            return false;
+                        }
+                    }
+
+                    // Filter by partnerId
+                    if (partnerId != null && !partnerId.trim().isEmpty()) {
+                        String bookingPartnerId = booking.getPartnerId();
+                        if (bookingPartnerId == null || !bookingPartnerId.equals(partnerId)) {
+                            return false;
+                        }
+                    }
+
+                    // Filter by patientId
+                    if (patientId != null && !patientId.trim().isEmpty()) {
+                        String bookingPatientId = booking.getPatientId();
+                        if (bookingPatientId == null || !bookingPatientId.equals(patientId)) {
                             return false;
                         }
                     }
@@ -244,6 +261,7 @@ public class BookingService {
 
                     return true;
                 })
+                .map(booking -> createEnhancedBookingResponse(booking))
                 .collect(Collectors.toList());
     }
 
@@ -616,7 +634,7 @@ public class BookingService {
      * @param booking The booking entity
      * @return Map containing booking data with doctor and category information
      */
-    private Map<String, Object> createEnhancedBookingResponse(Booking booking) {
+    public Map<String, Object> createEnhancedBookingResponse(Booking booking) {
         Map<String, Object> bookingData = new HashMap<>();
 
         // Basic booking information
