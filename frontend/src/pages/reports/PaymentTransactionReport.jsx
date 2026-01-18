@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     Box,
     Paper,
@@ -76,7 +76,7 @@ export default function PaymentTransactionReport() {
         }
     }, []);
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
@@ -89,11 +89,11 @@ export default function PaymentTransactionReport() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [startDate, endDate]);
 
     useEffect(() => {
         fetchData();
-    }, [startDate, endDate]);
+    }, [fetchData]);
 
     const handleExportExcel = async () => {
         try {
