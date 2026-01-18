@@ -141,7 +141,7 @@ public class BookingService {
      */
     public List<Booking> getAllBookingsWithFilters(String doctorId, Integer status, Integer statusPayment, 
                                                     LocalDate dateFrom, LocalDate dateTo, String searchText,
-                                                    Long topCategoryId, Long categoryId, Long lowCategoryId) {
+                                                    Long topCategoryId, Long categoryId, Long lowCategoryId, String partnerId) {
         return bookingRepository.findAllActive().stream()
                 .filter(booking -> {
                     // Filter by doctorId

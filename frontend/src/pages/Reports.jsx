@@ -49,6 +49,7 @@ import { useTranslation } from 'react-i18next';
 import ModernLayout from '../components/ModernLayout';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/axios';
+import { partnerAPI } from '../api/partners';
 
 // Helper function to convert hex to rgba
 const hexToRgba = (hex, alpha) => {
@@ -150,13 +151,16 @@ export default function Reports() {
     const [categoryFilter, setCategoryFilter] = useState('');
     const [lowCategoryFilter, setLowCategoryFilter] = useState('');
     const [doctorFilter, setDoctorFilter] = useState('');
-    const [paymentTypeFilter, setPaymentTypeFilter] = useState('all');
+    const [partnerFilter, setPartnerFilter] = useState('');
+    const [paymentStatusFilter, setPaymentStatusFilter] = useState('all'); // To'lov holati
+    const [paymentTypeFilter, setPaymentTypeFilter] = useState('all'); // To'lov turi (naqd, elektron)
     
     // Filter options
     const [topCategories, setTopCategories] = useState([]);
     const [categories, setCategories] = useState([]);
     const [lowCategories, setLowCategories] = useState([]);
     const [doctors, setDoctors] = useState([]);
+    const [partners, setPartners] = useState([]);
 
     useEffect(() => {
         const storedUserData = localStorage.getItem('userData');
@@ -209,6 +213,12 @@ export default function Reports() {
             if (doctorsResponse.data.resultCode === 0) {
                 setDoctors(doctorsResponse.data.data || []);
             }
+            
+            // Fetch partners
+            const partnersResponse = await partnerAPI.getAll();
+            if (partnersResponse.data.resultCode === 0) {
+                setPartners(partnersResponse.data.data || []);
+            }
         } catch (error) {
             console.error('Error fetching filter options:', error);
         }
@@ -239,14 +249,55 @@ export default function Reports() {
                 requestData.doctorId = doctorFilter;
             }
             
-            // Add payment type filter
-            if (paymentTypeFilter !== 'all') {
-                requestData.statusPayment = paymentTypeFilter === 'paid' ? 1 : 0;
+            // Add payment status filter (To'lov holati)
+            if (paymentStatusFilter !== 'all') {
+                requestData.statusPayment = paymentStatusFilter === 'paid' ? 1 : 0;
             }
+            
+            // Add partner filter
+            if (partnerFilter) {
+                requestData.partnerId = partnerFilter;
+            }
+            
+            // Add payment type filter (To'lov turi: naqd, elektron)
+            // Note: This will be handled on frontend after fetching, as backend doesn't have this filter yet
+            // We'll filter by paymmentType field: 'cash' for naqd, 'card' or 'payme' for elektron
             
             const response = await api.post('/api/booking/getAll', requestData);
             if (response.data.resultCode === 0) {
-                setBookings(response.data.data || []);
+                let bookingsData = response.data.data || [];
+                
+                // Enrich bookings with partner information
+                // Backend may return partner as a nested object or just partnerId
+                bookingsData = bookingsData.map((booking) => {
+                    // If partner is already included as an object, use it
+                    if (booking.partner && typeof booking.partner === 'object') {
+                        return booking;
+                    }
+                    
+                    // If partnerId exists but partner object is missing, find it from partners list
+                    if (booking.partnerId && partners.length > 0) {
+                        const partner = partners.find(p => p.id === booking.partnerId);
+                        if (partner) {
+                            booking.partner = partner;
+                        }
+                    }
+                    
+                    return booking;
+                });
+                
+                // Filter by payment type (naqd, elektron) on frontend
+                if (paymentTypeFilter !== 'all') {
+                    if (paymentTypeFilter === 'naqd') {
+                        bookingsData = bookingsData.filter(booking => booking.paymmentType === 'cash');
+                    } else if (paymentTypeFilter === 'elektron') {
+                        bookingsData = bookingsData.filter(booking => 
+                            booking.paymmentType === 'card' || booking.paymmentType === 'payme'
+                        );
+                    }
+                }
+                
+                setBookings(bookingsData);
             }
         } catch (error) {
             console.error('Error fetching bookings:', error);
@@ -262,7 +313,7 @@ export default function Reports() {
             fetchFilterOptions();
             fetchBookings();
         }
-    }, [activeTab, dateFrom, dateTo, topCategoryFilter, categoryFilter, lowCategoryFilter, doctorFilter, paymentTypeFilter]);
+    }, [activeTab, dateFrom, dateTo, topCategoryFilter, categoryFilter, lowCategoryFilter, doctorFilter, partnerFilter, paymentStatusFilter, paymentTypeFilter]);
 
     const tabs = [
         t('general_statistics') || 'Umumiy statistika',
@@ -883,7 +934,38 @@ export default function Reports() {
                                     </Select>
                                 </FormControl>
                                 
-                                {/* Payment Type Filter */}
+                                {/* Payment Status Filter (To'lov holati) */}
+                                <FormControl size="small" sx={{ minWidth: 200 }}>
+                                    <InputLabel>{t('payment_status') || 'Тўлов ҳолати'}</InputLabel>
+                                    <Select
+                                        value={paymentStatusFilter}
+                                        onChange={(e) => setPaymentStatusFilter(e.target.value)}
+                                        label={t('payment_status') || 'Тўлов ҳолати'}
+                                    >
+                                        <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
+                                        <MenuItem value="paid">{t('booking_payment_paid') || 'Тўланган'}</MenuItem>
+                                        <MenuItem value="not_paid">{t('booking_payment_not_paid') || 'Тўланмаган'}</MenuItem>
+                                    </Select>
+                                </FormControl>
+                                
+                                {/* Partner Filter (Hamkorlar) */}
+                                <FormControl size="small" sx={{ minWidth: 200 }}>
+                                    <InputLabel>{t('partners') || 'Ҳамкорлар'}</InputLabel>
+                                    <Select
+                                        value={partnerFilter}
+                                        onChange={(e) => setPartnerFilter(e.target.value)}
+                                        label={t('partners') || 'Ҳамкорлар'}
+                                    >
+                                        <MenuItem value="">{t('all') || 'Барчаси'}</MenuItem>
+                                        {partners.map((partner) => (
+                                            <MenuItem key={partner.id} value={partner.id}>
+                                                {[partner.lastname, partner.firstname, partner.middlename].filter(Boolean).join(' ') || `ID: ${partner.id}`}
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                </FormControl>
+                                
+                                {/* Payment Type Filter (To'lov turi: naqd, elektron) */}
                                 <FormControl size="small" sx={{ minWidth: 200 }}>
                                     <InputLabel>{t('tolov_turi') || 'Тўлов тури'}</InputLabel>
                                     <Select
@@ -892,8 +974,8 @@ export default function Reports() {
                                         label={t('tolov_turi') || 'Тўлов тури'}
                                     >
                                         <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
-                                        <MenuItem value="paid">{t('booking_payment_paid') || 'Тўланган'}</MenuItem>
-                                        <MenuItem value="not_paid">{t('booking_payment_not_paid') || 'Тўланмаган'}</MenuItem>
+                                        <MenuItem value="naqd">{t('naqd') || 'Нақд'}</MenuItem>
+                                        <MenuItem value="elektron">{t('elektron') || 'Электрон'}</MenuItem>
                                     </Select>
                                 </FormControl>
                             </Box>
@@ -1064,6 +1146,9 @@ export default function Reports() {
                                     doctor: booking.doctor
                                         ? [booking.doctor.lastname, booking.doctor.firstname, booking.doctor.middlename].filter(Boolean).join(' ')
                                         : 'Noma\'lum',
+                                    partner: booking.partner
+                                        ? [booking.partner.lastname, booking.partner.firstname, booking.partner.middlename].filter(Boolean).join(' ')
+                                        : '-',
                                     paymentType: booking.paymmentType === 'cash' 
                                         ? (t('naqd') || 'Нақд')
                                         : booking.paymmentType === 'card' || booking.paymmentType === 'payme'
@@ -1125,6 +1210,12 @@ export default function Reports() {
                                     {
                                         field: 'doctor',
                                         headerName: t('doctor') || 'Доктор',
+                                        flex: 1,
+                                        minWidth: 150,
+                                    },
+                                    {
+                                        field: 'partner',
+                                        headerName: t('partner') || 'Ҳамкор',
                                         flex: 1,
                                         minWidth: 150,
                                     },

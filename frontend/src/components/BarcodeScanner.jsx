@@ -280,13 +280,13 @@ export default function BarcodeScanner() {
                             {/* Clinic Information */}
                             <Box sx={{ textAlign: 'center', mb: 2, fontSize: '13px' }}>
                                 <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
-                                    Манзил: Яшнабад тумани, Андижон 1-тор 33/2
+                                    Манзил: Тошкент шахри, Яшнобод тумани, Алимкент 1 тор 33/2
                                 </Typography>
                                 <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
-                                    Саодат тиш клиникаси ва паспорт столы
+                                    МФО 01136
                                 </Typography>
                                 <Typography variant="body2">
-                                    Тел: +998(95)870-57-33
+                                    Тел: (90) 973 44 43
                                 </Typography>
                             </Box>
 

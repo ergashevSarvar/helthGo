@@ -1,5 +1,5 @@
 // src/pages/LowCategories.jsx 2
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
 import {
     Box,
     Paper,
@@ -41,7 +41,7 @@ import { setFavicon } from '../utils/favicon';
 import { useTheme } from '../context/ThemeContext';
 import { useTheme as useMuiTheme } from '@mui/material';
 
-export default function LowCategories({ hideLayout = false }) {
+const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
     const { t, i18n } = useTranslation();
     const [activeItem, setActiveItem] = useState('low_categories');
     const [userData, setUserData] = useState(null);
@@ -360,6 +360,11 @@ export default function LowCategories({ hideLayout = false }) {
         setDeleteDialogOpen(true);
     };
 
+    // Expose openDialog method to parent via ref
+    useImperativeHandle(ref, () => ({
+        openDialog: () => handleOpenDialog(null)
+    }));
+
     const formatDate = (dateString) => {
         if (!dateString) return '-';
         try {
@@ -620,47 +625,33 @@ export default function LowCategories({ hideLayout = false }) {
                 </Paper>
                 </Box>
 
-                {/* Floating Action Button */}
-                <Fab
-                    color="primary"
-                    aria-label="add"
-                    sx={{
-                        position: 'fixed',
-                        bottom: 24,
-                        right: 24,
-                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                        boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
-                        width: 64,
-                        height: 64,
-                        zIndex: 1000,
-                        '&:hover': {
-                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
-                            boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
-                            transform: 'scale(1.1)',
-                        },
-                        transition: 'all 0.3s ease'
-                    }}
-                    onClick={() => handleOpenDialog()}
-                >
-                    <AddIcon sx={{ fontSize: 28 }} />
-                </Fab>
-        </>
-    );
-
-    if (hideLayout) {
-        return content;
-    }
-
-    return (
-        <>
-            <ModernLayout
-                user={userData}
-                activeItem={activeItem}
-                onMenuItemClick={handleMenuItemClick}
-            >
-                {content}
-            </ModernLayout>
-
+                {/* Floating Action Button - Only show when not in Classifier */}
+                {!hideLayout && (
+                    <Fab
+                        color="primary"
+                        aria-label="add"
+                        sx={{
+                            position: 'fixed',
+                            bottom: 24,
+                            right: 24,
+                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                            boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
+                            width: 64,
+                            height: 64,
+                            zIndex: 1000,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
+                                transform: 'scale(1.1)',
+                            },
+                            transition: 'all 0.3s ease'
+                        }}
+                        onClick={() => handleOpenDialog()}
+                    >
+                        <AddIcon sx={{ fontSize: 28 }} />
+                    </Fab>
+                )}
+            
             {/* Create/Edit Dialog */}
             <Dialog 
                 open={dialogOpen} 
@@ -1122,4 +1113,24 @@ export default function LowCategories({ hideLayout = false }) {
             <ToastContainer position="top-right" autoClose={3000} />
         </>
     );
-}
+
+    if (hideLayout) {
+        return content;
+    }
+
+    return (
+        <>
+            <ModernLayout
+                user={userData}
+                activeItem={activeItem}
+                onMenuItemClick={handleMenuItemClick}
+            >
+                {content}
+            </ModernLayout>
+        </>
+    );
+});
+
+LowCategories.displayName = 'LowCategories';
+
+export default LowCategories;

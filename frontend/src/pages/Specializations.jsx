@@ -1,5 +1,5 @@
 // src/pages/Specializations.jsx
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, forwardRef, useImperativeHandle, useRef } from 'react';
 import {
     Box,
     Paper,
@@ -33,13 +33,15 @@ import { setFavicon } from '../utils/favicon';
 import { useTheme } from '../context/ThemeContext';
 import { useTheme as useMuiTheme } from '@mui/material';
 
-export default function Specializations({ hideLayout = false }) {
+const Specializations = forwardRef(({ hideLayout = false }, ref) => {
     const { t } = useTranslation();
     const [activeItem, setActiveItem] = useState('specializations');
     const [userData, setUserData] = useState(null);
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();
+    const containerRef = useRef(null);
+    const [isVisible, setIsVisible] = useState(false);
     
     // Helper function to convert hex to rgba
     const hexToRgba = (hex, alpha) => {
@@ -73,18 +75,36 @@ export default function Specializations({ hideLayout = false }) {
 
     useEffect(() => {
         // Set favicon
-        setFavicon('/logo_main.png');
-        
-        // Get user data from localStorage
-        const storedUserData = localStorage.getItem('userData');
-        if (storedUserData) {
-            try {
-                setUserData(JSON.parse(storedUserData));
-            } catch (error) {
-                console.error('Error parsing user data:', error);
+        if (!hideLayout) {
+            setFavicon('/logo_main.png');
+            
+            // Get user data from localStorage
+            const storedUserData = localStorage.getItem('userData');
+            if (storedUserData) {
+                try {
+                    setUserData(JSON.parse(storedUserData));
+                } catch (error) {
+                    console.error('Error parsing user data:', error);
+                }
             }
         }
         loadSpecializations();
+    }, [hideLayout]);
+
+    // Check if container is visible and has width
+    useEffect(() => {
+        if (containerRef.current) {
+            const checkVisibility = () => {
+                const rect = containerRef.current.getBoundingClientRect();
+                setIsVisible(rect.width > 0 && rect.height > 0);
+            };
+            
+            checkVisibility();
+            const observer = new ResizeObserver(checkVisibility);
+            observer.observe(containerRef.current);
+            
+            return () => observer.disconnect();
+        }
     }, []);
 
     const loadSpecializations = async () => {
@@ -195,6 +215,11 @@ export default function Specializations({ hideLayout = false }) {
         setSelectedSpecialization(specialization);
         setDeleteDialogOpen(true);
     };
+
+    // Expose openDialog method to parent via ref
+    useImperativeHandle(ref, () => ({
+        openDialog: () => handleOpenDialog(null)
+    }));
 
     const formatDate = (dateString) => {
         if (!dateString) return '-';
@@ -345,13 +370,15 @@ export default function Specializations({ hideLayout = false }) {
                 <Box sx={{ 
                     display: 'flex',
                     flexDirection: 'column',
-                    width: '100%'
+                    width: '100%',
+                    minWidth: 0
                 }}>
                     <Paper
                         elevation={0}
                         sx={{
                             borderRadius: 3,
                             width: '100%',
+                            minWidth: 0,
                             overflow: 'hidden',
                             border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
                             background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
@@ -420,15 +447,21 @@ export default function Specializations({ hideLayout = false }) {
                                 <CircularProgress />
                             </Box>
                         ) : (
-                            <Box sx={{ 
-                                height: 'auto',
-                                minHeight: 400,
-                                maxHeight: 'calc(100vh - 400px)',
-                                width: '100%',
-                                overflowX: 'auto'
-                            }}>
-                                <DataGrid
-                                    apiRef={apiRef}
+                            <Box 
+                                ref={containerRef}
+                                sx={{ 
+                                    height: 'auto',
+                                    minHeight: 400,
+                                    maxHeight: 'calc(100vh - 400px)',
+                                    width: '100%',
+                                    minWidth: '100%',
+                                    overflowX: 'auto',
+                                    position: 'relative'
+                                }}
+                            >
+                                {isVisible && (
+                                    <DataGrid
+                                        apiRef={apiRef}
                                     rows={filteredSpecializations}
                                     columns={columns}
                                     paginationModel={paginationModel}
@@ -437,7 +470,10 @@ export default function Specializations({ hideLayout = false }) {
                                     checkboxSelection={false}
                                     disableRowSelectionOnClick
                                     autoHeight
+                                    disableColumnResize
                                     sx={{
+                                        width: '100%',
+                                        minWidth: '100%',
                                         border: 'none',
                                         '& .MuiDataGrid-main': {
                                             borderRadius: 0,
@@ -505,52 +541,39 @@ export default function Specializations({ hideLayout = false }) {
                                         },
                                     }}
                                 />
+                                )}
                             </Box>
                         )}
                     </Paper>
                 </Box>
 
-                {/* Floating Action Button */}
-                <Fab
-                    color="primary"
-                    aria-label="add"
-                    sx={{
-                        position: 'fixed',
-                        bottom: 24,
-                        right: 24,
-                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                        boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
-                        width: 64,
-                        height: 64,
-                        zIndex: 1000,
-                        '&:hover': {
-                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
-                            boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
-                            transform: 'scale(1.1)',
-                        },
-                        transition: 'all 0.3s ease'
-                    }}
-                    onClick={() => handleOpenDialog()}
-                >
-                    <AddIcon sx={{ fontSize: 28 }} />
-                </Fab>
-        </>
-    );
-
-    if (hideLayout) {
-        return content;
-    }
-
-    return (
-        <>
-            <ModernLayout
-                user={userData}
-                activeItem={activeItem}
-                onMenuItemClick={handleMenuItemClick}
-            >
-                {content}
-            </ModernLayout>
-
+                {/* Floating Action Button - Only show when not in Classifier */}
+                {!hideLayout && (
+                    <Fab
+                        color="primary"
+                        aria-label="add"
+                        sx={{
+                            position: 'fixed',
+                            bottom: 24,
+                            right: 24,
+                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                            boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
+                            width: 64,
+                            height: 64,
+                            zIndex: 1000,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
+                                transform: 'scale(1.1)',
+                            },
+                            transition: 'all 0.3s ease'
+                        }}
+                        onClick={() => handleOpenDialog()}
+                    >
+                        <AddIcon sx={{ fontSize: 28 }} />
+                    </Fab>
+                )}
+            
             {/* Create/Edit Dialog */}
             <Dialog 
                 open={dialogOpen} 
@@ -724,5 +747,25 @@ export default function Specializations({ hideLayout = false }) {
             <ToastContainer position="top-right" autoClose={3000} />
         </>
     );
-}
+
+    if (hideLayout) {
+        return content;
+    }
+
+    return (
+        <>
+            <ModernLayout
+                user={userData}
+                activeItem={activeItem}
+                onMenuItemClick={handleMenuItemClick}
+            >
+                {content}
+            </ModernLayout>
+        </>
+    );
+});
+
+Specializations.displayName = 'Specializations';
+
+export default Specializations;
 

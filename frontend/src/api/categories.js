@@ -48,3 +48,11 @@ export const doctorServicesAPI = {
     save: (data) => api.post('/api/doctorservices/save', data),
     delete: (userId) => api.post('/api/doctorservices/delete', { userId })
 };
+
+// Room API calls
+export const roomAPI = {
+    getAll: () => api.post('/api/room/all'),
+    create: (data) => api.post('/api/room/create', data),
+    update: (data) => api.post('/api/room/update', data),
+    delete: (id) => api.post('/api/room/delete', { id })
+};

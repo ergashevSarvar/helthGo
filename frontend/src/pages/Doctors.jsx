@@ -42,7 +42,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import ModernLayout from '../components/ModernLayout';
 import api from '../api/axios';
-import { lowCategoryAPI, categoryAPI, topCategoryAPI, doctorServicesAPI } from '../api/categories';
+import { lowCategoryAPI, categoryAPI, topCategoryAPI, doctorServicesAPI, roomAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
 import { useTheme } from '../context/ThemeContext';
 
@@ -120,6 +120,7 @@ export default function Doctors() {
     const [servicesDialogPosition, setServicesDialogPosition] = useState('center'); // 'center' or 'right'
     const [categories, setCategories] = useState([]);
     const [topCategories, setTopCategories] = useState([]);
+    const [rooms, setRooms] = useState([]);
     const [imageLightboxOpen, setImageLightboxOpen] = useState(false);
     const [lightboxImageUrl, setLightboxImageUrl] = useState(null);
     const [doctorReportSummaries, setDoctorReportSummaries] = useState({}); // {doctorId: {total, cash, electronic}}
@@ -135,6 +136,7 @@ export default function Doctors() {
         fetchDoctors();
         fetchDoctorTypes();
         fetchDoctorStatistics(); // Fetch real statistics from backend
+        fetchRooms();
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Recalculate stats when doctorTypes change (fallback only)
@@ -170,11 +172,11 @@ export default function Doctors() {
                 // Superadmin uchun hisobot summalarini olish
                 fetchAllDoctorReportSummaries(doctorsData);
             } else {
-                toast.error(response.data.resultNote || 'Shifokorlar ma\'lumotlarini yuklashda xatolik');
+                toast.error(response.data.resultNote || t('error_loading_doctors'));
             }
         } catch (error) {
             console.error('Error fetching doctors:', error);
-            toast.error('Shifokorlar ma\'lumotlarini yuklashda xatolik');
+            toast.error(t('error_loading_doctors'));
             // Mock data for development
             const mockDoctors = [
                 {
@@ -222,12 +224,12 @@ export default function Doctors() {
             if (response.data.resultCode === 0) {
                 setFilteredDoctors(response.data.data);
             } else {
-                toast.error(response.data.resultNote || 'Mutaxassislik bo\'yicha shifokorlarni yuklashda xatolik');
+                toast.error(response.data.resultNote || t('error_loading_by_specialization'));
                 setFilteredDoctors([]);
             }
         } catch (error) {
             console.error('Error fetching doctors by speciality:', error);
-            toast.error('Mutaxassislik bo\'yicha shifokorlarni yuklashda xatolik');
+            toast.error(t('error_loading_by_specialization'));
             setFilteredDoctors([]);
         }
     };
@@ -249,6 +251,17 @@ export default function Doctors() {
                 { id: 4, nameUz: 'Ginekolog', nameRu: 'Гинеколог' },
                 { id: 5, nameUz: 'Stomatolog', nameRu: 'Стоматолог' }
             ]);
+        }
+    };
+
+    const fetchRooms = async () => {
+        try {
+            const response = await roomAPI.getAll();
+            if (response.data.resultCode === 0) {
+                setRooms(response.data.data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching rooms:', error);
         }
     };
 
@@ -435,53 +448,53 @@ export default function Doctors() {
         
         // Required field validations
         if (!formData.login.trim()) {
-            errors.login = 'Login kiritilishi shart';
+            errors.login = t('login_required');
         }
         if (!formData.firstname.trim()) {
-            errors.firstname = 'Ism kiritilishi shart';
+            errors.firstname = t('firstname_required');
         }
         if (!formData.lastname.trim()) {
-            errors.lastname = 'Familiya kiritilishi shart';
+            errors.lastname = t('lastname_required');
         }
         if (!formData.email.trim()) {
-            errors.email = 'Email kiritilishi shart';
+            errors.email = t('email_required');
         } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-            errors.email = 'Email formati noto\'g\'ri';
+            errors.email = t('email_format_error');
         }
         
         // Telefon raqam validatsiyasi: +998 XX XXX XX XX (13 ta belgi)
         if (!formData.phone.trim()) {
-            errors.phone = 'Telefon raqami kiritilishi shart';
+            errors.phone = t('phone_required');
         } else {
             const phoneClean = formData.phone.replace(/\s/g, ''); // Bo'shliqlarni olib tashlash
             if (!/^\+998\d{9}$/.test(phoneClean)) {
-                errors.phone = 'Telefon raqami +998 XX XXX XX XX formatida bo\'lishi kerak (13 ta belgi)';
+                errors.phone = t('phone_format_error');
             }
         }
         
         if (!formData.gender) {
-            errors.gender = 'Jinsni tanlash shart';
+            errors.gender = t('gender_required');
         }
         if (!formData.speciality) {
-            errors.speciality = 'Mutaxassislikni tanlash shart';
+            errors.speciality = t('specialization_required');
         }
         
         // Pasport raqami validatsiyasi: 2 ta katta harf + 7 ta raqam (AA1234567)
         if (!formData.passport_no.trim()) {
-            errors.passport_no = 'Pasport raqami kiritilishi shart';
+            errors.passport_no = t('passport_required');
         } else if (!/^[A-Z]{2}\d{7}$/.test(formData.passport_no.trim())) {
-            errors.passport_no = 'Pasport raqami AA1234567 formatida bo\'lishi kerak (2 ta katta harf + 7 ta raqam)';
+            errors.passport_no = t('passport_format_error');
         }
         
         // PINFL validatsiyasi: 14 ta raqam
         if (!formData.pinfl.trim()) {
-            errors.pinfl = 'PINFL kiritilishi shart';
+            errors.pinfl = t('pinfl_required');
         } else if (!/^\d{14}$/.test(formData.pinfl.trim())) {
-            errors.pinfl = 'PINFL 14 xonali raqamdan iborat bo\'lishi kerak';
+            errors.pinfl = t('pinfl_format_error');
         }
         
         if (dialogMode === 'create' && !formData.passwordOpen.trim()) {
-            errors.passwordOpen = 'Parol kiritilishi shart';
+            errors.passwordOpen = t('password_required');
         }
         
         setValidationErrors(errors);
@@ -492,13 +505,13 @@ export default function Doctors() {
         const file = event.target.files[0];
         if (file) {
             if (file.size > 5 * 1024 * 1024) { // 5MB limit
-                toast.error('Rasm hajmi 5MB dan kichik bo\'lishi kerak');
+                toast.error(t('photo_size_error'));
                 return;
             }
             
             const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
             if (!allowedTypes.includes(file.type)) {
-                toast.error('Faqat JPG, PNG, GIF formatdagi rasmlar qabul qilinadi');
+                toast.error(t('photo_format_error'));
                 return;
             }
             
@@ -592,14 +605,14 @@ export default function Doctors() {
                         description: doctorDetails.description || '',
                         passwordOpen: '',
                         experience: doctorDetails.experience || '',
-                        room: doctorDetails.room || '',
+                        room: doctorDetails.room ? String(doctorDetails.room) : '',
                     });
                     setSelectedPhoto(null);
                     setPhotoPreview(getPhotoUrl(doctorDetails.photo));
                     setSelectedDoctor(doctorDetails);
                 } else {
                     // Show specific error message from API
-                    const errorMessage = response.data.resultNote || 'Foydalanuvchi ma\'lumotlari topilmadi';
+                    const errorMessage = response.data.resultNote || t('error_loading_user');
                     toast.error(errorMessage);
                     
                     // Fallback to using the data from the table
@@ -621,7 +634,7 @@ export default function Doctors() {
                         description: doctor.description || '',
                         passwordOpen: '',
                         experience: doctor.experience || '',
-                        room: doctor.room || '',
+                        room: doctor.room ? String(doctor.room) : '',
                     });
                     setSelectedPhoto(null);
                     setPhotoPreview(getPhotoUrl(doctor.photo));
@@ -652,9 +665,9 @@ export default function Doctors() {
                 if (error.response && typeof error.response.status === 'number' && 
                     error.response.status >= 400 && error.response.status < 500) {
                     // Only show for client errors (4xx), not for server errors or network issues
-                    let errorMessage = 'Ma\'lumotlarni yuklashda xatolik yuz berdi';
+                    let errorMessage = t('error_loading_user');
                     if (error.response.status === 403) {
-                        errorMessage = 'Ruxsat berilmagan (403). Foydalanuvchi ma\'lumotlarini ko\'rish huquqi yo\'q';
+                        errorMessage = t('error_loading_user_permission');
                     } else if (error.response.data?.resultNote) {
                         errorMessage = error.response.data.resultNote;
                     } else if (error.response.data?.message) {
@@ -683,7 +696,7 @@ export default function Doctors() {
                     description: doctor.description || '',
                     passwordOpen: '',
                     experience: doctor.experience || '',
-                    room: doctor.room || '',
+                    room: doctor.room ? String(doctor.room) : '',
                 });
                 setSelectedPhoto(null);
                 setPhotoPreview(getPhotoUrl(doctor.photo));
@@ -748,7 +761,7 @@ export default function Doctors() {
         try {
             // Validate form
             if (!validateForm()) {
-                toast.error('Iltimos, barcha majburiy maydonlarni to\'ldiring');
+                toast.error(t('fill_all_required'));
                 return;
             }
 
@@ -799,16 +812,16 @@ export default function Doctors() {
                         });
                     } catch (error) {
                         console.error('Error saving doctor services:', error);
-                        toast.error('Xizmatlarni saqlashda xatolik yuz berdi');
+                        toast.error(t('error_saving_services'));
                     }
                 }
                 
-                toast.success(response.data.resultNote || 'Shifokor ma\'lumotlari muvaffaqiyatli saqlandi!');
+                toast.success(response.data.resultNote || t('success_saved'));
                 handleCloseDialog();
                 fetchDoctors(); // Refresh the list
                 fetchDoctorStatistics(); // Refresh statistics
             } else {
-                toast.error(response.data.resultNote || 'Saqlashda xatolik yuz berdi');
+                toast.error(response.data.resultNote || t('error_saving'));
             }
         } catch (error) {
             console.error('Error saving doctor:', error);
@@ -816,7 +829,7 @@ export default function Doctors() {
             const errorMessage = error.response?.data?.resultNote || 
                                error.response?.data?.message || 
                                error.message || 
-                               'Saqlashda xatolik yuz berdi';
+                               t('error_saving');
             toast.error(errorMessage);
         }
     };
@@ -850,7 +863,7 @@ export default function Doctors() {
                 setDoctorReports(response.data.data || []);
             } else {
                 setDoctorReports([]);
-                toast.error('Doctor hisobotlarni olishda xatolik: ' + (response.data.resultNote || ''));
+                toast.error(t('error_loading_reports') + ': ' + (response.data.resultNote || ''));
             }
         } catch (error) {
             console.error('Error fetching doctor hisobotlar:', error);
@@ -859,7 +872,7 @@ export default function Doctors() {
             if (error.response?.status === 403) {
                 toast.error('Ruxsat berilmagan! Tizimga qayta kiring.');
             } else {
-                toast.error('Doctor hisobotlarni olishda xatolik: ' + (error.response?.data?.resultNote || error.message));
+                toast.error(t('error_loading_reports') + ': ' + (error.response?.data?.resultNote || error.message));
             }
         } finally {
             setReportDialogLoading(false);
@@ -947,7 +960,7 @@ export default function Doctors() {
 
             const response = await api.post('/api/doctor-report/create', reportData);
             if (response.data.resultCode === 0) {
-                toast.success('Hisobot muvaffaqiyatli qo\'shildi');
+                toast.success(t('success_report_added'));
                 
                 // Determine date range for refresh - use current filter or default to last 10 days
                 let startDate = dateFilter.startDate;
@@ -1007,14 +1020,14 @@ export default function Doctors() {
                     }));
                 }
             } else {
-                toast.error(response.data.resultNote || 'Hisobot qo\'shishda xatolik');
+                toast.error(response.data.resultNote || t('error_adding_report'));
             }
         } catch (error) {
             console.error('Error adding hisobot:', error);
             const errorMessage = error.response?.data?.resultNote || 
                                error.response?.data?.message || 
                                error.message || 
-                               'Hisobot qo\'shishda xatolik';
+                               t('error_adding_report');
             toast.error(errorMessage);
         } finally {
             setReportDialogLoading(false);
@@ -1047,8 +1060,8 @@ export default function Doctors() {
     };
 
     const getGenderText = (gender) => {
-        if (gender === 'M' || gender === 'male') return 'Erkak';
-        if (gender === 'F' || gender === 'female') return 'Ayol';
+        if (gender === 'M' || gender === 'male') return t('male');
+        if (gender === 'F' || gender === 'female') return t('female');
         return gender || '-';
     };
 
@@ -1258,7 +1271,7 @@ export default function Doctors() {
         },
         {
             field: 'photo',
-            headerName: 'Rasm',
+            headerName: t('photo'),
             width: 100,
             flex: 0,
             renderCell: (params) => {
@@ -1317,23 +1330,27 @@ export default function Doctors() {
     const regularUserColumns = [
         {
             field: 'login',
-            headerName: 'Login',
+            headerName: t('login_label'),
             flex: 0.8,
             minWidth: 120,
         },
         {
             field: 'phone',
-            headerName: 'Telefon',
+            headerName: t('phone_label'),
             flex: 1,
             minWidth: 130,
             renderCell: (params) => params.value || '-',
         },
         {
             field: 'gender',
-            headerName: 'Jinsi',
+            headerName: t('gender_label'),
             flex: 0.6,
             minWidth: 80,
-            renderCell: (params) => getGenderText(params.value),
+            renderCell: (params) => {
+                if (params.value === 'M' || params.value === 'male') return t('male');
+                if (params.value === 'F' || params.value === 'female') return t('female');
+                return params.value || '-';
+            },
         },
     ];
 
@@ -1341,7 +1358,7 @@ export default function Doctors() {
     const superadminColumns = [
         {
             field: 'totalPayment',
-            headerName: 'Jami summa',
+            headerName: t('total_amount_label'),
             flex: 1,
             minWidth: 140,
             renderCell: (params) => {
@@ -1368,7 +1385,7 @@ export default function Doctors() {
         },
         {
             field: 'cashPayment',
-            headerName: 'Naqd',
+            headerName: t('cash_label'),
             flex: 1,
             minWidth: 140,
             renderCell: (params) => {
@@ -1398,7 +1415,7 @@ export default function Doctors() {
         },
         {
             field: 'electronicPayment',
-            headerName: 'Elektron',
+            headerName: t('electronic_label'),
             flex: 1,
             minWidth: 140,
             renderCell: (params) => {
@@ -1432,7 +1449,7 @@ export default function Doctors() {
     const commonEndColumns = [
         {
             field: 'speciality',
-            headerName: 'Mutaxassislik',
+            headerName: t('specialization_label_short'),
             flex: 1,
             minWidth: 150,
             renderCell: (params) => (
@@ -1445,7 +1462,7 @@ export default function Doctors() {
         },
         {
             field: 'experience',
-            headerName: 'Tajriba',
+            headerName: t('experience'),
             flex: 0.8,
             minWidth: 120,
             renderCell: (params) => {
@@ -1465,7 +1482,7 @@ export default function Doctors() {
         },
         {
             field: 'actions',
-            headerName: 'Amallar',
+            headerName: t('actions'),
             width: 180,
             flex: 0,
             renderCell: (params) => (
@@ -1475,7 +1492,7 @@ export default function Doctors() {
                             size="small"
                             onClick={() => handleOpenStatisticsDialog(params.row)}
                             sx={{ color: 'success.main' }}
-                            title="Statistika"
+                            title={t('statistics')}
                         >
                             <StatisticsIcon fontSize="small" />
                         </IconButton>
@@ -1597,10 +1614,10 @@ export default function Doctors() {
                                         </Box>
                                         <Box>
                                             <Typography variant="h5" fontWeight="bold" color="primary.main">
-                                                Mutaxassislik bo'yicha statistika
+                                                {t('specialization_statistics')}
                                             </Typography>
                                             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                                                Jami: {doctors.length} ta shifokor ro'yxatda
+                                                {t('total_doctors_in_list', { count: doctors.length })}
                                             </Typography>
                                         </Box>
                                     </Box>
@@ -1608,7 +1625,7 @@ export default function Doctors() {
                                     <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                                         {/* "Barchasi" chip - always first */}
                                         <Chip
-                                            label={`Barchasi: ${doctors.length}`}
+                                            label={`${t('all')}: ${doctors.length}`}
                                             variant={selectedSpeciality === 'all' ? 'filled' : 'outlined'}
                                             color={selectedSpeciality === 'all' ? 'primary' : 'default'}
                                             onClick={() => handleSpecialityFilter('all')}
@@ -1655,7 +1672,7 @@ export default function Doctors() {
                                             ))
                                         ) : (
                                             <Typography variant="body2" color="text.secondary" sx={{ ml: 2, py: 1 }}>
-                                                Hozircha mutaxassislik ma'lumotlari yo'q
+                                                {t('no_specialization_data')}
                                             </Typography>
                                         )}
                                     </Box>
@@ -1683,12 +1700,12 @@ export default function Doctors() {
                                 justifyContent: 'space-between'
                             }}>
                                 <Typography variant="h6" fontWeight="600" color="text.primary">
-                                    Shifokorlar ro'yxati
+                                    {t('doctors_list')}
                                 </Typography>
                                 <Typography variant="body2" color="text.secondary">
                                     {selectedSpeciality === 'all' 
-                                        ? `Jami ${filteredDoctorsWithSearch.length} ta shifokor`
-                                        : `${filteredDoctorsWithSearch.length} ta shifokor topildi`
+                                        ? t('total_doctors_count', { count: filteredDoctorsWithSearch.length })
+                                        : t('doctors_found', { count: filteredDoctorsWithSearch.length })
                                     }
                                 </Typography>
                             </Box>
@@ -1698,7 +1715,7 @@ export default function Doctors() {
                                 <TextField
                                     fullWidth
                                     variant="outlined"
-                                    placeholder="Shifokor qidirish (ism, login, email, telefon, mutaxassislik...)"
+                                    placeholder={t('search_doctors')}
                                     value={searchText}
                                     onChange={(e) => setSearchText(e.target.value)}
                                     InputProps={{
@@ -1810,8 +1827,8 @@ export default function Doctors() {
                                         footerTotalRows: 'Jami qatorlar:',
                                         // No results
                                         noRowsLabel: selectedSpeciality === 'all' 
-                                            ? 'Hozircha shifokorlar ro\'yxati bo\'sh' 
-                                            : 'Tanlangan filtr bo\'yicha shifokorlar topilmadi',
+                                            ? t('no_doctors_empty')
+                                            : t('no_doctors_filtered'),
                                         // Error
                                         errorOverlayDefaultLabel: 'Xatolik yuz berdi',
                                         // Pagination
@@ -1874,9 +1891,9 @@ export default function Doctors() {
                     color: 'text.primary',
                     borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
-                    {dialogMode === 'create' && 'Yangi shifokor qo\'shish'}
-                    {dialogMode === 'edit' && 'Shifokor ma\'lumotlarini tahrirlash'}
-                    {dialogMode === 'view' && 'Shifokor ma\'lumotlari'}
+                    {dialogMode === 'create' && t('add_doctor')}
+                    {dialogMode === 'edit' && t('edit_doctor')}
+                    {dialogMode === 'view' && t('view_doctor')}
                 </DialogTitle>
                 
                 <DialogContent sx={{
@@ -1886,7 +1903,7 @@ export default function Doctors() {
                     {dialogLoading ? (
                         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
                             <CircularProgress />
-                            <Typography sx={{ ml: 2 }}>Ma'lumotlar yuklanmoqda...</Typography>
+                            <Typography sx={{ ml: 2 }}>{t('loading_data')}</Typography>
                         </Box>
                     ) : (
                         <Grid container spacing={2} sx={{ mt: 1 }}>
@@ -1918,11 +1935,11 @@ export default function Doctors() {
                                             disabled={dialogMode === 'view'}
                                             size="small"
                                         >
-                                            Rasm tanlash
+                                            {t('select_photo')}
                                         </Button>
                                     </label>
                                     <Typography variant="caption" display="block" sx={{ mt: 1, color: 'text.secondary' }}>
-                                        JPG, PNG, GIF (max 5MB)
+                                        {t('photo_formats')}
                                     </Typography>
                                 </Box>
                             </Box>
@@ -1931,15 +1948,15 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Login *"
+                                label={`${t('login_label')} *`}
                                 name="login"
                                 value={formData.login}
                                 onChange={handleInputChange}
                                 disabled={dialogMode === 'view' || dialogMode === 'edit'}
                                 required
                                 error={!!validationErrors.login}
-                                helperText={validationErrors.login || (dialogMode === 'edit' ? 'Login o\'zgartirib bo\'lmaydi' : '')}
-                                placeholder={dialogMode === 'view' && !formData.login ? 'Ma\'lumot kiritilmagan' : ''}
+                                helperText={validationErrors.login || (dialogMode === 'edit' ? t('login_cannot_change') : '')}
+                                placeholder={dialogMode === 'view' && !formData.login ? t('data_not_entered') : ''}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
                                         backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -1974,14 +1991,14 @@ export default function Doctors() {
                             {dialogMode === 'view' ? (
                                 <TextField
                                     fullWidth
-                                    label="Mutaxassislik *"
+                                    label={`${t('specialization_label')} *`}
                                     value={(() => {
                                         const specialityId = formData.speciality || selectedDoctor?.speciality;
                                         const description = selectedDoctor?.description || formData.description;
                                         return getDoctorTypeName(specialityId, description);
                                     })()}
                                     disabled={true}
-                                    placeholder={!formData.speciality && !selectedDoctor?.speciality ? 'Ma\'lumot kiritilmagan' : ''}
+                                    placeholder={!formData.speciality && !selectedDoctor?.speciality ? t('data_not_entered') : ''}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
                                             backgroundColor: '#f5f5f5',
@@ -2018,18 +2035,18 @@ export default function Doctors() {
                                         },
                                     },
                                 }}>
-                                    <InputLabel>Mutaxassislik *</InputLabel>
+                                    <InputLabel>{t('specialization_label')} *</InputLabel>
                                     <Select
                                         name="speciality"
                                         value={formData.speciality != null && formData.speciality !== '' ? String(formData.speciality).trim() : ''}
                                         onChange={handleInputChange}
-                                        label="Mutaxassislik *"
+                                        label={`${t('specialization_label')} *`}
                                         required
                                         displayEmpty
                                     >
                                         {doctorTypes.length === 0 ? (
                                             <MenuItem value="" disabled>
-                                                <em>Mutaxassisliklar yuklanmoqda...</em>
+                                                <em>{t('specializations_loading')}</em>
                                             </MenuItem>
                                         ) : (
                                             doctorTypes.map((type) => {
@@ -2055,10 +2072,10 @@ export default function Doctors() {
                                 <TextField
                                     fullWidth
                                     size="small"
-                                    label="Ish tajribasi"
+                                    label={t('work_experience')}
                                     value={(() => {
                                         const experience = formData.experience;
-                                        if (!experience || experience.trim() === '') return 'Ma\'lumot kiritilmagan';
+                                        if (!experience || experience.trim() === '') return t('data_not_entered');
                                         
                                         // Agar yil kiritilgan bo'lsa, hozirgi yildan ayirib hisoblash
                                         const yearStarted = parseInt(experience);
@@ -2084,7 +2101,7 @@ export default function Doctors() {
                             ) : (
                                 <TextField
                                     fullWidth
-                                    label="Ish boshlangan yil"
+                                    label={t('work_start_year')}
                                     name="experience"
                                     value={formData.experience}
                                     onChange={handleInputChange}
@@ -2093,7 +2110,7 @@ export default function Doctors() {
                                     type="number"
                                     inputProps={{ min: 1950, max: new Date().getFullYear() }}
                                     helperText={formData.experience && !isNaN(parseInt(formData.experience)) && parseInt(formData.experience) > 1900 && parseInt(formData.experience) <= new Date().getFullYear() 
-                                        ? `Ish tajribasi: ${new Date().getFullYear() - parseInt(formData.experience)} yil`
+                                        ? t('work_experience_years', { years: new Date().getFullYear() - parseInt(formData.experience) })
                                         : ''}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
@@ -2152,13 +2169,13 @@ export default function Doctors() {
                                         },
                                     },
                                 }}>
-                                <InputLabel>Smena</InputLabel>
+                                <InputLabel>{t('shift')}</InputLabel>
                                 <Select
                                     name="smena"
                                     value={formData.smena || 'day'}
                                     onChange={handleInputChange}
                                     disabled={dialogMode === 'view'}
-                                    label="Smena"
+                                    label={t('shift')}
                                 >
                                     <MenuItem value="day">{t('smena_day')}</MenuItem>
                                     <MenuItem value="night">{t('smena_night')}</MenuItem>
@@ -2166,50 +2183,58 @@ export default function Doctors() {
                             </FormControl>
                         </Grid>
                         <Grid item xs={12} sm={6}>
-                            <TextField
-                                fullWidth
-                                label="Xona raqami"
-                                name="room"
-                                type="number"
-                                value={formData.room}
-                                onChange={handleInputChange}
-                                disabled={dialogMode === 'view'}
-                                placeholder="Masalan: 101"
-                                inputProps={{ min: 1 }}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                        '&.Mui-disabled': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                            <FormControl fullWidth sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                    borderRadius: '12px',
+                                    transition: 'all 0.3s ease',
+                                    '&:hover': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
                                         },
                                     },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
+                                    '&.Mui-focused': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: theme.colors.primary,
+                                            borderWidth: '2px',
                                         },
                                     },
-                                }}
-                            />
+                                    '&.Mui-disabled': {
+                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                    },
+                                },
+                                '& .MuiInputLabel-root': {
+                                    '&.Mui-focused': {
+                                        color: theme.colors.primary,
+                                    },
+                                },
+                            }}>
+                                <InputLabel>{t('select_room') || 'Ҳонани танланг'}</InputLabel>
+                                <Select
+                                    name="room"
+                                    value={formData.room || ''}
+                                    onChange={handleInputChange}
+                                    disabled={dialogMode === 'view'}
+                                    label={t('select_room') || 'Ҳонани танланг'}
+                                    displayEmpty
+                                >
+                                    <MenuItem value="">
+                                        <em>{t('select_room') || 'Ҳонани танланг'}</em>
+                                    </MenuItem>
+                                    {rooms.map((room) => (
+                                        <MenuItem key={room.id} value={room.roomNumber}>
+                                            {room.roomNumber} - {room.description || ''}
+                                        </MenuItem>
+                                    ))}
+                                </Select>
+                            </FormControl>
                         </Grid>
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Familiya *"
+                                label={`${t('lastname_label')} *`}
                                 name="lastname"
                                 value={formData.lastname}
                                 onChange={(e) => {
@@ -2227,7 +2252,7 @@ export default function Doctors() {
                                 required
                                 error={!!validationErrors.lastname}
                                 helperText={validationErrors.lastname}
-                                placeholder={dialogMode === 'view' && !formData.lastname ? 'Ma\'lumot kiritilmagan' : ''}
+                                placeholder={dialogMode === 'view' && !formData.lastname ? t('data_not_entered') : ''}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
                                         backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -2261,7 +2286,7 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Ism *"
+                                label={`${t('firstname_label')} *`}
                                 name="firstname"
                                 value={formData.firstname}
                                 onChange={(e) => {
@@ -2279,7 +2304,7 @@ export default function Doctors() {
                                 required
                                 error={!!validationErrors.firstname}
                                 helperText={validationErrors.firstname}
-                                placeholder={dialogMode === 'view' && !formData.firstname ? 'Ma\'lumot kiritilmagan' : ''}
+                                placeholder={dialogMode === 'view' && !formData.firstname ? t('data_not_entered') : ''}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
                                         backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -2313,7 +2338,7 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Otasining ismi"
+                                label={t('middlename_label')}
                                 name="middlename"
                                 value={formData.middlename}
                                 onChange={(e) => {
@@ -2358,7 +2383,7 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Email *"
+                                label={`${t('email_label')} *`}
                                 name="email"
                                 type="email"
                                 value={formData.email}
@@ -2400,7 +2425,7 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Telefon *"
+                                label={`${t('phone_label')} *`}
                                 name="phone"
                                 value={formData.phone}
                                 onChange={(e) => {
@@ -2508,26 +2533,26 @@ export default function Doctors() {
                                         },
                                     },
                                 }}>
-                                <InputLabel>Jinsi *</InputLabel>
+                                <InputLabel>{t('gender_label')} *</InputLabel>
                                 <Select
                                     name="gender"
                                     value={formData.gender}
                                     onChange={handleInputChange}
                                     disabled={dialogMode === 'view'}
-                                    label="Jinsi *"
+                                    label={`${t('gender_label')} *`}
                                     required
                                     displayEmpty
                                     renderValue={(selected) => {
                                         if (!selected && dialogMode === 'view') {
-                                            return <em style={{ color: '#999' }}>Ma'lumot kiritilmagan</em>;
+                                            return <em style={{ color: '#999' }}>{t('data_not_entered')}</em>;
                                         }
-                                        if (selected === 'M') return 'Erkak';
-                                        if (selected === 'F') return 'Ayol';
+                                        if (selected === 'M') return t('male');
+                                        if (selected === 'F') return t('female');
                                         return selected;
                                     }}
                                 >
-                                    <MenuItem value="M">Erkak</MenuItem>
-                                    <MenuItem value="F">Ayol</MenuItem>
+                                    <MenuItem value="M">{t('male')}</MenuItem>
+                                    <MenuItem value="F">{t('female')}</MenuItem>
                                 </Select>
                                 {validationErrors.gender && (
                                     <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
@@ -2539,7 +2564,7 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="Pasport raqami *"
+                                label={`${t('passport_label')} *`}
                                 name="passport_no"
                                 value={formData.passport_no}
                                 onChange={(e) => {
@@ -2602,7 +2627,7 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label="PINFL *"
+                                label={`${t('pinfl_label')} *`}
                                 name="pinfl"
                                 value={formData.pinfl}
                                 onChange={(e) => {
@@ -2659,14 +2684,14 @@ export default function Doctors() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label={dialogMode === 'create' ? 'Parol *' : 'Parol'}
+                                    label={dialogMode === 'create' ? `${t('password_label')} *` : t('password_optional')}
                                     name="passwordOpen"
                                     type="password"
                                     value={formData.passwordOpen}
                                     onChange={handleInputChange}
                                     required={dialogMode === 'create'}
                                     error={!!validationErrors.passwordOpen}
-                                    helperText={validationErrors.passwordOpen || (dialogMode === 'edit' ? 'Parolni o\'zgartirish uchun kiriting' : '')}
+                                    helperText={validationErrors.passwordOpen || (dialogMode === 'edit' ? t('password_change_hint') : '')}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -2701,7 +2726,7 @@ export default function Doctors() {
                         <Grid item xs={12}>
                             <TextField
                                 fullWidth
-                                label="Manzil"
+                                label={t('address_label')}
                                 name="address"
                                 value={formData.address}
                                 onChange={handleInputChange}
@@ -2741,7 +2766,7 @@ export default function Doctors() {
                         <Grid item xs={12}>
                             <TextField
                                 fullWidth
-                                label="Tavsif"
+                                label={t('description_label')}
                                 name="description"
                                 value={formData.description && formData.description.includes('||SPECIALITY:') 
                                     ? formData.description.split('||SPECIALITY:')[0] 
@@ -2813,7 +2838,7 @@ export default function Doctors() {
                                         },
                                     }}
                                 >
-                                    Xizmatlar
+                                    {t('services')}
                                 </Button>
                                 {selectedServices.length > 0 && (
                                     <Box sx={{ 
@@ -2827,7 +2852,7 @@ export default function Doctors() {
                                         minHeight: 0
                                     }}>
                                         <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
-                                            Tanlangan xizmatlar ({selectedServices.length}):
+                                            {t('selected_services')} ({selectedServices.length}):
                                         </Typography>
                                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                             {selectedServices.map((serviceId) => {
@@ -2895,7 +2920,7 @@ export default function Doctors() {
                     borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
                     <Button onClick={handleCloseDialog}>
-                        {dialogMode === 'view' ? 'Yopish' : 'Bekor qilish'}
+                        {dialogMode === 'view' ? t('close') : t('cancel')}
                     </Button>
                     {dialogMode !== 'view' && (
                         <Button
@@ -2908,7 +2933,7 @@ export default function Doctors() {
                                 },
                             }}
                         >
-                            Saqlash
+                            {t('save')}
                         </Button>
                     )}
                 </DialogActions>
@@ -3054,7 +3079,7 @@ export default function Doctors() {
                 }}
             >
                 <DialogTitle>
-                    Xizmatlarni tanlash
+                    {t('services')}
                 </DialogTitle>
                 <DialogContent sx={{ 
                     minHeight: 'calc(100vh - 200px)',
@@ -3065,7 +3090,7 @@ export default function Doctors() {
                     {servicesDialogPosition === 'right' ? (
                         <Box sx={{ p: 2 }}>
                             <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-                                Qolgan xizmatlar
+                                {t('available_services')}
                             </Typography>
                             <Box
                                 sx={{
@@ -3106,7 +3131,7 @@ export default function Doctors() {
                                     ))}
                                 {availableServices.filter(service => !selectedServices.includes(service.id.toString())).length === 0 && (
                                     <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
-                                        Barcha xizmatlar tanlangan
+                                        {t('all_services_selected')}
                                     </Typography>
                                 )}
                             </Box>
@@ -3116,7 +3141,7 @@ export default function Doctors() {
                         {/* Available Services */}
                         <Grid item xs={6} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                             <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-                                Mavjud xizmatlar
+                                {t('available_services')}
                             </Typography>
                             <Box
                                 sx={{
@@ -3166,7 +3191,7 @@ export default function Doctors() {
                                     ))}
                                 {availableServices.filter(service => !selectedServices.includes(service.id.toString())).length === 0 && (
                                     <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
-                                        Barcha xizmatlar tanlangan
+                                        {t('all_services_selected')}
                                     </Typography>
                                 )}
                             </Box>
@@ -3174,7 +3199,7 @@ export default function Doctors() {
                         {/* Selected Services */}
                         <Grid item xs={6} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                             <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-                                Tanlangan xizmatlar
+                                {t('selected_services')}
                             </Typography>
                             <Box
                                 sx={{
@@ -3251,7 +3276,7 @@ export default function Doctors() {
                                 })}
                                 {selectedServices.length === 0 && (
                                     <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
-                                        Xizmatlarni tanlash uchun chapdan o'ngga suring
+                                        {t('select_services_drag')}
                                     </Typography>
                                 )}
                             </Box>
@@ -3267,7 +3292,7 @@ export default function Doctors() {
                             background: 'linear-gradient(135deg, #3A4480 0%, #2D3566 100%)',
                         },
                     }}>
-                        Okey
+                        {t('ok')}
                     </Button>
                 </DialogActions>
             </Dialog>
@@ -3468,7 +3493,7 @@ export default function Doctors() {
                                 <Box sx={{ mb: 2, display: 'flex', gap: 2, alignItems: 'center' }}>
                                     <TextField
                                         size="small"
-                                        label="Дан"
+                                        label={t('from_date_label')}
                                         type="date"
                                         name="startDate"
                                         value={dateFilter.startDate}
@@ -3478,7 +3503,7 @@ export default function Doctors() {
                                     />
                                     <TextField
                                         size="small"
-                                        label="Гача"
+                                        label={t('to_date_label')}
                                         type="date"
                                         name="endDate"
                                         value={dateFilter.endDate}
@@ -3516,7 +3541,7 @@ export default function Doctors() {
                                         }}
                                         sx={{ height: '40px' }}
                                     >
-                                        Тозалаш
+                                        {t('clear')}
                                     </Button>
                                 </Box>
                                 <Box sx={{ height: 400, width: '100%' }}>
@@ -3641,12 +3666,12 @@ export default function Doctors() {
                                 border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : 'none',
                             }}>
                                 <Typography variant="h6" sx={{ mb: 1 }}>
-                                    Jami Statistika:
+                                    {t('total_statistics')}
                                 </Typography>
                                 <Grid container spacing={2}>
                                     <Grid item xs={12} sm={4}>
                                         <Paper sx={{ p: 2, textAlign: 'center', background: 'linear-gradient(135deg, #4C5BA7 0%, #3A4480 100%)', color: 'white' }}>
-                                            <Typography variant="body2">Jami Summa</Typography>
+                                            <Typography variant="body2">{t('total_amount')}</Typography>
                                             <Typography variant="h6">
                                                 {filteredReports.reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
                                             </Typography>
@@ -3654,7 +3679,7 @@ export default function Doctors() {
                                     </Grid>
                                     <Grid item xs={12} sm={4}>
                                         <Paper sx={{ p: 2, textAlign: 'center', background: 'linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%)', color: 'white' }}>
-                                            <Typography variant="body2">Naqd To'lovlar</Typography>
+                                            <Typography variant="body2">{t('cash_payments')}</Typography>
                                             <Typography variant="h6">
                                                 {filteredReports.filter(r => r.paidType === 'naqd').reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
                                             </Typography>
@@ -3662,7 +3687,7 @@ export default function Doctors() {
                                     </Grid>
                                     <Grid item xs={12} sm={4}>
                                         <Paper sx={{ p: 2, textAlign: 'center', background: 'linear-gradient(135deg, #3498db 0%, #85c1e9 100%)', color: 'white' }}>
-                                            <Typography variant="body2">Elektron To'lovlar</Typography>
+                                            <Typography variant="body2">{t('electronic_payments')}</Typography>
                                             <Typography variant="h6">
                                                 {filteredReports.filter(r => r.paidType === 'electron').reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
                                             </Typography>
