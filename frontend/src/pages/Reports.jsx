@@ -41,17 +41,6 @@ import { useTranslation } from 'react-i18next';
 import ModernLayout from '../components/ModernLayout';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/axios';
-import { Grid, Card, CardContent, CircularProgress } from '@mui/material';
-import {
-    AttachMoney as MoneyIcon,
-    AccountBalanceWallet as CashIcon,
-    CreditCard as CardIcon,
-    LocalHospital as ServiceIcon,
-    Person as DoctorIcon,
-    Category as CategoryIcon,
-    Folder as FolderIcon,
-    Label as LabelIcon,
-} from '@mui/icons-material';
 
 // Helper function to convert hex to rgba
 const hexToRgba = (hex, alpha) => {
