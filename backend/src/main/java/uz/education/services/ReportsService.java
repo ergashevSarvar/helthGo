@@ -144,7 +144,7 @@ public class ReportsService {
         List<Map<String, Object>> doctorPerformance = new ArrayList<>();
 
         Map<String, List<Booking>> bookingsByDoctor = bookings.stream()
-                .filter(b -> b.getDoctor() != null)
+                .filter(b -> b.getDoctorId() != null && !b.getDoctorId().isEmpty())
                 .collect(Collectors.groupingBy(b -> b.getDoctorId()));
 
         for (Map.Entry<String, List<Booking>> entry : bookingsByDoctor.entrySet()) {
@@ -154,6 +154,11 @@ public class ReportsService {
             Optional<User> doctorOpt = userRepository.findById(doctorId);
             if (doctorOpt.isPresent()) {
                 User doctor = doctorOpt.get();
+
+                // Skip non-doctor users
+                if (!"doctor".equals(doctor.getUserType())) {
+                    continue;
+                }
 
                 Map<String, Object> performance = new HashMap<>();
                 performance.put("doctorId", doctorId);

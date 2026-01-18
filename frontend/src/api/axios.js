@@ -3,17 +3,18 @@ import i18n from '../i18n';
 
 // Determine base URL based on environment
 const getBaseURL = () => {
-    // Check if running on localhost (local development)
+    // Check if running on localhost (local development) - PRIORITIZE THIS
     if (typeof window !== 'undefined') {
         const hostname = window.location.hostname;
-        
-        // If on localhost, 127.0.0.1, or local IP, always use local backend
-        if (hostname === 'localhost' || 
-            hostname === '127.0.0.1' || 
-            hostname.startsWith('192.168.') || 
+
+        // If on localhost, 127.0.0.1, or local IP, ALWAYS use local backend
+        if (hostname === 'localhost' ||
+            hostname === '127.0.0.1' ||
+            hostname.startsWith('192.168.') ||
             hostname.startsWith('10.') ||
             hostname.startsWith('172.')) {
-            return process.env.REACT_APP_DEV_API_URL || 'http://localhost:8080';
+            console.log('🔧 LOCAL DEVELOPMENT: Using localhost backend');
+            return 'http://localhost:8080'; // Force localhost for development
         }
         
         // Check if running in Telegram WebApp context (hostname might be telegram's domain)

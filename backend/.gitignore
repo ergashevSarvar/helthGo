@@ -40,3 +40,7 @@ package.json
 ### Logs ###
 logs/
 *.log
+
+### Static Resources (Uploaded files) ###
+src/main/resources/static/
+!src/main/resources/static/.gitkeep
