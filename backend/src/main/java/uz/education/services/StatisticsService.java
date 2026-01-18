@@ -10,6 +10,9 @@ import uz.education.repository.BookingRepository;
 import uz.education.repository.DoctorsWHRepository;
 import uz.education.repository.HolidayRepository;
 import uz.education.repository.UserRepository;
+import uz.education.repository.TopCategoryRepository;
+import uz.education.repository.CategoryRepository;
+import uz.education.repository.LowCategoryRepository;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -32,6 +35,15 @@ public class StatisticsService {
 
     @Autowired
     private HolidayRepository holidayRepository;
+
+    @Autowired
+    private TopCategoryRepository topCategoryRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
+    private LowCategoryRepository lowCategoryRepository;
 
     /**
      * Get daily statistics for dashboard
@@ -204,6 +216,71 @@ public class StatisticsService {
     }
 
     /**
+     * Get general statistics for reports page
+     * All statistics are calculated for all time (isDeleted = 0)
+     */
+    public GeneralStatistics getGeneralStatistics() {
+        // Get all paid bookings (statusPayment = 1, isDeleted = 0)
+        List<Booking> allPaidBookings = bookingRepository.findAllPaidBookings();
+
+        // Total revenue (sum of all paid bookings)
+        long totalRevenue = allPaidBookings.stream()
+            .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
+            .sum();
+
+        // Cash revenue (paymmentType = 'cash')
+        long cashRevenue = allPaidBookings.stream()
+            .filter(b -> {
+                String paymmentType = b.getPaymmentType() != null ? b.getPaymmentType().toLowerCase() : "";
+                return "cash".equals(paymmentType);
+            })
+            .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
+            .sum();
+
+        // Electronic revenue (paymmentType = 'card' or 'payme')
+        long electronicRevenue = allPaidBookings.stream()
+            .filter(b -> {
+                String paymmentType = b.getPaymmentType() != null ? b.getPaymmentType().toLowerCase() : "";
+                return "card".equals(paymmentType) || "payme".equals(paymmentType);
+            })
+            .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
+            .sum();
+
+        // Completed services (status = 1, isDeleted = 0)
+        List<Booking> allBookings = bookingRepository.findAllActive();
+        long completedServices = allBookings.stream()
+            .filter(b -> b.getStatus() != null && b.getStatus() == 1)
+            .count();
+
+        // Total doctors (userType = 'doctor', isDeleted = 0)
+        Long totalDoctors = userRepository.countAllDoctors();
+        if (totalDoctors == null) totalDoctors = 0L;
+
+        // Top categories count (isDeleted = 0)
+        List<TopCategory> topCategories = topCategoryRepository.findAll();
+        long topCategoriesCount = topCategories.size();
+
+        // Categories count (isDeleted = 0)
+        List<Category> categories = categoryRepository.findAllActive();
+        long categoriesCount = categories.size();
+
+        // Low categories count (isDeleted = 0)
+        List<LowCategory> lowCategories = lowCategoryRepository.findAllActive();
+        long lowCategoriesCount = lowCategories.size();
+
+        return new GeneralStatistics(
+            totalRevenue,
+            cashRevenue,
+            electronicRevenue,
+            completedServices,
+            totalDoctors.intValue(),
+            topCategoriesCount,
+            categoriesCount,
+            lowCategoriesCount
+        );
+    }
+
+    /**
      * Convert DayOfWeek to day name string
      */
     private String getDayName(DayOfWeek dayOfWeek) {
@@ -273,6 +350,57 @@ public class StatisticsService {
 
         public long getElectronicRevenue() { return electronicRevenue; }
         public void setElectronicRevenue(long electronicRevenue) { this.electronicRevenue = electronicRevenue; }
+    }
+
+    /**
+     * DTO for general statistics
+     */
+    public static class GeneralStatistics {
+        private long totalRevenue;
+        private long cashRevenue;
+        private long electronicRevenue;
+        private long completedServices;
+        private int totalDoctors;
+        private long topCategories;
+        private long categories;
+        private long lowCategories;
+
+        public GeneralStatistics(long totalRevenue, long cashRevenue, long electronicRevenue,
+                               long completedServices, int totalDoctors, long topCategories,
+                               long categories, long lowCategories) {
+            this.totalRevenue = totalRevenue;
+            this.cashRevenue = cashRevenue;
+            this.electronicRevenue = electronicRevenue;
+            this.completedServices = completedServices;
+            this.totalDoctors = totalDoctors;
+            this.topCategories = topCategories;
+            this.categories = categories;
+            this.lowCategories = lowCategories;
+        }
+
+        public long getTotalRevenue() { return totalRevenue; }
+        public void setTotalRevenue(long totalRevenue) { this.totalRevenue = totalRevenue; }
+
+        public long getCashRevenue() { return cashRevenue; }
+        public void setCashRevenue(long cashRevenue) { this.cashRevenue = cashRevenue; }
+
+        public long getElectronicRevenue() { return electronicRevenue; }
+        public void setElectronicRevenue(long electronicRevenue) { this.electronicRevenue = electronicRevenue; }
+
+        public long getCompletedServices() { return completedServices; }
+        public void setCompletedServices(long completedServices) { this.completedServices = completedServices; }
+
+        public int getTotalDoctors() { return totalDoctors; }
+        public void setTotalDoctors(int totalDoctors) { this.totalDoctors = totalDoctors; }
+
+        public long getTopCategories() { return topCategories; }
+        public void setTopCategories(long topCategories) { this.topCategories = topCategories; }
+
+        public long getCategories() { return categories; }
+        public void setCategories(long categories) { this.categories = categories; }
+
+        public long getLowCategories() { return lowCategories; }
+        public void setLowCategories(long lowCategories) { this.lowCategories = lowCategories; }
     }
 }
 

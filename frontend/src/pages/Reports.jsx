@@ -15,6 +15,10 @@ import {
     Tabs,
     Tab,
     Chip,
+    Grid,
+    Card,
+    CardContent,
+    CircularProgress,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -25,10 +29,29 @@ import {
     Folder as FolderIcon,
     ArrowUpward as ArrowUpIcon,
     ArrowDownward as ArrowDownIcon,
+    AttachMoney as MoneyIcon,
+    AccountBalanceWallet as CashIcon,
+    CreditCard as CardIcon,
+    LocalHospital as ServiceIcon,
+    Person as DoctorIcon,
+    Category as CategoryIcon,
+    Label as LabelIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import ModernLayout from '../components/ModernLayout';
 import { useTheme } from '../context/ThemeContext';
+import api from '../api/axios';
+import { Grid, Card, CardContent, CircularProgress } from '@mui/material';
+import {
+    AttachMoney as MoneyIcon,
+    AccountBalanceWallet as CashIcon,
+    CreditCard as CardIcon,
+    LocalHospital as ServiceIcon,
+    Person as DoctorIcon,
+    Category as CategoryIcon,
+    Folder as FolderIcon,
+    Label as LabelIcon,
+} from '@mui/icons-material';
 
 // Helper function to convert hex to rgba
 const hexToRgba = (hex, alpha) => {
@@ -110,6 +133,8 @@ export default function Reports() {
     const [ruleStatusFilter, setRuleStatusFilter] = useState('all');
     const [ruleTypeFilter, setRuleTypeFilter] = useState('all');
     const [dummyData] = useState(generateDummyData());
+    const [generalStatistics, setGeneralStatistics] = useState(null);
+    const [loadingStatistics, setLoadingStatistics] = useState(true);
 
     useEffect(() => {
         const storedUserData = localStorage.getItem('userData');
@@ -123,7 +148,28 @@ export default function Reports() {
         }
     }, []);
 
+    const fetchGeneralStatistics = async () => {
+        try {
+            setLoadingStatistics(true);
+            const response = await api.get('/api/statistics/general');
+            if (response.data.resultCode === 0) {
+                setGeneralStatistics(response.data.data);
+            }
+        } catch (error) {
+            console.error('Error fetching general statistics:', error);
+        } finally {
+            setLoadingStatistics(false);
+        }
+    };
+
+    useEffect(() => {
+        if (activeTab === 0) {
+            fetchGeneralStatistics();
+        }
+    }, [activeTab]);
+
     const tabs = [
+        t('general') || 'Umumiy',
         t('data_rules') || 'Data rules',
         t('columns') || 'Columns',
         t('data_quality') || 'Data quality',
@@ -288,6 +334,70 @@ export default function Reports() {
         console.log('Chart view clicked');
     };
 
+    const formatNumber = (num) => {
+        if (num === null || num === undefined) return '0';
+        return new Intl.NumberFormat('uz-UZ').format(num);
+    };
+
+    const StatCard = ({ title, value, icon: Icon, color }) => (
+        <Card
+            sx={{
+                height: '100%',
+                backgroundColor: isDark
+                    ? hexToRgba(theme.colors.surface, 0.6)
+                    : hexToRgba('#ffffff', 0.8),
+                backdropFilter: 'blur(20px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                border: isDark
+                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`
+                    : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                boxShadow: isDark
+                    ? `0px 4px 16px ${hexToRgba('#000000', 0.3)}`
+                    : `0px 4px 16px ${hexToRgba('#000000', 0.08)}`,
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                    transform: 'translateY(-4px)',
+                    boxShadow: isDark
+                        ? `0px 8px 24px ${hexToRgba('#000000', 0.4)}`
+                        : `0px 8px 24px ${hexToRgba('#000000', 0.12)}`,
+                },
+            }}
+        >
+            <CardContent>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+                    <Typography
+                        variant="body2"
+                        sx={{
+                            color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                            fontWeight: 500,
+                        }}
+                    >
+                        {title}
+                    </Typography>
+                    <Icon
+                        sx={{
+                            fontSize: '2rem',
+                            color: color || theme.colors.primary,
+                        }}
+                    />
+                </Box>
+                <Typography
+                    variant="h4"
+                    sx={{
+                        fontWeight: 700,
+                        color: isDark ? '#ffffff' : '#1a1a1a',
+                    }}
+                >
+                    {loadingStatistics ? (
+                        <CircularProgress size={24} sx={{ color: theme.colors.primary }} />
+                    ) : (
+                        formatNumber(value)
+                    )}
+                </Typography>
+            </CardContent>
+        </Card>
+    );
+
     return (
         <ModernLayout
             user={userData}
@@ -338,8 +448,92 @@ export default function Reports() {
                     </Box>
                 </Box>
 
-                {/* Filters Box */}
-                <Paper
+                {/* Content based on active tab */}
+                {activeTab === 0 ? (
+                    // Umumiy tab - Statistics
+                    <Box>
+                        <Typography
+                            variant="h6"
+                            sx={{
+                                fontWeight: 600,
+                                color: isDark ? '#ffffff' : '#1a1a1a',
+                                mb: 3,
+                            }}
+                        >
+                            {t('general_statistics') || 'Umumiy statistika'}
+                        </Typography>
+                        <Grid container spacing={3}>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <StatCard
+                                    title={t('total_revenue') || 'Undirilgan summa'}
+                                    value={generalStatistics?.totalRevenue || 0}
+                                    icon={MoneyIcon}
+                                    color={theme.colors.primary}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <StatCard
+                                    title={t('cash_revenue') || 'Naqd undirilgan summa'}
+                                    value={generalStatistics?.cashRevenue || 0}
+                                    icon={CashIcon}
+                                    color="#4caf50"
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <StatCard
+                                    title={t('electronic_revenue') || 'Elektron undirilgan summa'}
+                                    value={generalStatistics?.electronicRevenue || 0}
+                                    icon={CardIcon}
+                                    color="#2196f3"
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <StatCard
+                                    title={t('completed_services') || 'Ko\'rsatilgan xizmatlar'}
+                                    value={generalStatistics?.completedServices || 0}
+                                    icon={ServiceIcon}
+                                    color="#ff9800"
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <StatCard
+                                    title={t('total_doctors') || 'Doktorlar'}
+                                    value={generalStatistics?.totalDoctors || 0}
+                                    icon={DoctorIcon}
+                                    color="#9c27b0"
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <StatCard
+                                    title={t('top_categories') || 'Yuqori kategoriya'}
+                                    value={generalStatistics?.topCategories || 0}
+                                    icon={CategoryIcon}
+                                    color="#f44336"
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <StatCard
+                                    title={t('categories') || 'Kategoriyalar'}
+                                    value={generalStatistics?.categories || 0}
+                                    icon={LabelIcon}
+                                    color="#00bcd4"
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <StatCard
+                                    title={t('low_categories') || 'Quyi kategoriyalar'}
+                                    value={generalStatistics?.lowCategories || 0}
+                                    icon={FolderIcon}
+                                    color="#795548"
+                                />
+                            </Grid>
+                        </Grid>
+                    </Box>
+                ) : (
+                    // Other tabs - Filters and Table
+                    <>
+                        {/* Filters Box */}
+                        <Paper
                     sx={{
                         p: 3,
                         mb: 3,
@@ -595,6 +789,8 @@ export default function Reports() {
                         }}
                     />
                 </Paper>
+                    </>
+                )}
             </Box>
         </ModernLayout>
     );

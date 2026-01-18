@@ -25,5 +25,17 @@ public class StatisticsController {
             return ResponseEntity.ok(ApiResponse.error(1, "Statistikani olishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
+
+    @GetMapping("/general")
+    public ResponseEntity<ApiResponse<StatisticsService.GeneralStatistics>> getGeneralStatistics() {
+        try {
+            StatisticsService.GeneralStatistics statistics = statisticsService.getGeneralStatistics();
+            return ResponseEntity.ok(ApiResponse.success(statistics, "Umumiy statistika muvaffaqiyatli olindi"));
+        } catch (Exception e) {
+            System.err.println("Get general statistics error: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.ok(ApiResponse.error(1, "Umumiy statistikani olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
 }
 
