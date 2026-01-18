@@ -682,6 +682,7 @@ const resources = {
             "select_doctor": "Выберите врача",
             "no_doctors_found": "Врачи не найдены",
             "patients": "Пациенты",
+            "patient": "Пациент",
             "queues": "Очереди",
             "top_categories": "Верхние категории",
             "categories": "Категории",

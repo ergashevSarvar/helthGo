@@ -141,7 +141,7 @@ public class BookingService {
      */
     public List<Booking> getAllBookingsWithFilters(String doctorId, Integer status, Integer statusPayment, 
                                                     LocalDate dateFrom, LocalDate dateTo, String searchText,
-                                                    Long topCategoryId, Long categoryId, Long lowCategoryId, String partnerId) {
+                                                    Long topCategoryId, Long categoryId, Long lowCategoryId, String partnerId, String patientId) {
         return bookingRepository.findAllActive().stream()
                 .filter(booking -> {
                     // Filter by doctorId
@@ -229,11 +229,11 @@ public class BookingService {
                                 String patientPhone = (patient.getPhone() != null ? patient.getPhone() : 
                                                       (patient.getPhone1() != null ? patient.getPhone1() : ""))
                                                       .toLowerCase();
-                                String patientId = booking.getPatientId().toLowerCase();
+                                String bookingPatientIdLower = booking.getPatientId().toLowerCase();
 
                                 matches = patientName.contains(searchLower) || 
                                          patientPhone.contains(searchLower) || 
-                                         patientId.contains(searchLower);
+                                         bookingPatientIdLower.contains(searchLower);
                             }
                         }
 
