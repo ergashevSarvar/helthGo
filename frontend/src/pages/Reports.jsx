@@ -51,7 +51,7 @@ import ModernLayout from '../components/ModernLayout';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/axios';
 import { partnerAPI } from '../api/partners';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 
 // Helper function to convert hex to rgba
 const hexToRgba = (hex, alpha) => {
@@ -578,7 +578,7 @@ export default function Reports() {
         setActiveTab(newValue);
     };
 
-    const handleDownload = () => {
+    const handleDownload = async () => {
         if (activeTab !== 1 || bookings.length === 0) {
             return;
         }
@@ -660,101 +660,90 @@ export default function Reports() {
                 };
             });
 
-            // Add summary rows at the top
-            const totalRevenue = bookings.reduce((sum, booking) => sum + (booking.price || 0), 0);
-            const cashRevenue = bookings.filter(booking => booking.paymmentType === 'cash').reduce((sum, booking) => sum + (booking.price || 0), 0);
-            const electronicRevenue = bookings.filter(booking => booking.paymmentType === 'card' || booking.paymmentType === 'payme').reduce((sum, booking) => sum + (booking.price || 0), 0);
-            const servicesCount = bookings.length;
-
-            // Create summary data
-            const summaryData = [
-                {
-                    '№': t('report_summary') || 'Ҳисобот хулосаси',
-                    [t('patient') || 'Бемор']: '',
-                    [t('top_categories') || 'Юқори категориялар']: '',
-                    [t('categories') || 'Категориялар']: '',
-                    [t('low_categories') || 'Қуйи категориялар']: '',
-                    [t('summa') || 'Сумма']: '',
-                    [t('doctor') || 'Шифокор']: '',
-                    [t('partner') || 'Ҳамкор']: '',
-                    [t('payment_type') || 'Тўлов тури']: '',
-                    [t('created_date') || 'Яратилган сана']: '',
-                },
-                {
-                    '№': t('total_revenue') || 'Жами даромад',
-                    [t('patient') || 'Бемор']: '',
-                    [t('top_categories') || 'Юқори категориялар']: '',
-                    [t('categories') || 'Категориялар']: '',
-                    [t('low_categories') || 'Қуйи категориялар']: '',
-                    [t('summa') || 'Сумма']: totalRevenue,
-                    [t('doctor') || 'Шифокор']: '',
-                    [t('partner') || 'Ҳамкор']: '',
-                    [t('payment_type') || 'Тўлов тури']: '',
-                    [t('created_date') || 'Яратилган сана']: '',
-                },
-                {
-                    '№': t('naqd') || 'Нақд',
-                    [t('patient') || 'Бемор']: '',
-                    [t('top_categories') || 'Юқори категориялар']: '',
-                    [t('categories') || 'Категориялар']: '',
-                    [t('low_categories') || 'Қуйи категориялар']: '',
-                    [t('summa') || 'Сумма']: cashRevenue,
-                    [t('doctor') || 'Шифокор']: '',
-                    [t('partner') || 'Ҳамкор']: '',
-                    [t('payment_type') || 'Тўлов тури']: '',
-                    [t('created_date') || 'Яратилган сана']: '',
-                },
-                {
-                    '№': t('elektron') || 'Электрон',
-                    [t('patient') || 'Бемор']: '',
-                    [t('top_categories') || 'Юқори категориялар']: '',
-                    [t('categories') || 'Категориялар']: '',
-                    [t('low_categories') || 'Қуйи категориялар']: '',
-                    [t('summa') || 'Сумма']: electronicRevenue,
-                    [t('doctor') || 'Шифокор']: '',
-                    [t('partner') || 'Ҳамкор']: '',
-                    [t('payment_type') || 'Тўлов тури']: '',
-                    [t('created_date') || 'Яратилган сана']: '',
-                },
-                {
-                    '№': t('completed_services') || 'Кўрсатилган хизматлар',
-                    [t('patient') || 'Бемор']: '',
-                    [t('top_categories') || 'Юқори категориялар']: '',
-                    [t('categories') || 'Категориялар']: '',
-                    [t('low_categories') || 'Қуйи категориялар']: '',
-                    [t('summa') || 'Сумма']: servicesCount,
-                    [t('doctor') || 'Шифокор']: '',
-                    [t('partner') || 'Ҳамкор']: '',
-                    [t('payment_type') || 'Тўлов тури']: '',
-                    [t('created_date') || 'Яратилган сана']: '',
-                },
-                {}, // Empty row
-            ];
-
-            // Combine summary and data
-            const allData = [...summaryData, ...exportData];
+            // Export only booking data, without summary statistics
+            const allData = exportData;
             
-            // Create workbook and worksheet
-            const wb = XLSX.utils.book_new();
-            const ws = XLSX.utils.json_to_sheet(allData);
+            // Create workbook and worksheet using ExcelJS
+            const workbook = new ExcelJS.Workbook();
+            const worksheet = workbook.addWorksheet(t('report') || 'Ҳисобот');
 
-            // Set column widths
-            const colWidths = [
-                { wch: 6 },   // №
-                { wch: 25 },  // Бемор
-                { wch: 20 },  // Юқори категориялар
-                { wch: 20 },  // Категориялар
-                { wch: 20 },  // Қуйи категориялар
-                { wch: 15 },  // Сумма
-                { wch: 25 },  // Шифокор
-                { wch: 25 },  // Ҳамкор
-                { wch: 15 },  // Тўлов тури
-                { wch: 20 },  // Яратилган сана
+            // Define columns
+            const columns = [
+                { header: '№', key: 'number', width: 8 },
+                { header: t('patient') || 'Бемор', key: 'patient', width: 30 },
+                { header: t('top_categories') || 'Юқори категориялар', key: 'topCategory', width: 25 },
+                { header: t('categories') || 'Категориялар', key: 'category', width: 25 },
+                { header: t('low_categories') || 'Қуйи категориялар', key: 'lowCategory', width: 25 },
+                { header: t('summa') || 'Сумма', key: 'summa', width: 18 },
+                { header: t('doctor') || 'Шифокор', key: 'doctor', width: 30 },
+                { header: t('partner') || 'Ҳамкор', key: 'partner', width: 30 },
+                { header: t('payment_type') || 'Тўлов тури', key: 'paymentType', width: 18 },
+                { header: t('created_date') || 'Яратилган сана', key: 'createdAt', width: 22 },
             ];
-            ws['!cols'] = colWidths;
 
-            // Add worksheet to workbook
-            XLSX.utils.book_append_sheet(wb, ws, t('report') || 'Ҳисобот');
+            worksheet.columns = columns;
+
+            // Style header row
+            const headerRow = worksheet.getRow(1);
+            headerRow.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+            headerRow.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FF4472C4' } // Light blue color
+            };
+            headerRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+            headerRow.height = 25;
+
+            // Add borders to header
+            columns.forEach((col, index) => {
+                const cell = headerRow.getCell(index + 1);
+                cell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+            });
+
+            // Add data rows
+            allData.forEach((row, rowIndex) => {
+                const dataRow = worksheet.addRow({
+                    number: row['№'],
+                    patient: row[t('patient') || 'Бемор'] || '',
+                    topCategory: row[t('top_categories') || 'Юқори категориялар'] || '',
+                    category: row[t('categories') || 'Категориялар'] || '',
+                    lowCategory: row[t('low_categories') || 'Қуйи категориялар'] || '',
+                    summa: row[t('summa') || 'Сумма'] || 0,
+                    doctor: row[t('doctor') || 'Шифокор'] || '',
+                    partner: row[t('partner') || 'Ҳамкор'] || '',
+                    paymentType: row[t('payment_type') || 'Тўлов тури'] || '',
+                    createdAt: row[t('created_date') || 'Яратилган сана'] || '',
+                });
+
+                // Style data rows
+                dataRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+                dataRow.height = 20;
+
+                // Add borders to data cells
+                columns.forEach((col, colIndex) => {
+                    const cell = dataRow.getCell(colIndex + 1);
+                    cell.border = {
+                        top: { style: 'thin', color: { argb: 'FF000000' } },
+                        left: { style: 'thin', color: { argb: 'FF000000' } },
+                        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                        right: { style: 'thin', color: { argb: 'FF000000' } }
+                    };
+                    
+                    // Alternate row colors for better readability
+                    if (rowIndex % 2 === 0) {
+                        cell.fill = {
+                            type: 'pattern',
+                            pattern: 'solid',
+                            fgColor: { argb: 'FFF2F2F2' } // Light gray
+                        };
+                    }
+                });
+            });
 
             // Generate filename with date range
             const dateFromStr = dateFrom ? new Date(dateFrom).toLocaleDateString('uz-UZ') : '';
@@ -762,7 +751,14 @@ export default function Reports() {
             const filename = `Hisobot_${dateFromStr}_${dateToStr}_${new Date().toISOString().split('T')[0]}.xlsx`;
 
             // Write file
-            XLSX.writeFile(wb, filename);
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+            window.URL.revokeObjectURL(url);
         } catch (error) {
             console.error('Error exporting to Excel:', error);
         }
@@ -1148,7 +1144,8 @@ export default function Reports() {
                                     : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
                             }}
                         >
-                            <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                            <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                                <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap', flex: 1 }}>
                                 {/* Date Range */}
                                 <TextField
                                     label={t('from_date') || 'Дан'}
@@ -1547,6 +1544,29 @@ export default function Reports() {
                                         <MenuItem value="elektron">{t('elektron') || 'Электрон'}</MenuItem>
                                     </Select>
                                 </FormControl>
+                                </Box>
+                                
+                                {/* Export Button - Filtr qatorida */}
+                                <Button
+                                    variant="contained"
+                                    startIcon={<DownloadIcon />}
+                                    onClick={handleDownload}
+                                    disabled={bookings.length === 0 || loadingBookings}
+                                    sx={{
+                                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                        '&:hover': {
+                                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
+                                        },
+                                        '&:disabled': {
+                                            background: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                                            color: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                                        },
+                                        minWidth: 'auto',
+                                        whiteSpace: 'nowrap',
+                                    }}
+                                >
+                                    {t('export_excel') || 'EXCELГА ЭКСПОРТ'}
+                                </Button>
                             </Box>
                         </Paper>
 
@@ -1700,24 +1720,6 @@ export default function Reports() {
                                     </Box>
                                 </Grid>
                             </Grid>
-
-                            {/* Export Button */}
-                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2, mt: 2 }}>
-                                <Button
-                                    variant="contained"
-                                    startIcon={<DownloadIcon />}
-                                    onClick={handleDownload}
-                                    disabled={bookings.length === 0 || loadingBookings}
-                                    sx={{
-                                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                                        '&:hover': {
-                                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
-                                        },
-                                    }}
-                                >
-                                    {t('export_excel') || 'Excel\'ga eksport qilish'}
-                                </Button>
-                            </Box>
 
                             <DataGrid
                                 rows={bookings.map((booking, index) => {
