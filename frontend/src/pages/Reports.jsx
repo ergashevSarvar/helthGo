@@ -630,8 +630,8 @@ export default function Reports() {
                     // Calculate partner share (bonus percent) - if partner has FISH, calculate share
                     // bonusPercent is a Double in Partner.java, so we need to handle it properly
                     const bonusPercent = booking.partner.bonusPercent;
-                    if (partnerName !== '-' && bonusPercent != null && bonusPercent > 0 && booking.price) {
-                        partnerShare = Math.round(booking.price * (bonusPercent / 100));
+                    if (partnerName !== '-' && bonusPercent != null && !isNaN(bonusPercent) && bonusPercent > 0 && booking.price) {
+                        partnerShare = Math.round(booking.price * (Number(bonusPercent) / 100));
                     }
                 } else if (booking.partnerId && partners.length > 0) {
                     // If partner object is not included, try to find it from partners list
@@ -646,8 +646,8 @@ export default function Reports() {
                         
                         // Calculate partner share
                         const bonusPercent = partner.bonusPercent;
-                        if (partnerName !== '-' && bonusPercent != null && bonusPercent > 0 && booking.price) {
-                            partnerShare = Math.round(booking.price * (bonusPercent / 100));
+                        if (partnerName !== '-' && bonusPercent != null && !isNaN(bonusPercent) && bonusPercent > 0 && booking.price) {
+                            partnerShare = Math.round(booking.price * (Number(bonusPercent) / 100));
                         }
                     }
                 }
@@ -1877,8 +1877,8 @@ export default function Reports() {
                                         // Calculate partner share (bonus percent) - if partner has FISH, calculate share
                                         // bonusPercent is a Double in Partner.java, so we need to handle it properly
                                         const bonusPercent = booking.partner.bonusPercent;
-                                        if (partnerName !== '-' && bonusPercent != null && bonusPercent > 0 && booking.price) {
-                                            partnerShare = Math.round(booking.price * (bonusPercent / 100));
+                                        if (partnerName !== '-' && bonusPercent != null && !isNaN(bonusPercent) && bonusPercent > 0 && booking.price) {
+                                            partnerShare = Math.round(booking.price * (Number(bonusPercent) / 100));
                                         }
                                     } else if (booking.partnerId && partners.length > 0) {
                                         // If partner object is not included, try to find it from partners list
@@ -1893,8 +1893,8 @@ export default function Reports() {
                                             
                                             // Calculate partner share
                                             const bonusPercent = partner.bonusPercent;
-                                            if (partnerName !== '-' && bonusPercent != null && bonusPercent > 0 && booking.price) {
-                                                partnerShare = Math.round(booking.price * (bonusPercent / 100));
+                                            if (partnerName !== '-' && bonusPercent != null && !isNaN(bonusPercent) && bonusPercent > 0 && booking.price) {
+                                                partnerShare = Math.round(booking.price * (Number(bonusPercent) / 100));
                                             }
                                         }
                                     }

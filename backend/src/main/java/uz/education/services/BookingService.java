@@ -767,6 +767,8 @@ public class BookingService {
                 partnerData.put("firstname", partner.getFirstname());
                 partnerData.put("lastname", partner.getLastname());
                 partnerData.put("middlename", partner.getMiddlename());
+                partnerData.put("bonusPercent", partner.getBonusPercent()); // Add bonusPercent
+                partnerData.put("doctorType", partner.getDoctorType());
                 
                 // Full name (FISH)
                 String fullName = (partner.getFirstname() + " " + partner.getLastname()).trim();
