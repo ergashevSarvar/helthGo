@@ -618,6 +618,7 @@ export default function Reports() {
                 
                 // Get partner name
                 let partnerName = '-';
+                let partnerShare = 0;
                 if (booking.partner) {
                     const parts = [
                         booking.partner.lastname,
@@ -625,6 +626,11 @@ export default function Reports() {
                         booking.partner.middlename
                     ].filter(Boolean);
                     partnerName = parts.length > 0 ? parts.join(' ') : '-';
+                    
+                    // Calculate partner share (bonus percent)
+                    if (booking.partner.bonusPercent && booking.price) {
+                        partnerShare = Math.round(booking.price * (booking.partner.bonusPercent / 100));
+                    }
                 }
                 
                 // Get payment type
@@ -655,6 +661,7 @@ export default function Reports() {
                     [t('summa') || 'Сумма']: booking.price || 0,
                     [t('doctor') || 'Шифокор']: doctorName,
                     [t('partner') || 'Ҳамкор']: partnerName,
+                    [t('partner_share') || 'Ҳамкор улуши']: partnerShare,
                     [t('payment_type') || 'Тўлов тури']: paymentTypeText,
                     [t('created_date') || 'Яратилган сана']: createdAt,
                 };
@@ -677,6 +684,7 @@ export default function Reports() {
                 { header: t('summa') || 'Сумма', key: 'summa', width: 18 },
                 { header: t('doctor') || 'Шифокор', key: 'doctor', width: 30 },
                 { header: t('partner') || 'Ҳамкор', key: 'partner', width: 30 },
+                { header: t('partner_share') || 'Ҳамкор улуши', key: 'partnerShare', width: 18 },
                 { header: t('payment_type') || 'Тўлов тури', key: 'paymentType', width: 18 },
                 { header: t('created_date') || 'Яратилган сана', key: 'createdAt', width: 22 },
             ];
@@ -724,6 +732,7 @@ export default function Reports() {
                     summa: row[t('summa') || 'Сумма'] || 0,
                     doctor: row[t('doctor') || 'Шифокор'] || '',
                     partner: row[t('partner') || 'Ҳамкор'] || '',
+                    partnerShare: row[t('partner_share') || 'Ҳамкор улуши'] || 0,
                     paymentType: row[t('payment_type') || 'Тўлов тури'] || '',
                     createdAt: row[t('created_date') || 'Яратилган сана'] || '',
                 });
@@ -1152,8 +1161,8 @@ export default function Reports() {
                                     : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
                             }}
                         >
-                            <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-                                <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap', flex: 1 }}>
+                            <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'space-between', width: '100%' }}>
+                                <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
                                 {/* Date Range */}
                                 <TextField
                                     label={t('from_date') || 'Дан'}
@@ -1763,6 +1772,7 @@ export default function Reports() {
                                     
                                     // Get partner name
                                     let partnerName = '-';
+                                    let partnerShare = 0;
                                     if (booking.partner) {
                                         const parts = [
                                             booking.partner.lastname,
@@ -1770,6 +1780,11 @@ export default function Reports() {
                                             booking.partner.middlename
                                         ].filter(Boolean);
                                         partnerName = parts.length > 0 ? parts.join(' ') : '-';
+                                        
+                                        // Calculate partner share (bonus percent)
+                                        if (booking.partner.bonusPercent && booking.price) {
+                                            partnerShare = Math.round(booking.price * (booking.partner.bonusPercent / 100));
+                                        }
                                     }
                                     
                                     // Get payment type
@@ -1790,6 +1805,7 @@ export default function Reports() {
                                         summa: booking.price || 0,
                                         doctor: doctorName,
                                         partner: partnerName,
+                                        partnerShare: partnerShare,
                                         paymentType: paymentTypeText,
                                         createdAt: booking.insTime 
                                             ? new Date(booking.insTime).toLocaleString('uz-UZ', {
@@ -1842,7 +1858,7 @@ export default function Reports() {
                                         headerAlign: 'right',
                                         align: 'right',
                                         renderCell: (params) => {
-                                            return `${new Intl.NumberFormat('uz-UZ').format(params.value)} ${t('sum') || 'сўм'}`;
+                                            return new Intl.NumberFormat('uz-UZ').format(params.value);
                                         },
                                     },
                                     {
@@ -1858,6 +1874,17 @@ export default function Reports() {
                                         minWidth: 150,
                                     },
                                     {
+                                        field: 'partnerShare',
+                                        headerName: t('partner_share') || 'Ҳамкор улуши',
+                                        flex: 1,
+                                        minWidth: 120,
+                                        headerAlign: 'right',
+                                        align: 'right',
+                                        renderCell: (params) => {
+                                            return params.value > 0 ? new Intl.NumberFormat('uz-UZ').format(params.value) : '-';
+                                        },
+                                    },
+                                    {
                                         field: 'paymentType',
                                         headerName: t('tolov_turi') || 'Тўлов тури',
                                         flex: 1,
@@ -1871,13 +1898,17 @@ export default function Reports() {
                                     },
                                 ]}
                                 loading={loadingBookings}
-                                autoHeight
                                 disableRowSelectionOnClick
-                                getRowClassName={(params) => {
-                                    return params.indexRelativeToCurrentPage % 2 === 0 ? 'even-row' : 'odd-row';
-                                }}
+                                autoHeight={false}
                                 sx={{
                                     border: 'none',
+                                    width: '100%',
+                                    '& .MuiDataGrid-main': {
+                                        overflowX: 'auto',
+                                    },
+                                    '& .MuiDataGrid-virtualScroller': {
+                                        overflowX: 'auto',
+                                    },
                                     '& .MuiDataGrid-cell': {
                                         borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
                                     },
@@ -1896,6 +1927,14 @@ export default function Reports() {
                                     },
                                 }}
                             />
+                        </Paper>
+                        </Box>
+                    </Fade>
+                )}
+            </Box>
+        </ModernLayout>
+    );
+}
                         </Paper>
                         </Box>
                     </Fade>
