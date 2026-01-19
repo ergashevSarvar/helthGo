@@ -762,6 +762,56 @@ export default function Reports() {
                 });
             });
 
+            // Add footer row with total sum
+            const totalSum = allData.reduce((sum, row) => sum + (row[t('summa') || 'Сумма'] || 0), 0);
+            const totalPartnerShare = allData.reduce((sum, row) => sum + (row[t('partner_share') || 'Ҳамкор улуши'] || 0), 0);
+            
+            const totalRow = worksheet.addRow({
+                number: t('summa') || 'Сумма',
+                patient: '',
+                topCategory: '',
+                category: '',
+                lowCategory: '',
+                summa: totalSum,
+                doctor: '',
+                partner: '',
+                partnerShare: totalPartnerShare,
+                paymentType: '',
+                createdAt: '',
+            });
+
+            // Style footer row
+            totalRow.height = 25;
+            totalRow.font = { bold: true, size: 12 };
+            totalRow.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FF4472C4' } // Same light blue as header
+            };
+            totalRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+
+            // Style footer cells
+            columns.forEach((col, colIndex) => {
+                const cell = totalRow.getCell(colIndex + 1);
+                
+                // Style all footer cells with header-like background
+                cell.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+                cell.fill = {
+                    type: 'pattern',
+                    pattern: 'solid',
+                    fgColor: { argb: 'FF4472C4' } // Same light blue as header
+                };
+                cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+                
+                // Add borders
+                cell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+            });
+
             // Generate filename with date range
             const dateFromStr = dateFrom ? new Date(dateFrom).toLocaleDateString('uz-UZ') : '';
             const dateToStr = dateTo ? new Date(dateTo).toLocaleDateString('uz-UZ') : '';
