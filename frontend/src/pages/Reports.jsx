@@ -431,7 +431,7 @@ export default function Reports() {
             fetchBookings();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [activeTab, dateFrom, dateTo, topCategoryFilter, categoryFilter, lowCategoryFilter, doctorFilter, patientFilter, partnerFilter, paymentStatusFilter, paymentTypeFilter]);
+    }, [activeTab, dateFrom, dateTo, topCategoryFilter, categoryFilter, lowCategoryFilter, doctorFilter, patientFilter, partnerFilter, paymentStatusFilter, paymentTypeFilter, partners]);
 
     const tabs = [
         t('general_statistics') || 'Umumiy statistika',
@@ -628,8 +628,27 @@ export default function Reports() {
                     partnerName = parts.length > 0 ? parts.join(' ') : '-';
                     
                     // Calculate partner share (bonus percent) - if partner has FISH, calculate share
-                    if (partnerName !== '-' && booking.partner.bonusPercent != null && booking.partner.bonusPercent > 0 && booking.price) {
-                        partnerShare = Math.round(booking.price * (booking.partner.bonusPercent / 100));
+                    // bonusPercent is a Double in Partner.java, so we need to handle it properly
+                    const bonusPercent = booking.partner.bonusPercent;
+                    if (partnerName !== '-' && bonusPercent != null && bonusPercent > 0 && booking.price) {
+                        partnerShare = Math.round(booking.price * (bonusPercent / 100));
+                    }
+                } else if (booking.partnerId && partners.length > 0) {
+                    // If partner object is not included, try to find it from partners list
+                    const partner = partners.find(p => p.id === booking.partnerId);
+                    if (partner) {
+                        const parts = [
+                            partner.lastname,
+                            partner.firstname,
+                            partner.middlename
+                        ].filter(Boolean);
+                        partnerName = parts.length > 0 ? parts.join(' ') : '-';
+                        
+                        // Calculate partner share
+                        const bonusPercent = partner.bonusPercent;
+                        if (partnerName !== '-' && bonusPercent != null && bonusPercent > 0 && booking.price) {
+                            partnerShare = Math.round(booking.price * (bonusPercent / 100));
+                        }
                     }
                 }
                 
@@ -1000,7 +1019,7 @@ export default function Reports() {
             title={t('reports') || 'Hisobotlar'}
             onMenuItemClick={() => {}}
         >
-            <Box sx={{ p: 3, pr: 5, pl: 2 }}>
+            <Box sx={{ p: 3, pr: 6, pl: 2 }}>
                 {/* Header Section */}
                 <Box sx={{ mb: 3 }}>
                     {/* Tabs - Custom styled like the image */}
@@ -1856,8 +1875,27 @@ export default function Reports() {
                                         partnerName = parts.length > 0 ? parts.join(' ') : '-';
                                         
                                         // Calculate partner share (bonus percent) - if partner has FISH, calculate share
-                                        if (partnerName !== '-' && booking.partner.bonusPercent != null && booking.partner.bonusPercent > 0 && booking.price) {
-                                            partnerShare = Math.round(booking.price * (booking.partner.bonusPercent / 100));
+                                        // bonusPercent is a Double in Partner.java, so we need to handle it properly
+                                        const bonusPercent = booking.partner.bonusPercent;
+                                        if (partnerName !== '-' && bonusPercent != null && bonusPercent > 0 && booking.price) {
+                                            partnerShare = Math.round(booking.price * (bonusPercent / 100));
+                                        }
+                                    } else if (booking.partnerId && partners.length > 0) {
+                                        // If partner object is not included, try to find it from partners list
+                                        const partner = partners.find(p => p.id === booking.partnerId);
+                                        if (partner) {
+                                            const parts = [
+                                                partner.lastname,
+                                                partner.firstname,
+                                                partner.middlename
+                                            ].filter(Boolean);
+                                            partnerName = parts.length > 0 ? parts.join(' ') : '-';
+                                            
+                                            // Calculate partner share
+                                            const bonusPercent = partner.bonusPercent;
+                                            if (partnerName !== '-' && bonusPercent != null && bonusPercent > 0 && booking.price) {
+                                                partnerShare = Math.round(booking.price * (bonusPercent / 100));
+                                            }
                                         }
                                     }
                                     
