@@ -56,34 +56,42 @@ public class BookingReminderService {
             
             LocalDateTime now = LocalDateTime.now();
             
-            // Check each reminder time (24h, 12h, 3h, 1h)
-            for (int hours : REMINDER_HOURS) {
-                // Calculate time window: from (hours - 5 minutes) to (hours + 5 minutes)
-                // This accounts for the 5-minute check interval and 10-minute rounding tolerance
-                LocalDateTime targetTime = now.plusHours(hours);
-                LocalDateTime windowStart = targetTime.minusMinutes(5);
-                LocalDateTime windowEnd = targetTime.plusMinutes(5);
+            // Get all paid bookings that haven't started yet (start_time > now)
+            LocalDateTime futureTime = now.plusDays(2); // Check bookings up to 2 days in the future
+            List<Booking> allFutureBookings = bookingRepository.findPaidBookingsByStartTimeRange(now, futureTime);
+            
+            System.out.println("Found " + allFutureBookings.size() + " future paid bookings");
+            
+            // Check each booking for reminder times
+            for (Booking booking : allFutureBookings) {
+                if (booking.getStartTime() == null) {
+                    continue;
+                }
                 
-                // Find paid bookings in this time window
-                List<Booking> bookings = bookingRepository.findPaidBookingsByStartTimeRange(windowStart, windowEnd);
+                // Calculate exact time difference in minutes
+                long minutesUntilStart = java.time.Duration.between(now, booking.getStartTime()).toMinutes();
                 
-                for (Booking booking : bookings) {
-                    // Calculate exact time difference
-                    long minutesUntilStart = java.time.Duration.between(now, booking.getStartTime()).toMinutes();
+                // Only process bookings that are in the future
+                if (minutesUntilStart <= 0) {
+                    continue;
+                }
+                
+                // Check each reminder time (24h, 12h, 3h, 1h)
+                for (int hours : REMINDER_HOURS) {
+                    // Calculate target minutes (e.g., 24 hours = 1440 minutes)
+                    long targetMinutes = hours * 60;
                     
-                    // Round to nearest hour (with 10-minute tolerance)
-                    int roundedHours = (int) Math.round(minutesUntilStart / 60.0);
-                    
-                    // Check if this reminder should be sent for this hour
-                    if (roundedHours == hours || 
-                        (roundedHours >= hours - 1 && roundedHours <= hours + 1 && 
-                         Math.abs(minutesUntilStart - (hours * 60)) <= 10)) {
+                    // Check if we're within the reminder window (with 10-minute tolerance)
+                    // For example, if reminder is at 24 hours (1440 min), check if we're between 1430-1450 minutes
+                    if (minutesUntilStart >= (targetMinutes - 10) && minutesUntilStart <= (targetMinutes + 10)) {
                         
                         // Create unique key for this reminder
                         String reminderKey = booking.getId() + "_" + hours + "h";
                         
                         // Check if we already sent this reminder
                         if (!sentReminders.contains(reminderKey)) {
+                            System.out.println("Sending " + hours + "h reminder for booking " + booking.getId() + 
+                                             " (minutes until start: " + minutesUntilStart + ")");
                             sendReminder(booking, hours, minutesUntilStart);
                             sentReminders.add(reminderKey);
                             
@@ -108,7 +116,13 @@ public class BookingReminderService {
     private void sendReminder(Booking booking, int reminderHours, long minutesUntilStart) {
         try {
             // Get patient
-            Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
+            String patientId = booking.getPatientId();
+            if (patientId == null || patientId.isEmpty()) {
+                System.out.println("Patient ID is null for booking: " + booking.getId());
+                return;
+            }
+            
+            Optional<User> patientOpt = userRepository.findById(patientId);
             if (patientOpt.isEmpty() || patientOpt.get().getTelegramId() == null || 
                 patientOpt.get().getTelegramId().isEmpty()) {
                 System.out.println("Patient not found or has no telegram_id for booking: " + booking.getId());
@@ -120,14 +134,17 @@ public class BookingReminderService {
             if (chatId == null || chatId.isEmpty()) {
                 return;
             }
-            String lang = patient.getLang() != null && !patient.getLang().isEmpty() ? patient.getLang() : "uz";
+            String lang = (patient.getLang() != null && !patient.getLang().isEmpty()) ? patient.getLang() : "uz";
             
             // Get doctor
             String doctorName = "Noma'lum";
-            Optional<User> doctorOpt = userRepository.findById(booking.getDoctorId());
-            if (doctorOpt.isPresent()) {
-                User doctor = doctorOpt.get();
-                doctorName = buildFullName(doctor.getLastname(), doctor.getFirstname(), doctor.getMiddlename());
+            String doctorId = booking.getDoctorId();
+            if (doctorId != null && !doctorId.isEmpty()) {
+                Optional<User> doctorOpt = userRepository.findById(doctorId);
+                if (doctorOpt.isPresent()) {
+                    User doctor = doctorOpt.get();
+                    doctorName = buildFullName(doctor.getLastname(), doctor.getFirstname(), doctor.getMiddlename());
+                }
             }
             
             // Get patient name
@@ -138,28 +155,35 @@ public class BookingReminderService {
             if (booking.getLowCategoryId() == null) {
                 return;
             }
-            Optional<LowCategory> lowCategoryOpt = lowCategoryRepository.findById(booking.getLowCategoryId());
+            Long lowCategoryId = booking.getLowCategoryId();
+            if (lowCategoryId == null) {
+                return;
+            }
+            Optional<LowCategory> lowCategoryOpt = lowCategoryRepository.findById(lowCategoryId);
             if (lowCategoryOpt.isPresent()) {
                 LowCategory lowCategory = lowCategoryOpt.get();
+                String nameRu = lowCategory.getNameRu();
+                String nameUz = lowCategory.getNameUz();
                 serviceName = lang.equals("ru") ? 
-                    (lowCategory.getNameRu() != null && !lowCategory.getNameRu().isEmpty() ? 
-                     lowCategory.getNameRu() : lowCategory.getNameUz()) :
-                    (lowCategory.getNameUz() != null && !lowCategory.getNameUz().isEmpty() ? 
-                     lowCategory.getNameUz() : lowCategory.getNameRu());
+                    ((nameRu != null && !nameRu.isEmpty()) ? nameRu : (nameUz != null ? nameUz : "Noma'lum xizmat")) :
+                    ((nameUz != null && !nameUz.isEmpty()) ? nameUz : (nameRu != null ? nameRu : "Noma'lum xizmat"));
                 
                 // Try to get Category name for more details
-                if (lowCategory.getCategoryId() != null && !lowCategory.getCategoryId().isEmpty()) {
+                String categoryIdStr = lowCategory.getCategoryId();
+                if (categoryIdStr != null && !categoryIdStr.isEmpty()) {
                     try {
-                        Long categoryId = Long.parseLong(lowCategory.getCategoryId());
+                        Long categoryId = Long.parseLong(categoryIdStr);
                         Optional<Category> categoryOpt = categoryRepository.findById(categoryId);
                         if (categoryOpt.isPresent()) {
                             Category category = categoryOpt.get();
+                            String catNameRu = category.getNameRu();
+                            String catNameUz = category.getNameUz();
                             String categoryName = lang.equals("ru") ? 
-                                (category.getNameRu() != null && !category.getNameRu().isEmpty() ? 
-                                 category.getNameRu() : category.getNameUz()) :
-                                (category.getNameUz() != null && !category.getNameUz().isEmpty() ? 
-                                 category.getNameUz() : category.getNameRu());
-                            serviceName = categoryName + " - " + serviceName;
+                                ((catNameRu != null && !catNameRu.isEmpty()) ? catNameRu : (catNameUz != null ? catNameUz : "")) :
+                                ((catNameUz != null && !catNameUz.isEmpty()) ? catNameUz : (catNameRu != null ? catNameRu : ""));
+                            if (!categoryName.isEmpty()) {
+                                serviceName = categoryName + " - " + serviceName;
+                            }
                         }
                     } catch (NumberFormatException e) {
                         // Ignore if categoryId is not a valid number
@@ -191,8 +215,6 @@ public class BookingReminderService {
      */
     private String buildReminderMessage(String lang, String patientName, String doctorName, 
                                        String serviceName, String startTimeStr, int reminderHours) {
-        String timeText = getTimeText(lang, reminderHours);
-        
         if (lang.equals("ru")) {
             return "📍 <b>НАПОМИНАНИЕ!</b>\n" +
                    "👤 <b>Пациент:</b> " + patientName + "\n" +
@@ -203,39 +225,13 @@ public class BookingReminderService {
         } else {
             return "📍 <b>ESLATMA!</b>\n" +
                    "👤 <b>Bemor:</b> " + patientName + "\n" +
-                   "👤 <b>Doktor:</b> " + doctorName + "\n" +
-                   "   <b>Xizmat:</b> " + serviceName + "\n" +
-                   " <b>boshlanish vaqti:</b> " + startTimeStr + "\n\n" +
-                   "Do'ktor qabuliga kechikmasdan yetib kelishingizni so'rab qolamiz!";
+                   "👨‍⚕️ <b>Doktor:</b> " + doctorName + "\n" +
+                   "🏥 <b>Xizmat:</b> " + serviceName + "\n" +
+                   "⏰ <b>boshlanish vaqti:</b> " + startTimeStr + "\n\n" +
+                   "❗ Do'ktor qabuliga kechikmasdan yetib kelishingizni so'rab qolamiz!";
         }
     }
 
-    /**
-     * Get time text for reminder (e.g., "24 soatdan keyin", "1 soatdan keyin")
-     */
-    private String getTimeText(String lang, int hours) {
-        if (lang.equals("ru")) {
-            if (hours == 24) {
-                return "24 часа";
-            } else if (hours == 12) {
-                return "12 часов";
-            } else if (hours == 3) {
-                return "3 часа";
-            } else {
-                return "1 час";
-            }
-        } else {
-            if (hours == 24) {
-                return "24 soat";
-            } else if (hours == 12) {
-                return "12 soat";
-            } else if (hours == 3) {
-                return "3 soat";
-            } else {
-                return "1 soat";
-            }
-        }
-    }
 
     /**
      * Build full name from parts
