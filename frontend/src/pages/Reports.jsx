@@ -954,7 +954,7 @@ export default function Reports() {
             title={t('reports') || 'Hisobotlar'}
             onMenuItemClick={() => {}}
         >
-            <Box sx={{ p: 3, pr: 4, pl: 2 }}>
+            <Box sx={{ p: 3, pr: 5, pl: 2 }}>
                 {/* Header Section */}
                 <Box sx={{ mb: 3 }}>
                     {/* Tabs - Custom styled like the image */}
@@ -2044,9 +2044,13 @@ export default function Reports() {
                                     },
                                     '& .MuiDataGrid-cell': {
                                         borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                                        borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
                                         whiteSpace: 'nowrap !important',
                                         overflow: 'visible !important',
                                         textOverflow: 'clip !important',
+                                    },
+                                    '& .MuiDataGrid-columnHeader': {
+                                        borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
                                     },
                                     '& .MuiDataGrid-columnHeaders': {
                                         minWidth: 'fit-content',

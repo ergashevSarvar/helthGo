@@ -70,7 +70,7 @@ export default function ModernLayout({
                         mt: '64px', // Header height
                         p: 1,
                         px: 1,
-                        pr: 1.5, // Right padding to prevent content from sticking to the edge
+                        pr: 3, // Right padding to prevent content from sticking to the edge
                         overflow: 'visible',
                         minHeight: 0,
                     }}
