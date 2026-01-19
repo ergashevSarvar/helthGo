@@ -683,20 +683,27 @@ export default function Reports() {
 
             worksheet.columns = columns;
 
-            // Style header row
+            // Style header row - only for columns with data
             const headerRow = worksheet.getRow(1);
-            headerRow.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
-            headerRow.fill = {
-                type: 'pattern',
-                pattern: 'solid',
-                fgColor: { argb: 'FF4472C4' } // Light blue color
-            };
-            headerRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             headerRow.height = 25;
+            
+            // Don't apply fill to the entire row - only individual cells
+            // This ensures background color only appears in data columns
 
-            // Add borders to header
+            // Style each header cell individually (only for columns with data)
             columns.forEach((col, index) => {
                 const cell = headerRow.getCell(index + 1);
+                // Font styling
+                cell.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+                // Background color - only for this specific cell (not the whole row)
+                cell.fill = {
+                    type: 'pattern',
+                    pattern: 'solid',
+                    fgColor: { argb: 'FF4472C4' } // Light blue color
+                };
+                // Alignment
+                cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+                // Borders
                 cell.border = {
                     top: { style: 'thin', color: { argb: 'FF000000' } },
                     left: { style: 'thin', color: { argb: 'FF000000' } },
@@ -704,6 +711,7 @@ export default function Reports() {
                     right: { style: 'thin', color: { argb: 'FF000000' } }
                 };
             });
+
 
             // Add data rows
             allData.forEach((row, rowIndex) => {

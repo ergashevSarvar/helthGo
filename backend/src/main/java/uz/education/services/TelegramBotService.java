@@ -391,4 +391,18 @@ public class TelegramBotService extends TelegramLongPollingBot {
             e.printStackTrace();
         }
     }
+
+    // ------------------------------
+    // Public method to send reminder message
+    // ------------------------------
+    public void sendReminderMessage(String chatId, String message) {
+        try {
+            SendMessage msg = new SendMessage(chatId, message);
+            msg.setParseMode("HTML"); // Enable HTML formatting
+            safe(msg);
+        } catch (Exception e) {
+            System.err.println("Error sending reminder message to chatId " + chatId + ": " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
 }
