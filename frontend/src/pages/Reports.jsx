@@ -627,8 +627,8 @@ export default function Reports() {
                     ].filter(Boolean);
                     partnerName = parts.length > 0 ? parts.join(' ') : '-';
                     
-                    // Calculate partner share (bonus percent)
-                    if (booking.partner.bonusPercent && booking.price) {
+                    // Calculate partner share (bonus percent) - if partner has FISH, calculate share
+                    if (partnerName !== '-' && booking.partner.bonusPercent != null && booking.partner.bonusPercent > 0 && booking.price) {
                         partnerShare = Math.round(booking.price * (booking.partner.bonusPercent / 100));
                     }
                 }
@@ -1161,8 +1161,8 @@ export default function Reports() {
                                     : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
                             }}
                         >
-                            <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'space-between', width: '100%' }}>
-                                <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
+                            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'space-between', width: '100%' }}>
+                                <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
                                 {/* Date Range */}
                                 <TextField
                                     label={t('from_date') || 'Дан'}
@@ -1171,7 +1171,7 @@ export default function Reports() {
                                     onChange={(e) => setDateFrom(e.target.value)}
                                     InputLabelProps={{ shrink: true }}
                                     size="small"
-                                    sx={{ minWidth: 200 }}
+                                    sx={{ minWidth: 160 }}
                                 />
                                 <TextField
                                     label={t('to_date') || 'Гача'}
@@ -1180,7 +1180,7 @@ export default function Reports() {
                                     onChange={(e) => setDateTo(e.target.value)}
                                     InputLabelProps={{ shrink: true }}
                                     size="small"
-                                    sx={{ minWidth: 200 }}
+                                    sx={{ minWidth: 160 }}
                                 />
                                 
                                 {/* Top Category Filter - AutoComplete */}
@@ -1201,10 +1201,10 @@ export default function Reports() {
                                             {...params}
                                             label={t('top_categories') || 'Юқори категория'}
                                             size="small"
-                                            sx={{ minWidth: 280 }}
+                                            sx={{ minWidth: 200 }}
                                         />
                                     )}
-                                    sx={{ minWidth: 280 }}
+                                    sx={{ minWidth: 200 }}
                                 />
                                 
                                 {/* Category Filter - AutoComplete */}
@@ -1225,10 +1225,10 @@ export default function Reports() {
                                             {...params}
                                             label={t('categories') || 'Категория'}
                                             size="small"
-                                            sx={{ minWidth: 280 }}
+                                            sx={{ minWidth: 200 }}
                                         />
                                     )}
-                                    sx={{ minWidth: 280 }}
+                                    sx={{ minWidth: 200 }}
                                 />
                                 
                                 {/* Low Category Filter - AutoComplete */}
@@ -1249,10 +1249,10 @@ export default function Reports() {
                                             {...params}
                                             label={t('low_categories') || 'Қуйи категория'}
                                             size="small"
-                                            sx={{ minWidth: 280 }}
+                                            sx={{ minWidth: 200 }}
                                         />
                                     )}
-                                    sx={{ minWidth: 280 }}
+                                    sx={{ minWidth: 200 }}
                                 />
                                 
                                 {/* Doctor Filter - AutoComplete */}
@@ -1338,10 +1338,10 @@ export default function Reports() {
                                             {...params}
                                             label={t('doctor') || 'Доктор'}
                                             size="small"
-                                            sx={{ minWidth: 280 }}
+                                            sx={{ minWidth: 200 }}
                                         />
                                     )}
-                                    sx={{ minWidth: 280 }}
+                                    sx={{ minWidth: 200 }}
                                 />
                                 
                                 {/* Patient Filter (Bemorlar) - AutoComplete */}
@@ -1439,10 +1439,10 @@ export default function Reports() {
                                             {...params}
                                             label={t('patients') || 'Беморлар'}
                                             size="small"
-                                            sx={{ minWidth: 280 }}
+                                            sx={{ minWidth: 200 }}
                                         />
                                     )}
-                                    sx={{ minWidth: 280 }}
+                                    sx={{ minWidth: 200 }}
                                 />
                                 
                                 {/* Payment Status Filter (To'lov holati) */}
@@ -1542,10 +1542,10 @@ export default function Reports() {
                                             {...params}
                                             label={t('partners') || 'Ҳамкорлар'}
                                             size="small"
-                                            sx={{ minWidth: 280 }}
+                                            sx={{ minWidth: 200 }}
                                         />
                                     )}
-                                    sx={{ minWidth: 280 }}
+                                    sx={{ minWidth: 200 }}
                                 />
                                 
                                 {/* Payment Type Filter (To'lov turi: naqd, elektron) */}
@@ -1781,8 +1781,8 @@ export default function Reports() {
                                         ].filter(Boolean);
                                         partnerName = parts.length > 0 ? parts.join(' ') : '-';
                                         
-                                        // Calculate partner share (bonus percent)
-                                        if (booking.partner.bonusPercent && booking.price) {
+                                        // Calculate partner share (bonus percent) - if partner has FISH, calculate share
+                                        if (partnerName !== '-' && booking.partner.bonusPercent != null && booking.partner.bonusPercent > 0 && booking.price) {
                                             partnerShare = Math.round(booking.price * (booking.partner.bonusPercent / 100));
                                         }
                                     }
