@@ -1889,10 +1889,8 @@ export default function Reports() {
                                             return (
                                                 <Box sx={{ 
                                                     whiteSpace: 'nowrap',
-                                                    overflow: 'visible',
-                                                    textOverflow: 'clip',
-                                                    width: '100%',
-                                                    minWidth: 'fit-content',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -1908,10 +1906,8 @@ export default function Reports() {
                                             return (
                                                 <Box sx={{ 
                                                     whiteSpace: 'nowrap',
-                                                    overflow: 'visible',
-                                                    textOverflow: 'clip',
-                                                    width: '100%',
-                                                    minWidth: 'fit-content',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -1927,10 +1923,8 @@ export default function Reports() {
                                             return (
                                                 <Box sx={{ 
                                                     whiteSpace: 'nowrap',
-                                                    overflow: 'visible',
-                                                    textOverflow: 'clip',
-                                                    width: '100%',
-                                                    minWidth: 'fit-content',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -1946,10 +1940,8 @@ export default function Reports() {
                                             return (
                                                 <Box sx={{ 
                                                     whiteSpace: 'nowrap',
-                                                    overflow: 'visible',
-                                                    textOverflow: 'clip',
-                                                    width: '100%',
-                                                    minWidth: 'fit-content',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -1967,11 +1959,10 @@ export default function Reports() {
                                             return (
                                                 <Box sx={{ 
                                                     whiteSpace: 'nowrap',
-                                                    overflow: 'visible',
-                                                    textOverflow: 'clip',
-                                                    width: '100%',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
                                                     textAlign: 'right',
-                                                    minWidth: 'fit-content',
+                                                    width: '100%',
                                                 }}>
                                                     {new Intl.NumberFormat('uz-UZ').format(params.value)}
                                                 </Box>
@@ -1987,10 +1978,8 @@ export default function Reports() {
                                             return (
                                                 <Box sx={{ 
                                                     whiteSpace: 'nowrap',
-                                                    overflow: 'visible',
-                                                    textOverflow: 'clip',
-                                                    width: '100%',
-                                                    minWidth: 'fit-content',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2006,10 +1995,8 @@ export default function Reports() {
                                             return (
                                                 <Box sx={{ 
                                                     whiteSpace: 'nowrap',
-                                                    overflow: 'visible',
-                                                    textOverflow: 'clip',
-                                                    width: '100%',
-                                                    minWidth: 'fit-content',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2027,11 +2014,10 @@ export default function Reports() {
                                             return (
                                                 <Box sx={{ 
                                                     whiteSpace: 'nowrap',
-                                                    overflow: 'visible',
-                                                    textOverflow: 'clip',
-                                                    width: '100%',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
                                                     textAlign: 'right',
-                                                    minWidth: 'fit-content',
+                                                    width: '100%',
                                                 }}>
                                                     {params.value > 0 ? new Intl.NumberFormat('uz-UZ').format(params.value) : '-'}
                                                 </Box>
@@ -2047,10 +2033,8 @@ export default function Reports() {
                                             return (
                                                 <Box sx={{ 
                                                     whiteSpace: 'nowrap',
-                                                    overflow: 'visible',
-                                                    textOverflow: 'clip',
-                                                    width: '100%',
-                                                    minWidth: 'fit-content',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2066,10 +2050,8 @@ export default function Reports() {
                                             return (
                                                 <Box sx={{ 
                                                     whiteSpace: 'nowrap',
-                                                    overflow: 'visible',
-                                                    textOverflow: 'clip',
-                                                    width: '100%',
-                                                    minWidth: 'fit-content',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2079,57 +2061,17 @@ export default function Reports() {
                                 ]}
                                 loading={loadingBookings}
                                 disableRowSelectionOnClick
-                                autoHeight={false}
+                                autoHeight={true}
                                 sx={{
                                     border: 'none',
-                                    width: '100%',
-                                    '& .MuiDataGrid-root': {
-                                        overflowX: 'auto',
-                                    },
-                                    '& .MuiDataGrid-main': {
-                                        overflowX: 'auto',
-                                    },
-                                    '& .MuiDataGrid-virtualScroller': {
-                                        overflowX: 'auto',
-                                    },
-                                    '& .MuiDataGrid-virtualScrollerContent': {
-                                        width: 'auto !important',
-                                        minWidth: 'fit-content',
-                                    },
-                                    '& .MuiDataGrid-row': {
-                                        minWidth: 'fit-content',
-                                    },
                                     '& .MuiDataGrid-cell': {
-                                        borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
                                         borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                                        whiteSpace: 'nowrap !important',
-                                        overflow: 'visible !important',
-                                        textOverflow: 'clip !important',
-                                        minWidth: 'fit-content !important',
-                                        maxWidth: 'none !important',
-                                        padding: '8px 16px !important',
-                                        position: 'relative',
-                                    },
-                                    '& .MuiDataGrid-cellContent': {
-                                        whiteSpace: 'nowrap !important',
-                                        overflow: 'visible !important',
-                                        textOverflow: 'clip !important',
-                                        width: '100%',
-                                        display: 'block',
-                                    },
-                                    '& .MuiDataGrid-columnHeader': {
-                                        overflow: 'visible !important',
-                                        whiteSpace: 'nowrap !important',
-                                    },
-                                    '& .MuiDataGrid-columnHeaderTitle': {
-                                        whiteSpace: 'nowrap !important',
-                                        overflow: 'visible !important',
+                                        whiteSpace: 'nowrap',
+                                        padding: '8px 16px',
                                     },
                                     '& .MuiDataGrid-columnHeader': {
                                         borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                                    },
-                                    '& .MuiDataGrid-columnHeaders': {
-                                        minWidth: 'fit-content',
+                                        whiteSpace: 'nowrap',
                                     },
                                     '& .MuiDataGrid-columnHeaders': {
                                         backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
@@ -2146,6 +2088,7 @@ export default function Reports() {
                                     },
                                 }}
                             />
+                            </Box>
                         </Paper>
                         </Box>
                     </Fade>
