@@ -954,7 +954,7 @@ export default function Reports() {
             title={t('reports') || 'Hisobotlar'}
             onMenuItemClick={() => {}}
         >
-            <Box sx={{ p: 3 }}>
+            <Box sx={{ p: 3, pr: 4, pl: 2 }}>
                 {/* Header Section */}
                 <Box sx={{ mb: 3 }}>
                     {/* Tabs - Custom styled like the image */}
@@ -1159,6 +1159,9 @@ export default function Reports() {
                                 boxShadow: isDark
                                     ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
                                     : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                                width: '100%',
+                                maxWidth: '100%',
+                                boxSizing: 'border-box',
                             }}
                         >
                             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'space-between', width: '100%' }}>
@@ -1598,6 +1601,10 @@ export default function Reports() {
                                 boxShadow: isDark
                                     ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
                                     : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                                width: '100%',
+                                maxWidth: '100%',
+                                boxSizing: 'border-box',
+                                overflow: 'hidden',
                             }}
                         >
                             {/* Statistics Banner */}
@@ -1829,72 +1836,188 @@ export default function Reports() {
                                     {
                                         field: 'patient',
                                         headerName: t('patient') || 'Бемор',
-                                        flex: 1,
-                                        minWidth: 150,
+                                        minWidth: 200,
+                                        width: 200,
+                                        renderCell: (params) => {
+                                            return (
+                                                <Box sx={{ 
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'visible',
+                                                    textOverflow: 'clip',
+                                                    width: '100%',
+                                                }}>
+                                                    {params.value}
+                                                </Box>
+                                            );
+                                        },
                                     },
                                     {
                                         field: 'topCategory',
                                         headerName: t('top_categories') || 'Юқори',
-                                        flex: 1,
-                                        minWidth: 120,
+                                        minWidth: 180,
+                                        width: 180,
+                                        renderCell: (params) => {
+                                            return (
+                                                <Box sx={{ 
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'visible',
+                                                    textOverflow: 'clip',
+                                                    width: '100%',
+                                                }}>
+                                                    {params.value}
+                                                </Box>
+                                            );
+                                        },
                                     },
                                     {
                                         field: 'category',
                                         headerName: t('categories') || 'О\'рта',
-                                        flex: 1,
-                                        minWidth: 120,
+                                        minWidth: 180,
+                                        width: 180,
+                                        renderCell: (params) => {
+                                            return (
+                                                <Box sx={{ 
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'visible',
+                                                    textOverflow: 'clip',
+                                                    width: '100%',
+                                                }}>
+                                                    {params.value}
+                                                </Box>
+                                            );
+                                        },
                                     },
                                     {
                                         field: 'lowCategory',
                                         headerName: t('low_categories') || 'Қуйи',
-                                        flex: 1,
-                                        minWidth: 120,
+                                        minWidth: 200,
+                                        width: 200,
+                                        renderCell: (params) => {
+                                            return (
+                                                <Box sx={{ 
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'visible',
+                                                    textOverflow: 'clip',
+                                                    width: '100%',
+                                                }}>
+                                                    {params.value}
+                                                </Box>
+                                            );
+                                        },
                                     },
                                     {
                                         field: 'summa',
                                         headerName: t('summa') || 'Сумма',
-                                        flex: 1,
-                                        minWidth: 120,
+                                        minWidth: 130,
+                                        width: 130,
                                         headerAlign: 'right',
                                         align: 'right',
                                         renderCell: (params) => {
-                                            return new Intl.NumberFormat('uz-UZ').format(params.value);
+                                            return (
+                                                <Box sx={{ 
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'visible',
+                                                    textOverflow: 'clip',
+                                                    width: '100%',
+                                                    textAlign: 'right',
+                                                }}>
+                                                    {new Intl.NumberFormat('uz-UZ').format(params.value)}
+                                                </Box>
+                                            );
                                         },
                                     },
                                     {
                                         field: 'doctor',
                                         headerName: t('doctor') || 'Доктор',
-                                        flex: 1,
-                                        minWidth: 150,
+                                        minWidth: 200,
+                                        width: 200,
+                                        renderCell: (params) => {
+                                            return (
+                                                <Box sx={{ 
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'visible',
+                                                    textOverflow: 'clip',
+                                                    width: '100%',
+                                                }}>
+                                                    {params.value}
+                                                </Box>
+                                            );
+                                        },
                                     },
                                     {
                                         field: 'partner',
                                         headerName: t('partner') || 'Ҳамкор',
-                                        flex: 1,
-                                        minWidth: 150,
+                                        minWidth: 200,
+                                        width: 200,
+                                        renderCell: (params) => {
+                                            return (
+                                                <Box sx={{ 
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'visible',
+                                                    textOverflow: 'clip',
+                                                    width: '100%',
+                                                }}>
+                                                    {params.value}
+                                                </Box>
+                                            );
+                                        },
                                     },
                                     {
                                         field: 'partnerShare',
                                         headerName: t('partner_share') || 'Ҳамкор улуши',
-                                        flex: 1,
-                                        minWidth: 120,
+                                        minWidth: 130,
+                                        width: 130,
                                         headerAlign: 'right',
                                         align: 'right',
                                         renderCell: (params) => {
-                                            return params.value > 0 ? new Intl.NumberFormat('uz-UZ').format(params.value) : '-';
+                                            return (
+                                                <Box sx={{ 
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'visible',
+                                                    textOverflow: 'clip',
+                                                    width: '100%',
+                                                    textAlign: 'right',
+                                                }}>
+                                                    {params.value > 0 ? new Intl.NumberFormat('uz-UZ').format(params.value) : '-'}
+                                                </Box>
+                                            );
                                         },
                                     },
                                     {
                                         field: 'paymentType',
                                         headerName: t('tolov_turi') || 'Тўлов тури',
-                                        flex: 1,
-                                        minWidth: 120,
+                                        minWidth: 130,
+                                        width: 130,
+                                        renderCell: (params) => {
+                                            return (
+                                                <Box sx={{ 
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'visible',
+                                                    textOverflow: 'clip',
+                                                    width: '100%',
+                                                }}>
+                                                    {params.value}
+                                                </Box>
+                                            );
+                                        },
                                     },
                                     {
                                         field: 'createdAt',
                                         headerName: t('yaratilgan_sana') || 'Яратилган вақт',
-                                        flex: 1,
                                         minWidth: 180,
+                                        width: 180,
+                                        renderCell: (params) => {
+                                            return (
+                                                <Box sx={{ 
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'visible',
+                                                    textOverflow: 'clip',
+                                                    width: '100%',
+                                                }}>
+                                                    {params.value}
+                                                </Box>
+                                            );
+                                        },
                                     },
                                 ]}
                                 loading={loadingBookings}
@@ -1903,14 +2026,30 @@ export default function Reports() {
                                 sx={{
                                     border: 'none',
                                     width: '100%',
+                                    '& .MuiDataGrid-root': {
+                                        overflowX: 'auto',
+                                    },
                                     '& .MuiDataGrid-main': {
                                         overflowX: 'auto',
                                     },
                                     '& .MuiDataGrid-virtualScroller': {
                                         overflowX: 'auto',
                                     },
+                                    '& .MuiDataGrid-virtualScrollerContent': {
+                                        width: 'auto !important',
+                                        minWidth: 'fit-content',
+                                    },
+                                    '& .MuiDataGrid-row': {
+                                        minWidth: 'fit-content',
+                                    },
                                     '& .MuiDataGrid-cell': {
                                         borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                                        whiteSpace: 'nowrap !important',
+                                        overflow: 'visible !important',
+                                        textOverflow: 'clip !important',
+                                    },
+                                    '& .MuiDataGrid-columnHeaders': {
+                                        minWidth: 'fit-content',
                                     },
                                     '& .MuiDataGrid-columnHeaders': {
                                         backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
