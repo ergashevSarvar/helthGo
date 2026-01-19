@@ -780,30 +780,26 @@ export default function Reports() {
                 createdAt: '',
             });
 
-            // Style footer row
+            // Style footer row - only for columns with data (like header)
             totalRow.height = 25;
-            totalRow.font = { bold: true, size: 12 };
-            totalRow.fill = {
-                type: 'pattern',
-                pattern: 'solid',
-                fgColor: { argb: 'FF4472C4' } // Same light blue as header
-            };
-            totalRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+            // Don't apply fill to the entire row - only individual cells (like header)
 
-            // Style footer cells
+            // Style footer cells - only for columns with data (same as header)
             columns.forEach((col, colIndex) => {
                 const cell = totalRow.getCell(colIndex + 1);
                 
-                // Style all footer cells with header-like background
+                // Style footer cells with header-like background (only for data columns)
+                // Font styling
                 cell.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+                // Background color - only for this specific cell (not the whole row)
                 cell.fill = {
                     type: 'pattern',
                     pattern: 'solid',
                     fgColor: { argb: 'FF4472C4' } // Same light blue as header
                 };
+                // Alignment
                 cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-                
-                // Add borders
+                // Borders
                 cell.border = {
                     top: { style: 'thin', color: { argb: 'FF000000' } },
                     left: { style: 'thin', color: { argb: 'FF000000' } },
@@ -1882,12 +1878,13 @@ export default function Reports() {
                                         width: 80,
                                         headerAlign: 'center',
                                         align: 'center',
+                                        resizable: false,
                                     },
                                     {
                                         field: 'patient',
                                         headerName: t('patient') || 'Бемор',
-                                        minWidth: 200,
-                                        width: 200,
+                                        width: 250,
+                                        resizable: true,
                                         renderCell: (params) => {
                                             return (
                                                 <Box sx={{ 
@@ -1895,6 +1892,7 @@ export default function Reports() {
                                                     overflow: 'visible',
                                                     textOverflow: 'clip',
                                                     width: '100%',
+                                                    minWidth: 'fit-content',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -1904,8 +1902,8 @@ export default function Reports() {
                                     {
                                         field: 'topCategory',
                                         headerName: t('top_categories') || 'Юқори',
-                                        minWidth: 180,
-                                        width: 180,
+                                        width: 200,
+                                        resizable: true,
                                         renderCell: (params) => {
                                             return (
                                                 <Box sx={{ 
@@ -1913,6 +1911,7 @@ export default function Reports() {
                                                     overflow: 'visible',
                                                     textOverflow: 'clip',
                                                     width: '100%',
+                                                    minWidth: 'fit-content',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -1922,8 +1921,8 @@ export default function Reports() {
                                     {
                                         field: 'category',
                                         headerName: t('categories') || 'О\'рта',
-                                        minWidth: 180,
-                                        width: 180,
+                                        width: 200,
+                                        resizable: true,
                                         renderCell: (params) => {
                                             return (
                                                 <Box sx={{ 
@@ -1931,6 +1930,7 @@ export default function Reports() {
                                                     overflow: 'visible',
                                                     textOverflow: 'clip',
                                                     width: '100%',
+                                                    minWidth: 'fit-content',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -1940,8 +1940,8 @@ export default function Reports() {
                                     {
                                         field: 'lowCategory',
                                         headerName: t('low_categories') || 'Қуйи',
-                                        minWidth: 200,
-                                        width: 200,
+                                        width: 250,
+                                        resizable: true,
                                         renderCell: (params) => {
                                             return (
                                                 <Box sx={{ 
@@ -1949,6 +1949,7 @@ export default function Reports() {
                                                     overflow: 'visible',
                                                     textOverflow: 'clip',
                                                     width: '100%',
+                                                    minWidth: 'fit-content',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -1958,10 +1959,10 @@ export default function Reports() {
                                     {
                                         field: 'summa',
                                         headerName: t('summa') || 'Сумма',
-                                        minWidth: 130,
-                                        width: 130,
+                                        width: 140,
                                         headerAlign: 'right',
                                         align: 'right',
+                                        resizable: true,
                                         renderCell: (params) => {
                                             return (
                                                 <Box sx={{ 
@@ -1970,6 +1971,7 @@ export default function Reports() {
                                                     textOverflow: 'clip',
                                                     width: '100%',
                                                     textAlign: 'right',
+                                                    minWidth: 'fit-content',
                                                 }}>
                                                     {new Intl.NumberFormat('uz-UZ').format(params.value)}
                                                 </Box>
@@ -1979,8 +1981,8 @@ export default function Reports() {
                                     {
                                         field: 'doctor',
                                         headerName: t('doctor') || 'Доктор',
-                                        minWidth: 200,
-                                        width: 200,
+                                        width: 280,
+                                        resizable: true,
                                         renderCell: (params) => {
                                             return (
                                                 <Box sx={{ 
@@ -1988,6 +1990,7 @@ export default function Reports() {
                                                     overflow: 'visible',
                                                     textOverflow: 'clip',
                                                     width: '100%',
+                                                    minWidth: 'fit-content',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -1997,8 +2000,8 @@ export default function Reports() {
                                     {
                                         field: 'partner',
                                         headerName: t('partner') || 'Ҳамкор',
-                                        minWidth: 200,
-                                        width: 200,
+                                        width: 280,
+                                        resizable: true,
                                         renderCell: (params) => {
                                             return (
                                                 <Box sx={{ 
@@ -2006,6 +2009,7 @@ export default function Reports() {
                                                     overflow: 'visible',
                                                     textOverflow: 'clip',
                                                     width: '100%',
+                                                    minWidth: 'fit-content',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2015,10 +2019,10 @@ export default function Reports() {
                                     {
                                         field: 'partnerShare',
                                         headerName: t('partner_share') || 'Ҳамкор улуши',
-                                        minWidth: 130,
-                                        width: 130,
+                                        width: 150,
                                         headerAlign: 'right',
                                         align: 'right',
+                                        resizable: true,
                                         renderCell: (params) => {
                                             return (
                                                 <Box sx={{ 
@@ -2027,6 +2031,7 @@ export default function Reports() {
                                                     textOverflow: 'clip',
                                                     width: '100%',
                                                     textAlign: 'right',
+                                                    minWidth: 'fit-content',
                                                 }}>
                                                     {params.value > 0 ? new Intl.NumberFormat('uz-UZ').format(params.value) : '-'}
                                                 </Box>
@@ -2036,8 +2041,8 @@ export default function Reports() {
                                     {
                                         field: 'paymentType',
                                         headerName: t('tolov_turi') || 'Тўлов тури',
-                                        minWidth: 130,
-                                        width: 130,
+                                        width: 150,
+                                        resizable: true,
                                         renderCell: (params) => {
                                             return (
                                                 <Box sx={{ 
@@ -2045,6 +2050,7 @@ export default function Reports() {
                                                     overflow: 'visible',
                                                     textOverflow: 'clip',
                                                     width: '100%',
+                                                    minWidth: 'fit-content',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2054,8 +2060,8 @@ export default function Reports() {
                                     {
                                         field: 'createdAt',
                                         headerName: t('yaratilgan_sana') || 'Яратилган вақт',
-                                        minWidth: 180,
-                                        width: 180,
+                                        width: 200,
+                                        resizable: true,
                                         renderCell: (params) => {
                                             return (
                                                 <Box sx={{ 
@@ -2063,6 +2069,7 @@ export default function Reports() {
                                                     overflow: 'visible',
                                                     textOverflow: 'clip',
                                                     width: '100%',
+                                                    minWidth: 'fit-content',
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2098,6 +2105,25 @@ export default function Reports() {
                                         whiteSpace: 'nowrap !important',
                                         overflow: 'visible !important',
                                         textOverflow: 'clip !important',
+                                        minWidth: 'fit-content !important',
+                                        maxWidth: 'none !important',
+                                        padding: '8px 16px !important',
+                                        position: 'relative',
+                                    },
+                                    '& .MuiDataGrid-cellContent': {
+                                        whiteSpace: 'nowrap !important',
+                                        overflow: 'visible !important',
+                                        textOverflow: 'clip !important',
+                                        width: '100%',
+                                        display: 'block',
+                                    },
+                                    '& .MuiDataGrid-columnHeader': {
+                                        overflow: 'visible !important',
+                                        whiteSpace: 'nowrap !important',
+                                    },
+                                    '& .MuiDataGrid-columnHeaderTitle': {
+                                        whiteSpace: 'nowrap !important',
+                                        overflow: 'visible !important',
                                     },
                                     '& .MuiDataGrid-columnHeader': {
                                         borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
