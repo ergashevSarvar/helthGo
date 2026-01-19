@@ -1935,11 +1935,3 @@ export default function Reports() {
         </ModernLayout>
     );
 }
-                        </Paper>
-                        </Box>
-                    </Fade>
-                )}
-            </Box>
-        </ModernLayout>
-    );
-}
