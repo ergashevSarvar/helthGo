@@ -339,9 +339,9 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                                                     display: 'inline-flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',
-                                                    width: 40,
-                                                    height: 40,
-                                                    borderRadius: '8px',
+                                                    width: 28,
+                                                    height: 28,
+                                                    borderRadius: '6px',
                                                     backgroundColor: category.show === 1
                                                         ? 'rgba(76, 175, 80, 0.1)'
                                                         : 'rgba(244, 67, 54, 0.1)',
@@ -351,14 +351,14 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                                                     <VisibilityIcon 
                                                         sx={{ 
                                                             color: '#4caf50',
-                                                            fontSize: 24,
+                                                            fontSize: 18,
                                                         }} 
                                                     />
                                                 ) : (
                                                     <VisibilityOffIcon 
                                                         sx={{ 
                                                             color: '#f44336',
-                                                            fontSize: 24,
+                                                            fontSize: 18,
                                                         }} 
                                                     />
                                                 )}
