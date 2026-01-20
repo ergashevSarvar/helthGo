@@ -54,15 +54,23 @@ import logoImage from '../assets/logo_main.png';
 import { useTheme } from '../context/ThemeContext';
 import { useTheme as useMuiTheme } from '@mui/material';
 
-// Helper function to safely format dates
+// Helper function to safely format dates using local time (avoid UTC shift)
 const safeDateToISOString = (dateValue, format = 'full') => {
     if (!dateValue) return '';
     const date = new Date(dateValue);
     if (!(date instanceof Date) || isNaN(date)) return '';
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
     if (format === 'date') {
-        return date.toISOString().split('T')[0];
+        return `${year}-${month}-${day}`;
     }
-    return date.toISOString().slice(0, 16);
+
+    const hour = String(date.getHours()).padStart(2, '0');
+    const minute = String(date.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hour}:${minute}`;
 };
 
 export default function Bookings() {
