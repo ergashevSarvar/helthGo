@@ -235,7 +235,7 @@ const TopCategories = forwardRef(({ hideLayout = false }, ref) => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                             <CategoryIcon color="primary" />
                             <Typography variant="h5" fontWeight="bold">
-                                {t('top_categories')}
+                                {t('top_categories')} ({topCategories.length} {t('ta') || 'ta'})
                             </Typography>
                         </Box>
                     </Box>

@@ -243,7 +243,7 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                             <CategoryIcon color="primary" />
                             <Typography variant="h5" fontWeight="bold">
-                                {t('categories')}
+                                {t('categories')} ({categories.length} {t('ta') || 'ta'})
                             </Typography>
                         </Box>
                     </Box>

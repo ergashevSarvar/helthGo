@@ -414,12 +414,9 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                             <WorkIcon color="primary" />
                             <Typography variant="h5" fontWeight="bold">
-                                {t('specializations')}
+                                {t('specializations')} ({filteredSpecializations.length} {t('ta') || 'ta'})
                             </Typography>
                         </Box>
-                        <Typography variant="body2" color="text.secondary">
-                            {filteredSpecializations.length} {t('specializations')}
-                        </Typography>
                     </Box>
 
                         {/* Search Field */}

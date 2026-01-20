@@ -1,5 +1,5 @@
 // src/pages/LowCategories.jsx 2
-import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
+import React, { useState, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react';
 import {
     Box,
     Paper,
@@ -20,6 +20,7 @@ import {
     Stack,
     Alert,
     CircularProgress,
+    InputAdornment,
     MenuItem,
     Select,
     FormControl,
@@ -27,6 +28,7 @@ import {
     FormControlLabel,
     Radio,
     RadioGroup,
+    Autocomplete,
 } from '@mui/material';
 import {
     Add as AddIcon,
@@ -35,6 +37,7 @@ import {
     SubdirectoryArrowRight as LowCategoryIcon,
     Visibility as VisibilityIcon,
     VisibilityOff as VisibilityOffIcon,
+    Search as SearchIcon,
 } from '@mui/icons-material';
 import { Fab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
@@ -71,6 +74,9 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
     const [lowCategories, setLowCategories] = useState([]);
     const [categories, setCategories] = useState([]);
     const [topCategories, setTopCategories] = useState([]);
+    const [topCategoryFilter, setTopCategoryFilter] = useState(null);
+    const [categoryFilter, setCategoryFilter] = useState(null);
+    const [searchText, setSearchText] = useState('');
     const [loading, setLoading] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -402,13 +408,96 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
 
     const formatPrice = (price) => {
         if (!price || price === 0) return '-';
-        return new Intl.NumberFormat('uz-UZ').format(price) + ' UZS';
+        return new Intl.NumberFormat('uz-UZ').format(price);
     };
 
     const formatTime = (minutes) => {
         if (!minutes || minutes === 0) return '-';
         return `${minutes}`;
     };
+
+    // Umumiy qidiruv (latin/cyrillic)
+    const createLatinCyrillicFilter = () => {
+        const latinToCyrillic = {
+            'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
+            'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
+            'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
+            'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
+            'o\'': 'ў', 'g\'': 'ғ'
+        };
+        const cyrillicToLatin = {
+            'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
+            'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+            'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
+            'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
+            'ў': 'o\'', 'ғ': 'g\''
+        };
+
+        const getVariants = (inputValue) => {
+            const searchTerm = (inputValue || '').toLowerCase().trim();
+            if (!searchTerm) return [];
+            const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
+            const hasLatin = /[a-z]/.test(searchTerm);
+            let searchLatin = searchTerm;
+            let searchCyrillic = searchTerm;
+            if (hasCyrillic) {
+                searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
+            } else if (hasLatin) {
+                searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
+            }
+            return Array.from(new Set([searchTerm, searchLatin, searchCyrillic].filter(Boolean)));
+        };
+
+        const matches = (text, inputValue) => {
+            const searchVariants = getVariants(inputValue);
+            if (searchVariants.length === 0) return true;
+            const haystack = (text || '').toLowerCase();
+            return searchVariants.some((variant) => haystack.includes(variant));
+        };
+
+        const filterOptions = (options, params) => {
+            const { inputValue } = params;
+            return options.filter((option) => {
+                let searchableText = '';
+                if (option?.nameUz) {
+                    searchableText = option.nameUz.toLowerCase();
+                } else if (option?.nameRu) {
+                    searchableText = option.nameRu.toLowerCase();
+                }
+                return matches(searchableText, inputValue);
+            });
+        };
+
+        return { filterOptions, matches };
+    };
+
+    const latinCyrillicFilter = createLatinCyrillicFilter();
+
+    const filteredLowCategories = useMemo(() => {
+        let filtered = [...lowCategories];
+
+        if (topCategoryFilter?.id) {
+            filtered = filtered.filter((item) => String(item.topCategoryId) === String(topCategoryFilter.id));
+        }
+        if (categoryFilter?.id) {
+            filtered = filtered.filter((item) => String(item.categoryId) === String(categoryFilter.id));
+        }
+        if (searchText) {
+            filtered = filtered.filter((item) => {
+                const topName = getTopCategoryNameById(item.topCategoryId);
+                const categoryName = getCategoryName(item.categoryId);
+                const searchable = [
+                    item.nameUz,
+                    item.nameRu,
+                    topName,
+                    categoryName,
+                    item.id,
+                ].filter(Boolean).join(' ');
+                return latinCyrillicFilter.matches(searchable, searchText);
+            });
+        }
+        return filtered;
+    }, [lowCategories, topCategoryFilter, categoryFilter, searchText, topCategories, categories, i18n.language]);
 
     const content = (
         <>
@@ -431,12 +520,68 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                             boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
                         }}
                     >
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, gap: 2, flexWrap: 'wrap' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                             <LowCategoryIcon color="primary" />
                             <Typography variant="h5" fontWeight="bold">
-                                {t('low_categories')}
+                                {t('low_categories')} ({filteredLowCategories.length} {t('ta') || 'ta'})
                             </Typography>
+                        </Box>
+                        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <Autocomplete
+                                size="small"
+                                options={topCategories}
+                                value={topCategoryFilter}
+                                onChange={(event, newValue) => setTopCategoryFilter(newValue)}
+                                getOptionLabel={(option) => {
+                                    if (!option || typeof option === 'string') return '';
+                                    return option.nameUz || option.nameRu || `ID: ${option.id}`;
+                                }}
+                                filterOptions={latinCyrillicFilter.filterOptions}
+                                renderInput={(params) => (
+                                    <TextField
+                                        {...params}
+                                        label={t('top_categories') || 'Юқори категория'}
+                                        size="small"
+                                        sx={{ minWidth: 200 }}
+                                    />
+                                )}
+                                sx={{ minWidth: 200 }}
+                            />
+                            <Autocomplete
+                                size="small"
+                                options={categories}
+                                value={categoryFilter}
+                                onChange={(event, newValue) => setCategoryFilter(newValue)}
+                                getOptionLabel={(option) => {
+                                    if (!option || typeof option === 'string') return '';
+                                    return option.nameUz || option.nameRu || `ID: ${option.id}`;
+                                }}
+                                filterOptions={latinCyrillicFilter.filterOptions}
+                                renderInput={(params) => (
+                                    <TextField
+                                        {...params}
+                                        label={t('categories') || 'Категориялар'}
+                                        size="small"
+                                        sx={{ minWidth: 200 }}
+                                    />
+                                )}
+                                sx={{ minWidth: 200 }}
+                            />
+                            <TextField
+                                size="small"
+                                placeholder={t('search') || 'Қидириш...'}
+                                value={searchText}
+                                onChange={(e) => setSearchText(e.target.value)}
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon fontSize="small" />
+                                        </InputAdornment>
+                                    ),
+                                }}
+                                sx={{ minWidth: 240 }}
+                            />
                         </Box>
                     </Box>
 
@@ -515,7 +660,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                 </TableRow>
                             </TableHead>
                             <TableBody>
-                                {lowCategories.map((category, index) => (
+                                {filteredLowCategories.map((category, index) => (
                                     <TableRow
                                         key={category.id}
                                         sx={{ 
@@ -663,7 +808,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                         </TableCell>
                                     </TableRow>
                                 ))}
-                                {lowCategories.length === 0 && !loading && (
+                                {filteredLowCategories.length === 0 && !loading && (
                                     <TableRow>
                                         <TableCell 
                                             colSpan={11} 

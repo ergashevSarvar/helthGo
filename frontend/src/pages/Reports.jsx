@@ -26,6 +26,16 @@ import {
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
+    BarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip as RechartsTooltip,
+    ResponsiveContainer,
+    Legend,
+} from 'recharts';
+import {
     Search as SearchIcon,
     Download as DownloadIcon,
     Refresh as RefreshIcon,
@@ -126,7 +136,7 @@ const generateDummyData = () => {
 export default function Reports() {
     const { theme, actualMode } = useTheme();
     const isDark = actualMode === 'dark';
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [userData, setUserData] = useState(null);
     const [activeTab, setActiveTab] = useState(0);
     const [searchText, setSearchText] = useState('');
@@ -135,6 +145,11 @@ export default function Reports() {
     const [dummyData] = useState(generateDummyData());
     const [generalStatistics, setGeneralStatistics] = useState(null);
     const [loadingStatistics, setLoadingStatistics] = useState(true);
+    const [stats2Bookings, setStats2Bookings] = useState([]);
+    const [loadingStats2, setLoadingStats2] = useState(false);
+    const [stats2Range, setStats2Range] = useState(null);
+    const [stats2Year, setStats2Year] = useState(new Date().getFullYear());
+    const [stats2Month, setStats2Month] = useState(new Date().getMonth() + 1);
     
     // Report 1 - Bookings
     const [bookings, setBookings] = useState([]);
@@ -265,6 +280,48 @@ export default function Reports() {
             console.error('Error fetching general statistics:', error);
         } finally {
             setLoadingStatistics(false);
+        }
+    };
+
+    const getMonthRange = (year, month) => {
+        const start = new Date(year, month - 1, 1);
+        const end = new Date(year, month, 0);
+        start.setHours(0, 0, 0, 0);
+        end.setHours(23, 59, 59, 999);
+        return { start, end };
+    };
+
+    const toDateKey = (date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+    const toDateLabel = (date) => {
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        return `${day}.${month}`;
+    };
+
+    const fetchStats2Bookings = async () => {
+        try {
+            setLoadingStats2(true);
+            const { start, end } = getMonthRange(stats2Year, stats2Month);
+            setStats2Range({ start, end });
+            const requestData = {
+                status: 1,
+                dateFrom: toDateKey(start),
+                dateTo: toDateKey(end),
+            };
+            const response = await api.post('/api/booking/getAll', requestData);
+            if (response.data.resultCode === 0) {
+                setStats2Bookings(response.data.data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching statistics 2 bookings:', error);
+        } finally {
+            setLoadingStats2(false);
         }
     };
 
@@ -422,21 +479,138 @@ export default function Reports() {
         if (activeTab === 0) {
             fetchGeneralStatistics();
         } else if (activeTab === 1) {
+            fetchStats2Bookings();
+        } else if (activeTab === 2) {
             fetchFilterOptions();
         }
     }, [activeTab]);
 
     useEffect(() => {
         if (activeTab === 1) {
+            fetchStats2Bookings();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [stats2Year, stats2Month, activeTab]);
+
+    useEffect(() => {
+        if (activeTab === 2) {
             fetchBookings();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeTab, dateFrom, dateTo, topCategoryFilter, categoryFilter, lowCategoryFilter, doctorFilter, patientFilter, partnerFilter, paymentStatusFilter, paymentTypeFilter, partners]);
 
     const tabs = [
-        t('general_statistics') || 'Umumiy statistika',
+        t('general_statistics_1') || 'Umumiy statistika №1',
+        t('general_statistics_2') || 'Umumiy statistika №2',
         t('report_1') || 'Hisobot - 1',
     ];
+
+    const stats2ChartData = useMemo(() => {
+        if (!stats2Range) return [];
+        const { start, end } = stats2Range;
+        const dayMap = new Map();
+        const cursor = new Date(start);
+        while (cursor <= end) {
+            const key = toDateKey(cursor);
+            dayMap.set(key, {
+                key,
+                label: toDateLabel(cursor),
+                cashRevenue: 0,
+                electronicRevenue: 0,
+                electronicQueue: 0,
+                liveQueue: 0,
+            });
+            cursor.setDate(cursor.getDate() + 1);
+        }
+
+        stats2Bookings.forEach((booking) => {
+            const rawDate = booking.insTime || booking.bookingTime || booking.startTime;
+            if (!rawDate) return;
+            const dateObj = new Date(rawDate);
+            if (Number.isNaN(dateObj.getTime())) return;
+            const key = toDateKey(dateObj);
+            if (!dayMap.has(key)) return;
+            const dayEntry = dayMap.get(key);
+
+            const priceCash = booking.priceCash || 0;
+            const priceCard = booking.priceCard || 0;
+            if (priceCash > 0 || priceCard > 0) {
+                dayEntry.cashRevenue += priceCash;
+                dayEntry.electronicRevenue += priceCard;
+            } else {
+                const paymentType = booking.paymmentType || booking.paymentType || '';
+                if (paymentType === 'cash') {
+                    dayEntry.cashRevenue += booking.price || 0;
+                } else if (paymentType === 'card' || paymentType === 'payme') {
+                    dayEntry.electronicRevenue += booking.price || 0;
+                }
+            }
+
+            const bookType = booking.bookType || booking.book_type || '';
+            if (bookType === 'TG') {
+                dayEntry.electronicQueue += 1;
+            } else if (bookType === 'PC') {
+                dayEntry.liveQueue += 1;
+            }
+        });
+
+        return Array.from(dayMap.values());
+    }, [stats2Bookings, stats2Range]);
+
+    const renderStatsTooltip = ({ active, payload, label }) => {
+        if (!active || !payload || payload.length === 0) return null;
+        return (
+            <Box
+                sx={{
+                    p: 1.5,
+                    borderRadius: '8px',
+                    backgroundColor: isDark ? 'rgba(26, 26, 26, 0.9)' : '#ffffff',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.08)',
+                    boxShadow: isDark ? '0px 4px 16px rgba(0,0,0,0.4)' : '0px 4px 16px rgba(0,0,0,0.1)',
+                }}
+            >
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                    {label}
+                </Typography>
+                {payload.map((entry) => (
+                    <Box key={entry.dataKey} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                        <Typography variant="body2" sx={{ color: entry.color }}>
+                            {entry.name}
+                        </Typography>
+                        <Typography variant="body2" fontWeight={600}>
+                            {new Intl.NumberFormat('uz-UZ').format(entry.value || 0)}
+                        </Typography>
+                    </Box>
+                ))}
+            </Box>
+        );
+    };
+
+    const monthOptions = useMemo(() => ([
+        { value: 1, label: t('month_january') || 'Yanvar' },
+        { value: 2, label: t('month_february') || 'Fevral' },
+        { value: 3, label: t('month_march') || 'Mart' },
+        { value: 4, label: t('month_april') || 'Aprel' },
+        { value: 5, label: t('month_may') || 'May' },
+        { value: 6, label: t('month_june') || 'Iyun' },
+        { value: 7, label: t('month_july') || 'Iyul' },
+        { value: 8, label: t('month_august') || 'Avgust' },
+        { value: 9, label: t('month_september') || 'Sentyabr' },
+        { value: 10, label: t('month_october') || 'Oktyabr' },
+        { value: 11, label: t('month_november') || 'Noyabr' },
+        { value: 12, label: t('month_december') || 'Dekabr' },
+    ]), [t, i18n.language]);
+
+    const yearOptions = useMemo(() => {
+        const currentYear = new Date().getFullYear();
+        const startYear = 2026;
+        const maxYear = Math.max(currentYear, startYear);
+        const years = [];
+        for (let year = maxYear; year >= startYear; year -= 1) {
+            years.push(year);
+        }
+        return years;
+    }, []);
 
     // Filter data based on search and filters
     const filteredData = useMemo(() => {
@@ -579,7 +753,7 @@ export default function Reports() {
     };
 
     const handleDownload = async () => {
-        if (activeTab !== 1 || bookings.length === 0) {
+        if (activeTab !== 2 || bookings.length === 0) {
             return;
         }
 
@@ -1210,6 +1384,196 @@ export default function Reports() {
                 )}
                 {activeTab === 1 && (
                     <Fade in={activeTab === 1} timeout={300}>
+                        <Box>
+                            <Paper
+                                sx={{
+                                    p: 2,
+                                    mb: 3,
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.surface, 0.6)
+                                        : '#ffffff',
+                                    borderRadius: '12px',
+                                    boxShadow: isDark
+                                        ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
+                                        : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                                }}
+                            >
+                                <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+                                    <FormControl size="small" sx={{ minWidth: 160 }}>
+                                        <InputLabel>{t('year') || 'Йил'}</InputLabel>
+                                        <Select
+                                            value={stats2Year}
+                                            label={t('year') || 'Йил'}
+                                            onChange={(e) => setStats2Year(Number(e.target.value))}
+                                        >
+                                            {yearOptions.map((year) => (
+                                                <MenuItem key={year} value={year}>
+                                                    {year}
+                                                </MenuItem>
+                                            ))}
+                                        </Select>
+                                    </FormControl>
+                                    <FormControl size="small" sx={{ minWidth: 180 }}>
+                                        <InputLabel>{t('month') || 'Ой'}</InputLabel>
+                                        <Select
+                                            value={stats2Month}
+                                            label={t('month') || 'Ой'}
+                                            onChange={(e) => setStats2Month(Number(e.target.value))}
+                                        >
+                                            {monthOptions.map((month) => (
+                                                <MenuItem key={month.value} value={month.value}>
+                                                    {month.label}
+                                                </MenuItem>
+                                            ))}
+                                        </Select>
+                                    </FormControl>
+                                    <Typography variant="body2" color="text.secondary">
+                                        {t('one_month_range') || '1 ойлик динамика'}
+                                    </Typography>
+                                </Box>
+                            </Paper>
+
+                            <Grid container spacing={3}>
+                                <Grid item xs={12}>
+                                    <Paper
+                                        sx={{
+                                            p: 3,
+                                            backgroundColor: isDark
+                                                ? hexToRgba(theme.colors.surface, 0.6)
+                                                : '#ffffff',
+                                            borderRadius: '16px',
+                                            boxShadow: isDark
+                                                ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
+                                                : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                                            width: '100%',
+                                            maxWidth: '100%',
+                                            boxSizing: 'border-box',
+                                        }}
+                                    >
+                                        <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                                            {t('revenue_dynamics') || 'Даромадлар динамикаси'}
+                                        </Typography>
+                                        {loadingStats2 ? (
+                                            <Box sx={{ display: 'flex', justifyContent: 'center', p: 6 }}>
+                                                <CircularProgress />
+                                            </Box>
+                                        ) : stats2ChartData.length === 0 ? (
+                                            <Typography color="text.secondary">
+                                                {t('no_data') || 'Маълумот йўқ'}
+                                            </Typography>
+                                        ) : (
+                                            <Box sx={{ width: '100%', height: 320 }}>
+                                                <ResponsiveContainer width="100%" height="100%">
+                                                    <BarChart
+                                                        data={stats2ChartData}
+                                                        margin={{ top: 10, right: 20, left: 0, bottom: 0 }}
+                                                    >
+                                                        <CartesianGrid
+                                                            strokeDasharray="3 3"
+                                                            stroke={isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)'}
+                                                        />
+                                                        <XAxis
+                                                            dataKey="label"
+                                                            tick={{ fontSize: 10 }}
+                                                            interval={0}
+                                                            angle={-45}
+                                                            textAnchor="end"
+                                                            height={50}
+                                                        />
+                                                        <YAxis tick={{ fontSize: 11 }} />
+                                                        <RechartsTooltip content={renderStatsTooltip} />
+                                                        <Legend />
+                                                        <Bar
+                                                            dataKey="cashRevenue"
+                                                            name={t('naqd') || 'Нақд'}
+                                                            fill="#4caf50"
+                                                            radius={[4, 4, 0, 0]}
+                                                        />
+                                                        <Bar
+                                                            dataKey="electronicRevenue"
+                                                            name={t('elektron') || 'Электрон'}
+                                                            fill="#2196f3"
+                                                            radius={[4, 4, 0, 0]}
+                                                        />
+                                                    </BarChart>
+                                                </ResponsiveContainer>
+                                            </Box>
+                                        )}
+                                    </Paper>
+                                </Grid>
+                                <Grid item xs={12}>
+                                    <Paper
+                                        sx={{
+                                            p: 3,
+                                            backgroundColor: isDark
+                                                ? hexToRgba(theme.colors.surface, 0.6)
+                                                : '#ffffff',
+                                            borderRadius: '16px',
+                                            boxShadow: isDark
+                                                ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
+                                                : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                                            width: '100%',
+                                            maxWidth: '100%',
+                                            boxSizing: 'border-box',
+                                        }}
+                                    >
+                                        <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                                            {t('queue_dynamics') || 'Навбатлар динамикаси'}
+                                        </Typography>
+                                        {loadingStats2 ? (
+                                            <Box sx={{ display: 'flex', justifyContent: 'center', p: 6 }}>
+                                                <CircularProgress />
+                                            </Box>
+                                        ) : stats2ChartData.length === 0 ? (
+                                            <Typography color="text.secondary">
+                                                {t('no_data') || 'Маълумот йўқ'}
+                                            </Typography>
+                                        ) : (
+                                            <Box sx={{ width: '100%', height: 320 }}>
+                                                <ResponsiveContainer width="100%" height="100%">
+                                                    <BarChart
+                                                        data={stats2ChartData}
+                                                        margin={{ top: 10, right: 20, left: 0, bottom: 0 }}
+                                                    >
+                                                        <CartesianGrid
+                                                            strokeDasharray="3 3"
+                                                            stroke={isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)'}
+                                                        />
+                                                        <XAxis
+                                                            dataKey="label"
+                                                            tick={{ fontSize: 10 }}
+                                                            interval={0}
+                                                            angle={-45}
+                                                            textAnchor="end"
+                                                            height={50}
+                                                        />
+                                                        <YAxis tick={{ fontSize: 11 }} />
+                                                        <RechartsTooltip content={renderStatsTooltip} />
+                                                        <Legend />
+                                                        <Bar
+                                                            dataKey="liveQueue"
+                                                            name={t('live') || 'Жонли'}
+                                                            fill="#ff9800"
+                                                            radius={[4, 4, 0, 0]}
+                                                        />
+                                                        <Bar
+                                                            dataKey="electronicQueue"
+                                                            name={t('elektron') || 'Электрон'}
+                                                            fill="#9c27b0"
+                                                            radius={[4, 4, 0, 0]}
+                                                        />
+                                                    </BarChart>
+                                                </ResponsiveContainer>
+                                            </Box>
+                                        )}
+                                    </Paper>
+                                </Grid>
+                            </Grid>
+                        </Box>
+                    </Fade>
+                )}
+                {activeTab === 2 && (
+                    <Fade in={activeTab === 2} timeout={300}>
                         <Box>
                             {/* Report 1 - Bookings Table */}
                         {/* Filters */}

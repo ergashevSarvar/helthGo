@@ -226,7 +226,7 @@ const Rooms = forwardRef(({ hideLayout = false }, ref) => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                             <RoomIcon color="primary" />
                             <Typography variant="h5" fontWeight="bold">
-                                {t('rooms')}
+                                {t('rooms')} ({rooms.length} {t('ta') || 'ta'})
                             </Typography>
                         </Box>
                     </Box>

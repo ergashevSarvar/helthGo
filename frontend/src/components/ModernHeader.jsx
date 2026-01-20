@@ -153,7 +153,7 @@ export default function ModernHeader({ user, title }) {
                     alignItems: 'center', 
                     gap: 2,
                     
-                    marginLeft: sidebarExpanded ? '220px' : '52px', // Sidebar left (10px) + sidebar width (240px/72px) = 250px/82px
+                    marginLeft: sidebarExpanded ? '230px' : '62px', // Sidebar left (10px) + sidebar width (240px/72px) = 250px/82px
                     position: 'relative',
                     zIndex: 10, // Icon va fullName sidebar ustida bo'lishi uchun
                     transition: 'margin-left 0.3s ease',
@@ -183,7 +183,7 @@ export default function ModernHeader({ user, title }) {
                         sx={{
                             display: 'flex',
                             alignItems: 'center',
-                            px: 1.5,
+                            px: 0,
                             py: 0.8,
                             borderRadius: '8px',
                             transition: 'all 0.2s',
