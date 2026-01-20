@@ -30,6 +30,8 @@ import {
     Edit as EditIcon,
     Delete as DeleteIcon,
     SubdirectoryArrowRight as LowCategoryIcon,
+    Visibility as VisibilityIcon,
+    VisibilityOff as VisibilityOffIcon,
 } from '@mui/icons-material';
 import { Fab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
@@ -492,6 +494,11 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                    }} align="center">Botda ko'rinishi</TableCell>
+                                    <TableCell sx={{ 
+                                        fontWeight: 600,
+                                        color: 'text.primary',
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Amallar</TableCell>
                                 </TableRow>
                             </TableHead>
@@ -583,6 +590,39 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                         </TableCell>
                                         <TableCell sx={{
                                             borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                        }} align="center">
+                                            <Box
+                                                sx={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    width: 40,
+                                                    height: 40,
+                                                    borderRadius: '8px',
+                                                    backgroundColor: category.showInBot 
+                                                        ? 'rgba(76, 175, 80, 0.1)' 
+                                                        : 'rgba(244, 67, 54, 0.1)',
+                                                }}
+                                            >
+                                                {category.showInBot ? (
+                                                    <VisibilityIcon 
+                                                        sx={{ 
+                                                            color: '#4caf50',
+                                                            fontSize: 24,
+                                                        }} 
+                                                    />
+                                                ) : (
+                                                    <VisibilityOffIcon 
+                                                        sx={{ 
+                                                            color: '#f44336',
+                                                            fontSize: 24,
+                                                        }} 
+                                                    />
+                                                )}
+                                            </Box>
+                                        </TableCell>
+                                        <TableCell sx={{
+                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                                         }}>
                                             <Stack direction="row" spacing={1}>
                                                 <IconButton
@@ -606,7 +646,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                 {lowCategories.length === 0 && !loading && (
                                     <TableRow>
                                         <TableCell 
-                                            colSpan={10} 
+                                            colSpan={11} 
                                             align="center" 
                                             sx={{ 
                                                 py: 4,
