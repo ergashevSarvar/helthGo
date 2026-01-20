@@ -88,6 +88,7 @@ export default function DoctorPatients() {
     const [savingReport, setSavingReport] = useState(false);
     const [isReadOnly, setIsReadOnly] = useState(false); // Admin va superadmin uchun faqat ko'rish rejimi
     const [reportContent, setReportContent] = useState('');
+    const [qrLogoData, setQrLogoData] = useState('');
     const { t, i18n } = useTranslation();
     const wordInputRef = useRef(null);
     const previewPageRefs = useRef([]);
@@ -178,6 +179,25 @@ export default function DoctorPatients() {
             timeoutId = setTimeout(() => func.apply(null, args), delay);
         };
     };
+
+    useEffect(() => {
+        const loadQrLogo = async () => {
+            try {
+                const response = await fetch(logoImage);
+                const blob = await response.blob();
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    if (typeof reader.result === 'string') {
+                        setQrLogoData(reader.result);
+                    }
+                };
+                reader.readAsDataURL(blob);
+            } catch (error) {
+                console.error('Error loading QR logo:', error);
+            }
+        };
+        loadQrLogo();
+    }, []);
 
     // Debounced fetch function
     const debouncedFetchBookings = useMemo(
@@ -1647,7 +1667,7 @@ export default function DoctorPatients() {
                                             pt: '20mm',
                                             pr: '20mm',
                                             pl: '20mm',
-                                            pb: '25mm',
+                                            pb: '35mm',
                                             backgroundColor: '#fff',
                                             width: '210mm',
                                             minHeight: '297mm',
@@ -1697,7 +1717,7 @@ export default function DoctorPatients() {
                                                                 fgColor="#195569"
                                                                 level="H"
                                                                 imageSettings={{
-                                                                    src: logoImage,
+                                                                    src: qrLogoData || logoImage,
                                                                     height: 30,
                                                                     width: 30,
                                                                     excavate: true,
@@ -1745,7 +1765,7 @@ export default function DoctorPatients() {
                                             sx={{
                                                 fontSize: '12px',
                                                 lineHeight: 1.8,
-                                                minHeight: index === 0 ? '165mm' : '210mm',
+                                                minHeight: index === 0 ? '155mm' : '200mm',
                                                 textAlign: 'justify',
                                                 '& .ql-align-center': { textAlign: 'center' },
                                                 '& .ql-align-right': { textAlign: 'right' },
