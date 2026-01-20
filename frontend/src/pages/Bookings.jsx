@@ -2703,7 +2703,10 @@ export default function Bookings() {
                                                     const day = String(today.getDate()).padStart(2, '0');
                                                     const currentDate = `${year}-${month}-${day}`;
                                                     const normalizedTime = (time || '').trim();
-                                                    const fullDateTime = `${currentDate}T${normalizedTime}:00`;
+                                                    const [hourStr, minuteStr] = normalizedTime.split(':');
+                                                    const hour = String(Number(hourStr)).padStart(2, '0');
+                                                    const minute = String(Number(minuteStr)).padStart(2, '0');
+                                                    const fullDateTime = `${currentDate}T${hour}:${minute}:00`;
                                                     const isSelected = formData.selectedTimeSlot === fullDateTime;
                                                     return (
                                                         <Button
@@ -2712,19 +2715,23 @@ export default function Bookings() {
                                                             onClick={() => {
                                                                 const lowCat = lowCategories.find(lc => lc.id === formData.lowCategoryId || String(lc.id) === String(formData.lowCategoryId));
                                                                 const treatTime = lowCat?.treatTime || 20;
-                                                                const [hourStr, minuteStr] = normalizedTime.split(':');
-                                                                const hour = Number(hourStr);
-                                                                const minute = Number(minuteStr);
-                                                                if (Number.isNaN(hour) || Number.isNaN(minute)) {
+                                                                const parsedHour = Number(hourStr);
+                                                                const parsedMinute = Number(minuteStr);
+                                                                if (Number.isNaN(parsedHour) || Number.isNaN(parsedMinute)) {
                                                                     return;
                                                                 }
-                                                                const startDateTime = new Date(year, today.getMonth(), today.getDate(), hour, minute, 0);
+                                                                const startDateTime = new Date(year, today.getMonth(), today.getDate(), parsedHour, parsedMinute, 0);
                                                                 const endDateTime = new Date(startDateTime.getTime() + treatTime * 60000);
+                                                                const endYear = endDateTime.getFullYear();
+                                                                const endMonth = String(endDateTime.getMonth() + 1).padStart(2, '0');
+                                                                const endDay = String(endDateTime.getDate()).padStart(2, '0');
+                                                                const endHour = String(endDateTime.getHours()).padStart(2, '0');
+                                                                const endMinute = String(endDateTime.getMinutes()).padStart(2, '0');
                                                                 setFormData(prev => ({
                                                                     ...prev,
                                                                     selectedTimeSlot: fullDateTime,
                                                                     startTime: fullDateTime,
-                                                                    finishedTime: endDateTime.toISOString().slice(0, 16)
+                                                                    finishedTime: `${endYear}-${endMonth}-${endDay}T${endHour}:${endMinute}:00`
                                                                 }));
                                                             }}
                                         sx={{
