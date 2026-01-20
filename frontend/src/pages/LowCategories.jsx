@@ -24,6 +24,9 @@ import {
     Select,
     FormControl,
     InputLabel,
+    FormControlLabel,
+    Radio,
+    RadioGroup,
 } from '@mui/material';
 import {
     Add as AddIcon,
@@ -80,7 +83,8 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
         price1: '',
         price2: '',
         treatTime: '',
-        breakTime: ''
+        breakTime: '',
+        show: 0,
     });
     const [errors, setErrors] = useState({
         nameUz: '',
@@ -177,7 +181,8 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                 price1: category.price1 || '',
                 price2: category.price2 || '',
                 treatTime: category.treatTime || '',
-                breakTime: category.breakTime || ''
+                breakTime: category.breakTime || '',
+                show: typeof category.show === 'number' ? category.show : 0,
             });
         } else {
             setSelectedCategory(null);
@@ -189,7 +194,8 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                 price1: '',
                 price2: '',
                 treatTime: '',
-                breakTime: ''
+                breakTime: '',
+                show: 0,
             });
         }
         setDialogOpen(true);
@@ -206,7 +212,8 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
             price1: '',
             price2: '',
             treatTime: '',
-            breakTime: ''
+            breakTime: '',
+            show: 0,
         });
         setErrors({
             nameUz: '',
@@ -972,6 +979,19 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                 }}
                             />
                         </Box>
+                        <FormControl>
+                            <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                Botda ko'rinsinmi?
+                            </Typography>
+                            <RadioGroup
+                                row
+                                value={String(formData.show ?? 0)}
+                                onChange={(e) => setFormData({ ...formData, show: Number(e.target.value) })}
+                            >
+                                <FormControlLabel value="1" control={<Radio />} label="Ha" />
+                                <FormControlLabel value="0" control={<Radio />} label="Yo'q" />
+                            </RadioGroup>
+                        </FormControl>
                         <Box sx={{ display: 'flex', gap: 2 }}>
                             <TextField
                                 fullWidth

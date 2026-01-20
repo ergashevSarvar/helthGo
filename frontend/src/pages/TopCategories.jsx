@@ -21,6 +21,10 @@ import {
     Chip,
     Alert,
     CircularProgress,
+    FormControl,
+    FormControlLabel,
+    Radio,
+    RadioGroup,
 } from '@mui/material';
 import {
     Add as AddIcon,
@@ -69,7 +73,8 @@ const TopCategories = forwardRef(({ hideLayout = false }, ref) => {
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [formData, setFormData] = useState({
         nameUz: '',
-        nameRu: ''
+        nameRu: '',
+        show: 0,
     });
 
     useEffect(() => {
@@ -114,13 +119,15 @@ const TopCategories = forwardRef(({ hideLayout = false }, ref) => {
             setSelectedCategory(category);
             setFormData({
                 nameUz: category.nameUz || '',
-                nameRu: category.nameRu || ''
+                nameRu: category.nameRu || '',
+                show: typeof category.show === 'number' ? category.show : 0,
             });
         } else {
             setSelectedCategory(null);
             setFormData({
                 nameUz: '',
-                nameRu: ''
+                nameRu: '',
+                show: 0,
             });
         }
         setDialogOpen(true);
@@ -131,7 +138,8 @@ const TopCategories = forwardRef(({ hideLayout = false }, ref) => {
         setSelectedCategory(null);
         setFormData({
             nameUz: '',
-            nameRu: ''
+            nameRu: '',
+            show: 0,
         });
     };
 
@@ -493,6 +501,19 @@ const TopCategories = forwardRef(({ hideLayout = false }, ref) => {
                                 },
                             }}
                         />
+                        <FormControl>
+                            <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                Botda ko'rinsinmi?
+                            </Typography>
+                            <RadioGroup
+                                row
+                                value={String(formData.show ?? 0)}
+                                onChange={(e) => setFormData({ ...formData, show: Number(e.target.value) })}
+                            >
+                                <FormControlLabel value="1" control={<Radio />} label="Ha" />
+                                <FormControlLabel value="0" control={<Radio />} label="Yo'q" />
+                            </RadioGroup>
+                        </FormControl>
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{ 
