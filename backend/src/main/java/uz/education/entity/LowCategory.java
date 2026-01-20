@@ -143,4 +143,12 @@ public class LowCategory extends AbstractAuditingEntity{
     public void setPrice2(Integer price2) {
         this.price2 = price2;
     }
+
+    public Integer getShow() {
+        return show;
+    }
+
+    public void setShow(Integer show) {
+        this.show = show;
+    }
 }

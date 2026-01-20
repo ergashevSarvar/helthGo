@@ -46,4 +46,12 @@ public class TopCategory {
     public void setNameRu(String nameRu) {
         this.nameRu = nameRu;
     }
+
+    public Integer getShow() {
+        return show;
+    }
+
+    public void setShow(Integer show) {
+        this.show = show;
+    }
 }

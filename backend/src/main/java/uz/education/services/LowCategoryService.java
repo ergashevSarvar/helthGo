@@ -38,6 +38,9 @@ public class LowCategoryService {
             lowCategory.setPrice2(lowCategoryDetails.getPrice2());
             lowCategory.setTreatTime(lowCategoryDetails.getTreatTime());
             lowCategory.setBreakTime(lowCategoryDetails.getBreakTime());
+            if (lowCategoryDetails.getShow() != null) {
+                lowCategory.setShow(lowCategoryDetails.getShow());
+            }
             return lowCategoryRepository.save(lowCategory);
         }
         return null;

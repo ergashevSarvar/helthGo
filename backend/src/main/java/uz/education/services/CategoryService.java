@@ -32,6 +32,9 @@ public class CategoryService {
             Category category = optionalCategory.get();
             category.setNameUz(categoryDetails.getNameUz());
             category.setNameRu(categoryDetails.getNameRu());
+            if (categoryDetails.getShow() != null) {
+                category.setShow(categoryDetails.getShow());
+            }
             return categoryRepository.save(category);
         }
         return null;
