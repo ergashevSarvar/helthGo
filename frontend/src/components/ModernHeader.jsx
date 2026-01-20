@@ -144,7 +144,7 @@ export default function ModernHeader({ user, title }) {
                 backgroundColor: 'transparent !important',
                 justifyContent: 'space-between',
             }}>
-                {/* Left side - Language Switcher, Sidebar Toggle Icon and User Full Name */}
+                {/* Left side - Sidebar Toggle Icon and User Full Name */}
                 <Box sx={{ 
                     display: 'flex', 
                     alignItems: 'center', 
@@ -155,9 +155,6 @@ export default function ModernHeader({ user, title }) {
                     zIndex: 10, // Icon va fullName sidebar ustida bo'lishi uchun
                     transition: 'margin-left 0.3s ease',
                 }}>
-                    {/* Language Switcher - Chap tomonda */}
-                    <LanguageSwitcher />
-
                     {/* Sidebar Toggle Icon */}
                     <IconButton
                         onClick={toggleSidebar}
@@ -210,20 +207,20 @@ export default function ModernHeader({ user, title }) {
                     </Box>
                 </Box>
 
-                {/* Right side actions - Date/Time Display and Icons */}
+                {/* Right side actions - Date/Time, Language and Icons */}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                     {/* Date and Time Display */}
                     <Box
                         sx={{
                             display: 'flex',
                             flexDirection: 'column',
-                            px: 2.5,
-                            py: 1.5,
-                            borderRadius: '12px',
+                            px: 2,
+                            py: 1,
+                            borderRadius: '10px',
                             backgroundColor: '#E3F2FD', // Light blue background
                             border: '1px solid rgba(33, 150, 243, 0.3)',
-                            boxShadow: '0px 2px 8px rgba(33, 150, 243, 0.15)',
-                            minWidth: '200px',
+                            boxShadow: '0px 2px 6px rgba(33, 150, 243, 0.12)',
+                            minWidth: '170px',
                             position: 'relative',
                         }}
                     >
@@ -232,29 +229,31 @@ export default function ModernHeader({ user, title }) {
                             variant="body2"
                             sx={{
                                 color: '#1565C0', // Dark blue text
-                                fontWeight: 500,
-                                fontSize: '0.875rem',
+                                fontWeight: 400,
+                                fontSize: '0.75rem',
                                 lineHeight: 1.2,
-                                mb: 0.5,
+                                mb: 0.3,
                             }}
                         >
                             {formatDate(currentTime)}
                         </Typography>
                         {/* Time */}
                         <Typography
-                            variant="h5"
+                            variant="subtitle1"
                             sx={{
                                 color: '#1565C0', // Dark blue text
-                                fontWeight: 700,
-                                fontSize: '1.75rem',
-                                lineHeight: 1.2,
-                                fontFamily: 'monospace',
-                                letterSpacing: '0.05em',
+                                fontWeight: 500,
+                                fontSize: '1.1rem',
+                                lineHeight: 1.1,
+                                letterSpacing: '0.02em',
                             }}
                         >
                             {formatTime(currentTime)}
                         </Typography>
                     </Box>
+
+                    {/* Language Switcher - Date/Time yonida */}
+                    <LanguageSwitcher />
 
                     {/* Navbatlar (Queues) Icon */}
                     <IconButton
