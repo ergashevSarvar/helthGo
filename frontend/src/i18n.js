@@ -642,6 +642,8 @@ const resources = {
             "month_october": "Октябрь",
             "month_november": "Ноябрь",
             "month_december": "Декабрь",
+            "fake_data": "Fake data",
+            "total": "Жами",
 
             // Week Days
             "monday": "Душанба",
@@ -1286,6 +1288,8 @@ const resources = {
             "month_october": "Октябрь",
             "month_november": "Ноябрь",
             "month_december": "Декабрь",
+            "fake_data": "Fake data",
+            "total": "Итого",
 
             // Week Days
             "monday": "Понедельник",

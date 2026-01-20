@@ -23,6 +23,8 @@ import {
     Fade,
     Grow,
     Autocomplete,
+    Checkbox,
+    FormControlLabel,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -150,6 +152,7 @@ export default function Reports() {
     const [stats2Range, setStats2Range] = useState(null);
     const [stats2Year, setStats2Year] = useState(new Date().getFullYear());
     const [stats2Month, setStats2Month] = useState(new Date().getMonth() + 1);
+    const [useFakeData, setUseFakeData] = useState(true);
     
     // Report 1 - Bookings
     const [bookings, setBookings] = useState([]);
@@ -305,6 +308,13 @@ export default function Reports() {
     };
 
     const fetchStats2Bookings = async () => {
+        if (useFakeData) {
+            const { start, end } = getMonthRange(stats2Year, stats2Month);
+            setStats2Range({ start, end });
+            setStats2Bookings([]);
+            setLoadingStats2(false);
+            return;
+        }
         try {
             setLoadingStats2(true);
             const { start, end } = getMonthRange(stats2Year, stats2Month);
@@ -490,7 +500,7 @@ export default function Reports() {
             fetchStats2Bookings();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [stats2Year, stats2Month, activeTab]);
+    }, [stats2Year, stats2Month, activeTab, useFakeData]);
 
     useEffect(() => {
         if (activeTab === 2) {
@@ -521,6 +531,16 @@ export default function Reports() {
                 liveQueue: 0,
             });
             cursor.setDate(cursor.getDate() + 1);
+        }
+
+        if (useFakeData) {
+            Array.from(dayMap.values()).forEach((entry) => {
+                entry.cashRevenue = Math.floor(Math.random() * 600000);
+                entry.electronicRevenue = Math.floor(Math.random() * 800000);
+                entry.liveQueue = Math.floor(Math.random() * 40);
+                entry.electronicQueue = Math.floor(Math.random() * 35);
+            });
+            return Array.from(dayMap.values());
         }
 
         stats2Bookings.forEach((booking) => {
@@ -555,10 +575,11 @@ export default function Reports() {
         });
 
         return Array.from(dayMap.values());
-    }, [stats2Bookings, stats2Range]);
+    }, [stats2Bookings, stats2Range, useFakeData]);
 
     const renderStatsTooltip = ({ active, payload, label }) => {
         if (!active || !payload || payload.length === 0) return null;
+        const total = payload.reduce((sum, entry) => sum + (Number(entry.value) || 0), 0);
         return (
             <Box
                 sx={{
@@ -582,6 +603,14 @@ export default function Reports() {
                         </Typography>
                     </Box>
                 ))}
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, mt: 0.5 }}>
+                    <Typography variant="body2" fontWeight={600}>
+                        {t('total') || 'Jami'}
+                    </Typography>
+                    <Typography variant="body2" fontWeight={700}>
+                        {new Intl.NumberFormat('uz-UZ').format(total)}
+                    </Typography>
+                </Box>
             </Box>
         );
     };
@@ -611,6 +640,18 @@ export default function Reports() {
         }
         return years;
     }, []);
+
+    const stats2Totals = useMemo(() => {
+        return stats2ChartData.reduce(
+            (acc, item) => ({
+                cashRevenue: acc.cashRevenue + (item.cashRevenue || 0),
+                electronicRevenue: acc.electronicRevenue + (item.electronicRevenue || 0),
+                liveQueue: acc.liveQueue + (item.liveQueue || 0),
+                electronicQueue: acc.electronicQueue + (item.electronicQueue || 0),
+            }),
+            { cashRevenue: 0, electronicRevenue: 0, liveQueue: 0, electronicQueue: 0 }
+        );
+    }, [stats2ChartData]);
 
     // Filter data based on search and filters
     const filteredData = useMemo(() => {
@@ -1430,6 +1471,16 @@ export default function Reports() {
                                     <Typography variant="body2" color="text.secondary">
                                         {t('one_month_range') || '1 ойлик динамика'}
                                     </Typography>
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                checked={useFakeData}
+                                                onChange={(e) => setUseFakeData(e.target.checked)}
+                                                size="small"
+                                            />
+                                        }
+                                        label={t('fake_data') || 'Fake data'}
+                                    />
                                 </Box>
                             </Paper>
 
@@ -1450,9 +1501,14 @@ export default function Reports() {
                                             boxSizing: 'border-box',
                                         }}
                                     >
-                                        <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-                                            {t('revenue_dynamics') || 'Даромадлар динамикаси'}
-                                        </Typography>
+                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
+                                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                                                {t('revenue_dynamics') || 'Даромадлар динамикаси'}
+                                            </Typography>
+                                            <Typography variant="body2" color="text.secondary">
+                                                {t('total') || 'Jami'}: {new Intl.NumberFormat('uz-UZ').format(stats2Totals.cashRevenue + stats2Totals.electronicRevenue)}, {t('naqd') || 'Нақд'}: {new Intl.NumberFormat('uz-UZ').format(stats2Totals.cashRevenue)}, {t('elektron') || 'Электрон'}: {new Intl.NumberFormat('uz-UZ').format(stats2Totals.electronicRevenue)}
+                                            </Typography>
+                                        </Box>
                                         {loadingStats2 ? (
                                             <Box sx={{ display: 'flex', justifyContent: 'center', p: 6 }}>
                                                 <CircularProgress />
@@ -1517,9 +1573,14 @@ export default function Reports() {
                                             boxSizing: 'border-box',
                                         }}
                                     >
-                                        <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-                                            {t('queue_dynamics') || 'Навбатлар динамикаси'}
-                                        </Typography>
+                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
+                                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                                                {t('queue_dynamics') || 'Навбатлар динамикаси'}
+                                            </Typography>
+                                            <Typography variant="body2" color="text.secondary">
+                                                {t('total') || 'Jami'}: {new Intl.NumberFormat('uz-UZ').format(stats2Totals.liveQueue + stats2Totals.electronicQueue)}, {t('live') || 'Жонли'}: {new Intl.NumberFormat('uz-UZ').format(stats2Totals.liveQueue)}, {t('elektron') || 'Электрон'}: {new Intl.NumberFormat('uz-UZ').format(stats2Totals.electronicQueue)}
+                                            </Typography>
+                                        </Box>
                                         {loadingStats2 ? (
                                             <Box sx={{ display: 'flex', justifyContent: 'center', p: 6 }}>
                                                 <CircularProgress />
