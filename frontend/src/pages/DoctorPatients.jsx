@@ -859,13 +859,26 @@ export default function DoctorPatients() {
             .join('');
     };
 
-    const splitContentIntoPages = (html, maxChars = 2600, maxBlocks = 18) => {
+    const splitContentIntoPages = (html, maxChars = 2200, maxBlocks = 14) => {
         if (!html) return [''];
-        const parts = html
+        const rawParts = html
             .split(/<\/p>/i)
             .map((part) => part.trim())
             .filter(Boolean)
             .map((part) => (part.endsWith('</p>') ? part : `${part}</p>`));
+
+        const parts = [];
+        rawParts.forEach((part) => {
+            const body = part.replace(/^<p>/i, '').replace(/<\/p>$/i, '');
+            const lines = body.split(/<br\s*\/?>/i).map((line) => line.trim()).filter(Boolean);
+            if (lines.length <= 1) {
+                parts.push(part);
+            } else {
+                lines.forEach((line) => {
+                    parts.push(`<p>${line}</p>`);
+                });
+            }
+        });
 
         const pages = [];
         let current = '';
@@ -975,6 +988,19 @@ export default function DoctorPatients() {
                 });
                 return;
             }
+            const patient = reportBooking?.patient || {};
+            const lastName = (patient.lastname || '').trim();
+            const firstName = (patient.firstname || '').trim();
+            const middleName = (patient.middlename || '').trim();
+            const initials = [];
+            if (firstName) initials.push(firstName[0].toUpperCase());
+            if (middleName) initials.push(middleName[0].toUpperCase());
+            let fileBase = lastName ? lastName.replace(/\s+/g, '_') : 'Xulosa';
+            if (initials.length) {
+                fileBase = `${fileBase}_${initials.join('_')}`;
+            }
+            const safeFileBase = fileBase.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_');
+
             const pdf = new jsPDF('p', 'mm', 'a4');
             for (let i = 0; i < pages.length; i += 1) {
                 const canvas = await html2canvas(pages[i], {
@@ -988,7 +1014,7 @@ export default function DoctorPatients() {
                 }
                 pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
             }
-            pdf.save('Xulosa.pdf');
+            pdf.save(`${safeFileBase}.pdf`);
         } catch (error) {
             console.error('Error exporting PDF:', error);
             toast.error(t('pdf_generation_error') || 'PDF yaratishda xatolik', {
@@ -1523,7 +1549,7 @@ export default function DoctorPatients() {
                                         px: 2,
                                     }}
                                 >
-                                    PDF yuklab olish
+                                    {t('report_pdf_download') || 'PDF yuklab olish'}
                                 </Button>
                                 <IconButton 
                                     onClick={handleCloseReport} 
@@ -1566,7 +1592,7 @@ export default function DoctorPatients() {
                                         disabled={isReadOnly}
                                         sx={{ textTransform: 'none', borderRadius: 2 }}
                                     >
-                                        Word yuklash (.docx)
+                                        {t('report_word_upload') || 'Word yuklash (.docx)'}
                                     </Button>
                                 </Box>
                                 <Paper
@@ -1636,16 +1662,16 @@ export default function DoctorPatients() {
                                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
                                                     {/* Left - Address */}
                                                     <Box sx={{ flex: 1 }}>
-                                                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
-                                                            Тошкент шахри, Яшнобод тумани,
+                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
+                                                            Тошкент шахри, Яшнобод т.
                                                         </Typography>
-                                                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
+                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
                                                             Алимкент 1 тор 33/2
                                                         </Typography>
-                                                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>
+                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>
                                                             Телефоны : (55)506 03 03
                                                         </Typography>
-                                                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
+                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
                                                             (99)050 03 03 (55)510 03 03
                                                         </Typography>
                                                     </Box>
@@ -1694,18 +1720,18 @@ export default function DoctorPatients() {
                                                 >
                                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                                         <Typography sx={{ fontSize: '12px' }}>
-                                                            <strong>Bemor:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}
+                                                            <strong>{t('report_patient') || 'Бемор'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}
                                                         </Typography>
                                                         <Typography sx={{ fontSize: '12px' }}>
-                                                            <strong>Xizmat:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}
+                                                            <strong>{t('report_service') || 'Хизмат'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}
                                                         </Typography>
                                                     </Box>
                                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                                         <Typography sx={{ fontSize: '12px' }}>
-                                                            <strong>Telefon:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}
+                                                            <strong>{t('report_phone') || 'Телефон'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}
                                                         </Typography>
                                                         <Typography sx={{ fontSize: '12px' }}>
-                                                            <strong>Tashrif sanasi:</strong> {reportBooking?.startTime ? formatDate(reportBooking.startTime) : '—'}
+                                                            <strong>{t('report_visit_date') || 'Ташриф санаси'}:</strong> {reportBooking?.startTime ? formatDate(reportBooking.startTime) : '—'}
                                                         </Typography>
                                                     </Box>
                                                 </Box>
@@ -1720,8 +1746,6 @@ export default function DoctorPatients() {
                                                 fontSize: '12px',
                                                 lineHeight: 1.8,
                                                 minHeight: index === 0 ? '165mm' : '210mm',
-                                                maxHeight: index === 0 ? '165mm' : '210mm',
-                                                overflow: 'hidden',
                                                 textAlign: 'justify',
                                                 '& .ql-align-center': { textAlign: 'center' },
                                                 '& .ql-align-right': { textAlign: 'right' },
@@ -1731,15 +1755,16 @@ export default function DoctorPatients() {
                                             dangerouslySetInnerHTML={{ __html: pageContent }}
                                         />
 
-                                        {/* Footer */}
-                                        <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0' }}>
-                                            <Typography sx={{ fontSize: '12px' }}>
-                                                <strong>Vaqt:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}
-                                            </Typography>
-                                            <Typography sx={{ fontSize: '12px' }}>
-                                                <strong>Doktor:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '—')}
-                                            </Typography>
-                                        </Box>
+                                        {index === previewPages.length - 1 && (
+                                            <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0' }}>
+                                                <Typography sx={{ fontSize: '12px' }}>
+                                                    <strong>{t('report_time') || 'Вақт'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}
+                                                </Typography>
+                                                <Typography sx={{ fontSize: '12px' }}>
+                                                    <strong>{t('report_doctor') || 'Доктор'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '—')}
+                                                </Typography>
+                                            </Box>
+                                        )}
                                     </Paper>
                                 ))}
                             </Box>
