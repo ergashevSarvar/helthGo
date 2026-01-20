@@ -263,6 +263,14 @@ export default function QueueDisplay() {
 
             // Filter only bookings with status === 0 (In Queue)
             bookingData = bookingData.filter(booking => booking.status === 0);
+            
+            // Filter out bookings where start_time is in the past (before current time)
+            const currentTime = new Date();
+            bookingData = bookingData.filter(booking => {
+                if (!booking.startTime) return true; // Keep bookings without start_time
+                const startTime = new Date(booking.startTime);
+                return startTime >= currentTime; // Only keep bookings with start_time >= current time
+            });
 
             // Detect new bookings for animation
             const existingIds = new Set(bookings.map(b => b.id));
@@ -881,7 +889,7 @@ export default function QueueDisplay() {
                                             py: 2,
                                             color: isDark ? '#ffffff' : '#1a1a1a',
                                         }}>
-                                            {formatDateTime(booking.bookingTime || booking.startTime)}
+                                            {formatDateTime(booking.startTime)}
                                         </TableCell>
                                     </TableRow>
                                     </Grow>
