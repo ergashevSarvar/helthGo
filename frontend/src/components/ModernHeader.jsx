@@ -1,5 +1,5 @@
 // src/components/ModernHeader.jsx
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Box,
     AppBar,
@@ -34,12 +34,13 @@ import { useTheme as useMuiTheme } from '@mui/material';
 
 export default function ModernHeader({ user, title }) {
     const navigate = useNavigate();
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { theme, actualMode, sidebarExpanded, toggleSidebar } = useTheme();
     const muiTheme = useMuiTheme();
     const isDark = actualMode === 'dark';
     const [anchorEl, setAnchorEl] = React.useState(null);
     const [interfaceSettingsOpen, setInterfaceSettingsOpen] = React.useState(false);
+    const [currentTime, setCurrentTime] = useState(new Date());
 
     // Helper function to convert hex to rgba
     const hexToRgba = (hex, alpha) => {
@@ -86,6 +87,41 @@ export default function ModernHeader({ user, title }) {
 
     const fullName = [user?.lastname, user?.firstname, user?.middlename].filter(Boolean).join(' ') || 'User';
 
+    // Update time every second
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setCurrentTime(new Date());
+        }, 1000);
+        return () => clearInterval(timer);
+    }, []);
+
+    // Format date and time
+    const formatDate = (date) => {
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        const dayOfWeek = date.getDay();
+        
+        const weekDays = [
+            t('sunday') || 'Якшанба',
+            t('monday') || 'Душанба',
+            t('tuesday') || 'Сешанба',
+            t('wednesday') || 'Чоршанба',
+            t('thursday') || 'Пайшанба',
+            t('friday') || 'Жума',
+            t('saturday') || 'Шанба',
+        ];
+        
+        return `${day}.${month}.${year}, ${weekDays[dayOfWeek]}`;
+    };
+
+    const formatTime = (date) => {
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        const seconds = String(date.getSeconds()).padStart(2, '0');
+        return `${hours} : ${minutes} : ${seconds}`;
+    };
+
     return (
         <AppBar
             position="fixed"
@@ -108,7 +144,7 @@ export default function ModernHeader({ user, title }) {
                 backgroundColor: 'transparent !important',
                 justifyContent: 'space-between',
             }}>
-                {/* Left side - Sidebar Toggle Icon and User Full Name */}
+                {/* Left side - Language Switcher, Sidebar Toggle Icon and User Full Name */}
                 <Box sx={{ 
                     display: 'flex', 
                     alignItems: 'center', 
@@ -119,6 +155,9 @@ export default function ModernHeader({ user, title }) {
                     zIndex: 10, // Icon va fullName sidebar ustida bo'lishi uchun
                     transition: 'margin-left 0.3s ease',
                 }}>
+                    {/* Language Switcher - Chap tomonda */}
+                    <LanguageSwitcher />
+
                     {/* Sidebar Toggle Icon */}
                     <IconButton
                         onClick={toggleSidebar}
@@ -171,10 +210,51 @@ export default function ModernHeader({ user, title }) {
                     </Box>
                 </Box>
 
-                {/* Right side actions */}
+                {/* Right side actions - Date/Time Display and Icons */}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    {/* Language Switcher */}
-                    <LanguageSwitcher />
+                    {/* Date and Time Display */}
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            px: 2.5,
+                            py: 1.5,
+                            borderRadius: '12px',
+                            backgroundColor: '#E3F2FD', // Light blue background
+                            border: '1px solid rgba(33, 150, 243, 0.3)',
+                            boxShadow: '0px 2px 8px rgba(33, 150, 243, 0.15)',
+                            minWidth: '200px',
+                            position: 'relative',
+                        }}
+                    >
+                        {/* Date and Day */}
+                        <Typography
+                            variant="body2"
+                            sx={{
+                                color: '#1565C0', // Dark blue text
+                                fontWeight: 500,
+                                fontSize: '0.875rem',
+                                lineHeight: 1.2,
+                                mb: 0.5,
+                            }}
+                        >
+                            {formatDate(currentTime)}
+                        </Typography>
+                        {/* Time */}
+                        <Typography
+                            variant="h5"
+                            sx={{
+                                color: '#1565C0', // Dark blue text
+                                fontWeight: 700,
+                                fontSize: '1.75rem',
+                                lineHeight: 1.2,
+                                fontFamily: 'monospace',
+                                letterSpacing: '0.05em',
+                            }}
+                        >
+                            {formatTime(currentTime)}
+                        </Typography>
+                    </Box>
 
                     {/* Navbatlar (Queues) Icon */}
                     <IconButton

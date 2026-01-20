@@ -623,6 +623,15 @@ const resources = {
             "working_hours_summary": "Иш вақти умумий кўриниши",
             "total_transaction_amount": "Умумий транзакция суммаси",
 
+            // Week Days
+            "monday": "Душанба",
+            "tuesday": "Сешанба",
+            "wednesday": "Чоршанба",
+            "thursday": "Пайшанба",
+            "friday": "Жума",
+            "saturday": "Шанба",
+            "sunday": "Якшанба",
+
         }
     },
     ru: {
@@ -1237,6 +1246,15 @@ const resources = {
             "doctor_name": "Имя врача",
             "working_hours_summary": "Сводка рабочих часов",
             "total_transaction_amount": "Общая сумма транзакций",
+
+            // Week Days
+            "monday": "Понедельник",
+            "tuesday": "Вторник",
+            "wednesday": "Среда",
+            "thursday": "Четверг",
+            "friday": "Пятница",
+            "saturday": "Суббота",
+            "sunday": "Воскресенье",
 
         }
     }

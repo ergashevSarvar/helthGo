@@ -407,7 +407,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
 
     const formatTime = (minutes) => {
         if (!minutes || minutes === 0) return '-';
-        return `${minutes} daqiqa`;
+        return `${minutes}`;
     };
 
     const content = (
@@ -476,11 +476,6 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }} align="center">Botda ko'rinishi</TableCell>
-                                    <TableCell sx={{ 
-                                        fontWeight: 600,
-                                        color: 'text.primary',
-                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Yuqori kategoriya</TableCell>
                                     <TableCell sx={{ 
                                         fontWeight: 600,
@@ -501,12 +496,12 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>O'rtacha muolaja vaqti</TableCell>
+                                    }}>O'rtacha muolaja vaqti (daqiqa)</TableCell>
                                     <TableCell sx={{ 
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Tanaffus vaqti</TableCell>
+                                    }}>Tanaffus vaqti (daqiqa)</TableCell>
                                     <TableCell sx={{ 
                                         fontWeight: 600,
                                         color: 'text.primary',
@@ -564,40 +559,6 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                             <Typography variant="body2">
                                                 {category.nameRu || '-'}
                                             </Typography>
-                                        </TableCell>
-                                        <TableCell sx={{
-                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
-                                            color: 'text.primary',
-                                        }} align="center">
-                                            <Box
-                                                sx={{
-                                                    display: 'inline-flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    width: 28,
-                                                    height: 28,
-                                                    borderRadius: '6px',
-                                                    backgroundColor: category.show === 1
-                                                        ? 'rgba(76, 175, 80, 0.1)'
-                                                        : 'rgba(244, 67, 54, 0.1)',
-                                                }}
-                                            >
-                                                {category.show === 1 ? (
-                                                    <VisibilityIcon 
-                                                        sx={{ 
-                                                            color: '#4caf50',
-                                                            fontSize: 18,
-                                                        }} 
-                                                    />
-                                                ) : (
-                                                    <VisibilityOffIcon 
-                                                        sx={{ 
-                                                            color: '#f44336',
-                                                            fontSize: 18,
-                                                        }} 
-                                                    />
-                                                )}
-                                            </Box>
                                         </TableCell>
                                         <TableCell sx={{
                                             borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
@@ -705,7 +666,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                 {lowCategories.length === 0 && !loading && (
                                     <TableRow>
                                         <TableCell 
-                                            colSpan={12} 
+                                            colSpan={11} 
                                             align="center" 
                                             sx={{ 
                                                 py: 4,
