@@ -2234,13 +2234,17 @@ export default function Bookings() {
                                     placeholder="+998901234567"
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
-                                            backgroundColor: formData.patientId ? '#e8f5e9' : '#f5f5f5',
+                                            backgroundColor: formData.patientId
+                                                ? (isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9')
+                                                : (isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5'),
                                             borderRadius: '12px',
                                             '&:hover': {
-                                                backgroundColor: formData.patientId ? '#e8f5e9' : '#eeeeee',
+                                                backgroundColor: formData.patientId
+                                                    ? (isDark ? hexToRgba(theme.colors.success, 0.2) : '#e8f5e9')
+                                                    : (isDark ? hexToRgba(theme.colors.primary, 0.12) : '#eeeeee'),
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             },
                                         },
                                     }}
@@ -2299,13 +2303,17 @@ export default function Bookings() {
                                     helperText={formData.patientId ? 'Tug\'ilgan kuni avtomatik to\'ldirildi' : 'Yangi bemor uchun tug\'ilgan kuni'}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
-                                            backgroundColor: formData.patientId ? '#e8f5e9' : '#f5f5f5',
+                                            backgroundColor: formData.patientId
+                                                ? (isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9')
+                                                : (isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5'),
                                             borderRadius: '12px',
                                             '&:hover': {
-                                                backgroundColor: formData.patientId ? '#e8f5e9' : '#eeeeee',
+                                                backgroundColor: formData.patientId
+                                                    ? (isDark ? hexToRgba(theme.colors.success, 0.2) : '#e8f5e9')
+                                                    : (isDark ? hexToRgba(theme.colors.primary, 0.12) : '#eeeeee'),
                                             },
                                             '&.Mui-focused': {
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
                                             },
                                         },
                                     }}
@@ -2694,7 +2702,8 @@ export default function Bookings() {
                                                     const month = String(today.getMonth() + 1).padStart(2, '0');
                                                     const day = String(today.getDate()).padStart(2, '0');
                                                     const currentDate = `${year}-${month}-${day}`;
-                                                    const fullDateTime = `${currentDate}T${time}:00`;
+                                                    const normalizedTime = (time || '').trim();
+                                                    const fullDateTime = `${currentDate}T${normalizedTime}:00`;
                                                     const isSelected = formData.selectedTimeSlot === fullDateTime;
                                                     return (
                                                         <Button
@@ -2703,7 +2712,13 @@ export default function Bookings() {
                                                             onClick={() => {
                                                                 const lowCat = lowCategories.find(lc => lc.id === formData.lowCategoryId || String(lc.id) === String(formData.lowCategoryId));
                                                                 const treatTime = lowCat?.treatTime || 20;
-                                                                const startDateTime = new Date(fullDateTime);
+                                                                const [hourStr, minuteStr] = normalizedTime.split(':');
+                                                                const hour = Number(hourStr);
+                                                                const minute = Number(minuteStr);
+                                                                if (Number.isNaN(hour) || Number.isNaN(minute)) {
+                                                                    return;
+                                                                }
+                                                                const startDateTime = new Date(year, today.getMonth(), today.getDate(), hour, minute, 0);
                                                                 const endDateTime = new Date(startDateTime.getTime() + treatTime * 60000);
                                                                 setFormData(prev => ({
                                                                     ...prev,
