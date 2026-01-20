@@ -41,6 +41,8 @@ import 'react-quill/dist/quill.snow.css';
 import { QRCodeSVG } from 'qrcode.react';
 import logoImage from '../assets/logo_main.png';
 import * as mammoth from 'mammoth/mammoth.browser';
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 import ModernLayout from '../components/ModernLayout';
 import api from '../api/axios';
 import { setFavicon } from '../utils/favicon';
@@ -88,6 +90,7 @@ export default function DoctorPatients() {
     const [reportContent, setReportContent] = useState('');
     const { t, i18n } = useTranslation();
     const wordInputRef = useRef(null);
+    const previewPageRefs = useRef([]);
 
 
     useEffect(() => {
@@ -856,7 +859,7 @@ export default function DoctorPatients() {
             .join('');
     };
 
-    const splitContentIntoPages = (html, maxChars = 4200) => {
+    const splitContentIntoPages = (html, maxChars = 2600, maxBlocks = 18) => {
         if (!html) return [''];
         const parts = html
             .split(/<\/p>/i)
@@ -866,12 +869,15 @@ export default function DoctorPatients() {
 
         const pages = [];
         let current = '';
+        let blocks = 0;
         parts.forEach((part) => {
-            if ((current + part).length > maxChars && current) {
+            if (((current + part).length > maxChars || blocks >= maxBlocks) && current) {
                 pages.push(current);
                 current = part;
+                blocks = 1;
             } else {
                 current += part;
+                blocks += 1;
             }
         });
         if (current) pages.push(current);
@@ -953,6 +959,39 @@ export default function DoctorPatients() {
         } catch (error) {
             console.error('Error importing word file:', error);
             toast.error('Word faylini yuklashda xatolik', {
+                position: 'top-right',
+                autoClose: 3000,
+            });
+        }
+    };
+
+    const handleExportPdf = async () => {
+        try {
+            const pages = previewPageRefs.current.filter(Boolean);
+            if (pages.length === 0) {
+                toast.error('PDF tayyorlash uchun sahifa topilmadi', {
+                    position: 'top-right',
+                    autoClose: 3000,
+                });
+                return;
+            }
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            for (let i = 0; i < pages.length; i += 1) {
+                const canvas = await html2canvas(pages[i], {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                });
+                const imgData = canvas.toDataURL('image/png');
+                if (i > 0) {
+                    pdf.addPage();
+                }
+                pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
+            }
+            pdf.save('Xulosa.pdf');
+        } catch (error) {
+            console.error('Error exporting PDF:', error);
+            toast.error(t('pdf_generation_error') || 'PDF yaratishda xatolik', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1474,6 +1513,18 @@ export default function DoctorPatients() {
                                 >
                                     {savingReport ? '...' : (t('save') || 'Saqlash')}
                                 </Button>
+                                <Button
+                                    variant="outlined"
+                                    onClick={handleExportPdf}
+                                    sx={{
+                                        borderRadius: '8px',
+                                        textTransform: 'none',
+                                        fontWeight: 600,
+                                        px: 2,
+                                    }}
+                                >
+                                    PDF yuklab olish
+                                </Button>
                                 <IconButton 
                                     onClick={handleCloseReport} 
                                     size="small"
@@ -1577,6 +1628,7 @@ export default function DoctorPatients() {
                                             fontFamily: 'Times New Roman, serif',
                                             boxSizing: 'border-box',
                                         }}
+                                        ref={(el) => { previewPageRefs.current[index] = el; }}
                                     >
                                         {index === 0 && (
                                             <>
@@ -1630,19 +1682,32 @@ export default function DoctorPatients() {
                                                 </Box>
 
                                                 {/* Patient Info */}
-                                                <Box sx={{ mb: 2, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
-                                                    <Typography sx={{ fontSize: '12px' }}>
-                                                        <strong>Bemor:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}
-                                                    </Typography>
-                                                    <Typography sx={{ fontSize: '12px' }}>
-                                                        <strong>Telefon:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}
-                                                    </Typography>
-                                                    <Typography sx={{ fontSize: '12px' }}>
-                                                        <strong>Xizmat:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}
-                                                    </Typography>
-                                                    <Typography sx={{ fontSize: '12px' }}>
-                                                        <strong>Tashrif sanasi:</strong> {reportBooking?.startTime ? formatDate(reportBooking.startTime) : '—'}
-                                                    </Typography>
+                                                <Box
+                                                    sx={{
+                                                        mb: 2,
+                                                        display: 'flex',
+                                                        justifyContent: 'space-between',
+                                                        gap: 4,
+                                                        maxWidth: '520px',
+                                                        mx: 'auto',
+                                                    }}
+                                                >
+                                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                        <Typography sx={{ fontSize: '12px' }}>
+                                                            <strong>Bemor:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}
+                                                        </Typography>
+                                                        <Typography sx={{ fontSize: '12px' }}>
+                                                            <strong>Xizmat:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}
+                                                        </Typography>
+                                                    </Box>
+                                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                        <Typography sx={{ fontSize: '12px' }}>
+                                                            <strong>Telefon:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}
+                                                        </Typography>
+                                                        <Typography sx={{ fontSize: '12px' }}>
+                                                            <strong>Tashrif sanasi:</strong> {reportBooking?.startTime ? formatDate(reportBooking.startTime) : '—'}
+                                                        </Typography>
+                                                    </Box>
                                                 </Box>
 
                                                 <Divider sx={{ mb: 2 }} />
@@ -1650,8 +1715,21 @@ export default function DoctorPatients() {
                                         )}
 
                                         {/* Body Content */}
-                                        <Box sx={{ fontSize: '12px', lineHeight: 1.8, minHeight: index === 0 ? '165mm' : '210mm', textAlign: 'justify' }}
-                                             dangerouslySetInnerHTML={{ __html: pageContent }} />
+                                        <Box
+                                            sx={{
+                                                fontSize: '12px',
+                                                lineHeight: 1.8,
+                                                minHeight: index === 0 ? '165mm' : '210mm',
+                                                maxHeight: index === 0 ? '165mm' : '210mm',
+                                                overflow: 'hidden',
+                                                textAlign: 'justify',
+                                                '& .ql-align-center': { textAlign: 'center' },
+                                                '& .ql-align-right': { textAlign: 'right' },
+                                                '& .ql-align-justify': { textAlign: 'justify' },
+                                                '& p': { margin: '0 0 6mm 0' },
+                                            }}
+                                            dangerouslySetInnerHTML={{ __html: pageContent }}
+                                        />
 
                                         {/* Footer */}
                                         <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0' }}>
