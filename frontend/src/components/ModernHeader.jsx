@@ -127,21 +127,24 @@ export default function ModernHeader({ user, title }) {
             position="fixed"
             elevation={0}
             sx={{
-                left: '20px', // Static 20px left position
-                width: 'calc(100vw - 20px)', // Static width calculation
-                background: 'transparent !important',
-                backgroundColor: 'transparent !important',
-                boxShadow: 'none !important',
-                borderBottom: 'none',
-                backdropFilter: 'none',
-                WebkitBackdropFilter: 'none',
+                left: 0,
+                right: 0,
+                width: '100vw',
+                background: isDark ? 'rgba(26, 26, 26, 0.7)' : 'rgba(255, 255, 255, 0.65)',
+                borderBottom: isDark
+                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                    : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                boxShadow: isDark
+                    ? '0 8px 32px rgba(0, 0, 0, 0.35)'
+                    : `0 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                backdropFilter: 'blur(20px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
             }}
         >
             <Toolbar sx={{ 
                 minHeight: '64px !important', 
                 px: 3,
-                background: 'transparent !important',
-                backgroundColor: 'transparent !important',
+                background: 'transparent',
                 justifyContent: 'space-between',
             }}>
                 {/* Left side - Sidebar Toggle Icon and User Full Name */}
@@ -183,12 +186,6 @@ export default function ModernHeader({ user, title }) {
                             px: 1.5,
                             py: 0.8,
                             borderRadius: '8px',
-                            backgroundColor: isDark 
-                                ? hexToRgba(theme.colors.primary, 0.1)
-                                : hexToRgba(theme.colors.primary, 0.05),
-                            border: isDark 
-                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
-                                : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                             transition: 'all 0.2s',
                             position: 'relative',
                             zIndex: 11,
@@ -216,12 +213,9 @@ export default function ModernHeader({ user, title }) {
                             flexDirection: 'column',
                             px: 2,
                             py: 1,
-                            borderRadius: '10px',
-                            backgroundColor: '#E3F2FD', // Light blue background
-                            border: '1px solid rgba(33, 150, 243, 0.3)',
-                            boxShadow: '0px 2px 6px rgba(33, 150, 243, 0.12)',
                             minWidth: '170px',
-                            position: 'relative',
+                            alignItems: 'center',
+                            textAlign: 'center',
                         }}
                     >
                         {/* Date and Day */}
@@ -304,16 +298,9 @@ export default function ModernHeader({ user, title }) {
                             px: 2,
                             py: 1,
                             borderRadius: '12px',
-                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
-                            background: isDark ? 'rgba(26, 26, 26, 0.8)' : 'rgba(255, 255, 255, 0.6)',
-                            backdropFilter: 'blur(20px) saturate(180%)',
-                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                            boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : '0px 4px 16px rgba(0, 0, 0, 0.08)',
                             transition: 'all 0.2s ease',
                             '&:hover': {
-                                background: isDark ? 'rgba(26, 26, 26, 0.95)' : 'rgba(255, 255, 255, 0.75)',
                                 transform: 'translateY(-1px)',
-                                boxShadow: isDark ? '0px 6px 20px rgba(0, 0, 0, 0.4)' : '0px 6px 20px rgba(0, 0, 0, 0.12)',
                             },
                         }}
                     >

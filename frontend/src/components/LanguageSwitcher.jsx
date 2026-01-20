@@ -80,12 +80,9 @@ export default function LanguageSwitcher() {
                     px: 1.5,
                     py: 0.8,
                     borderRadius: '8px',
-                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.1) : hexToRgba(theme.colors.primary, 0.05),
-                    border: isDark ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                     transition: 'all 0.2s',
                     '&:hover': {
-                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : hexToRgba(theme.colors.primary, 0.1),
-                        borderColor: theme.colors.primary,
+                        color: theme.colors.primary,
                     },
                 }}
             >

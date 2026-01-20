@@ -65,8 +65,17 @@ export default function InterfaceSettings({ open, onClose }) {
                 sx: {
                     width: { xs: '85vw', sm: 400 },
                     maxWidth: 400,
-                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
-                    backgroundImage: 'none',
+                    background: isDark
+                        ? `linear-gradient(180deg, ${theme.colors.surface} 0%, rgba(26, 26, 26, 0.9) 100%)`
+                        : `linear-gradient(180deg, #ffffff 0%, ${theme.colors.primary}08 100%)`,
+                    border: isDark
+                        ? `1px solid ${theme.colors.primary}30`
+                        : `1px solid ${theme.colors.primary}20`,
+                    boxShadow: isDark
+                        ? '0 16px 48px rgba(0, 0, 0, 0.45)'
+                        : `0 16px 48px ${theme.colors.primary}25`,
+                    backdropFilter: 'blur(20px) saturate(180%)',
+                    WebkitBackdropFilter: 'blur(20px) saturate(180%)',
                 }
             }}
         >
@@ -74,7 +83,7 @@ export default function InterfaceSettings({ open, onClose }) {
                 p: 3, 
                 height: '100%', 
                 overflowY: 'auto',
-                backgroundColor: isDark ? theme.colors.surface : 'transparent',
+                backgroundColor: 'transparent',
             }}>
                 {/* Header */}
                 <Box
@@ -84,7 +93,9 @@ export default function InterfaceSettings({ open, onClose }) {
                         alignItems: 'center',
                         mb: 3,
                         pb: 2,
-                        borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                        borderBottom: isDark
+                            ? `1px solid ${theme.colors.primary}30`
+                            : `1px solid ${theme.colors.primary}20`,
                     }}
                 >
                     <Typography variant="h6" fontWeight="bold" sx={{ color: 'text.primary' }}>
