@@ -39,70 +39,58 @@ public class BookingReminderService {
     @Autowired
     private TelegramBotService telegramBotService;
 
-    // Track sent reminders to avoid duplicates (bookingId + reminderHour)
-    private final Set<String> sentReminders = new HashSet<>();
-
-    // Reminder hours: 24, 12, 3, 1 hours before appointment
-    private static final int[] REMINDER_HOURS = {24, 12, 3, 1};
+    // Track sent reminders for today (bookingId + date) to avoid duplicates
+    private final Set<String> sentRemindersToday = new HashSet<>();
 
     /**
-     * Scheduled task that runs every 5 minutes
-     * Checks for bookings that need reminder notifications
+     * Scheduled task that runs every 2 hours at even hours (02:00, 04:00, 06:00, 08:00, etc.)
+     * Sends reminders to all patients who have appointments today
      */
-    @Scheduled(fixedRate = 300000) // 5 minutes = 300000 milliseconds
+    @Scheduled(cron = "0 0 0/2 * * ?") // Every 2 hours at minute 0 (00:00, 02:00, 04:00, etc.)
     public void checkAndSendReminders() {
         try {
-            System.out.println("BookingReminderService: Checking for reminders at " + LocalDateTime.now());
-            
             LocalDateTime now = LocalDateTime.now();
+            System.out.println("BookingReminderService: Checking for today's reminders at " + now);
             
-            // Get all paid bookings that haven't started yet (start_time > now)
-            LocalDateTime futureTime = now.plusDays(2); // Check bookings up to 2 days in the future
-            List<Booking> allFutureBookings = bookingRepository.findPaidBookingsByStartTimeRange(now, futureTime);
+            // Get today's date boundaries (start of day and end of day)
+            LocalDateTime todayStart = now.toLocalDate().atStartOfDay();
+            LocalDateTime todayEnd = todayStart.plusDays(1).minusSeconds(1);
             
-            System.out.println("Found " + allFutureBookings.size() + " future paid bookings");
+            // Get all paid bookings for today that haven't started yet (start_time > now)
+            List<Booking> todayBookings = bookingRepository.findPaidBookingsByStartTimeRange(todayStart, todayEnd);
             
-            // Check each booking for reminder times
-            for (Booking booking : allFutureBookings) {
+            System.out.println("Found " + todayBookings.size() + " paid bookings for today");
+            
+            // Clear yesterday's reminders if it's a new day
+            String todayDate = now.toLocalDate().toString();
+            
+            // Filter bookings that are in the future (start_time > now)
+            int remindersSent = 0;
+            for (Booking booking : todayBookings) {
                 if (booking.getStartTime() == null) {
                     continue;
                 }
                 
-                // Calculate exact time difference in minutes
-                long minutesUntilStart = java.time.Duration.between(now, booking.getStartTime()).toMinutes();
-                
-                // Only process bookings that are in the future
-                if (minutesUntilStart <= 0) {
-                    continue;
-                }
-                
-                // Check each reminder time (24h, 12h, 3h, 1h)
-                for (int hours : REMINDER_HOURS) {
-                    // Calculate target minutes (e.g., 24 hours = 1440 minutes)
-                    long targetMinutes = hours * 60;
+                // Only send reminder if appointment hasn't started yet
+                if (booking.getStartTime().isAfter(now)) {
+                    // Create unique key for today's reminder (bookingId + date)
+                    String reminderKey = booking.getId() + "_" + todayDate;
                     
-                    // Check if we're within the reminder window (with 10-minute tolerance)
-                    // For example, if reminder is at 24 hours (1440 min), check if we're between 1430-1450 minutes
-                    if (minutesUntilStart >= (targetMinutes - 10) && minutesUntilStart <= (targetMinutes + 10)) {
-                        
-                        // Create unique key for this reminder
-                        String reminderKey = booking.getId() + "_" + hours + "h";
-                        
-                        // Check if we already sent this reminder
-                        if (!sentReminders.contains(reminderKey)) {
-                            System.out.println("Sending " + hours + "h reminder for booking " + booking.getId() + 
-                                             " (minutes until start: " + minutesUntilStart + ")");
-                            sendReminder(booking, hours, minutesUntilStart);
-                            sentReminders.add(reminderKey);
-                            
-                            // Clean up old reminders (older than 25 hours to keep memory usage low)
-                            if (sentReminders.size() > 1000) {
-                                sentReminders.clear();
-                            }
-                        }
+                    // Check if we already sent reminder for this booking today
+                    if (!sentRemindersToday.contains(reminderKey)) {
+                        System.out.println("Sending reminder for booking " + booking.getId() + 
+                                         " (start_time: " + booking.getStartTime() + ")");
+                        sendReminder(booking);
+                        sentRemindersToday.add(reminderKey);
+                        remindersSent++;
                     }
                 }
             }
+            
+            // Clean up old reminders (keep only today's)
+            sentRemindersToday.removeIf(key -> !key.endsWith("_" + todayDate));
+            
+            System.out.println("Sent " + remindersSent + " reminders for today");
             
         } catch (Exception e) {
             System.err.println("Error in BookingReminderService: " + e.getMessage());
@@ -113,7 +101,7 @@ public class BookingReminderService {
     /**
      * Send reminder message to patient
      */
-    private void sendReminder(Booking booking, int reminderHours, long minutesUntilStart) {
+    private void sendReminder(Booking booking) {
         try {
             // Get patient
             String patientId = booking.getPatientId();
@@ -130,6 +118,14 @@ public class BookingReminderService {
             }
             
             User patient = patientOpt.get();
+            
+            // Check if user is a patient (user_type should be "patient" or "user")
+            String userType = patient.getUserType();
+            if (userType == null || (!userType.equalsIgnoreCase("patient") && !userType.equalsIgnoreCase("user"))) {
+                System.out.println("User is not a patient (user_type: " + userType + ") for booking: " + booking.getId());
+                return;
+            }
+            
             String chatId = patient.getTelegramId();
             if (chatId == null || chatId.isEmpty()) {
                 return;
@@ -138,12 +134,17 @@ public class BookingReminderService {
             
             // Get doctor
             String doctorName = "Noma'lum";
+            String doctorRoom = null;
             String doctorId = booking.getDoctorId();
             if (doctorId != null && !doctorId.isEmpty()) {
                 Optional<User> doctorOpt = userRepository.findById(doctorId);
                 if (doctorOpt.isPresent()) {
                     User doctor = doctorOpt.get();
                     doctorName = buildFullName(doctor.getLastname(), doctor.getFirstname(), doctor.getMiddlename());
+                    // Get doctor room number
+                    if (doctor.getRoom() != null) {
+                        doctorRoom = String.valueOf(doctor.getRoom());
+                    }
                 }
             }
             
@@ -197,7 +198,7 @@ public class BookingReminderService {
                 booking.getStartTime().format(formatter) : "Noma'lum";
             
             // Build message
-            String message = buildReminderMessage(lang, patientName, doctorName, serviceName, startTimeStr, reminderHours);
+            String message = buildReminderMessage(lang, patientName, doctorName, doctorRoom, serviceName, startTimeStr);
             
             // Send message
             telegramBotService.sendReminderMessage(chatId, message);
@@ -214,18 +215,28 @@ public class BookingReminderService {
      * Build reminder message in requested format
      */
     private String buildReminderMessage(String lang, String patientName, String doctorName, 
-                                       String serviceName, String startTimeStr, int reminderHours) {
+                                       String doctorRoom, String serviceName, String startTimeStr) {
+        // Build doctor room text if available
+        String doctorRoomText = "";
+        if (doctorRoom != null && !doctorRoom.isEmpty()) {
+            doctorRoomText = "\n🏠 <b>Xona:</b> " + doctorRoom + "-Xona";
+        }
+        
         if (lang.equals("ru")) {
+            String roomTextRu = "";
+            if (doctorRoom != null && !doctorRoom.isEmpty()) {
+                roomTextRu = "\n🏠 <b>Кабинет:</b> " + doctorRoom;
+            }
             return "📍 <b>НАПОМИНАНИЕ!</b>\n" +
                    "👤 <b>Пациент:</b> " + patientName + "\n" +
-                   "👤 <b>Доктор:</b> " + doctorName + "\n" +
+                   "👤 <b>Доктор:</b> " + doctorName + roomTextRu + "\n" +
                    "   <b>Услуга:</b> " + serviceName + "\n" +
                    " <b>Время начала:</b> " + startTimeStr + "\n\n" +
                    "Просим вас не опаздывать на прием к врачу!";
         } else {
             return "📍 <b>ESLATMA!</b>\n" +
                    "👤 <b>Bemor:</b> " + patientName + "\n" +
-                   "👨‍⚕️ <b>Doktor:</b> " + doctorName + "\n" +
+                   "👨‍⚕️ <b>Doktor:</b> " + doctorName + doctorRoomText + "\n" +
                    "🏥 <b>Xizmat:</b> " + serviceName + "\n" +
                    "⏰ <b>boshlanish vaqti:</b> " + startTimeStr + "\n\n" +
                    "❗ Do'ktor qabuliga kechikmasdan yetib kelishingizni so'rab qolamiz!";

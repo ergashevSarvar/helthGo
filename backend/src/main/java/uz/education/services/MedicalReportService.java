@@ -29,15 +29,7 @@ public class MedicalReportService {
             System.out.println("=== MEDICAL REPORT SERVICE - CREATE OR UPDATE ===");
             System.out.println("Request ID: " + request.getId());
             System.out.println("Booking ID: " + request.getBookingId());
-            System.out.println("Complaints: [" + request.getComplaints() + "]");
-            System.out.println("Anamnesis Morbi: [" + request.getAnamnesisMorbi() + "]");
-            System.out.println("Anamnesis Vitae: [" + request.getAnamnesisVitae() + "]");
-            System.out.println("Status Praesens Objectivus: [" + request.getStatusPraesensObjectivus() + "]");
-            System.out.println("Status Localis: [" + request.getStatusLocalis() + "]");
-            System.out.println("Examination: [" + (request.getExamination() != null ? request.getExamination().substring(0, Math.min(50, request.getExamination().length())) + "..." : "null") + "]");
-            System.out.println("Diagnosis: [" + request.getDiagnosis() + "]");
-            System.out.println("Recommendation: [" + (request.getRecommendation() != null ? request.getRecommendation().substring(0, Math.min(50, request.getRecommendation().length())) + "..." : "null") + "]");
-            System.out.println("Current Step: " + request.getCurrentStep());
+            System.out.println("Content: [" + (request.getContent() != null ? request.getContent().substring(0, Math.min(50, request.getContent().length())) + "..." : "null") + "]");
             
             MedicalReport report;
             boolean isNew = false;
@@ -77,41 +69,9 @@ public class MedicalReportService {
             }
 
             // Ma'lumotlarni yangilash - faqat null bo'lmagan qiymatlarni
-            if (request.getComplaints() != null) {
-                report.setComplaints(request.getComplaints());
-                System.out.println("Set complaints: " + request.getComplaints());
-            }
-            if (request.getAnamnesisMorbi() != null) {
-                report.setAnamnesisMorbi(request.getAnamnesisMorbi());
-                System.out.println("Set anamnesisMorbi: " + request.getAnamnesisMorbi());
-            }
-            if (request.getAnamnesisVitae() != null) {
-                report.setAnamnesisVitae(request.getAnamnesisVitae());
-                System.out.println("Set anamnesisVitae: " + request.getAnamnesisVitae());
-            }
-            if (request.getStatusPraesensObjectivus() != null) {
-                report.setStatusPraesensObjectivus(request.getStatusPraesensObjectivus());
-                System.out.println("Set statusPraesensObjectivus: " + request.getStatusPraesensObjectivus());
-            }
-            if (request.getStatusLocalis() != null) {
-                report.setStatusLocalis(request.getStatusLocalis());
-                System.out.println("Set statusLocalis: " + request.getStatusLocalis());
-            }
-            if (request.getExamination() != null) {
-                report.setExamination(request.getExamination());
-                System.out.println("Set examination (length): " + request.getExamination().length());
-            }
-            if (request.getDiagnosis() != null) {
-                report.setDiagnosis(request.getDiagnosis());
-                System.out.println("Set diagnosis: " + request.getDiagnosis());
-            }
-            if (request.getRecommendation() != null) {
-                report.setRecommendation(request.getRecommendation());
-                System.out.println("Set recommendation (length): " + request.getRecommendation().length());
-            }
-            if (request.getCurrentStep() != null) {
-                report.setCurrentStep(request.getCurrentStep());
-                System.out.println("Set currentStep: " + request.getCurrentStep());
+            if (request.getContent() != null) {
+                report.setContent(request.getContent());
+                System.out.println("Set content (length): " + request.getContent().length());
             }
             if (request.getIsCompleted() != null) {
                 report.setIsCompleted(request.getIsCompleted());
@@ -129,7 +89,6 @@ public class MedicalReportService {
             responseData.put("patientId", savedReport.getPatientId());
             responseData.put("doctorId", savedReport.getDoctorId());
             responseData.put("bookingId", savedReport.getBookingId());
-            responseData.put("currentStep", savedReport.getCurrentStep());
             responseData.put("isCompleted", savedReport.getIsCompleted());
             responseData.put("qrCodeUrl", "https://mctac.uz/xulosa/" + savedReport.getId());
 

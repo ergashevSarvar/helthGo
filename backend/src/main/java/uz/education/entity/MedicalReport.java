@@ -30,37 +30,9 @@ public class MedicalReport extends AbstractAuditingEntity {
     @Column(name = "booking_id", nullable = false)
     private String bookingId;
 
-    // Step 1 - So'rovnoma (Questionnaire)
-    @Column(name = "complaints", columnDefinition = "TEXT")
-    private String complaints; // Shikoyatlar
-
-    @Column(name = "anamnesis_morbi", columnDefinition = "TEXT")
-    private String anamnesisMorbi; // Kasallik tarixi
-
-    @Column(name = "anamnesis_vitae", columnDefinition = "TEXT")
-    private String anamnesisVitae; // Hayot tarixi
-
-    // Step 2 - Ko'rik (Examination)
-    @Column(name = "status_praesens_objectivus", columnDefinition = "TEXT")
-    private String statusPraesensObjectivus;
-
-    @Column(name = "status_localis", columnDefinition = "TEXT")
-    private String statusLocalis;
-
-    @Column(name = "examination", columnDefinition = "TEXT")
-    private String examination; // Rich text
-
-    // Step 3 - Tashxis (Diagnosis)
-    @Column(name = "diagnosis", columnDefinition = "TEXT")
-    private String diagnosis;
-
-    // Step 4 - Tavsiya (Recommendation)
-    @Column(name = "recommendation", columnDefinition = "TEXT")
-    private String recommendation; // Rich text
-
-    // Qaysi qadamda ekanligini saqlash
-    @Column(name = "current_step")
-    private Integer currentStep = 0;
+    // Rich text content (single editor field)
+    @Column(name = "content", columnDefinition = "TEXT")
+    private String content;
 
     // Xulosa yakunlanganmi
     @Column(name = "is_completed")

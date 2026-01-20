@@ -121,14 +121,7 @@ public class MedicalReportController {
                 pdfData.put("patientId", report.getPatientId());
                 pdfData.put("doctorId", report.getDoctorId());
                 pdfData.put("bookingId", report.getBookingId());
-                pdfData.put("complaints", report.getComplaints());
-                pdfData.put("anamnesisMorbi", report.getAnamnesisMorbi());
-                pdfData.put("anamnesisVitae", report.getAnamnesisVitae());
-                pdfData.put("statusPraesensObjectivus", report.getStatusPraesensObjectivus());
-                pdfData.put("statusLocalis", report.getStatusLocalis());
-                pdfData.put("examination", report.getExamination());
-                pdfData.put("diagnosis", report.getDiagnosis());
-                pdfData.put("recommendation", report.getRecommendation());
+                pdfData.put("content", report.getContent());
                 pdfData.put("isCompleted", report.getIsCompleted());
                 pdfData.put("createdAt", report.getInsTime());
                 

@@ -36,15 +36,11 @@ import {
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import { DocumentEditorContainerComponent } from '@syncfusion/ej2-react-documenteditor';
-import '@syncfusion/ej2-base/styles/material.css';
-import '@syncfusion/ej2-buttons/styles/material.css';
-import '@syncfusion/ej2-inputs/styles/material.css';
-import '@syncfusion/ej2-popups/styles/material.css';
-import '@syncfusion/ej2-lists/styles/material.css';
-import '@syncfusion/ej2-navigations/styles/material.css';
-import '@syncfusion/ej2-splitbuttons/styles/material.css';
-import '@syncfusion/ej2-react-documenteditor/styles/material.css';
+import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
+import { QRCodeSVG } from 'qrcode.react';
+import logoImage from '../assets/logo_main.png';
+import * as mammoth from 'mammoth/mammoth.browser';
 import ModernLayout from '../components/ModernLayout';
 import api from '../api/axios';
 import { setFavicon } from '../utils/favicon';
@@ -89,16 +85,10 @@ export default function DoctorPatients() {
     const [medicalReportId, setMedicalReportId] = useState(null);
     const [savingReport, setSavingReport] = useState(false);
     const [isReadOnly, setIsReadOnly] = useState(false); // Admin va superadmin uchun faqat ko'rish rejimi
-    const [documentEditorReady, setDocumentEditorReady] = useState(false);
+    const [reportContent, setReportContent] = useState('');
     const { t, i18n } = useTranslation();
-    const documentEditorRef = useRef(null);
+    const wordInputRef = useRef(null);
 
-    // Document Editor ready bo'lganda ma'lumotlarni yuklash
-    useEffect(() => {
-        if (documentEditorReady && reportBooking && medicalReportId && documentEditorRef.current) {
-            loadDocumentContent();
-        }
-    }, [documentEditorReady, reportBooking, medicalReportId]);
 
     useEffect(() => {
         setFavicon('/logo_main.png');
@@ -779,7 +769,7 @@ export default function DoctorPatients() {
         // Status is 3 (arrived) yoki admin/superadmin, open the report drawer
         setReportBooking(booking);
         setMedicalReportId(null);
-        setDocumentEditorReady(false);
+        setReportContent('');
         
         // Mavjud xulosa ni tekshirish
         try {
@@ -792,9 +782,11 @@ export default function DoctorPatients() {
                 const existingReport = response.data.data;
                 console.log('Found existing report:', existingReport);
                 setMedicalReportId(existingReport.id);
+                setReportContent(existingReport.content || '');
                 console.log('Report data loaded successfully');
             } else {
                 console.log('No existing report found or resultCode not 0');
+                setReportContent('');
             }
         } catch (error) {
             console.error('=== ERROR LOADING EXISTING REPORT ===');
@@ -820,72 +812,86 @@ export default function DoctorPatients() {
         setReportDrawerOpen(true);
     };
 
-    const handleCloseReport = async () => {
-        // Oynani yopishdan oldin hujjatni saqlash
-        if (documentEditorRef.current && reportBooking) {
-            await saveDocumentContent();
-        }
-        
+    const handleCloseReport = () => {
         setReportDrawerOpen(false);
         setReportBooking(null);
         setMedicalReportId(null);
-        setDocumentEditorReady(false);
+        setReportContent('');
     };
 
-    // Document Editor'dan ma'lumotlarni olish va saqlash
-    const saveDocumentContent = async () => {
-        if (!documentEditorRef.current || !reportBooking) return;
-        
+    const quillModules = useMemo(() => ({
+        toolbar: [
+            [{ header: [1, 2, 3, false] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ list: 'ordered' }, { list: 'bullet' }],
+            [{ align: [] }],
+            [{ color: [] }, { background: [] }],
+            ['link'],
+            ['clean'],
+        ],
+    }), []);
+
+    const quillFormats = [
+        'header', 'bold', 'italic', 'underline', 'strike',
+        'list', 'bullet', 'align', 'color', 'background', 'link'
+    ];
+
+    const escapeHtml = (value) => {
+        return value
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    };
+
+    const plainTextToHtml = (text) => {
+        if (!text) return '';
+        return text
+            .split(/\n{2,}/)
+            .map((paragraph) => {
+                const safe = escapeHtml(paragraph).replace(/\n/g, '<br/>');
+                return `<p>${safe}</p>`;
+            })
+            .join('');
+    };
+
+    const handleSaveReport = async () => {
+        if (!reportBooking) return;
+        if (isReadOnly) {
+            toast.info(t('read_only') || 'Faqat ko‘rish rejimi');
+            return;
+        }
         setSavingReport(true);
         try {
-            const documentEditor = documentEditorRef.current.documentEditor;
-            if (!documentEditor) {
-                console.error('Document editor not ready');
-                return;
-            }
-            
-            // Document'ni SFDT formatida olish
-            const sfdtContent = JSON.stringify(documentEditor.serialize());
-            
             const requestData = {
                 id: medicalReportId,
                 patientId: reportBooking.patient?.id || reportBooking.patientId,
                 doctorId: userData?.id,
                 bookingId: reportBooking.id,
-                documentContent: sfdtContent, // Yangi field: documentContent
-                isCompleted: true
+                content: reportContent || '',
+                isCompleted: true,
             };
 
-            console.log('=== SAVING MEDICAL REPORT ===');
-            console.log('Medical Report ID:', medicalReportId);
-            console.log('Document Content Length:', sfdtContent.length);
-
             const response = await api.post('/api/medical-report/save', requestData);
-            
-            console.log('=== SAVE RESPONSE ===');
-            console.log('Response:', response.data);
-            
             if (response.data.resultCode === 0) {
                 const savedData = response.data.data;
                 if (savedData?.id) {
                     setMedicalReportId(savedData.id);
-                    console.log('Medical Report ID updated to:', savedData.id);
                 }
-                toast.success('Ma\'lumotlar saqlandi', {
+                toast.success(t('saved') || 'Ma\'lumotlar saqlandi', {
                     position: 'top-right',
                     autoClose: 2000,
                 });
             } else {
-                toast.error(response.data.resultNote || 'Xatolik yuz berdi', {
+                toast.error(response.data.resultNote || t('error_occurred') || 'Xatolik yuz berdi', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
             }
         } catch (error) {
-            console.error('=== ERROR SAVING MEDICAL REPORT ===');
-            console.error('Error:', error);
-            console.error('Error response:', error.response?.data);
-            toast.error('Xulosa saqlashda xatolik', {
+            console.error('Error saving medical report:', error);
+            toast.error(t('error_occurred') || 'Xulosa saqlashda xatolik', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -894,62 +900,35 @@ export default function DoctorPatients() {
         }
     };
 
-    // Document ma'lumotlarini yuklash
-    const loadDocumentContent = async () => {
-        if (!documentEditorRef.current || !medicalReportId) return;
-        
-        try {
-            const response = await api.get(`/api/medical-report/${medicalReportId}`);
-            if (response.data.resultCode === 0 && response.data.data?.documentContent) {
-                const documentEditor = documentEditorRef.current.documentEditor;
-                if (documentEditor) {
-                    const sfdtContent = JSON.parse(response.data.data.documentContent);
-                    documentEditor.open(JSON.stringify(sfdtContent));
-                    console.log('Document content loaded successfully');
-                }
-            }
-        } catch (error) {
-            console.error('Error loading document content:', error);
+    const handleWordUploadClick = () => {
+        if (wordInputRef.current) {
+            wordInputRef.current.value = '';
+            wordInputRef.current.click();
         }
     };
 
-    // Document Editor ready bo'lganda
-    const onDocumentEditorCreated = () => {
-        console.log('Document Editor created');
-        setDocumentEditorReady(true);
-        
-        if (documentEditorRef.current && documentEditorRef.current.documentEditor) {
-            const documentEditor = documentEditorRef.current.documentEditor;
-            
-            // Read-only rejimini o'rnatish
-            if (isReadOnly) {
-                documentEditor.enableReadOnlyMode();
-            } else {
-                documentEditor.disableReadOnlyMode();
-            }
-        }
-    };
-
-    // Export to PDF using DocumentEditor
-    const exportToPDF = async () => {
-        if (!documentEditorRef.current || !documentEditorRef.current.documentEditor) {
-            toast.error('Document editor not ready', { position: 'top-right', autoClose: 3000 });
-            return;
-        }
-
-        try {
-            const documentEditor = documentEditorRef.current.documentEditor;
-            
-            // Export to PDF
-            documentEditor.export('Pdf', 'Xulosa.pdf');
-            
-            toast.success(t('pdf_generated_success') || 'PDF muvaffaqiyatli yaratildi', {
+    const handleWordFileChange = async (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        if (!file.name.toLowerCase().endsWith('.docx')) {
+            toast.error('Faqat .docx fayllar qo‘llab-quvvatlanadi', {
                 position: 'top-right',
                 autoClose: 3000,
             });
+            return;
+        }
+        try {
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.extractRawText({ arrayBuffer });
+            const htmlContent = plainTextToHtml(result.value || '');
+            setReportContent(htmlContent);
+            toast.success('Word matni yuklandi', {
+                position: 'top-right',
+                autoClose: 2000,
+            });
         } catch (error) {
-            console.error('Error exporting PDF:', error);
-            toast.error(t('pdf_generation_error') || 'PDF yaratishda xatolik', {
+            console.error('Error importing word file:', error);
+            toast.error('Word faylini yuklashda xatolik', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1418,7 +1397,7 @@ export default function DoctorPatients() {
                     onClose={handleCloseReport}
                     sx={{
                         '& .MuiDrawer-paper': {
-                            width: '100%',
+                            width: { xs: '100vw', md: '80vw' },
                             maxWidth: '100vw',
                             background: isDark 
                                 ? theme.colors.surface 
@@ -1456,7 +1435,7 @@ export default function DoctorPatients() {
                                 <Button
                                     variant="contained"
                                     startIcon={<SaveIcon />}
-                                    onClick={saveDocumentContent}
+                                    onClick={handleSaveReport}
                                     disabled={savingReport || isReadOnly}
                                     sx={{
                                         borderRadius: '8px',
@@ -1486,55 +1465,177 @@ export default function DoctorPatients() {
                             </Box>
                         </Box>
 
-                        {/* Document Editor Content - Full Screen Word-like Editor */}
-                        <Box sx={{ 
-                            flex: 1, 
-                            overflow: 'hidden',
-                            position: 'relative',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            height: '100%',
-                            width: '100%',
-                        }}>
-                            {/* Syncfusion Document Editor - Full Screen */}
-                            <Box sx={{ 
+                        {/* Editor + Preview */}
+                        <Box
+                            sx={{
                                 flex: 1,
-                                width: '100%',
-                                height: '100%',
                                 display: 'flex',
-                                flexDirection: 'column',
-                                '& .e-de-ctnr-main': {
-                                    height: '100% !important',
-                                    width: '100% !important',
-                                },
-                                '& .e-de-ctnr-content': {
-                                    height: '100% !important',
-                                    width: '100% !important',
-                                },
-                                '& .e-de-ctnr-toolbar': {
-                                    backgroundColor: isDark 
-                                        ? hexToRgba(theme.colors.primary, 0.08) 
-                                        : '#f5f5f5',
-                                },
-                            }}>
-                                <DocumentEditorContainerComponent
-                                    ref={documentEditorRef}
-                                    id="documentEditor"
-                                    height="100%"
-                                    width="100%"
-                                    enableToolbar={true}
-                                    toolbarMode="Ribbon"
-                                    created={onDocumentEditorCreated}
-                                    enableRtl={false}
-                                    locale={i18n.language === 'ru' ? 'ru' : 'en-US'}
-                                    enableSpellCheck={false}
-                                    enableSfdtExport={true}
-                                    enableWordExport={true}
-                                    enableTextExport={true}
-                                    enableSelection={true}
-                                    enableEditor={!isReadOnly}
-                                    enableEditorHistory={true}
-                                />
+                                gap: 2,
+                                p: 2,
+                                overflow: 'hidden',
+                            }}
+                        >
+                            {/* Left - Rich Text Editor */}
+                            <Box sx={{ flex: '0 0 45%', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                <Paper
+                                    sx={{
+                                        p: 2,
+                                        borderRadius: 2,
+                                        border: isDark
+                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.04) : '#ffffff',
+                                    }}
+                                >
+                                    <ReactQuill
+                                        theme="snow"
+                                        value={reportContent}
+                                        onChange={setReportContent}
+                                        readOnly={isReadOnly}
+                                        modules={quillModules}
+                                        formats={quillFormats}
+                                        style={{ height: '360px' }}
+                                    />
+                                </Paper>
+
+                                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', justifyContent: 'space-between' }}>
+                                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                                        <input
+                                            ref={wordInputRef}
+                                            type="file"
+                                            accept=".docx"
+                                            style={{ display: 'none' }}
+                                            onChange={handleWordFileChange}
+                                        />
+                                        <Button
+                                            variant="outlined"
+                                            onClick={handleWordUploadClick}
+                                            disabled={isReadOnly}
+                                            sx={{ textTransform: 'none', borderRadius: 2 }}
+                                        >
+                                            Word yuklash (.docx)
+                                        </Button>
+                                    </Box>
+                                    <Button
+                                        variant="contained"
+                                        onClick={handleSaveReport}
+                                        disabled={savingReport || isReadOnly}
+                                        sx={{
+                                            borderRadius: 2,
+                                            textTransform: 'none',
+                                            fontWeight: 600,
+                                            px: 3,
+                                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                            '&:hover': {
+                                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primaryDark} 100%)`,
+                                            },
+                                        }}
+                                    >
+                                        {savingReport ? '...' : (t('save') || 'Saqlash')}
+                                    </Button>
+                                </Box>
+                            </Box>
+
+                            {/* Right - A4 Preview */}
+                            <Box sx={{ flex: '1 1 55%', overflow: 'auto', display: 'flex', justifyContent: 'center' }}>
+                                <Paper
+                                    elevation={2}
+                                    sx={{
+                                        p: 5,
+                                        backgroundColor: '#fff',
+                                        width: '210mm',
+                                        minHeight: '297mm',
+                                        fontFamily: 'Times New Roman, serif',
+                                        boxSizing: 'border-box',
+                                    }}
+                                >
+                                    {/* Header */}
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
+                                        {/* Left - Address */}
+                                        <Box sx={{ flex: 1 }}>
+                                            <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
+                                                Адрес: г.Ташкент
+                                            </Typography>
+                                            <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
+                                                Учтепинский район,
+                                            </Typography>
+                                            <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
+                                                ул.Ковунчи, 31 квартал.
+                                            </Typography>
+                                            <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>
+                                                Телефоны : (55)506 03 03
+                                            </Typography>
+                                            <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
+                                                (99)050 03 03 (55)510 03 03
+                                            </Typography>
+                                        </Box>
+
+                                        {/* Center - Logo */}
+                                        <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
+                                            <Box component="img" src={logoImage} alt="Hadicha Medical Logo" sx={{ width: 140, height: 140, objectFit: 'contain' }} />
+                                        </Box>
+
+                                        {/* Right - QR Code */}
+                                        <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+                                            <Box sx={{
+                                                p: 1.5,
+                                                borderRadius: '16px',
+                                                background: 'linear-gradient(145deg, #e6f4f7 0%, #d0eef3 50%, #b8e8ef 100%)',
+                                                boxShadow: '0 4px 16px rgba(25, 85, 105, 0.2)',
+                                                border: '2px solid #5ec5d4',
+                                            }}>
+                                                <QRCodeSVG
+                                                    value={medicalReportId ? `${window.location.origin}/xulosa/${medicalReportId}` : window.location.origin}
+                                                    size={100}
+                                                    bgColor="transparent"
+                                                    fgColor="#195569"
+                                                    level="H"
+                                                    imageSettings={{
+                                                        src: logoImage,
+                                                        height: 30,
+                                                        width: 30,
+                                                        excavate: true,
+                                                    }}
+                                                />
+                                            </Box>
+                                        </Box>
+                                    </Box>
+
+                                    {/* Patient Info */}
+                                    <Box sx={{ mb: 2 }}>
+                                        <Typography sx={{ fontSize: '12px', mb: 0.5 }}>
+                                            <strong>Bemor:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}
+                                        </Typography>
+                                        <Typography sx={{ fontSize: '12px', mb: 0.5 }}>
+                                            <strong>Telefon:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}
+                                        </Typography>
+                                        <Typography sx={{ fontSize: '12px', mb: 0.5 }}>
+                                            <strong>Xizmat:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}
+                                        </Typography>
+                                        <Typography sx={{ fontSize: '12px', mb: 0.5 }}>
+                                            <strong>Tashrif sanasi:</strong> {reportBooking?.startTime ? formatDate(reportBooking.startTime) : '—'}
+                                        </Typography>
+                                        <Typography sx={{ fontSize: '12px' }}>
+                                            <strong>Tashrif vaqti:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }) : '—'}
+                                        </Typography>
+                                    </Box>
+
+                                    <Divider sx={{ mb: 2 }} />
+
+                                    {/* Body Content */}
+                                    <Box sx={{ fontSize: '12px', lineHeight: 1.8, minHeight: '180mm' }}
+                                         dangerouslySetInnerHTML={{ __html: reportContent || '' }} />
+
+                                    {/* Footer */}
+                                    <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0' }}>
+                                        <Typography sx={{ fontSize: '12px' }}>
+                                            <strong>Vaqt:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}
+                                        </Typography>
+                                        <Typography sx={{ fontSize: '12px' }}>
+                                            <strong>Doktor:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '—')}
+                                        </Typography>
+                                    </Box>
+                                </Paper>
                             </Box>
                         </Box>
                     </Box>

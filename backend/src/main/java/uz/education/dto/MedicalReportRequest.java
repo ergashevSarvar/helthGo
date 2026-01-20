@@ -15,24 +15,8 @@ public class MedicalReportRequest {
     private String doctorId;
     private String bookingId;
     
-    // Step 1 - So'rovnoma
-    private String complaints;
-    private String anamnesisMorbi;
-    private String anamnesisVitae;
-    
-    // Step 2 - Ko'rik
-    private String statusPraesensObjectivus;
-    private String statusLocalis;
-    private String examination;
-    
-    // Step 3 - Tashxis
-    private String diagnosis;
-    
-    // Step 4 - Tavsiya
-    private String recommendation;
-    
-    // Qaysi qadamda ekanligini saqlash
-    private Integer currentStep;
+    // Rich text content (single editor field)
+    private String content;
     
     // Xulosa yakunlanganmi
     private Boolean isCompleted;
