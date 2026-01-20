@@ -1486,6 +1486,15 @@ export default function DoctorPatients() {
                                             : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                         backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.04) : '#ffffff',
                                     }}
+                                    onDragOver={(event) => {
+                                        event.preventDefault();
+                                    }}
+                                    onDrop={(event) => {
+                                        event.preventDefault();
+                                        const file = event.dataTransfer?.files?.[0];
+                                        if (!file) return;
+                                        handleWordFileChange({ target: { files: [file] } });
+                                    }}
                                 >
                                     <ReactQuill
                                         theme="snow"
@@ -1494,11 +1503,11 @@ export default function DoctorPatients() {
                                         readOnly={isReadOnly}
                                         modules={quillModules}
                                         formats={quillFormats}
-                                        style={{ height: '360px' }}
+                                        style={{ height: '720px' }}
                                     />
                                 </Paper>
 
-                                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', justifyContent: 'space-between' }}>
+                                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', justifyContent: 'flex-start' }}>
                                     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                                         <input
                                             ref={wordInputRef}
@@ -1516,23 +1525,6 @@ export default function DoctorPatients() {
                                             Word yuklash (.docx)
                                         </Button>
                                     </Box>
-                                    <Button
-                                        variant="contained"
-                                        onClick={handleSaveReport}
-                                        disabled={savingReport || isReadOnly}
-                                        sx={{
-                                            borderRadius: 2,
-                                            textTransform: 'none',
-                                            fontWeight: 600,
-                                            px: 3,
-                                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                                            '&:hover': {
-                                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primaryDark} 100%)`,
-                                            },
-                                        }}
-                                    >
-                                        {savingReport ? '...' : (t('save') || 'Saqlash')}
-                                    </Button>
                                 </Box>
                             </Box>
 
@@ -1554,13 +1546,10 @@ export default function DoctorPatients() {
                                         {/* Left - Address */}
                                         <Box sx={{ flex: 1 }}>
                                             <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
-                                                Адрес: г.Ташкент
+                                                Тошкент шахри, Яшнобод тумани,
                                             </Typography>
                                             <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
-                                                Учтепинский район,
-                                            </Typography>
-                                            <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
-                                                ул.Ковунчи, 31 квартал.
+                                                Алимкент 1 тор 33/2
                                             </Typography>
                                             <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>
                                                 Телефоны : (55)506 03 03
@@ -1602,28 +1591,25 @@ export default function DoctorPatients() {
                                     </Box>
 
                                     {/* Patient Info */}
-                                    <Box sx={{ mb: 2 }}>
-                                        <Typography sx={{ fontSize: '12px', mb: 0.5 }}>
+                                    <Box sx={{ mb: 2, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
+                                        <Typography sx={{ fontSize: '12px' }}>
                                             <strong>Bemor:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}
                                         </Typography>
-                                        <Typography sx={{ fontSize: '12px', mb: 0.5 }}>
+                                        <Typography sx={{ fontSize: '12px' }}>
                                             <strong>Telefon:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}
                                         </Typography>
-                                        <Typography sx={{ fontSize: '12px', mb: 0.5 }}>
+                                        <Typography sx={{ fontSize: '12px' }}>
                                             <strong>Xizmat:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}
                                         </Typography>
-                                        <Typography sx={{ fontSize: '12px', mb: 0.5 }}>
-                                            <strong>Tashrif sanasi:</strong> {reportBooking?.startTime ? formatDate(reportBooking.startTime) : '—'}
-                                        </Typography>
                                         <Typography sx={{ fontSize: '12px' }}>
-                                            <strong>Tashrif vaqti:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }) : '—'}
+                                            <strong>Tashrif sanasi:</strong> {reportBooking?.startTime ? formatDate(reportBooking.startTime) : '—'}
                                         </Typography>
                                     </Box>
 
                                     <Divider sx={{ mb: 2 }} />
 
                                     {/* Body Content */}
-                                    <Box sx={{ fontSize: '12px', lineHeight: 1.8, minHeight: '180mm' }}
+                                    <Box sx={{ fontSize: '12px', lineHeight: 1.8, minHeight: '180mm', textAlign: 'justify' }}
                                          dangerouslySetInnerHTML={{ __html: reportContent || '' }} />
 
                                     {/* Footer */}
