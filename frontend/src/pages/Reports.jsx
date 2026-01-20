@@ -1777,6 +1777,285 @@ export default function Reports() {
                                                 <MenuItem value="elektron">{t('elektron') || 'Электрон'}</MenuItem>
                                             </Select>
                                         </FormControl>
+                                        
+                                        {/* Doctor Filter - AutoComplete */}
+                                        <Autocomplete
+                                            size="small"
+                                            options={doctors}
+                                            getOptionLabel={(option) => {
+                                                if (!option || typeof option === 'string') return '';
+                                                const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
+                                                return name || `ID: ${option.id}`;
+                                            }}
+                                            value={doctorFilter}
+                                            onChange={(event, newValue) => {
+                                                setDoctorFilter(newValue);
+                                            }}
+                                            filterOptions={(options, params) => {
+                                                const { inputValue } = params;
+                                                const searchTerm = (inputValue || '').toLowerCase().trim();
+                                                
+                                                if (!searchTerm) {
+                                                    return options;
+                                                }
+                                                
+                                                // Use the same Latin/Cyrillic conversion logic
+                                                const latinToCyrillic = {
+                                                    'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
+                                                    'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
+                                                    'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
+                                                    'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
+                                                    'o\'': 'ў', 'g\'': 'ғ'
+                                                };
+                                                
+                                                const cyrillicToLatin = {
+                                                    'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
+                                                    'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+                                                    'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
+                                                    'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
+                                                    'ў': 'o\'', 'ғ': 'g\''
+                                                };
+                                                
+                                                let searchLatin = '';
+                                                let searchCyrillic = '';
+                                                
+                                                const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
+                                                const hasLatin = /[a-z]/.test(searchTerm);
+                                                
+                                                if (hasCyrillic) {
+                                                    searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
+                                                    searchCyrillic = searchTerm;
+                                                } else if (hasLatin) {
+                                                    searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
+                                                    searchLatin = searchTerm;
+                                                } else {
+                                                    searchLatin = searchTerm;
+                                                    searchCyrillic = searchTerm;
+                                                }
+                                                
+                                                return options.filter(option => {
+                                                    const lastname = (option.lastname || '').toLowerCase();
+                                                    const firstname = (option.firstname || '').toLowerCase();
+                                                    const middlename = (option.middlename || '').toLowerCase();
+                                                    const fullName = [option.lastname, option.firstname, option.middlename]
+                                                        .filter(Boolean)
+                                                        .join(' ')
+                                                        .toLowerCase();
+                                                    
+                                                    return fullName.includes(searchTerm) ||
+                                                           fullName.includes(searchLatin) ||
+                                                           fullName.includes(searchCyrillic) ||
+                                                           lastname.includes(searchTerm) ||
+                                                           lastname.includes(searchLatin) ||
+                                                           lastname.includes(searchCyrillic) ||
+                                                           firstname.includes(searchTerm) ||
+                                                           firstname.includes(searchLatin) ||
+                                                           firstname.includes(searchCyrillic) ||
+                                                           middlename.includes(searchTerm) ||
+                                                           middlename.includes(searchLatin) ||
+                                                           middlename.includes(searchCyrillic);
+                                                });
+                                            }}
+                                            renderInput={(params) => (
+                                                <TextField
+                                                    {...params}
+                                                    label={t('doctor') || 'Доктор'}
+                                                    size="small"
+                                                    sx={{ minWidth: 280 }}
+                                                />
+                                            )}
+                                            sx={{ minWidth: 280 }}
+                                        />
+                                        
+                                        {/* Patient Filter (Bemorlar) - AutoComplete */}
+                                        <Autocomplete
+                                            size="small"
+                                            options={patients}
+                                            getOptionLabel={(option) => {
+                                                if (!option || typeof option === 'string') return '';
+                                                const phone = option.phone || option.phone1 || '';
+                                                const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
+                                                return phone ? `${phone} - ${name}` : name || '';
+                                            }}
+                                            value={patientFilter}
+                                            onChange={(event, newValue) => {
+                                                setPatientFilter(newValue);
+                                            }}
+                                            filterOptions={(options, params) => {
+                                                const { inputValue } = params;
+                                                const searchTerm = (inputValue || '').toLowerCase().trim();
+                                                
+                                                // If no search term, return all options
+                                                if (!searchTerm) {
+                                                    return options;
+                                                }
+                                                
+                                                // Latin to Cyrillic and Cyrillic to Latin conversion maps
+                                                const latinToCyrillic = {
+                                                    'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
+                                                    'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
+                                                    'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
+                                                    'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
+                                                    'o\'': 'ў', 'g\'': 'ғ'
+                                                };
+                                                
+                                                const cyrillicToLatin = {
+                                                    'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
+                                                    'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+                                                    'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
+                                                    'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
+                                                    'ў': 'o\'', 'ғ': 'g\''
+                                                };
+                                                
+                                                // Convert search term to both Latin and Cyrillic
+                                                let searchLatin = '';
+                                                let searchCyrillic = '';
+                                                
+                                                // Check if search term is Latin or Cyrillic
+                                                const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
+                                                const hasLatin = /[a-z]/.test(searchTerm);
+                                                
+                                                if (hasCyrillic) {
+                                                    // Convert Cyrillic to Latin
+                                                    searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
+                                                    searchCyrillic = searchTerm;
+                                                } else if (hasLatin) {
+                                                    // Convert Latin to Cyrillic
+                                                    searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
+                                                    searchLatin = searchTerm;
+                                                } else {
+                                                    searchLatin = searchTerm;
+                                                    searchCyrillic = searchTerm;
+                                                }
+                                                
+                                                // Filter options based on search term (both Latin and Cyrillic)
+                                                return options.filter(option => {
+                                                    const phone = (option.phone || option.phone1 || '').toLowerCase();
+                                                    const lastname = (option.lastname || '').toLowerCase();
+                                                    const firstname = (option.firstname || '').toLowerCase();
+                                                    const middlename = (option.middlename || '').toLowerCase();
+                                                    const fullName = [option.lastname, option.firstname, option.middlename]
+                                                        .filter(Boolean)
+                                                        .join(' ')
+                                                        .toLowerCase();
+                                                    
+                                                    // Search in phone, full name, or individual name parts (both Latin and Cyrillic)
+                                                    return phone.includes(searchTerm) || 
+                                                           phone.includes(searchLatin) ||
+                                                           phone.includes(searchCyrillic) ||
+                                                           fullName.includes(searchTerm) ||
+                                                           fullName.includes(searchLatin) ||
+                                                           fullName.includes(searchCyrillic) ||
+                                                           lastname.includes(searchTerm) ||
+                                                           lastname.includes(searchLatin) ||
+                                                           lastname.includes(searchCyrillic) ||
+                                                           firstname.includes(searchTerm) ||
+                                                           firstname.includes(searchLatin) ||
+                                                           firstname.includes(searchCyrillic) ||
+                                                           middlename.includes(searchTerm) ||
+                                                           middlename.includes(searchLatin) ||
+                                                           middlename.includes(searchCyrillic);
+                                                });
+                                            }}
+                                            renderInput={(params) => (
+                                                <TextField
+                                                    {...params}
+                                                    label={t('patients') || 'Беморлар'}
+                                                    size="small"
+                                                    sx={{ minWidth: 280 }}
+                                                />
+                                            )}
+                                            sx={{ minWidth: 280 }}
+                                        />
+                                        
+                                        {/* Partner Filter (Hamkorlar) - AutoComplete */}
+                                        <Autocomplete
+                                            size="small"
+                                            options={partners}
+                                            getOptionLabel={(option) => {
+                                                if (!option || typeof option === 'string') return '';
+                                                const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
+                                                return name || `ID: ${option.id}`;
+                                            }}
+                                            value={partnerFilter}
+                                            onChange={(event, newValue) => {
+                                                setPartnerFilter(newValue);
+                                            }}
+                                            filterOptions={(options, params) => {
+                                                const { inputValue } = params;
+                                                const searchTerm = (inputValue || '').toLowerCase().trim();
+                                                
+                                                if (!searchTerm) {
+                                                    return options;
+                                                }
+                                                
+                                                // Use the same Latin/Cyrillic conversion logic
+                                                const latinToCyrillic = {
+                                                    'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
+                                                    'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
+                                                    'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
+                                                    'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
+                                                    'o\'': 'ў', 'g\'': 'ғ'
+                                                };
+                                                
+                                                const cyrillicToLatin = {
+                                                    'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
+                                                    'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+                                                    'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
+                                                    'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
+                                                    'ў': 'o\'', 'ғ': 'g\''
+                                                };
+                                                
+                                                let searchLatin = '';
+                                                let searchCyrillic = '';
+                                                
+                                                const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
+                                                const hasLatin = /[a-z]/.test(searchTerm);
+                                                
+                                                if (hasCyrillic) {
+                                                    searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
+                                                    searchCyrillic = searchTerm;
+                                                } else if (hasLatin) {
+                                                    searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
+                                                    searchLatin = searchTerm;
+                                                } else {
+                                                    searchLatin = searchTerm;
+                                                    searchCyrillic = searchTerm;
+                                                }
+                                                
+                                                return options.filter(option => {
+                                                    const lastname = (option.lastname || '').toLowerCase();
+                                                    const firstname = (option.firstname || '').toLowerCase();
+                                                    const middlename = (option.middlename || '').toLowerCase();
+                                                    const fullName = [option.lastname, option.firstname, option.middlename]
+                                                        .filter(Boolean)
+                                                        .join(' ')
+                                                        .toLowerCase();
+                                                    
+                                                    return fullName.includes(searchTerm) ||
+                                                           fullName.includes(searchLatin) ||
+                                                           fullName.includes(searchCyrillic) ||
+                                                           lastname.includes(searchTerm) ||
+                                                           lastname.includes(searchLatin) ||
+                                                           lastname.includes(searchCyrillic) ||
+                                                           firstname.includes(searchTerm) ||
+                                                           firstname.includes(searchLatin) ||
+                                                           firstname.includes(searchCyrillic) ||
+                                                           middlename.includes(searchTerm) ||
+                                                           middlename.includes(searchLatin) ||
+                                                           middlename.includes(searchCyrillic);
+                                                });
+                                            }}
+                                            renderInput={(params) => (
+                                                <TextField
+                                                    {...params}
+                                                    label={t('partners') || 'Ҳамкорлар'}
+                                                    size="small"
+                                                    sx={{ minWidth: 280 }}
+                                                />
+                                            )}
+                                            sx={{ minWidth: 280 }}
+                                        />
                                     </Box>
                                     
                                     {/* Export Button - Filtr qatorida */}
@@ -1800,288 +2079,6 @@ export default function Reports() {
                                     >
                                         {t('export_excel') || 'EXCELГА ЭКСПОРТ'}
                                     </Button>
-                                </Box>
-                                
-                                {/* Second Row - Doctor, Patient, Partner (eng oxirgi qator) */}
-                                <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap', width: '100%' }}>
-                                    {/* Doctor Filter - AutoComplete */}
-                                    <Autocomplete
-                                        size="small"
-                                        options={doctors}
-                                        getOptionLabel={(option) => {
-                                            if (!option || typeof option === 'string') return '';
-                                            const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
-                                            return name || `ID: ${option.id}`;
-                                        }}
-                                        value={doctorFilter}
-                                        onChange={(event, newValue) => {
-                                            setDoctorFilter(newValue);
-                                        }}
-                                        filterOptions={(options, params) => {
-                                            const { inputValue } = params;
-                                            const searchTerm = (inputValue || '').toLowerCase().trim();
-                                            
-                                            if (!searchTerm) {
-                                                return options;
-                                            }
-                                            
-                                            // Use the same Latin/Cyrillic conversion logic
-                                            const latinToCyrillic = {
-                                                'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
-                                                'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
-                                                'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
-                                                'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
-                                                'o\'': 'ў', 'g\'': 'ғ'
-                                            };
-                                            
-                                            const cyrillicToLatin = {
-                                                'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
-                                                'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
-                                                'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
-                                                'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
-                                                'ў': 'o\'', 'ғ': 'g\''
-                                            };
-                                            
-                                            let searchLatin = '';
-                                            let searchCyrillic = '';
-                                            
-                                            const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
-                                            const hasLatin = /[a-z]/.test(searchTerm);
-                                            
-                                            if (hasCyrillic) {
-                                                searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
-                                                searchCyrillic = searchTerm;
-                                            } else if (hasLatin) {
-                                                searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
-                                                searchLatin = searchTerm;
-                                            } else {
-                                                searchLatin = searchTerm;
-                                                searchCyrillic = searchTerm;
-                                            }
-                                            
-                                            return options.filter(option => {
-                                                const lastname = (option.lastname || '').toLowerCase();
-                                                const firstname = (option.firstname || '').toLowerCase();
-                                                const middlename = (option.middlename || '').toLowerCase();
-                                                const fullName = [option.lastname, option.firstname, option.middlename]
-                                                    .filter(Boolean)
-                                                    .join(' ')
-                                                    .toLowerCase();
-                                                
-                                                return fullName.includes(searchTerm) ||
-                                                       fullName.includes(searchLatin) ||
-                                                       fullName.includes(searchCyrillic) ||
-                                                       lastname.includes(searchTerm) ||
-                                                       lastname.includes(searchLatin) ||
-                                                       lastname.includes(searchCyrillic) ||
-                                                       firstname.includes(searchTerm) ||
-                                                       firstname.includes(searchLatin) ||
-                                                       firstname.includes(searchCyrillic) ||
-                                                       middlename.includes(searchTerm) ||
-                                                       middlename.includes(searchLatin) ||
-                                                       middlename.includes(searchCyrillic);
-                                            });
-                                        }}
-                                        renderInput={(params) => (
-                                            <TextField
-                                                {...params}
-                                                label={t('doctor') || 'Доктор'}
-                                                size="small"
-                                                sx={{ minWidth: 200 }}
-                                            />
-                                        )}
-                                        sx={{ minWidth: 200 }}
-                                    />
-                                    
-                                    {/* Patient Filter (Bemorlar) - AutoComplete */}
-                                    <Autocomplete
-                                        size="small"
-                                        options={patients}
-                                        getOptionLabel={(option) => {
-                                            if (!option || typeof option === 'string') return '';
-                                            const phone = option.phone || option.phone1 || '';
-                                            const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
-                                            return phone ? `${phone} - ${name}` : name || '';
-                                        }}
-                                        value={patientFilter}
-                                        onChange={(event, newValue) => {
-                                            setPatientFilter(newValue);
-                                        }}
-                                        filterOptions={(options, params) => {
-                                            const { inputValue } = params;
-                                            const searchTerm = (inputValue || '').toLowerCase().trim();
-                                            
-                                            // If no search term, return all options
-                                            if (!searchTerm) {
-                                                return options;
-                                            }
-                                            
-                                            // Latin to Cyrillic and Cyrillic to Latin conversion maps
-                                            const latinToCyrillic = {
-                                                'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
-                                                'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
-                                                'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
-                                                'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
-                                                'o\'': 'ў', 'g\'': 'ғ'
-                                            };
-                                            
-                                            const cyrillicToLatin = {
-                                                'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
-                                                'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
-                                                'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
-                                                'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
-                                                'ў': 'o\'', 'ғ': 'g\''
-                                            };
-                                            
-                                            // Convert search term to both Latin and Cyrillic
-                                            let searchLatin = '';
-                                            let searchCyrillic = '';
-                                            
-                                            // Check if search term is Latin or Cyrillic
-                                            const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
-                                            const hasLatin = /[a-z]/.test(searchTerm);
-                                            
-                                            if (hasCyrillic) {
-                                                // Convert Cyrillic to Latin
-                                                searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
-                                                searchCyrillic = searchTerm;
-                                            } else if (hasLatin) {
-                                                // Convert Latin to Cyrillic
-                                                searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
-                                                searchLatin = searchTerm;
-                                            } else {
-                                                searchLatin = searchTerm;
-                                                searchCyrillic = searchTerm;
-                                            }
-                                            
-                                            // Filter options based on search term (both Latin and Cyrillic)
-                                            return options.filter(option => {
-                                                const phone = (option.phone || option.phone1 || '').toLowerCase();
-                                                const lastname = (option.lastname || '').toLowerCase();
-                                                const firstname = (option.firstname || '').toLowerCase();
-                                                const middlename = (option.middlename || '').toLowerCase();
-                                                const fullName = [option.lastname, option.firstname, option.middlename]
-                                                    .filter(Boolean)
-                                                    .join(' ')
-                                                    .toLowerCase();
-                                                
-                                                // Search in phone, full name, or individual name parts (both Latin and Cyrillic)
-                                                return phone.includes(searchTerm) || 
-                                                       phone.includes(searchLatin) ||
-                                                       phone.includes(searchCyrillic) ||
-                                                       fullName.includes(searchTerm) ||
-                                                       fullName.includes(searchLatin) ||
-                                                       fullName.includes(searchCyrillic) ||
-                                                       lastname.includes(searchTerm) ||
-                                                       lastname.includes(searchLatin) ||
-                                                       lastname.includes(searchCyrillic) ||
-                                                       firstname.includes(searchTerm) ||
-                                                       firstname.includes(searchLatin) ||
-                                                       firstname.includes(searchCyrillic) ||
-                                                       middlename.includes(searchTerm) ||
-                                                       middlename.includes(searchLatin) ||
-                                                       middlename.includes(searchCyrillic);
-                                            });
-                                        }}
-                                        renderInput={(params) => (
-                                            <TextField
-                                                {...params}
-                                                label={t('patients') || 'Беморлар'}
-                                                size="small"
-                                                sx={{ minWidth: 200 }}
-                                            />
-                                        )}
-                                        sx={{ minWidth: 200 }}
-                                    />
-                                    
-                                    {/* Partner Filter (Hamkorlar) - AutoComplete */}
-                                    <Autocomplete
-                                        size="small"
-                                        options={partners}
-                                        getOptionLabel={(option) => {
-                                            if (!option || typeof option === 'string') return '';
-                                            const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
-                                            return name || `ID: ${option.id}`;
-                                        }}
-                                        value={partnerFilter}
-                                        onChange={(event, newValue) => {
-                                            setPartnerFilter(newValue);
-                                        }}
-                                        filterOptions={(options, params) => {
-                                            const { inputValue } = params;
-                                            const searchTerm = (inputValue || '').toLowerCase().trim();
-                                            
-                                            if (!searchTerm) {
-                                                return options;
-                                            }
-                                            
-                                            // Use the same Latin/Cyrillic conversion logic
-                                            const latinToCyrillic = {
-                                                'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
-                                                'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
-                                                'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
-                                                'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
-                                                'o\'': 'ў', 'g\'': 'ғ'
-                                            };
-                                            
-                                            const cyrillicToLatin = {
-                                                'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
-                                                'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
-                                                'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
-                                                'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
-                                                'ў': 'o\'', 'ғ': 'g\''
-                                            };
-                                            
-                                            let searchLatin = '';
-                                            let searchCyrillic = '';
-                                            
-                                            const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
-                                            const hasLatin = /[a-z]/.test(searchTerm);
-                                            
-                                            if (hasCyrillic) {
-                                                searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
-                                                searchCyrillic = searchTerm;
-                                            } else if (hasLatin) {
-                                                searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
-                                                searchLatin = searchTerm;
-                                            } else {
-                                                searchLatin = searchTerm;
-                                                searchCyrillic = searchTerm;
-                                            }
-                                            
-                                            return options.filter(option => {
-                                                const lastname = (option.lastname || '').toLowerCase();
-                                                const firstname = (option.firstname || '').toLowerCase();
-                                                const middlename = (option.middlename || '').toLowerCase();
-                                                const fullName = [option.lastname, option.firstname, option.middlename]
-                                                    .filter(Boolean)
-                                                    .join(' ')
-                                                    .toLowerCase();
-                                                
-                                                return fullName.includes(searchTerm) ||
-                                                       fullName.includes(searchLatin) ||
-                                                       fullName.includes(searchCyrillic) ||
-                                                       lastname.includes(searchTerm) ||
-                                                       lastname.includes(searchLatin) ||
-                                                       lastname.includes(searchCyrillic) ||
-                                                       firstname.includes(searchTerm) ||
-                                                       firstname.includes(searchLatin) ||
-                                                       firstname.includes(searchCyrillic) ||
-                                                       middlename.includes(searchTerm) ||
-                                                       middlename.includes(searchLatin) ||
-                                                       middlename.includes(searchCyrillic);
-                                            });
-                                        }}
-                                        renderInput={(params) => (
-                                            <TextField
-                                                {...params}
-                                                label={t('partners') || 'Ҳамкорлар'}
-                                                size="small"
-                                                sx={{ minWidth: 200 }}
-                                            />
-                                        )}
-                                        sx={{ minWidth: 200 }}
-                                    />
                                 </Box>
                             </Box>
                         </Paper>
