@@ -24,14 +24,17 @@ import {
     Select,
     FormControl,
     InputLabel,
+    FormControlLabel,
+    Radio,
+    RadioGroup,
 } from '@mui/material';
 import {
     Add as AddIcon,
     Edit as EditIcon,
     Delete as DeleteIcon,
     SubdirectoryArrowRight as LowCategoryIcon,
-    Visibility as VisibilityIcon,
-    VisibilityOff as VisibilityOffIcon,
+    CheckCircle as CheckCircleIcon,
+    Cancel as CancelIcon,
 } from '@mui/icons-material';
 import { Fab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
@@ -80,7 +83,8 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
         price1: '',
         price2: '',
         treatTime: '',
-        breakTime: ''
+        breakTime: '',
+        show: 0,
     });
     const [errors, setErrors] = useState({
         nameUz: '',
@@ -177,7 +181,8 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                 price1: category.price1 || '',
                 price2: category.price2 || '',
                 treatTime: category.treatTime || '',
-                breakTime: category.breakTime || ''
+                breakTime: category.breakTime || '',
+                show: typeof category.show === 'number' ? category.show : 0,
             });
         } else {
             setSelectedCategory(null);
@@ -189,7 +194,8 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                 price1: '',
                 price2: '',
                 treatTime: '',
-                breakTime: ''
+                breakTime: '',
+                show: 0,
             });
         }
         setDialogOpen(true);
@@ -206,7 +212,8 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
             price1: '',
             price2: '',
             treatTime: '',
-            breakTime: ''
+            breakTime: '',
+            show: 0,
         });
         setErrors({
             nameUz: '',
@@ -464,6 +471,11 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                    }} align="center">Botda ko'rinishi</TableCell>
+                                    <TableCell sx={{ 
+                                        fontWeight: 600,
+                                        color: 'text.primary',
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Yuqori kategoriya</TableCell>
                                     <TableCell sx={{ 
                                         fontWeight: 600,
@@ -539,6 +551,30 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                             <Typography variant="body2">
                                                 {category.nameRu || '-'}
                                             </Typography>
+                                        </TableCell>
+                                        <TableCell sx={{
+                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                            color: 'text.primary',
+                                        }} align="center">
+                                            <Box
+                                                sx={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    width: 28,
+                                                    height: 28,
+                                                    borderRadius: '8px',
+                                                    backgroundColor: category.show === 1
+                                                        ? hexToRgba(muiTheme.palette.success.main, 0.15)
+                                                        : hexToRgba(muiTheme.palette.error.main, 0.15),
+                                                }}
+                                            >
+                                                {category.show === 1 ? (
+                                                    <CheckCircleIcon fontSize="small" sx={{ color: muiTheme.palette.success.main }} />
+                                                ) : (
+                                                    <CancelIcon fontSize="small" sx={{ color: muiTheme.palette.error.main }} />
+                                                )}
+                                            </Box>
                                         </TableCell>
                                         <TableCell sx={{
                                             borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
@@ -981,6 +1017,19 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                 }}
                             />
                         </Box>
+                        <FormControl>
+                            <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                Botda ko'rinsinmi?
+                            </Typography>
+                            <RadioGroup
+                                row
+                                value={String(formData.show ?? 0)}
+                                onChange={(e) => setFormData({ ...formData, show: Number(e.target.value) })}
+                            >
+                                <FormControlLabel value="1" control={<Radio />} label="Ha" />
+                                <FormControlLabel value="0" control={<Radio />} label="Yo'q" />
+                            </RadioGroup>
+                        </FormControl>
                         <Box sx={{ display: 'flex', gap: 2 }}>
                             <TextField
                                 fullWidth

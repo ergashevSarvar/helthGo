@@ -205,74 +205,11 @@ export default function PublicMedicalReport() {
                 </Box>
 
                 {/* Content */}
-                {reportData?.complaints && (
-                    <Box sx={{ mb: 2 }}>
-                        <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Жалобы:</strong> {reportData.complaints}
-                        </Typography>
-                    </Box>
-                )}
-
-                {reportData?.diagnosis && (
-                    <Box sx={{ mb: 2 }}>
-                        <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Диагнозы:</strong> {reportData.diagnosis}
-                        </Typography>
-                    </Box>
-                )}
-
-                {reportData?.anamnesisMorbi && (
-                    <Box sx={{ mb: 2 }}>
-                        <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Anamnesis Morbi:</strong> {reportData.anamnesisMorbi}
-                        </Typography>
-                    </Box>
-                )}
-
-                {reportData?.anamnesisVitae && (
-                    <Box sx={{ mb: 2 }}>
-                        <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Anamnesis Vitae:</strong> {reportData.anamnesisVitae}
-                        </Typography>
-                    </Box>
-                )}
-
-                {reportData?.statusPraesensObjectivus && (
-                    <Box sx={{ mb: 2 }}>
-                        <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Status Praesens Objectivus:</strong> {reportData.statusPraesensObjectivus}
-                        </Typography>
-                    </Box>
-                )}
-
-                {reportData?.statusLocalis && (
-                    <Box sx={{ mb: 2 }}>
-                        <Typography sx={{ fontSize: '12px' }}>
-                            <strong>Status Localis:</strong> {reportData.statusLocalis}
-                        </Typography>
-                    </Box>
-                )}
-
-                {reportData?.examination && (
-                    <Box sx={{ mb: 2 }}>
-                        <Typography sx={{ fontSize: '12px', fontWeight: 'bold', mb: 0.5 }}>
-                            Ko'rik:
-                        </Typography>
-                        <Box 
-                            sx={{ fontSize: '12px', lineHeight: 1.6 }}
-                            dangerouslySetInnerHTML={{ __html: reportData.examination }}
-                        />
-                    </Box>
-                )}
-
-                {reportData?.recommendation && (
+                {reportData?.content && (
                     <Box sx={{ mb: 3 }}>
-                        <Typography sx={{ fontSize: '12px', fontWeight: 'bold', mb: 1 }}>
-                            Рекомендации:
-                        </Typography>
                         <Box 
                             sx={{ fontSize: '12px', lineHeight: 1.8 }}
-                            dangerouslySetInnerHTML={{ __html: reportData.recommendation }}
+                            dangerouslySetInnerHTML={{ __html: reportData.content }}
                         />
                     </Box>
                 )}

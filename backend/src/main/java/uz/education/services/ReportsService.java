@@ -260,16 +260,8 @@ public class ReportsService {
         }
         report.put("patientsByAge", patientsByAge);
 
-        // Common complaints from medical reports
-        Map<String, Long> commonComplaints = reports.stream()
-                .filter(r -> r.getComplaints() != null && !r.getComplaints().isEmpty())
-                .collect(Collectors.groupingBy(MedicalReport::getComplaints, Collectors.counting()))
-                .entrySet().stream()
-                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-                .limit(10)
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue,
-                        (e1, e2) -> e1, LinkedHashMap::new));
-        report.put("commonComplaints", commonComplaints);
+        // Common complaints removed; keep empty map for compatibility
+        report.put("commonComplaints", new LinkedHashMap<String, Long>());
 
         return report;
     }
@@ -290,16 +282,8 @@ public class ReportsService {
         report.put("completedReports", statusCount.getOrDefault(true, 0L));
         report.put("pendingReports", statusCount.getOrDefault(false, 0L));
 
-        // Diagnosis types
-        Map<String, Long> diagnosisTypes = reports.stream()
-                .filter(r -> r.getDiagnosis() != null && !r.getDiagnosis().isEmpty())
-                .collect(Collectors.groupingBy(MedicalReport::getDiagnosis, Collectors.counting()))
-                .entrySet().stream()
-                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-                .limit(10)
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue,
-                        (e1, e2) -> e1, LinkedHashMap::new));
-        report.put("diagnosisTypes", diagnosisTypes);
+        // Diagnosis types removed; keep empty map for compatibility
+        report.put("diagnosisTypes", new LinkedHashMap<String, Long>());
 
         // Reports by doctor
         Map<String, Long> reportsByDoctor = reports.stream()

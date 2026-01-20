@@ -20,12 +20,18 @@ import {
     Stack,
     Alert,
     CircularProgress,
+    FormControl,
+    FormControlLabel,
+    Radio,
+    RadioGroup,
 } from '@mui/material';
 import {
     Add as AddIcon,
     Edit as EditIcon,
     Delete as DeleteIcon,
     Category as CategoryIcon,
+    CheckCircle as CheckCircleIcon,
+    Cancel as CancelIcon,
 } from '@mui/icons-material';
 import { Fab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
@@ -66,7 +72,8 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [formData, setFormData] = useState({
         nameUz: '',
-        nameRu: ''
+        nameRu: '',
+        show: 0,
     });
 
     useEffect(() => {
@@ -111,13 +118,15 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
             setSelectedCategory(category);
             setFormData({
                 nameUz: category.nameUz || '',
-                nameRu: category.nameRu || ''
+                nameRu: category.nameRu || '',
+                show: typeof category.show === 'number' ? category.show : 0,
             });
         } else {
             setSelectedCategory(null);
             setFormData({
                 nameUz: '',
-                nameRu: ''
+                nameRu: '',
+                show: 0,
             });
         }
         setDialogOpen(true);
@@ -128,7 +137,8 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
         setSelectedCategory(null);
         setFormData({
             nameUz: '',
-            nameRu: ''
+            nameRu: '',
+            show: 0,
         });
     };
 
@@ -269,6 +279,11 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                    }} align="center">Botda ko'rinishi</TableCell>
+                                    <TableCell sx={{ 
+                                        fontWeight: 600,
+                                        color: 'text.primary',
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Yaratilgan</TableCell>
                                     <TableCell sx={{ 
                                         fontWeight: 600,
@@ -318,6 +333,30 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                                         <TableCell sx={{
                                             borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                                             color: 'text.primary',
+                                        }} align="center">
+                                            <Box
+                                                sx={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    width: 28,
+                                                    height: 28,
+                                                    borderRadius: '8px',
+                                                    backgroundColor: category.show === 1
+                                                        ? hexToRgba(muiTheme.palette.success.main, 0.15)
+                                                        : hexToRgba(muiTheme.palette.error.main, 0.15),
+                                                }}
+                                            >
+                                                {category.show === 1 ? (
+                                                    <CheckCircleIcon fontSize="small" sx={{ color: muiTheme.palette.success.main }} />
+                                                ) : (
+                                                    <CancelIcon fontSize="small" sx={{ color: muiTheme.palette.error.main }} />
+                                                )}
+                                            </Box>
+                                        </TableCell>
+                                        <TableCell sx={{
+                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                            color: 'text.primary',
                                         }}>
                                             <Typography variant="body2" color="text.secondary">
                                                 {formatDate(category.insTime)}
@@ -348,7 +387,7 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                                 {categories.length === 0 && !loading && (
                                     <TableRow>
                                         <TableCell 
-                                            colSpan={5} 
+                                            colSpan={6} 
                                             align="center" 
                                             sx={{ 
                                                 py: 4,
@@ -483,6 +522,19 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                                 },
                             }}
                         />
+                        <FormControl>
+                            <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                Botda ko'rinsinmi?
+                            </Typography>
+                            <RadioGroup
+                                row
+                                value={String(formData.show ?? 0)}
+                                onChange={(e) => setFormData({ ...formData, show: Number(e.target.value) })}
+                            >
+                                <FormControlLabel value="1" control={<Radio />} label="Ha" />
+                                <FormControlLabel value="0" control={<Radio />} label="Yo'q" />
+                            </RadioGroup>
+                        </FormControl>
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{ 

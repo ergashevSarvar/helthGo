@@ -20,6 +20,9 @@ public class Category extends AbstractAuditingEntity{
     @Column(name = "name_ru", length = 600)
     private String nameRu = "";
 
+    @Column(name = "show", nullable = false)
+    private Integer show = 0;
+
     public Long getId() {
         return id;
     }
@@ -42,5 +45,13 @@ public class Category extends AbstractAuditingEntity{
 
     public void setNameRu(String nameRu) {
         this.nameRu = nameRu;
+    }
+
+    public Integer getShow() {
+        return show;
+    }
+
+    public void setShow(Integer show) {
+        this.show = show;
     }
 }
