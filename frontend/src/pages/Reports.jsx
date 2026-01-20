@@ -803,6 +803,8 @@ export default function Reports() {
             const exportData = bookings.map((booking, index) => {
                 // Get patient name
                 let patientName = 'Noma\'lum';
+                let patientPhone = '-';
+                let patientBirthDate = '-';
                 if (booking.patient) {
                     const parts = [
                         booking.patient.lastname,
@@ -810,6 +812,21 @@ export default function Reports() {
                         booking.patient.middlename
                     ].filter(Boolean);
                     patientName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
+                    
+                    // Get patient phone
+                    patientPhone = booking.patient.phone || booking.patient.phone1 || '-';
+                    
+                    // Get patient birth date
+                    if (booking.patient.birthDate || booking.patient.birth_date) {
+                        const birthDate = new Date(booking.patient.birthDate || booking.patient.birth_date);
+                        if (!isNaN(birthDate.getTime())) {
+                            patientBirthDate = birthDate.toLocaleDateString('uz-UZ', {
+                                year: 'numeric',
+                                month: '2-digit',
+                                day: '2-digit',
+                            });
+                        }
+                    }
                 }
                 
                 // Get category names
@@ -889,6 +906,8 @@ export default function Reports() {
                 return {
                     '№': index + 1,
                     [t('patient') || 'Бемор']: patientName,
+                    [t('patient_phone') || 'Бемор тел.']: patientPhone,
+                    [t('patient_birth_date') || 'Туғилган кун']: patientBirthDate,
                     [t('top_categories') || 'Юқори категориялар']: topCategoryName,
                     [t('categories') || 'Категориялар']: categoryName,
                     [t('low_categories') || 'Қуйи категориялар']: lowCategoryName,
@@ -912,6 +931,8 @@ export default function Reports() {
             const columns = [
                 { header: '№', key: 'number', width: 8 },
                 { header: t('patient') || 'Бемор', key: 'patient', width: 30 },
+                { header: t('patient_phone') || 'Бемор тел.', key: 'patientPhone', width: 18 },
+                { header: t('patient_birth_date') || 'Туғилган кун', key: 'patientBirthDate', width: 18 },
                 { header: t('top_categories') || 'Юқори категориялар', key: 'topCategory', width: 25 },
                 { header: t('categories') || 'Категориялар', key: 'category', width: 25 },
                 { header: t('low_categories') || 'Қуйи категориялар', key: 'lowCategory', width: 25 },
@@ -960,6 +981,8 @@ export default function Reports() {
                 const dataRow = worksheet.addRow({
                     number: row['№'],
                     patient: row[t('patient') || 'Бемор'] || '',
+                    patientPhone: row[t('patient_phone') || 'Бемор тел.'] || '',
+                    patientBirthDate: row[t('patient_birth_date') || 'Туғилган кун'] || '',
                     topCategory: row[t('top_categories') || 'Юқори категориялар'] || '',
                     category: row[t('categories') || 'Категориялар'] || '',
                     lowCategory: row[t('low_categories') || 'Қуйи категориялар'] || '',
@@ -1003,6 +1026,8 @@ export default function Reports() {
             const totalRow = worksheet.addRow({
                 number: t('summa') || 'Сумма',
                 patient: '',
+                patientPhone: '',
+                patientBirthDate: '',
                 topCategory: '',
                 category: '',
                 lowCategory: '',
@@ -2263,6 +2288,8 @@ export default function Reports() {
                                 rows={bookings.map((booking, index) => {
                                     // Get patient name
                                     let patientName = 'Noma\'lum';
+                                    let patientPhone = '-';
+                                    let patientBirthDate = '-';
                                     if (booking.patient) {
                                         const parts = [
                                             booking.patient.lastname,
@@ -2270,6 +2297,21 @@ export default function Reports() {
                                             booking.patient.middlename
                                         ].filter(Boolean);
                                         patientName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
+                                        
+                                        // Get patient phone
+                                        patientPhone = booking.patient.phone || booking.patient.phone1 || '-';
+                                        
+                                        // Get patient birth date
+                                        if (booking.patient.birthDate || booking.patient.birth_date) {
+                                            const birthDate = new Date(booking.patient.birthDate || booking.patient.birth_date);
+                                            if (!isNaN(birthDate.getTime())) {
+                                                patientBirthDate = birthDate.toLocaleDateString('uz-UZ', {
+                                                    year: 'numeric',
+                                                    month: '2-digit',
+                                                    day: '2-digit',
+                                                });
+                                            }
+                                        }
                                     }
                                     
                                     // Get category names
@@ -2339,6 +2381,8 @@ export default function Reports() {
                                         id: booking.id || index,
                                         number: index + 1,
                                         patient: patientName,
+                                        patientPhone: patientPhone,
+                                        patientBirthDate: patientBirthDate,
                                         topCategory: topCategoryName,
                                         category: categoryName,
                                         lowCategory: lowCategoryName,
@@ -2371,6 +2415,40 @@ export default function Reports() {
                                         field: 'patient',
                                         headerName: t('patient') || 'Бемор',
                                         width: 250,
+                                        resizable: true,
+                                        renderCell: (params) => {
+                                            return (
+                                                <Box sx={{ 
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
+                                                }}>
+                                                    {params.value}
+                                                </Box>
+                                            );
+                                        },
+                                    },
+                                    {
+                                        field: 'patientPhone',
+                                        headerName: t('patient_phone') || 'Бемор тел.',
+                                        width: 150,
+                                        resizable: true,
+                                        renderCell: (params) => {
+                                            return (
+                                                <Box sx={{ 
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
+                                                }}>
+                                                    {params.value}
+                                                </Box>
+                                            );
+                                        },
+                                    },
+                                    {
+                                        field: 'patientBirthDate',
+                                        headerName: t('patient_birth_date') || 'Туғилган кун',
+                                        width: 150,
                                         resizable: true,
                                         renderCell: (params) => {
                                             return (

@@ -644,6 +644,8 @@ const resources = {
             "month_december": "Декабрь",
             "fake_data": "Fake data",
             "total": "Жами",
+            "patient_phone": "Бемор тел.",
+            "patient_birth_date": "Туғилган кун",
 
             // Week Days
             "monday": "Душанба",
@@ -1290,6 +1292,8 @@ const resources = {
             "month_december": "Декабрь",
             "fake_data": "Fake data",
             "total": "Итого",
+            "patient_phone": "Телефон пациента",
+            "patient_birth_date": "Дата рождения",
 
             // Week Days
             "monday": "Понедельник",
