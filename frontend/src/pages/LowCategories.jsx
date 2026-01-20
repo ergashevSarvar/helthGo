@@ -33,8 +33,8 @@ import {
     Edit as EditIcon,
     Delete as DeleteIcon,
     SubdirectoryArrowRight as LowCategoryIcon,
-    CheckCircle as CheckCircleIcon,
-    Cancel as CancelIcon,
+    Visibility as VisibilityIcon,
+    VisibilityOff as VisibilityOffIcon,
 } from '@mui/icons-material';
 import { Fab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
@@ -561,18 +561,28 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                                     display: 'inline-flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',
-                                                    width: 28,
-                                                    height: 28,
+                                                    width: 40,
+                                                    height: 40,
                                                     borderRadius: '8px',
                                                     backgroundColor: category.show === 1
-                                                        ? hexToRgba(muiTheme.palette.success.main, 0.15)
-                                                        : hexToRgba(muiTheme.palette.error.main, 0.15),
+                                                        ? 'rgba(76, 175, 80, 0.1)'
+                                                        : 'rgba(244, 67, 54, 0.1)',
                                                 }}
                                             >
                                                 {category.show === 1 ? (
-                                                    <CheckCircleIcon fontSize="small" sx={{ color: muiTheme.palette.success.main }} />
+                                                    <VisibilityIcon 
+                                                        sx={{ 
+                                                            color: '#4caf50',
+                                                            fontSize: 24,
+                                                        }} 
+                                                    />
                                                 ) : (
-                                                    <CancelIcon fontSize="small" sx={{ color: muiTheme.palette.error.main }} />
+                                                    <VisibilityOffIcon 
+                                                        sx={{ 
+                                                            color: '#f44336',
+                                                            fontSize: 24,
+                                                        }} 
+                                                    />
                                                 )}
                                             </Box>
                                         </TableCell>
