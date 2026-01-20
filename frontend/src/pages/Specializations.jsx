@@ -251,7 +251,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
     // Define DataGrid columns
     const columns = [
         {
-            field: 'id',
+            field: 'rowNumber',
             headerName: '№',
             width: 70,
             flex: 0,
@@ -303,6 +303,21 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                     </Typography>
                 );
             },
+        },
+        {
+            field: 'id',
+            headerName: 'ID',
+            width: 100,
+            flex: 0,
+            align: 'center',
+            headerAlign: 'center',
+            sortable: false,
+            filterable: false,
+            renderCell: (params) => (
+                <Typography variant="body2" fontWeight="600" color="text.secondary">
+                    {params.row.id || '-'}
+                </Typography>
+            ),
         },
         {
             field: 'nameUz',

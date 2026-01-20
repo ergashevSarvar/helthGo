@@ -461,6 +461,11 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                    }} align="center">ID</TableCell>
+                                    <TableCell sx={{ 
+                                        fontWeight: 600,
+                                        color: 'text.primary',
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Nomi (UZ)</TableCell>
                                     <TableCell sx={{ 
                                         fontWeight: 600,
@@ -534,6 +539,14 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                         }} align="center">
                                             <Typography variant="body2" fontWeight="600" color="text.secondary">
                                                 {index + 1}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell sx={{
+                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                            color: 'text.primary',
+                                        }} align="center">
+                                            <Typography variant="body2" fontWeight="600" color="text.secondary">
+                                                {category.id || '-'}
                                             </Typography>
                                         </TableCell>
                                         <TableCell sx={{
@@ -692,7 +705,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                 {lowCategories.length === 0 && !loading && (
                                     <TableRow>
                                         <TableCell 
-                                            colSpan={11} 
+                                            colSpan={12} 
                                             align="center" 
                                             sx={{ 
                                                 py: 4,

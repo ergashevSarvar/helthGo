@@ -22,7 +22,7 @@ public class Category extends AbstractAuditingEntity{
 
     @Column(name = "show", nullable = false)
     private Integer show = 0;
-
+    
     public Long getId() {
         return id;
     }
