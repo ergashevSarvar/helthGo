@@ -1667,7 +1667,7 @@ export default function DoctorPatients() {
                                             pt: '20mm',
                                             pr: '20mm',
                                             pl: '20mm',
-                                            pb: '35mm',
+                                            pb: '45mm',
                                             backgroundColor: '#fff',
                                             width: '210mm',
                                             minHeight: '297mm',
@@ -1765,7 +1765,7 @@ export default function DoctorPatients() {
                                             sx={{
                                                 fontSize: '12px',
                                                 lineHeight: 1.8,
-                                                minHeight: index === 0 ? '155mm' : '200mm',
+                                                minHeight: index === 0 ? '145mm' : '190mm',
                                                 textAlign: 'justify',
                                                 '& .ql-align-center': { textAlign: 'center' },
                                                 '& .ql-align-right': { textAlign: 'right' },

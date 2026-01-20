@@ -27,6 +27,8 @@ import {
     Edit as EditIcon,
     Delete as DeleteIcon,
     Category as CategoryIcon,
+    CheckCircle as CheckCircleIcon,
+    Cancel as CancelIcon,
 } from '@mui/icons-material';
 import { Fab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
@@ -261,6 +263,11 @@ const TopCategories = forwardRef(({ hideLayout = false }, ref) => {
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                    }} align="center">Botda ko'rinishi</TableCell>
+                                    <TableCell sx={{ 
+                                        fontWeight: 600,
+                                        color: 'text.primary',
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Amallar</TableCell>
                                 </TableRow>
                             </TableHead>
@@ -304,6 +311,30 @@ const TopCategories = forwardRef(({ hideLayout = false }, ref) => {
                                         </TableCell>
                                         <TableCell sx={{
                                             borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                            color: 'text.primary',
+                                        }} align="center">
+                                            <Box
+                                                sx={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    width: 28,
+                                                    height: 28,
+                                                    borderRadius: '8px',
+                                                    backgroundColor: category.show === 1
+                                                        ? hexToRgba(muiTheme.palette.success.main, 0.15)
+                                                        : hexToRgba(muiTheme.palette.error.main, 0.15),
+                                                }}
+                                            >
+                                                {category.show === 1 ? (
+                                                    <CheckCircleIcon fontSize="small" sx={{ color: muiTheme.palette.success.main }} />
+                                                ) : (
+                                                    <CancelIcon fontSize="small" sx={{ color: muiTheme.palette.error.main }} />
+                                                )}
+                                            </Box>
+                                        </TableCell>
+                                        <TableCell sx={{
+                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                                         }}>
                                             <Stack direction="row" spacing={1}>
                                                 <IconButton
@@ -327,7 +358,7 @@ const TopCategories = forwardRef(({ hideLayout = false }, ref) => {
                                 {topCategories.length === 0 && !loading && (
                                     <TableRow>
                                         <TableCell 
-                                            colSpan={4} 
+                                            colSpan={5} 
                                             align="center" 
                                             sx={{ 
                                                 py: 4,

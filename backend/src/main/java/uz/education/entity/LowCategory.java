@@ -53,6 +53,9 @@ public class LowCategory extends AbstractAuditingEntity{
     @Column(name = "price_2", length = 20)
     private Integer price2 = 0;
 
+    @Column(name = "show", nullable = false)
+    private Integer show = 0;
+
     public TopCategory getTopCategory() {
         return topCategory;
     }
