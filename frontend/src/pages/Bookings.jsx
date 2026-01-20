@@ -1,5 +1,5 @@
 // src/pages/Bookings.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
     Box,
     Paper,
@@ -43,6 +43,8 @@ import {
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { QRCodeCanvas } from 'qrcode.react';
+import { Client } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
 import ModernLayout from '../components/ModernLayout';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
@@ -162,6 +164,8 @@ export default function Bookings() {
         pageSize: 10,
     });
     const apiRef = useGridApiRef();
+    const bookingsFetchRef = useRef(null);
+    const stompClientRef = useRef(null);
 
     useEffect(() => {
         // Set favicon
@@ -299,6 +303,38 @@ export default function Bookings() {
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        bookingsFetchRef.current = fetchBookings;
+    }, [fetchBookings]);
+
+    useEffect(() => {
+        const baseUrl = (api.defaults && api.defaults.baseURL) ? api.defaults.baseURL : window.location.origin;
+        const socketUrl = `${String(baseUrl).replace(/\/$/, '')}/ws`;
+        const client = new Client({
+            webSocketFactory: () => new SockJS(socketUrl),
+            reconnectDelay: 5000,
+            onConnect: () => {
+                client.subscribe('/topic/bookings', () => {
+                    if (bookingsFetchRef.current) {
+                        bookingsFetchRef.current();
+                    }
+                });
+            },
+            onStompError: (frame) => {
+                console.error('STOMP error:', frame.headers?.message || frame.body);
+            },
+        });
+
+        client.activate();
+        stompClientRef.current = client;
+
+        return () => {
+            if (stompClientRef.current) {
+                stompClientRef.current.deactivate();
+            }
+        };
+    }, []);
 
     const fetchDoctors = async () => {
         try {

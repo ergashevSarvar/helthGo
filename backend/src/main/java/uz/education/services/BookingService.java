@@ -18,6 +18,7 @@ import uz.education.repository.DoctorsWHRepository;
 import uz.education.repository.DoctorServicesRepository;
 import uz.education.repository.UserRepository;
 import uz.education.repository.HolidayRepository;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -68,6 +69,9 @@ public class BookingService {
 
     @Autowired
     private PartnerService partnerService;
+
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate;
     
 
     public List<Booking> getAllBookings() {
@@ -494,6 +498,7 @@ public class BookingService {
             // Update status to 3 (arrived/used)
             booking.setStatus(3);
             Booking updated = bookingRepository.save(booking);
+            publishBookingChange("BOOKING_UPDATED", updated.getId());
             return createEnhancedBookingResponse(updated);
         }
         
@@ -546,6 +551,7 @@ public class BookingService {
         }
         
         Booking updated = bookingRepository.save(booking);
+        publishBookingChange("BOOKING_UPDATED", updated.getId());
         return createEnhancedBookingResponse(updated);
     }
 
@@ -593,7 +599,7 @@ public class BookingService {
         if (saved.getStatusPayment() != null && saved.getStatusPayment() == 1) {
             cancelConflictingUnpaidBookings(saved.getDoctorId(), saved.getStartTime(), saved.getId());
         }
-        
+        publishBookingChange("BOOKING_CREATED", saved.getId());
         return createEnhancedBookingResponse(saved);
     }
     
@@ -859,7 +865,7 @@ public class BookingService {
                     cancelConflictingUnpaidBookings(updated.getDoctorId(), updated.getStartTime(), updated.getId());
                 }
             }
-            
+            publishBookingChange("BOOKING_UPDATED", updated.getId());
             return createEnhancedBookingResponse(updated);
         }
         return null;
@@ -878,6 +884,7 @@ public class BookingService {
 
             booking.setDeleted(1); // Soft delete
             bookingRepository.save(booking);
+            publishBookingChange("BOOKING_DELETED", booking.getId());
             return true;
         }
         return false;
@@ -905,8 +912,17 @@ public class BookingService {
         
         // Cancel conflicting unpaid bookings using helper method
         cancelConflictingUnpaidBookings(booking.getDoctorId(), booking.getStartTime(), bookingId);
+        publishBookingChange("BOOKING_PAID", booking.getId());
         
         return true;
+    }
+
+    private void publishBookingChange(String type, String bookingId) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("type", type);
+        payload.put("bookingId", bookingId);
+        payload.put("timestamp", System.currentTimeMillis());
+        messagingTemplate.convertAndSend("/topic/bookings", payload);
     }
 
     /**

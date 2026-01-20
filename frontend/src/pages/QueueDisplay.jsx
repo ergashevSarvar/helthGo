@@ -272,6 +272,24 @@ export default function QueueDisplay() {
                 return startTime >= currentTime; // Only keep bookings with start_time >= current time
             });
 
+            // Sort bookings by start_time in ascending order (earliest first)
+            bookingData.sort((a, b) => {
+                // If both have startTime, sort by startTime
+                if (a.startTime && b.startTime) {
+                    return new Date(a.startTime) - new Date(b.startTime);
+                }
+                // If only a has startTime, a comes first
+                if (a.startTime && !b.startTime) {
+                    return -1;
+                }
+                // If only b has startTime, b comes first
+                if (!a.startTime && b.startTime) {
+                    return 1;
+                }
+                // If neither has startTime, maintain original order
+                return 0;
+            });
+
             // Detect new bookings for animation
             const existingIds = new Set(bookings.map(b => b.id));
             const newIds = new Set();

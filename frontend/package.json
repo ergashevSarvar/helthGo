@@ -10,6 +10,7 @@
     "@mui/icons-material": "^5.15.0",
     "@mui/material": "^5.15.0",
     "@mui/x-data-grid": "^6.20.4",
+    "@stomp/stompjs": "^7.2.1",
     "@syncfusion/ej2-react-documenteditor": "^32.1.23",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
@@ -41,6 +42,7 @@
     "react-spinners": "^0.17.0",
     "react-toastify": "^11.0.5",
     "recharts": "^3.6.0",
+    "sockjs-client": "^1.6.1",
     "web-vitals": "^2.1.4",
     "xlsx": "^0.18.5",
     "yup": "^1.7.1"
