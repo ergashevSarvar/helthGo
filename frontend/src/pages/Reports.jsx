@@ -2422,6 +2422,7 @@ export default function Reports() {
                                                     whiteSpace: 'nowrap',
                                                     overflow: 'hidden',
                                                     textOverflow: 'ellipsis',
+                                                    fontSize: '0.8125rem', // 13px
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2439,6 +2440,7 @@ export default function Reports() {
                                                     whiteSpace: 'nowrap',
                                                     overflow: 'hidden',
                                                     textOverflow: 'ellipsis',
+                                                    fontSize: '0.8125rem', // 13px
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2456,6 +2458,7 @@ export default function Reports() {
                                                     whiteSpace: 'nowrap',
                                                     overflow: 'hidden',
                                                     textOverflow: 'ellipsis',
+                                                    fontSize: '0.8125rem', // 13px
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2473,6 +2476,7 @@ export default function Reports() {
                                                     whiteSpace: 'nowrap',
                                                     overflow: 'hidden',
                                                     textOverflow: 'ellipsis',
+                                                    fontSize: '0.8125rem', // 13px
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2490,6 +2494,7 @@ export default function Reports() {
                                                     whiteSpace: 'nowrap',
                                                     overflow: 'hidden',
                                                     textOverflow: 'ellipsis',
+                                                    fontSize: '0.8125rem', // 13px
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2507,6 +2512,7 @@ export default function Reports() {
                                                     whiteSpace: 'nowrap',
                                                     overflow: 'hidden',
                                                     textOverflow: 'ellipsis',
+                                                    fontSize: '0.8125rem', // 13px
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2528,6 +2534,7 @@ export default function Reports() {
                                                     textOverflow: 'ellipsis',
                                                     textAlign: 'right',
                                                     width: '100%',
+                                                    fontSize: '0.8125rem', // 13px
                                                 }}>
                                                     {new Intl.NumberFormat('uz-UZ').format(params.value)}
                                                 </Box>
@@ -2545,6 +2552,7 @@ export default function Reports() {
                                                     whiteSpace: 'nowrap',
                                                     overflow: 'hidden',
                                                     textOverflow: 'ellipsis',
+                                                    fontSize: '0.8125rem', // 13px
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2562,6 +2570,7 @@ export default function Reports() {
                                                     whiteSpace: 'nowrap',
                                                     overflow: 'hidden',
                                                     textOverflow: 'ellipsis',
+                                                    fontSize: '0.8125rem', // 13px
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2583,6 +2592,7 @@ export default function Reports() {
                                                     textOverflow: 'ellipsis',
                                                     textAlign: 'right',
                                                     width: '100%',
+                                                    fontSize: '0.8125rem', // 13px
                                                 }}>
                                                     {params.value > 0 ? new Intl.NumberFormat('uz-UZ').format(params.value) : '-'}
                                                 </Box>
@@ -2600,6 +2610,7 @@ export default function Reports() {
                                                     whiteSpace: 'nowrap',
                                                     overflow: 'hidden',
                                                     textOverflow: 'ellipsis',
+                                                    fontSize: '0.8125rem', // 13px
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2617,6 +2628,7 @@ export default function Reports() {
                                                     whiteSpace: 'nowrap',
                                                     overflow: 'hidden',
                                                     textOverflow: 'ellipsis',
+                                                    fontSize: '0.8125rem', // 13px
                                                 }}>
                                                     {params.value}
                                                 </Box>
@@ -2629,14 +2641,18 @@ export default function Reports() {
                                 autoHeight={true}
                                 sx={{
                                     border: 'none',
+                                    fontSize: '0.8125rem', // 13px (default 15px - 2px)
                                     '& .MuiDataGrid-cell': {
                                         borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
                                         whiteSpace: 'nowrap',
-                                        padding: '8px 16px',
+                                        padding: '6px 12px', // Reduced from 8px 16px
+                                        fontSize: '0.8125rem', // 13px
                                     },
                                     '& .MuiDataGrid-columnHeader': {
                                         borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
                                         whiteSpace: 'nowrap',
+                                        padding: '6px 12px', // Reduced padding
+                                        fontSize: '0.8125rem', // 13px
                                     },
                                     '& .MuiDataGrid-columnHeaders': {
                                         backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
