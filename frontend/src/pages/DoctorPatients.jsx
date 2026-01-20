@@ -856,6 +856,30 @@ export default function DoctorPatients() {
             .join('');
     };
 
+    const splitContentIntoPages = (html, maxChars = 4200) => {
+        if (!html) return [''];
+        const parts = html
+            .split(/<\/p>/i)
+            .map((part) => part.trim())
+            .filter(Boolean)
+            .map((part) => (part.endsWith('</p>') ? part : `${part}</p>`));
+
+        const pages = [];
+        let current = '';
+        parts.forEach((part) => {
+            if ((current + part).length > maxChars && current) {
+                pages.push(current);
+                current = part;
+            } else {
+                current += part;
+            }
+        });
+        if (current) pages.push(current);
+        return pages.length ? pages : [''];
+    };
+
+    const previewPages = useMemo(() => splitContentIntoPages(reportContent), [reportContent]);
+
     const handleSaveReport = async () => {
         if (!reportBooking) return;
         if (isReadOnly) {
@@ -1477,6 +1501,23 @@ export default function DoctorPatients() {
                         >
                             {/* Left - Rich Text Editor */}
                             <Box sx={{ flex: '0 0 45%', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                                    <input
+                                        ref={wordInputRef}
+                                        type="file"
+                                        accept=".docx"
+                                        style={{ display: 'none' }}
+                                        onChange={handleWordFileChange}
+                                    />
+                                    <Button
+                                        variant="outlined"
+                                        onClick={handleWordUploadClick}
+                                        disabled={isReadOnly}
+                                        sx={{ textTransform: 'none', borderRadius: 2 }}
+                                    >
+                                        Word yuklash (.docx)
+                                    </Button>
+                                </Box>
                                 <Paper
                                     sx={{
                                         p: 2,
@@ -1485,6 +1526,17 @@ export default function DoctorPatients() {
                                             ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
                                             : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                         backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.04) : '#ffffff',
+                                        height: '720px',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        overflow: 'hidden',
+                                        '& .ql-toolbar': {
+                                            flex: '0 0 auto',
+                                        },
+                                        '& .ql-container': {
+                                            flex: '1 1 auto',
+                                            overflowY: 'auto',
+                                        },
                                     }}
                                     onDragOver={(event) => {
                                         event.preventDefault();
@@ -1503,125 +1555,115 @@ export default function DoctorPatients() {
                                         readOnly={isReadOnly}
                                         modules={quillModules}
                                         formats={quillFormats}
-                                        style={{ height: '720px' }}
+                                        style={{ height: '100%' }}
                                     />
                                 </Paper>
-
-                                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', justifyContent: 'flex-start' }}>
-                                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                                        <input
-                                            ref={wordInputRef}
-                                            type="file"
-                                            accept=".docx"
-                                            style={{ display: 'none' }}
-                                            onChange={handleWordFileChange}
-                                        />
-                                        <Button
-                                            variant="outlined"
-                                            onClick={handleWordUploadClick}
-                                            disabled={isReadOnly}
-                                            sx={{ textTransform: 'none', borderRadius: 2 }}
-                                        >
-                                            Word yuklash (.docx)
-                                        </Button>
-                                    </Box>
-                                </Box>
                             </Box>
 
                             {/* Right - A4 Preview */}
-                            <Box sx={{ flex: '1 1 55%', overflow: 'auto', display: 'flex', justifyContent: 'center' }}>
-                                <Paper
-                                    elevation={2}
-                                    sx={{
-                                        p: 5,
-                                        backgroundColor: '#fff',
-                                        width: '210mm',
-                                        minHeight: '297mm',
-                                        fontFamily: 'Times New Roman, serif',
-                                        boxSizing: 'border-box',
-                                    }}
-                                >
-                                    {/* Header */}
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
-                                        {/* Left - Address */}
-                                        <Box sx={{ flex: 1 }}>
-                                            <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
-                                                Тошкент шахри, Яшнобод тумани,
+                            <Box sx={{ flex: '1 1 55%', overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, pb: 2 }}>
+                                {previewPages.map((pageContent, index) => (
+                                    <Paper
+                                        key={`report-page-${index}`}
+                                        elevation={2}
+                                        sx={{
+                                            pt: '20mm',
+                                            pr: '20mm',
+                                            pl: '20mm',
+                                            pb: '25mm',
+                                            backgroundColor: '#fff',
+                                            width: '210mm',
+                                            minHeight: '297mm',
+                                            fontFamily: 'Times New Roman, serif',
+                                            boxSizing: 'border-box',
+                                        }}
+                                    >
+                                        {index === 0 && (
+                                            <>
+                                                {/* Header */}
+                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
+                                                    {/* Left - Address */}
+                                                    <Box sx={{ flex: 1 }}>
+                                                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
+                                                            Тошкент шахри, Яшнобод тумани,
+                                                        </Typography>
+                                                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
+                                                            Алимкент 1 тор 33/2
+                                                        </Typography>
+                                                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>
+                                                            Телефоны : (55)506 03 03
+                                                        </Typography>
+                                                        <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
+                                                            (99)050 03 03 (55)510 03 03
+                                                        </Typography>
+                                                    </Box>
+
+                                                    {/* Center - Logo */}
+                                                    <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
+                                                        <Box component="img" src={logoImage} alt="Hadicha Medical Logo" sx={{ width: 140, height: 140, objectFit: 'contain' }} />
+                                                    </Box>
+
+                                                    {/* Right - QR Code */}
+                                                    <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+                                                        <Box sx={{
+                                                            p: 1.5,
+                                                            borderRadius: '16px',
+                                                            background: 'linear-gradient(145deg, #e6f4f7 0%, #d0eef3 50%, #b8e8ef 100%)',
+                                                            boxShadow: '0 4px 16px rgba(25, 85, 105, 0.2)',
+                                                            border: '2px solid #5ec5d4',
+                                                        }}>
+                                                            <QRCodeSVG
+                                                                value={medicalReportId ? `${window.location.origin}/xulosa/${medicalReportId}` : window.location.origin}
+                                                                size={100}
+                                                                bgColor="transparent"
+                                                                fgColor="#195569"
+                                                                level="H"
+                                                                imageSettings={{
+                                                                    src: logoImage,
+                                                                    height: 30,
+                                                                    width: 30,
+                                                                    excavate: true,
+                                                                }}
+                                                            />
+                                                        </Box>
+                                                    </Box>
+                                                </Box>
+
+                                                {/* Patient Info */}
+                                                <Box sx={{ mb: 2, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
+                                                    <Typography sx={{ fontSize: '12px' }}>
+                                                        <strong>Bemor:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}
+                                                    </Typography>
+                                                    <Typography sx={{ fontSize: '12px' }}>
+                                                        <strong>Telefon:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}
+                                                    </Typography>
+                                                    <Typography sx={{ fontSize: '12px' }}>
+                                                        <strong>Xizmat:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}
+                                                    </Typography>
+                                                    <Typography sx={{ fontSize: '12px' }}>
+                                                        <strong>Tashrif sanasi:</strong> {reportBooking?.startTime ? formatDate(reportBooking.startTime) : '—'}
+                                                    </Typography>
+                                                </Box>
+
+                                                <Divider sx={{ mb: 2 }} />
+                                            </>
+                                        )}
+
+                                        {/* Body Content */}
+                                        <Box sx={{ fontSize: '12px', lineHeight: 1.8, minHeight: index === 0 ? '165mm' : '210mm', textAlign: 'justify' }}
+                                             dangerouslySetInnerHTML={{ __html: pageContent }} />
+
+                                        {/* Footer */}
+                                        <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0' }}>
+                                            <Typography sx={{ fontSize: '12px' }}>
+                                                <strong>Vaqt:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}
                                             </Typography>
-                                            <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
-                                                Алимкент 1 тор 33/2
-                                            </Typography>
-                                            <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>
-                                                Телефоны : (55)506 03 03
-                                            </Typography>
-                                            <Typography sx={{ fontSize: '13px', fontStyle: 'italic', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
-                                                (99)050 03 03 (55)510 03 03
+                                            <Typography sx={{ fontSize: '12px' }}>
+                                                <strong>Doktor:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '—')}
                                             </Typography>
                                         </Box>
-
-                                        {/* Center - Logo */}
-                                        <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
-                                            <Box component="img" src={logoImage} alt="Hadicha Medical Logo" sx={{ width: 140, height: 140, objectFit: 'contain' }} />
-                                        </Box>
-
-                                        {/* Right - QR Code */}
-                                        <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-                                            <Box sx={{
-                                                p: 1.5,
-                                                borderRadius: '16px',
-                                                background: 'linear-gradient(145deg, #e6f4f7 0%, #d0eef3 50%, #b8e8ef 100%)',
-                                                boxShadow: '0 4px 16px rgba(25, 85, 105, 0.2)',
-                                                border: '2px solid #5ec5d4',
-                                            }}>
-                                                <QRCodeSVG
-                                                    value={medicalReportId ? `${window.location.origin}/xulosa/${medicalReportId}` : window.location.origin}
-                                                    size={100}
-                                                    bgColor="transparent"
-                                                    fgColor="#195569"
-                                                    level="H"
-                                                    imageSettings={{
-                                                        src: logoImage,
-                                                        height: 30,
-                                                        width: 30,
-                                                        excavate: true,
-                                                    }}
-                                                />
-                                            </Box>
-                                        </Box>
-                                    </Box>
-
-                                    {/* Patient Info */}
-                                    <Box sx={{ mb: 2, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
-                                        <Typography sx={{ fontSize: '12px' }}>
-                                            <strong>Bemor:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}
-                                        </Typography>
-                                        <Typography sx={{ fontSize: '12px' }}>
-                                            <strong>Telefon:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}
-                                        </Typography>
-                                        <Typography sx={{ fontSize: '12px' }}>
-                                            <strong>Xizmat:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}
-                                        </Typography>
-                                        <Typography sx={{ fontSize: '12px' }}>
-                                            <strong>Tashrif sanasi:</strong> {reportBooking?.startTime ? formatDate(reportBooking.startTime) : '—'}
-                                        </Typography>
-                                    </Box>
-
-                                    <Divider sx={{ mb: 2 }} />
-
-                                    {/* Body Content */}
-                                    <Box sx={{ fontSize: '12px', lineHeight: 1.8, minHeight: '180mm', textAlign: 'justify' }}
-                                         dangerouslySetInnerHTML={{ __html: reportContent || '' }} />
-
-                                    {/* Footer */}
-                                    <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0' }}>
-                                        <Typography sx={{ fontSize: '12px' }}>
-                                            <strong>Vaqt:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}
-                                        </Typography>
-                                        <Typography sx={{ fontSize: '12px' }}>
-                                            <strong>Doktor:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '—')}
-                                        </Typography>
-                                    </Box>
-                                </Paper>
+                                    </Paper>
+                                ))}
                             </Box>
                         </Box>
                     </Box>
