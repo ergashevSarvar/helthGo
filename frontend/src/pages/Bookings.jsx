@@ -309,10 +309,11 @@ export default function Bookings() {
     }, [fetchBookings]);
 
     useEffect(() => {
-        const baseUrl = (api.defaults && api.defaults.baseURL) ? api.defaults.baseURL : window.location.origin;
+        const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+        const baseUrl = isLocalhost && api.defaults?.baseURL ? api.defaults.baseURL : window.location.origin;
         const socketUrl = `${String(baseUrl).replace(/\/$/, '')}/ws`;
         const client = new Client({
-            webSocketFactory: () => new SockJS(socketUrl),
+            webSocketFactory: () => new SockJS(socketUrl, null, { withCredentials: false }),
             reconnectDelay: 5000,
             onConnect: () => {
                 client.subscribe('/topic/bookings', () => {
