@@ -18,7 +18,6 @@ import {
     Chip,
     CircularProgress,
     Grid,
-    Fab,
     InputAdornment,
     Autocomplete,
     Radio,
@@ -46,6 +45,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import ModernLayout from '../components/ModernLayout';
+import DraggableFab from '../components/DraggableFab';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
 import { partnerAPI } from '../api/partners';
@@ -118,6 +118,7 @@ export default function Bookings() {
     const [checkDialogOpen, setCheckDialogOpen] = useState(false);
     const [checkBooking, setCheckBooking] = useState(null);
     const { t, i18n } = useTranslation();
+    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     
     // Get current date in YYYY-MM-DD format
     const getCurrentDate = () => {
@@ -1524,8 +1525,6 @@ export default function Bookings() {
                         }}
                         title={
                             (() => {
-                                const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
-                                                     userData?.user_type?.toLowerCase() === 'superadmin';
                                 if (isSuperAdmin) return 'Tahrirlash (Super Admin ruxsatlari)';
                                 if (params.row.bookType === 'TG') return 'Telegram orqali yaratilgan bronni tahrirlab bo\'lmaydi';
                                 if (params.row.statusPayment === 1) return 'To\'langan bronni tahrirlab bo\'lmaydi';
@@ -1559,25 +1558,27 @@ export default function Bookings() {
                     >
                         <QrCodeIcon fontSize="small" />
                     </IconButton>
-                    <IconButton
-                        size="small"
-                        onClick={() => handleDeleteClick(params.row)}
-                        disabled={params.row.statusPayment === 1}
-                        sx={{ 
-                            color: params.row.statusPayment === 1 ? 'grey.500' : 'error.main',
-                            bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
-                            '&:hover': {
-                                bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
-                            },
-                            '&.Mui-disabled': {
-                                color: 'grey.500',
-                                bgcolor: 'rgba(158, 158, 158, 0.1)',
-                            },
-                        }}
-                        title={params.row.statusPayment === 1 ? 'To\'lov to\'langan, bronni ochirib bo\'lmaydi' : 'Bronni ochirish'}
-                    >
-                        <DeleteIcon fontSize="small" />
-                    </IconButton>
+                    {isSuperAdmin && (
+                        <IconButton
+                            size="small"
+                            onClick={() => handleDeleteClick(params.row)}
+                            disabled={params.row.statusPayment === 1}
+                            sx={{ 
+                                color: params.row.statusPayment === 1 ? 'grey.500' : 'error.main',
+                                bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
+                                '&:hover': {
+                                    bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
+                                },
+                                '&.Mui-disabled': {
+                                    color: 'grey.500',
+                                    bgcolor: 'rgba(158, 158, 158, 0.1)',
+                                },
+                            }}
+                            title={params.row.statusPayment === 1 ? 'To\'lov to\'langan, bronni ochirib bo\'lmaydi' : 'Bronni ochirish'}
+                        >
+                            <DeleteIcon fontSize="small" />
+                        </IconButton>
+                    )}
                 </Box>
             ),
             sortable: false,
@@ -1950,7 +1951,7 @@ export default function Bookings() {
 
                 {/* Floating Action Button - Show for admin and superadmin (create allowed, edit restricted) */}
                 {(userData?.userType?.toLowerCase() === 'admin' || userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
-                    <Fab
+                    <DraggableFab
                         color="primary"
                         aria-label="add booking"
                         title={
@@ -1959,14 +1960,8 @@ export default function Bookings() {
                                 : 'Yangi bron qo\'shish (Admin - faqat yaratish mumkin)'
                         }
                         sx={{
-                            position: 'fixed',
-                            bottom: 24,
-                            right: 24,
                             background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                             boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
-                            width: 64,
-                            height: 64,
-                            zIndex: 1000,
                             '&:hover': {
                                 background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
                                 boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
@@ -1976,8 +1971,8 @@ export default function Bookings() {
                         }}
                         onClick={() => handleOpenDialog('create')}
                     >
-                        <AddIcon sx={{ fontSize: 28 }} />
-                    </Fab>
+                        <AddIcon sx={{ fontSize: 18 }} />
+                    </DraggableFab>
                 )}
             </ModernLayout>
 

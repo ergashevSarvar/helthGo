@@ -18,7 +18,6 @@ import {
     Chip,
     CircularProgress,
     Grid,
-    Fab,
     InputAdornment,
     useTheme as useMuiTheme,
 } from '@mui/material';
@@ -32,6 +31,7 @@ import {
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import ModernLayout from '../components/ModernLayout';
+import DraggableFab from '../components/DraggableFab';
 import { holidayAPI } from '../api/categories';
 import api from '../api/axios';
 import { setFavicon } from '../utils/favicon';
@@ -60,6 +60,7 @@ export default function Holidays() {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [holidayToDelete, setHolidayToDelete] = useState(null);
     const { t, i18n } = useTranslation();
+    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const [formData, setFormData] = useState({
         userId: '',
         type: 0,
@@ -427,13 +428,15 @@ export default function Holidays() {
                     >
                         <ViewIcon fontSize="small" />
                     </IconButton>
-                    <IconButton
-                        size="small"
-                        onClick={() => handleDeleteClick(params.row)}
-                        sx={{ color: 'error.main' }}
-                    >
-                        <DeleteIcon fontSize="small" />
-                    </IconButton>
+                    {isSuperAdmin && (
+                        <IconButton
+                            size="small"
+                            onClick={() => handleDeleteClick(params.row)}
+                            sx={{ color: 'error.main' }}
+                        >
+                            <DeleteIcon fontSize="small" />
+                        </IconButton>
+                    )}
                 </Box>
             ),
             sortable: false,
@@ -626,18 +629,12 @@ export default function Holidays() {
                     </Box>
 
                 {/* Floating Action Button */}
-                <Fab
+                <DraggableFab
                     color="primary"
                     aria-label="add"
                     sx={{
-                        position: 'fixed',
-                        bottom: 24,
-                        right: 24,
                         background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                         boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
-                        width: 64,
-                        height: 64,
-                        zIndex: 1000,
                         '&:hover': {
                             background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
                             boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
@@ -647,8 +644,8 @@ export default function Holidays() {
                     }}
                     onClick={() => handleOpenDialog('create')}
                 >
-                    <AddIcon sx={{ fontSize: 28 }} />
-                </Fab>
+                    <AddIcon sx={{ fontSize: 18 }} />
+                </DraggableFab>
             </ModernLayout>
 
             {/* Dialog */}

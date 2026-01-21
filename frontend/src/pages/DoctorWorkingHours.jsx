@@ -20,7 +20,6 @@ import {
     Chip,
     CircularProgress,
     Grid,
-    Fab,
     InputAdornment,
     useTheme as useMuiTheme,
 } from '@mui/material';
@@ -36,6 +35,7 @@ import {
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import ModernLayout from '../components/ModernLayout';
+import DraggableFab from '../components/DraggableFab';
 import api from '../api/axios';
 import i18n from '../i18n';
 import { setFavicon } from '../utils/favicon';
@@ -71,6 +71,7 @@ export default function DoctorWorkingHours() {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [workingHourToDelete, setWorkingHourToDelete] = useState(null);
     const { t } = useTranslation();
+    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const apiRef = useGridApiRef();
     const [formData, setFormData] = useState({
         userId: '',
@@ -324,21 +325,23 @@ export default function DoctorWorkingHours() {
                     >
                         <EditIcon fontSize="small" />
                     </IconButton>
-                    <IconButton
-                        size="small"
-                        onClick={() => handleDeleteClick(params.row)}
-                        sx={{ 
-                            color: 'error.main',
-                            bgcolor: 'rgba(244, 67, 54, 0.1)',
-                            '&:hover': {
-                                bgcolor: 'rgba(244, 67, 54, 0.2)',
-                                transform: 'scale(1.1)'
-                            },
-                            transition: 'all 0.2s ease'
-                        }}
-                    >
-                        <DeleteIcon fontSize="small" />
-                    </IconButton>
+                    {isSuperAdmin && (
+                        <IconButton
+                            size="small"
+                            onClick={() => handleDeleteClick(params.row)}
+                            sx={{ 
+                                color: 'error.main',
+                                bgcolor: 'rgba(244, 67, 54, 0.1)',
+                                '&:hover': {
+                                    bgcolor: 'rgba(244, 67, 54, 0.2)',
+                                    transform: 'scale(1.1)'
+                                },
+                                transition: 'all 0.2s ease'
+                            }}
+                        >
+                            <DeleteIcon fontSize="small" />
+                        </IconButton>
+                    )}
                 </Box>
             ),
             sortable: false,
@@ -940,18 +943,12 @@ export default function DoctorWorkingHours() {
                         </Paper>
 
                 {/* Floating Action Button */}
-                <Fab
+                <DraggableFab
                     color="primary"
                     aria-label="add"
                     sx={{
-                        position: 'fixed',
-                        bottom: 24,
-                        right: 24,
                         background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                         boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
-                        width: 64,
-                        height: 64,
-                        zIndex: 1000,
                         '&:hover': {
                             background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
                             boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
@@ -961,8 +958,8 @@ export default function DoctorWorkingHours() {
                     }}
                     onClick={() => handleOpenDialog('create')}
                 >
-                    <AddIcon sx={{ fontSize: 28 }} />
-                </Fab>
+                    <AddIcon sx={{ fontSize: 18 }} />
+                </DraggableFab>
                 </Box>
             </ModernLayout>
 

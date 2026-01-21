@@ -19,7 +19,6 @@ import {
     Chip,
     CircularProgress,
     Grid,
-    Fab,
     InputAdornment,
     Radio,
     RadioGroup,
@@ -41,6 +40,7 @@ import {
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import ModernLayout from '../components/ModernLayout';
+import DraggableFab from '../components/DraggableFab';
 import api from '../api/axios';
 import { lowCategoryAPI, categoryAPI, topCategoryAPI, doctorServicesAPI, roomAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
@@ -86,6 +86,7 @@ export default function Doctors() {
         endDate: new Date().toISOString().split('T')[0] // today
     });
     const { t, i18n } = useTranslation();
+    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const [formData, setFormData] = useState({
         login: '',
         firstname: '',
@@ -1487,7 +1488,7 @@ export default function Doctors() {
             flex: 0,
             renderCell: (params) => (
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
-                    {userData?.userType === 'superadmin' && (
+                    {isSuperAdmin && (
                         <IconButton
                             size="small"
                             onClick={() => handleOpenStatisticsDialog(params.row)}
@@ -1511,13 +1512,15 @@ export default function Doctors() {
                     >
                         <EditIcon fontSize="small" />
                     </IconButton>
-                    <IconButton
-                        size="small"
-                        onClick={() => handleDeleteClick(params.row)}
-                        sx={{ color: 'error.main' }}
-                    >
-                        <DeleteIcon fontSize="small" />
-                    </IconButton>
+                    {isSuperAdmin && (
+                        <IconButton
+                            size="small"
+                            onClick={() => handleDeleteClick(params.row)}
+                            sx={{ color: 'error.main' }}
+                        >
+                            <DeleteIcon fontSize="small" />
+                        </IconButton>
+                    )}
                 </Box>
             ),
             sortable: false,
@@ -1844,18 +1847,12 @@ export default function Doctors() {
                     </Box>
 
                 {/* Floating Action Button */}
-                <Fab
+                <DraggableFab
                     color="primary"
                     aria-label="add"
                     sx={{
-                        position: 'fixed',
-                        bottom: 24,
-                        right: 24,
                         background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                         boxShadow: `0 8px 24px ${theme.colors.primary}66`,
-                        width: 64,
-                        height: 64,
-                        zIndex: 1000,
                         '&:hover': {
                             background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
                             boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
@@ -1865,8 +1862,8 @@ export default function Doctors() {
                     }}
                     onClick={() => handleOpenDialog('create')}
                 >
-                    <AddIcon sx={{ fontSize: 28 }} />
-                </Fab>
+                    <AddIcon sx={{ fontSize: 18 }} />
+                </DraggableFab>
             </ModernLayout>
 
             {/* Dialog */}

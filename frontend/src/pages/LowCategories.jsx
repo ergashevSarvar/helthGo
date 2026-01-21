@@ -39,7 +39,7 @@ import {
     VisibilityOff as VisibilityOffIcon,
     Search as SearchIcon,
 } from '@mui/icons-material';
-import { Fab } from '@mui/material';
+import DraggableFab from '../components/DraggableFab';
 import { useTranslation } from 'react-i18next';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -51,6 +51,7 @@ import { useTheme as useMuiTheme } from '@mui/material';
 
 const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
     const { t, i18n } = useTranslation();
+    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const [activeItem, setActiveItem] = useState('low_categories');
     const [userData, setUserData] = useState(null);
     const muiTheme = useMuiTheme();
@@ -797,13 +798,15 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                                 >
                                                     <EditIcon />
                                                 </IconButton>
-                                                <IconButton
-                                                    size="small"
-                                                    color="error"
-                                                    onClick={() => handleOpenDeleteDialog(category)}
-                                                >
-                                                    <DeleteIcon />
-                                                </IconButton>
+                                                {isSuperAdmin && (
+                                                    <IconButton
+                                                        size="small"
+                                                        color="error"
+                                                        onClick={() => handleOpenDeleteDialog(category)}
+                                                    >
+                                                        <DeleteIcon />
+                                                    </IconButton>
+                                                )}
                                             </Stack>
                                         </TableCell>
                                     </TableRow>
@@ -832,18 +835,12 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
 
                 {/* Floating Action Button - Only show when not in Classifier */}
                 {!hideLayout && (
-                    <Fab
+                    <DraggableFab
                         color="primary"
                         aria-label="add"
                         sx={{
-                            position: 'fixed',
-                            bottom: 24,
-                            right: 24,
                             background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                             boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
-                            width: 64,
-                            height: 64,
-                            zIndex: 1000,
                             '&:hover': {
                                 background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
                                 boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
@@ -853,8 +850,8 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                         }}
                         onClick={() => handleOpenDialog()}
                     >
-                        <AddIcon sx={{ fontSize: 28 }} />
-                    </Fab>
+                        <AddIcon sx={{ fontSize: 18 }} />
+                    </DraggableFab>
                 )}
             
             {/* Create/Edit Dialog */}

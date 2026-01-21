@@ -27,7 +27,7 @@ import {
     Delete as DeleteIcon,
     Handshake as PartnerIcon,
 } from '@mui/icons-material';
-import { Fab } from '@mui/material';
+import DraggableFab from '../components/DraggableFab';
 import { useTranslation } from 'react-i18next';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -42,6 +42,7 @@ export default function Partners() {
     const { t, i18n } = useTranslation();
     const [activeItem, setActiveItem] = useState('partners');
     const [userData, setUserData] = useState(null);
+    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();
@@ -433,13 +434,15 @@ export default function Partners() {
                                                     >
                                                         <EditIcon />
                                                     </IconButton>
-                                                    <IconButton
-                                                        color="error"
-                                                        onClick={() => handleOpenDeleteDialog(partner)}
-                                                        size="small"
-                                                    >
-                                                        <DeleteIcon />
-                                                    </IconButton>
+                                                    {isSuperAdmin && (
+                                                        <IconButton
+                                                            color="error"
+                                                            onClick={() => handleOpenDeleteDialog(partner)}
+                                                            size="small"
+                                                        >
+                                                            <DeleteIcon />
+                                                        </IconButton>
+                                                    )}
                                                 </TableCell>
                                             </TableRow>
                                             );
@@ -453,18 +456,12 @@ export default function Partners() {
                 </Box>
 
                 {/* Floating Action Button */}
-                <Fab
+                <DraggableFab
                     color="primary"
                     aria-label="add"
                     sx={{
-                        position: 'fixed',
-                        bottom: 24,
-                        right: 24,
                         background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                         boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
-                        width: 64,
-                        height: 64,
-                        zIndex: 1000,
                         '&:hover': {
                             background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
                             boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
@@ -474,8 +471,8 @@ export default function Partners() {
                     }}
                     onClick={() => handleOpenDialog()}
                 >
-                    <AddIcon sx={{ fontSize: 28 }} />
-                </Fab>
+                    <AddIcon sx={{ fontSize: 18 }} />
+                </DraggableFab>
             </ModernLayout>
 
             {/* Create/Edit Dialog */}
