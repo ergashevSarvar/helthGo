@@ -13,6 +13,9 @@ public interface LowCategoryRepository extends JpaRepository<LowCategory, Long> 
     
     @Query("SELECT lc FROM LowCategory lc WHERE lc.isDeleted = 0")
     List<LowCategory> findAllActive();
+
+    @Query("SELECT COUNT(lc) FROM LowCategory lc WHERE lc.isDeleted = 0")
+    long countAllActive();
     
     @Query("SELECT lc FROM LowCategory lc WHERE lc.id = ?1 AND lc.isDeleted = 0")
     Optional<LowCategory> findActiveById(Long id);

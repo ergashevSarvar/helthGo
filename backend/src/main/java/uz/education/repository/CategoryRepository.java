@@ -13,6 +13,9 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     
     @Query("SELECT c FROM Category c WHERE c.isDeleted = 0")
     List<Category> findAllActive();
+
+    @Query("SELECT COUNT(c) FROM Category c WHERE c.isDeleted = 0")
+    long countAllActive();
     
     @Query("SELECT c FROM Category c WHERE c.id = ?1 AND c.isDeleted = 0")
     Optional<Category> findActiveById(Long id);

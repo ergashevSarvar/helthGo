@@ -6,9 +6,6 @@ import uz.education.entity.Booking;
 import uz.education.entity.DoctorsWH;
 import uz.education.entity.Holiday;
 import uz.education.entity.User;
-import uz.education.entity.TopCategory;
-import uz.education.entity.Category;
-import uz.education.entity.LowCategory;
 import uz.education.repository.BookingRepository;
 import uz.education.repository.DoctorsWHRepository;
 import uz.education.repository.HolidayRepository;
@@ -17,11 +14,12 @@ import uz.education.repository.TopCategoryRepository;
 import uz.education.repository.CategoryRepository;
 import uz.education.repository.LowCategoryRepository;
 import uz.education.repository.MedicalReportRepository;
-import uz.education.entity.MedicalReport;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -72,21 +70,12 @@ public class StatisticsService {
         Long doctorsOnHoliday = getDoctorsOnHolidayCount(dayName, today);
 
         // Get booking statistics for today
-        List<Booking> allPaidBookings = bookingRepository.findAllPaidBookings();
         LocalDateTime todayStart = today.atStartOfDay();
         LocalDateTime todayEnd = today.atTime(23, 59, 59);
 
-        // Filter bookings for today
-        List<Booking> todayBookings = allPaidBookings.stream()
-            .filter(b -> {
-                if (b.getInsTime() == null) return false;
-                java.util.Date insTime = b.getInsTime();
-                LocalDateTime bookingDateTime = insTime.toInstant()
-                    .atZone(java.time.ZoneId.systemDefault())
-                    .toLocalDateTime();
-                return !bookingDateTime.isBefore(todayStart) && !bookingDateTime.isAfter(todayEnd);
-            })
-            .toList();
+        Date todayStartDate = Date.from(todayStart.atZone(ZoneId.systemDefault()).toInstant());
+        Date todayEndDate = Date.from(todayEnd.atZone(ZoneId.systemDefault()).toInstant());
+        List<Booking> todayBookings = bookingRepository.findPaidBookingsByInsTimeRange(todayStartDate, todayEndDate);
 
         int totalBookings = todayBookings.size();
         int completedBookings = (int) todayBookings.stream()
@@ -228,71 +217,31 @@ public class StatisticsService {
      * All statistics are calculated for all time (isDeleted = 0)
      */
     public GeneralStatistics getGeneralStatistics() {
-        // Get all paid bookings (statusPayment = 1, isDeleted = 0)
-        List<Booking> allPaidBookings = bookingRepository.findAllPaidBookings();
-
-        // Total revenue (sum of all paid bookings)
-        long totalRevenue = allPaidBookings.stream()
-            .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
-            .sum();
-
-        // Cash revenue (paymmentType = 'cash')
-        long cashRevenue = allPaidBookings.stream()
-            .filter(b -> {
-                String paymmentType = b.getPaymmentType() != null ? b.getPaymmentType().toLowerCase() : "";
-                return "cash".equals(paymmentType);
-            })
-            .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
-            .sum();
-
-        // Electronic revenue (paymmentType = 'card' or 'payme')
-        long electronicRevenue = allPaidBookings.stream()
-            .filter(b -> {
-                String paymmentType = b.getPaymmentType() != null ? b.getPaymmentType().toLowerCase() : "";
-                return "card".equals(paymmentType) || "payme".equals(paymmentType);
-            })
-            .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
-            .sum();
-
-        // Completed services (status = 1, isDeleted = 0)
-        List<Booking> allBookings = bookingRepository.findAllActive();
-        long completedServices = allBookings.stream()
-            .filter(b -> b.getStatus() != null && b.getStatus() == 1)
-            .count();
-
-        // Cancelled bookings (status = 2, isDeleted = 0)
-        long cancelledBookings = allBookings.stream()
-            .filter(b -> b.getStatus() != null && b.getStatus() == 2)
-            .count();
-
-        // Total bookings (isDeleted = 0)
-        long totalBookings = allBookings.size();
+        long totalRevenue = bookingRepository.sumPaidPrice();
+        long cashRevenue = bookingRepository.sumPaidPriceByPaymmentTypeCash();
+        long electronicRevenue = bookingRepository.sumPaidPriceByPaymmentTypeElectronic();
+        long completedServices = bookingRepository.countByStatus(1);
+        long cancelledBookings = bookingRepository.countByStatus(2);
+        long totalBookings = bookingRepository.countAllActive();
 
         // Total doctors (userType = 'doctor', isDeleted = 0)
         Long totalDoctors = userRepository.countAllDoctors();
         if (totalDoctors == null) totalDoctors = 0L;
 
         // Top categories count (isDeleted = 0)
-        List<TopCategory> topCategories = topCategoryRepository.findAll();
-        long topCategoriesCount = topCategories.size();
+        long topCategoriesCount = topCategoryRepository.count();
 
         // Categories count (isDeleted = 0)
-        List<Category> categories = categoryRepository.findAllActive();
-        long categoriesCount = categories.size();
+        long categoriesCount = categoryRepository.countAllActive();
 
         // Low categories count (isDeleted = 0)
-        List<LowCategory> lowCategories = lowCategoryRepository.findAllActive();
-        long lowCategoriesCount = lowCategories.size();
+        long lowCategoriesCount = lowCategoryRepository.countAllActive();
 
         // Total holidays (isDeleted = 0)
-        List<Holiday> holidays = holidayRepository.findAllActive();
-        long totalHolidays = holidays.size();
+        long totalHolidays = holidayRepository.countAllActive();
 
         // Total medical reports (isDeleted = 0)
-        List<MedicalReport> medicalReports = medicalReportRepository.findAll().stream()
-            .filter(mr -> mr.getIsDeleted() == 0)
-            .toList();
-        long totalMedicalReports = medicalReports.size();
+        long totalMedicalReports = medicalReportRepository.countAllActive();
 
         return new GeneralStatistics(
             totalRevenue,

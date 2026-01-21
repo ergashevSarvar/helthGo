@@ -31,5 +31,8 @@ public interface MedicalReportRepository extends JpaRepository<MedicalReport, St
     // Booking ID bo'yicha mavjudligini tekshirish
     @Query("SELECT CASE WHEN COUNT(m) > 0 THEN true ELSE false END FROM MedicalReport m WHERE m.bookingId = :bookingId AND m.isDeleted = :isDeleted")
     boolean existsByBookingIdAndIsDeletedEquals(@Param("bookingId") String bookingId, @Param("isDeleted") int isDeleted);
+
+    @Query("SELECT COUNT(m) FROM MedicalReport m WHERE m.isDeleted = 0")
+    long countAllActive();
 }
 

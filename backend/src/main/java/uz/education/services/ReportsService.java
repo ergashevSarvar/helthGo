@@ -1,7 +1,6 @@
 package uz.education.services;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import uz.education.entity.*;
 import uz.education.repository.*;
@@ -9,9 +8,9 @@ import uz.education.repository.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.time.ZoneId;
 
 @Service
 @RequiredArgsConstructor
@@ -53,12 +52,10 @@ public class ReportsService {
                 .sum();
         report.put("cardRevenue", cardRevenue);
 
-        // Payme revenue (from transactions)
-        List<Transaction> transactions = transactionRepository.findAll();
+        long from = start.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        long to = end.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        List<Transaction> transactions = transactionRepository.findTransactionsByStateAndDateRange(1, from, to);
         long paymeRevenue = transactions.stream()
-                .filter(t -> t.getState() == 1 && // successful payments
-                        t.getCreateTime() >= startDate.toEpochDay() * 24 * 60 * 60 * 1000 &&
-                        t.getCreateTime() <= endDate.toEpochDay() * 24 * 60 * 60 * 1000)
                 .mapToLong(Transaction::getAmount)
                 .sum() / 100; // convert from tiyin to sum
         report.put("paymeRevenue", paymeRevenue);
@@ -207,8 +204,6 @@ public class ReportsService {
         LocalDateTime end = endDate.atTime(LocalTime.MAX);
 
         List<Booking> bookings = bookingRepository.findByStartTimeBetween(start, end);
-        List<MedicalReport> reports = medicalReportRepository.findAll();
-
         Map<String, Object> report = new HashMap<>();
         report.put("period", Map.of("startDate", startDate, "endDate", endDate));
 
@@ -299,22 +294,14 @@ public class ReportsService {
 
     // 6. Payment and Transaction Report
     public Map<String, Object> getPaymentTransactionReport(LocalDate startDate, LocalDate endDate) {
-        List<Transaction> transactions = transactionRepository.findAll();
+        long from = startDate.atStartOfDay().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        long to = endDate.atTime(LocalTime.MAX).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        List<Transaction> periodTransactions = transactionRepository.findTransactionsByDateRange(from, to);
         List<Booking> bookings = bookingRepository.findByStartTimeBetween(
                 startDate.atStartOfDay(), endDate.atTime(LocalTime.MAX));
 
         Map<String, Object> report = new HashMap<>();
         report.put("period", Map.of("startDate", startDate, "endDate", endDate));
-
-        // Filter transactions by date
-        List<Transaction> periodTransactions = transactions.stream()
-                .filter(t -> {
-                    long txTime = t.getCreateTime();
-                    long startTime = startDate.toEpochDay() * 24 * 60 * 60 * 1000;
-                    long endTime = endDate.toEpochDay() * 24 * 60 * 60 * 1000;
-                    return txTime >= startTime && txTime <= endTime;
-                })
-                .collect(Collectors.toList());
 
         report.put("totalTransactions", periodTransactions.size());
 

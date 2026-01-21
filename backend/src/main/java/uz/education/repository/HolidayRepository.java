@@ -13,6 +13,9 @@ public interface HolidayRepository extends JpaRepository<Holiday, String> {
     
     @Query("SELECT h FROM Holiday h WHERE h.isDeleted = 0")
     List<Holiday> findAllActive();
+
+    @Query("SELECT COUNT(h) FROM Holiday h WHERE h.isDeleted = 0")
+    long countAllActive();
     
     @Query("SELECT h FROM Holiday h WHERE h.id = ?1 AND h.isDeleted = 0")
     Optional<Holiday> findActiveById(String id);
