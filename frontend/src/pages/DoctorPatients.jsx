@@ -92,6 +92,7 @@ export default function DoctorPatients() {
     const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
     const [templateName, setTemplateName] = useState('');
     const [savingTemplate, setSavingTemplate] = useState(false);
+    const [templateNameError, setTemplateNameError] = useState('');
     const [templates, setTemplates] = useState([]);
     const [templatesLoading, setTemplatesLoading] = useState(false);
     const [selectedTemplate, setSelectedTemplate] = useState(null);
@@ -849,6 +850,7 @@ export default function DoctorPatients() {
         setReportContent('');
         setTemplateDialogOpen(false);
         setTemplateName('');
+        setTemplateNameError('');
         setSelectedTemplate(null);
     };
 
@@ -880,21 +882,20 @@ export default function DoctorPatients() {
 
     const handleOpenTemplateDialog = () => {
         setTemplateName('');
+        setTemplateNameError('');
         setTemplateDialogOpen(true);
     };
 
     const handleCloseTemplateDialog = () => {
         if (savingTemplate) return;
         setTemplateDialogOpen(false);
+        setTemplateNameError('');
     };
 
     const handleSaveTemplate = async () => {
         const name = (templateName || '').trim();
         if (!name) {
-            toast.error(t('template_name_required') || 'Template nomini kiriting', {
-                position: 'top-center',
-                autoClose: 2000,
-            });
+            setTemplateNameError(t('template_name_required') || 'Template nomini kiriting');
             return;
         }
         const doctorId = reportBooking?.doctorId || reportBooking?.doctor?.id || userData?.id;
@@ -918,6 +919,10 @@ export default function DoctorPatients() {
                     autoClose: 2000,
                 });
                 setTemplateDialogOpen(false);
+                setTemplateNameError('');
+                if (doctorId) {
+                    fetchTemplates(doctorId);
+                }
             } else {
                 toast.error(response.data?.resultNote || t('template_save_error') || 'Shablon saqlashda xatolik', {
                     position: 'top-center',
@@ -1638,19 +1643,6 @@ export default function DoctorPatients() {
                                 {reportBooking ? getPatientFullNameForDialog(reportBooking) : t('patient') || 'Bemor'}
                             </Typography>
                             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
-                                <Button
-                                    variant="outlined"
-                                    onClick={handleOpenTemplateDialog}
-                                    disabled={isReadOnly || savingReport}
-                                    sx={{
-                                        borderRadius: '8px',
-                                        textTransform: 'none',
-                                        fontWeight: 600,
-                                        px: 2,
-                                    }}
-                                >
-                                    {t('save_as_template') || 'Shablon sifatida saqlash'}
-                                </Button>
                                 <Autocomplete
                                     value={selectedTemplate}
                                     onChange={(event, newValue) => {
@@ -1677,8 +1669,8 @@ export default function DoctorPatients() {
                                                     <Paper
                                                         sx={{
                                                             p: 2,
-                                                            maxHeight: 320,
-                                                            width: 420,
+                                                            maxHeight: 640,
+                                                            width: 720,
                                                             overflowY: 'auto',
                                                             backgroundColor: '#ffffff',
                                                             color: '#1a1a1a',
@@ -1730,6 +1722,19 @@ export default function DoctorPatients() {
                                         />
                                     )}
                                 />
+                                <Button
+                                    variant="outlined"
+                                    onClick={handleOpenTemplateDialog}
+                                    disabled={isReadOnly || savingReport}
+                                    sx={{
+                                        borderRadius: '8px',
+                                        textTransform: 'none',
+                                        fontWeight: 600,
+                                        px: 2,
+                                    }}
+                                >
+                                    {t('save_as_template') || 'Shablon sifatida saqlash'}
+                                </Button>
                                 <Button
                                     variant="contained"
                                     startIcon={<SaveIcon />}
@@ -1997,7 +2002,14 @@ export default function DoctorPatients() {
                             label={t('template_name') || 'Template nomi'}
                             placeholder={t('template_name_placeholder') || 'Masalan: Standart xulosa'}
                             value={templateName}
-                            onChange={(e) => setTemplateName(e.target.value)}
+                            onChange={(e) => {
+                                setTemplateName(e.target.value);
+                                if (templateNameError) {
+                                    setTemplateNameError('');
+                                }
+                            }}
+                            error={!!templateNameError}
+                            helperText={templateNameError}
                             sx={{ mt: 1 }}
                         />
                     </DialogContent>
