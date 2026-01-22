@@ -958,7 +958,7 @@ export default function DoctorWorkingHours() {
                     }}
                     onClick={() => handleOpenDialog('create')}
                 >
-                    <AddIcon sx={{ fontSize: 18 }} />
+                    <AddIcon sx={{ fontSize: 20 }} />
                 </DraggableFab>
                 </Box>
             </ModernLayout>

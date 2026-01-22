@@ -1971,7 +1971,7 @@ export default function Bookings() {
                         }}
                         onClick={() => handleOpenDialog('create')}
                     >
-                        <AddIcon sx={{ fontSize: 18 }} />
+                        <AddIcon sx={{ fontSize: 20 }} />
                     </DraggableFab>
                 )}
             </ModernLayout>

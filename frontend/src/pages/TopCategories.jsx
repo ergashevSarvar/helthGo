@@ -428,7 +428,7 @@ const TopCategories = forwardRef(({ hideLayout = false }, ref) => {
                         }}
                         onClick={() => handleOpenDialog()}
                     >
-                        <AddIcon sx={{ fontSize: 18 }} />
+                        <AddIcon sx={{ fontSize: 20 }} />
                     </DraggableFab>
                 )}
             
