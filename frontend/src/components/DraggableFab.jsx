@@ -14,19 +14,20 @@ const DraggableFab = ({
     const dragged = useRef(false);
     const dragOffset = useRef({ x: 0, y: 0 });
 
-    const getDefaultPosition = () => {
+    const getViewportSize = () => {
         if (typeof window === 'undefined') {
-            return { x: offset, y: offset };
+            return { width: 0, height: 0 };
         }
-        const nextX = window.innerWidth - (fabSize + offset);
-        const nextY = window.innerHeight - (fabSize + offset);
-        return {
-            x: Math.max(0, nextX),
-            y: Math.max(0, nextY),
-        };
+        const width = document.documentElement?.clientWidth || window.innerWidth;
+        const height = document.documentElement?.clientHeight || window.innerHeight;
+        return { width, height };
     };
 
-    const [position, setPosition] = useState(getDefaultPosition);
+    const [position, setPosition] = useState(() => ({
+        x: null,
+        y: null,
+        anchored: true,
+    }));
 
     useEffect(() => {
         const handleMove = (event) => {
@@ -35,13 +36,16 @@ const DraggableFab = ({
 
             const nextX = event.clientX - dragOffset.current.x;
             const nextY = event.clientY - dragOffset.current.y;
-            const maxX = window.innerWidth - fabSize;
-            const maxY = window.innerHeight - fabSize;
+            const { width, height } = getViewportSize();
+            const maxX = width - fabSize;
+            const maxY = height - fabSize;
 
-            setPosition({
+            setPosition((prev) => ({
+                ...prev,
+                anchored: false,
                 x: Math.max(0, Math.min(nextX, maxX)),
                 y: Math.max(0, Math.min(nextY, maxY)),
-            });
+            }));
         };
 
         const handleUp = () => {
@@ -59,12 +63,19 @@ const DraggableFab = ({
     useEffect(() => {
         const handleResize = () => {
             if (isDragging.current) return;
-            const maxX = window.innerWidth - fabSize;
-            const maxY = window.innerHeight - fabSize;
-            setPosition((prev) => ({
-                x: Math.max(0, Math.min(prev.x, maxX)),
-                y: Math.max(0, Math.min(prev.y, maxY)),
-            }));
+            setPosition((prev) => {
+                if (prev.anchored) {
+                    return prev;
+                }
+                const { width, height } = getViewportSize();
+                const maxX = width - fabSize;
+                const maxY = height - fabSize;
+                return {
+                    ...prev,
+                    x: Math.max(0, Math.min(prev.x, maxX)),
+                    y: Math.max(0, Math.min(prev.y, maxY)),
+                };
+            });
         };
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
@@ -75,6 +86,12 @@ const DraggableFab = ({
         if (!rect) return;
         dragged.current = false;
         isDragging.current = true;
+        setPosition((prev) => ({
+            ...prev,
+            anchored: false,
+            x: rect.left,
+            y: rect.top,
+        }));
         dragOffset.current = {
             x: event.clientX - rect.left,
             y: event.clientY - rect.top,
@@ -98,8 +115,10 @@ const DraggableFab = ({
             sx={[
                 {
                     position: 'fixed',
-                    left: position.x,
-                    top: position.y,
+                    right: position.anchored ? offset : 'auto',
+                    bottom: position.anchored ? offset : 'auto',
+                    left: position.anchored ? 'auto' : position.x,
+                    top: position.anchored ? 'auto' : position.y,
                     width: fabSize,
                     height: fabSize,
                     minWidth: fabSize,
