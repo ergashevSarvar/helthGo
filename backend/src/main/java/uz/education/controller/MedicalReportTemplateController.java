@@ -30,5 +30,11 @@ public class MedicalReportTemplateController {
         ApiResponse<List<MedicalReportTemplate>> response = medicalReportTemplateService.getByDoctorId(doctorId);
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<MedicalReportTemplate>> getById(@PathVariable("id") String id) {
+        ApiResponse<MedicalReportTemplate> response = medicalReportTemplateService.getById(id);
+        return ResponseEntity.ok(response);
+    }
 }
 

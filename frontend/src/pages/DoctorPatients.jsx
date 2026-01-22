@@ -26,6 +26,7 @@ import {
     useTheme as useMuiTheme,
     Autocomplete,
     Tooltip,
+    Skeleton,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -96,6 +97,9 @@ export default function DoctorPatients() {
     const [templates, setTemplates] = useState([]);
     const [templatesLoading, setTemplatesLoading] = useState(false);
     const [selectedTemplate, setSelectedTemplate] = useState(null);
+    const [templatePreviewOpenId, setTemplatePreviewOpenId] = useState(null);
+    const [templatePreviewLoadingId, setTemplatePreviewLoadingId] = useState(null);
+    const [templatePreviewCache, setTemplatePreviewCache] = useState({});
     const [qrLogoData, setQrLogoData] = useState('');
     const { t, i18n } = useTranslation();
     const wordInputRef = useRef(null);
@@ -861,6 +865,7 @@ export default function DoctorPatients() {
             const response = await api.get(`/api/medical-report-template/by-doctor/${doctorId}`);
             if (response.data?.resultCode === 0) {
                 setTemplates(response.data.data || []);
+                setTemplatePreviewCache({});
             } else {
                 setTemplates([]);
             }
@@ -871,6 +876,25 @@ export default function DoctorPatients() {
             setTemplatesLoading(false);
         }
     }, []);
+
+    const fetchTemplatePreview = useCallback(async (templateId) => {
+        if (!templateId) return;
+        if (templatePreviewCache[templateId]) return;
+        try {
+            setTemplatePreviewLoadingId(templateId);
+            const response = await api.get(`/api/medical-report-template/${templateId}`);
+            if (response.data?.resultCode === 0 && response.data?.data) {
+                setTemplatePreviewCache((prev) => ({
+                    ...prev,
+                    [templateId]: response.data.data?.content || '',
+                }));
+            }
+        } catch (error) {
+            console.error('Error fetching template preview:', error);
+        } finally {
+            setTemplatePreviewLoadingId((prev) => (prev === templateId ? null : prev));
+        }
+    }, [templatePreviewCache]);
 
     useEffect(() => {
         if (!reportDrawerOpen) return;
@@ -1656,15 +1680,29 @@ export default function DoctorPatients() {
                                     getOptionLabel={(option) => option?.templateName || ''}
                                     isOptionEqualToValue={(option, value) => option?.id === value?.id}
                                     sx={{
-                                        minWidth: 220,
+                                        minWidth: 440,
                                         '& .MuiInputBase-root': {
                                             backgroundColor: '#ffffff',
                                         },
                                     }}
                                     renderOption={(props, option) => (
-                                        <li {...props} key={option.id}>
+                                        <li
+                                            {...props}
+                                            key={option.id}
+                                            onMouseEnter={() => {
+                                                setTemplatePreviewOpenId(option.id);
+                                                fetchTemplatePreview(option.id);
+                                            }}
+                                            onMouseLeave={() => {
+                                                setTemplatePreviewOpenId((prev) => (prev === option.id ? null : prev));
+                                            }}
+                                        >
                                             <Tooltip
                                                 placement="right"
+                                                open={templatePreviewOpenId === option.id}
+                                                disableHoverListener
+                                                disableFocusListener
+                                                disableTouchListener
                                                 title={
                                                     <Paper
                                                         sx={{
@@ -1684,15 +1722,30 @@ export default function DoctorPatients() {
                                                         >
                                                             {option.templateName}
                                                         </Typography>
-                                                        <Box
-                                                            sx={{
-                                                                fontSize: '0.875rem',
-                                                                lineHeight: 1.5,
-                                                            }}
-                                                            dangerouslySetInnerHTML={{
-                                                                __html: option.content || (t('template_no_content') || 'Matn yo‘q'),
-                                                            }}
-                                                        />
+                                                        {templatePreviewLoadingId === option.id && !templatePreviewCache[option.id] ? (
+                                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                                                <Skeleton variant="text" height={28} width="80%" />
+                                                                <Skeleton variant="text" height={20} width="100%" />
+                                                                <Skeleton variant="text" height={20} width="92%" />
+                                                                <Skeleton variant="text" height={20} width="95%" />
+                                                                <Skeleton variant="text" height={20} width="90%" />
+                                                                <Skeleton variant="text" height={20} width="85%" />
+                                                                <Skeleton variant="text" height={20} width="88%" />
+                                                                <Skeleton variant="text" height={20} width="75%" />
+                                                            </Box>
+                                                        ) : (
+                                                            <Box
+                                                                sx={{
+                                                                    fontSize: '0.875rem',
+                                                                    lineHeight: 1.5,
+                                                                }}
+                                                                dangerouslySetInnerHTML={{
+                                                                    __html: templatePreviewCache[option.id]
+                                                                        || option.content
+                                                                        || (t('template_no_content') || 'Matn yo‘q'),
+                                                                }}
+                                                            />
+                                                        )}
                                                     </Paper>
                                                 }
                                                 componentsProps={{
