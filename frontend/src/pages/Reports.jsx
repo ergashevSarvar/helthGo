@@ -1,5 +1,5 @@
 // src/pages/Reports.jsx
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
     Box,
     Paper,
@@ -165,6 +165,17 @@ export default function Reports() {
         const today = new Date();
         return today.toISOString().split('T')[0];
     });
+    const [summaryDateFrom, setSummaryDateFrom] = useState(() => {
+        const today = new Date();
+        return today.toISOString().split('T')[0];
+    });
+    const [summaryDateTo, setSummaryDateTo] = useState(() => {
+        const today = new Date();
+        return today.toISOString().split('T')[0];
+    });
+    const [summaryPartnerFilter, setSummaryPartnerFilter] = useState(null);
+    const [summaryBookings, setSummaryBookings] = useState([]);
+    const [loadingSummaryBookings, setLoadingSummaryBookings] = useState(false);
     
     // Filters
     const [topCategoryFilter, setTopCategoryFilter] = useState(null); // AutoComplete uchun object
@@ -485,12 +496,37 @@ export default function Reports() {
         }
     };
 
+    const fetchSummaryBookings = async () => {
+        try {
+            setLoadingSummaryBookings(true);
+            const requestData = {
+                status: 1,
+                statusPayment: 1,
+                dateFrom: summaryDateFrom || null,
+                dateTo: summaryDateTo || null,
+            };
+
+            if (summaryPartnerFilter?.id) {
+                requestData.partnerId = summaryPartnerFilter.id;
+            }
+
+            const response = await api.post('/api/booking/getAll', requestData);
+            if (response.data.resultCode === 0) {
+                setSummaryBookings(response.data.data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching summary bookings:', error);
+        } finally {
+            setLoadingSummaryBookings(false);
+        }
+    };
+
     useEffect(() => {
         if (activeTab === 0) {
             fetchGeneralStatistics();
         } else if (activeTab === 1) {
             fetchStats2Bookings();
-        } else if (activeTab === 2) {
+        } else if (activeTab === 2 || activeTab === 3 || activeTab === 4) {
             fetchFilterOptions();
         }
     }, [activeTab]);
@@ -509,10 +545,19 @@ export default function Reports() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeTab, dateFrom, dateTo, topCategoryFilter, categoryFilter, lowCategoryFilter, doctorFilter, patientFilter, partnerFilter, paymentStatusFilter, paymentTypeFilter, partners]);
 
+    useEffect(() => {
+        if (activeTab === 3 || activeTab === 4) {
+            fetchSummaryBookings();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeTab, summaryDateFrom, summaryDateTo, summaryPartnerFilter]);
+
     const tabs = [
         t('general_statistics_1') || 'Umumiy statistika №1',
         t('general_statistics_2') || 'Umumiy statistika №2',
-        t('report_1') || 'Hisobot - 1',
+        t('report_universal') || 'Hisobot (Universal)',
+        t('partners_tab') || 'Hamkorlar',
+        t('doctors_tab') || 'Doktorlar',
     ];
 
     const stats2ChartData = useMemo(() => {
@@ -652,6 +697,140 @@ export default function Reports() {
             { cashRevenue: 0, electronicRevenue: 0, liveQueue: 0, electronicQueue: 0 }
         );
     }, [stats2ChartData]);
+
+    const paidCompletedSummary = useMemo(() => {
+        return (summaryBookings || []).filter((booking) => booking.status === 1 && booking.statusPayment === 1);
+    }, [summaryBookings]);
+
+    const getPartnerDisplayName = useCallback((partner) => {
+        if (!partner) return '-';
+        const parts = [partner.lastname, partner.firstname, partner.middlename].filter(Boolean);
+        return parts.length ? parts.join(' ') : '-';
+    }, []);
+
+    const getPartnerShareValue = useCallback((booking) => {
+        if (!booking?.partnerId) return 0;
+        const partner = booking.partner || partners.find((item) => item.id === booking.partnerId);
+        if (!partner) return 0;
+        const bonusPercent = partner.bonusPercent;
+        if (bonusPercent == null || isNaN(bonusPercent) || bonusPercent <= 0) return 0;
+        if (!booking.price) return 0;
+        return Math.round(booking.price * (Number(bonusPercent) / 100));
+    }, [partners]);
+
+    const partnerReportRows = useMemo(() => {
+        const partnerMap = new Map();
+        paidCompletedSummary.forEach((booking) => {
+            if (!booking.partnerId) return;
+            if (summaryPartnerFilter?.id && booking.partnerId !== summaryPartnerFilter.id) return;
+            const partner = booking.partner || partners.find((item) => item.id === booking.partnerId);
+            const name = getPartnerDisplayName(partner);
+            const share = getPartnerShareValue(booking);
+            const existing = partnerMap.get(booking.partnerId) || {
+                id: booking.partnerId,
+                partnerName: name,
+                partnerShare: 0,
+                patientsCount: 0,
+            };
+            existing.partnerShare += share;
+            existing.patientsCount += 1;
+            if (name !== '-' && existing.partnerName === '-') {
+                existing.partnerName = name;
+            }
+            partnerMap.set(booking.partnerId, existing);
+        });
+        return Array.from(partnerMap.values()).map((row, index) => ({
+            id: row.id || index,
+            number: index + 1,
+            partnerName: row.partnerName,
+            partnerShare: row.partnerShare,
+            patientsCount: row.patientsCount,
+        }));
+    }, [paidCompletedSummary, partners, summaryPartnerFilter, getPartnerDisplayName, getPartnerShareValue]);
+
+    const doctorReportRows = useMemo(() => {
+        const doctorMap = new Map();
+        paidCompletedSummary.forEach((booking) => {
+            const doctorId = booking.doctorId || booking.doctor?.id;
+            if (!doctorId) return;
+            const doctor = booking.doctor || doctors.find((item) => item.id === doctorId);
+            const doctorName = doctor
+                ? [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ')
+                : (doctorId ? `ID: ${doctorId}` : 'Noma\'lum');
+            const existing = doctorMap.get(doctorId) || {
+                id: doctorId,
+                doctorName,
+                totalSum: 0,
+                patientsCount: 0,
+            };
+            existing.totalSum += booking.price || 0;
+            existing.patientsCount += 1;
+            if (doctorName && existing.doctorName.startsWith('ID:')) {
+                existing.doctorName = doctorName;
+            }
+            doctorMap.set(doctorId, existing);
+        });
+        return Array.from(doctorMap.values()).map((row, index) => ({
+            id: row.id || index,
+            number: index + 1,
+            doctorName: row.doctorName,
+            totalSum: row.totalSum,
+            patientsCount: row.patientsCount,
+        }));
+    }, [paidCompletedSummary, doctors]);
+
+    const exportSummaryReport = async ({ rows, columns, filename, sheetName }) => {
+        if (!rows || rows.length === 0) return;
+        try {
+            const workbook = new ExcelJS.Workbook();
+            const worksheet = workbook.addWorksheet(sheetName);
+            worksheet.columns = columns;
+
+            const headerRow = worksheet.getRow(1);
+            headerRow.height = 24;
+            columns.forEach((col, index) => {
+                const cell = headerRow.getCell(index + 1);
+                cell.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4472C4' } };
+                cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+                cell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } },
+                };
+            });
+
+            rows.forEach((row, rowIndex) => {
+                const dataRow = worksheet.addRow(row);
+                dataRow.height = 20;
+                dataRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+                columns.forEach((col, colIndex) => {
+                    const cell = dataRow.getCell(colIndex + 1);
+                    cell.border = {
+                        top: { style: 'thin', color: { argb: 'FF000000' } },
+                        left: { style: 'thin', color: { argb: 'FF000000' } },
+                        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                        right: { style: 'thin', color: { argb: 'FF000000' } },
+                    };
+                    if (rowIndex % 2 === 0) {
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } };
+                    }
+                });
+            });
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('Error exporting summary report:', error);
+        }
+    };
 
     // Filter data based on search and filters
     const filteredData = useMemo(() => {
@@ -2671,6 +2850,329 @@ export default function Reports() {
                             />
                             </Box>
                         </Paper>
+                        </Box>
+                    </Fade>
+                )}
+                {activeTab === 3 && (
+                    <Fade in={activeTab === 3} timeout={300}>
+                        <Box>
+                            <Paper
+                                sx={{
+                                    p: 3,
+                                    mb: 3,
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.surface, 0.6)
+                                        : '#ffffff',
+                                    borderRadius: '16px',
+                                    boxShadow: isDark
+                                        ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
+                                        : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                                    width: '100%',
+                                    maxWidth: '100%',
+                                    boxSizing: 'border-box',
+                                }}
+                            >
+                                <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+                                    <TextField
+                                        label={t('from_date') || 'Дан'}
+                                        type="date"
+                                        value={summaryDateFrom}
+                                        onChange={(e) => setSummaryDateFrom(e.target.value)}
+                                        InputLabelProps={{ shrink: true }}
+                                        size="small"
+                                        sx={{ minWidth: 160 }}
+                                    />
+                                    <TextField
+                                        label={t('to_date') || 'Гача'}
+                                        type="date"
+                                        value={summaryDateTo}
+                                        onChange={(e) => setSummaryDateTo(e.target.value)}
+                                        InputLabelProps={{ shrink: true }}
+                                        size="small"
+                                        sx={{ minWidth: 160 }}
+                                    />
+                                    <Autocomplete
+                                        size="small"
+                                        options={partners}
+                                        getOptionLabel={(option) => {
+                                            if (!option || typeof option === 'string') return '';
+                                            const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
+                                            return name || `ID: ${option.id}`;
+                                        }}
+                                        value={summaryPartnerFilter}
+                                        onChange={(event, newValue) => {
+                                            setSummaryPartnerFilter(newValue);
+                                        }}
+                                        filterOptions={latinCyrillicFilter}
+                                        renderInput={(params) => (
+                                            <TextField
+                                                {...params}
+                                                label={t('partner') || 'Ҳамкор'}
+                                                size="small"
+                                                sx={{ minWidth: 280 }}
+                                            />
+                                        )}
+                                        sx={{ minWidth: 280 }}
+                                    />
+                                    <Button
+                                        variant="contained"
+                                        startIcon={<DownloadIcon />}
+                                        onClick={() => {
+                                            const dateFromStr = summaryDateFrom ? new Date(summaryDateFrom).toLocaleDateString('uz-UZ') : '';
+                                            const dateToStr = summaryDateTo ? new Date(summaryDateTo).toLocaleDateString('uz-UZ') : '';
+                                            const file = `Hamkorlar_${dateFromStr}_${dateToStr}_${new Date().toISOString().split('T')[0]}.xlsx`;
+                                            const rows = partnerReportRows.map((row) => ({
+                                                number: row.number,
+                                                partnerName: row.partnerName,
+                                                partnerShare: row.partnerShare,
+                                                patientsCount: row.patientsCount,
+                                            }));
+                                            exportSummaryReport({
+                                                rows,
+                                                columns: [
+                                                    { header: '№', key: 'number', width: 8 },
+                                                    { header: t('partner') || 'Ҳамкор', key: 'partnerName', width: 35 },
+                                                    { header: t('partner_share') || 'Ҳамкор улуши', key: 'partnerShare', width: 18 },
+                                                    { header: t('sent_patients_count') || 'Юборилган беморлар сони', key: 'patientsCount', width: 22 },
+                                                ],
+                                                filename: file,
+                                                sheetName: t('partners_tab') || 'Ҳамкорлар',
+                                            });
+                                        }}
+                                        disabled={partnerReportRows.length === 0 || loadingSummaryBookings}
+                                        sx={{
+                                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                            '&:hover': {
+                                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
+                                            },
+                                            '&:disabled': {
+                                                background: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                                                color: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                                            },
+                                            minWidth: 'auto',
+                                            whiteSpace: 'nowrap',
+                                        }}
+                                    >
+                                        {t('export_excel') || 'EXCELГА ЭКСПОРТ'}
+                                    </Button>
+                                </Box>
+                            </Paper>
+
+                            <Paper
+                                sx={{
+                                    p: 3,
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.surface, 0.6)
+                                        : '#ffffff',
+                                    borderRadius: '16px',
+                                    boxShadow: isDark
+                                        ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
+                                        : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                                    width: '100%',
+                                    maxWidth: '100%',
+                                    boxSizing: 'border-box',
+                                    overflow: 'hidden',
+                                }}
+                            >
+                                <DataGrid
+                                    rows={partnerReportRows}
+                                    columns={[
+                                        {
+                                            field: 'number',
+                                            headerName: '№',
+                                            width: 80,
+                                            headerAlign: 'center',
+                                            align: 'center',
+                                        },
+                                        {
+                                            field: 'partnerName',
+                                            headerName: t('partner') || 'Ҳамкор',
+                                            flex: 1,
+                                            minWidth: 240,
+                                        },
+                                        {
+                                            field: 'partnerShare',
+                                            headerName: t('partner_share') || 'Ҳамкор улуши',
+                                            width: 160,
+                                            headerAlign: 'right',
+                                            align: 'right',
+                                            valueFormatter: (params) => new Intl.NumberFormat('uz-UZ').format(params.value || 0),
+                                        },
+                                        {
+                                            field: 'patientsCount',
+                                            headerName: t('sent_patients_count') || 'Юборилган беморлар сони',
+                                            width: 200,
+                                            headerAlign: 'center',
+                                            align: 'center',
+                                        },
+                                    ]}
+                                    loading={loadingSummaryBookings}
+                                    disableRowSelectionOnClick
+                                    autoHeight
+                                    sx={{
+                                        border: 'none',
+                                        '& .MuiDataGrid-columnHeaders': {
+                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                                        },
+                                        '& .MuiDataGrid-cell': {
+                                            borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+                                            padding: '6px 12px',
+                                            fontSize: '0.8125rem',
+                                        },
+                                    }}
+                                />
+                            </Paper>
+                        </Box>
+                    </Fade>
+                )}
+                {activeTab === 4 && (
+                    <Fade in={activeTab === 4} timeout={300}>
+                        <Box>
+                            <Paper
+                                sx={{
+                                    p: 3,
+                                    mb: 3,
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.surface, 0.6)
+                                        : '#ffffff',
+                                    borderRadius: '16px',
+                                    boxShadow: isDark
+                                        ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
+                                        : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                                    width: '100%',
+                                    maxWidth: '100%',
+                                    boxSizing: 'border-box',
+                                }}
+                            >
+                                <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+                                    <TextField
+                                        label={t('from_date') || 'Дан'}
+                                        type="date"
+                                        value={summaryDateFrom}
+                                        onChange={(e) => setSummaryDateFrom(e.target.value)}
+                                        InputLabelProps={{ shrink: true }}
+                                        size="small"
+                                        sx={{ minWidth: 160 }}
+                                    />
+                                    <TextField
+                                        label={t('to_date') || 'Гача'}
+                                        type="date"
+                                        value={summaryDateTo}
+                                        onChange={(e) => setSummaryDateTo(e.target.value)}
+                                        InputLabelProps={{ shrink: true }}
+                                        size="small"
+                                        sx={{ minWidth: 160 }}
+                                    />
+                                    <Button
+                                        variant="contained"
+                                        startIcon={<DownloadIcon />}
+                                        onClick={() => {
+                                            const dateFromStr = summaryDateFrom ? new Date(summaryDateFrom).toLocaleDateString('uz-UZ') : '';
+                                            const dateToStr = summaryDateTo ? new Date(summaryDateTo).toLocaleDateString('uz-UZ') : '';
+                                            const file = `Doktorlar_${dateFromStr}_${dateToStr}_${new Date().toISOString().split('T')[0]}.xlsx`;
+                                            const rows = doctorReportRows.map((row) => ({
+                                                number: row.number,
+                                                doctorName: row.doctorName,
+                                                totalSum: row.totalSum,
+                                                patientsCount: row.patientsCount,
+                                            }));
+                                            exportSummaryReport({
+                                                rows,
+                                                columns: [
+                                                    { header: '№', key: 'number', width: 8 },
+                                                    { header: t('doctor') || 'Доктор', key: 'doctorName', width: 35 },
+                                                    { header: t('total_sum') || 'Жами сумма', key: 'totalSum', width: 18 },
+                                                    { header: t('patients_count') || 'Кўрилган беморлар сони', key: 'patientsCount', width: 22 },
+                                                ],
+                                                filename: file,
+                                                sheetName: t('doctors_tab') || 'Докторлар',
+                                            });
+                                        }}
+                                        disabled={doctorReportRows.length === 0 || loadingSummaryBookings}
+                                        sx={{
+                                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                            '&:hover': {
+                                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
+                                            },
+                                            '&:disabled': {
+                                                background: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                                                color: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                                            },
+                                            minWidth: 'auto',
+                                            whiteSpace: 'nowrap',
+                                        }}
+                                    >
+                                        {t('export_excel') || 'EXCELГА ЭКСПОРТ'}
+                                    </Button>
+                                </Box>
+                            </Paper>
+
+                            <Paper
+                                sx={{
+                                    p: 3,
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.surface, 0.6)
+                                        : '#ffffff',
+                                    borderRadius: '16px',
+                                    boxShadow: isDark
+                                        ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
+                                        : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                                    width: '100%',
+                                    maxWidth: '100%',
+                                    boxSizing: 'border-box',
+                                    overflow: 'hidden',
+                                }}
+                            >
+                                <DataGrid
+                                    rows={doctorReportRows}
+                                    columns={[
+                                        {
+                                            field: 'number',
+                                            headerName: '№',
+                                            width: 80,
+                                            headerAlign: 'center',
+                                            align: 'center',
+                                        },
+                                        {
+                                            field: 'doctorName',
+                                            headerName: t('doctor') || 'Доктор',
+                                            flex: 1,
+                                            minWidth: 240,
+                                        },
+                                        {
+                                            field: 'totalSum',
+                                            headerName: t('total_sum') || 'Жами сумма',
+                                            width: 160,
+                                            headerAlign: 'right',
+                                            align: 'right',
+                                            valueFormatter: (params) => new Intl.NumberFormat('uz-UZ').format(params.value || 0),
+                                        },
+                                        {
+                                            field: 'patientsCount',
+                                            headerName: t('patients_count') || 'Кўрилган беморлар сони',
+                                            width: 200,
+                                            headerAlign: 'center',
+                                            align: 'center',
+                                        },
+                                    ]}
+                                    loading={loadingSummaryBookings}
+                                    disableRowSelectionOnClick
+                                    autoHeight
+                                    sx={{
+                                        border: 'none',
+                                        '& .MuiDataGrid-columnHeaders': {
+                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                                        },
+                                        '& .MuiDataGrid-cell': {
+                                            borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+                                            padding: '6px 12px',
+                                            fontSize: '0.8125rem',
+                                        },
+                                    }}
+                                />
+                            </Paper>
                         </Box>
                     </Fade>
                 )}
