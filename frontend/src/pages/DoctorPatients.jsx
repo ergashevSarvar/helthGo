@@ -972,7 +972,7 @@ export default function DoctorPatients() {
             .join('');
     };
 
-    const splitContentIntoPages = (html, maxChars = 2200, maxBlocks = 14) => {
+    const splitContentIntoPages = (html, maxChars = 3200, maxBlocks = 20) => {
         if (!html) return [''];
         const rawParts = html
             .split(/<\/p>/i)
@@ -992,6 +992,10 @@ export default function DoctorPatients() {
                 });
             }
         });
+
+        if (parts.length <= maxBlocks && html.length <= maxChars) {
+            return [parts.join('')];
+        }
 
         const pages = [];
         let current = '';
@@ -1633,7 +1637,7 @@ export default function DoctorPatients() {
                             >
                                 {reportBooking ? getPatientFullNameForDialog(reportBooking) : t('patient') || 'Bemor'}
                             </Typography>
-                            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
                                 <Button
                                     variant="outlined"
                                     onClick={handleOpenTemplateDialog}
@@ -1647,6 +1651,85 @@ export default function DoctorPatients() {
                                 >
                                     {t('save_as_template') || 'Shablon sifatida saqlash'}
                                 </Button>
+                                <Autocomplete
+                                    value={selectedTemplate}
+                                    onChange={(event, newValue) => {
+                                        setSelectedTemplate(newValue);
+                                        if (newValue?.content) {
+                                            setReportContent(newValue.content);
+                                        }
+                                    }}
+                                    options={templates}
+                                    loading={templatesLoading}
+                                    getOptionLabel={(option) => option?.templateName || ''}
+                                    isOptionEqualToValue={(option, value) => option?.id === value?.id}
+                                    sx={{
+                                        minWidth: 220,
+                                        '& .MuiInputBase-root': {
+                                            backgroundColor: '#ffffff',
+                                        },
+                                    }}
+                                    renderOption={(props, option) => (
+                                        <li {...props} key={option.id}>
+                                            <Tooltip
+                                                placement="right"
+                                                title={
+                                                    <Paper
+                                                        sx={{
+                                                            p: 2,
+                                                            maxHeight: 320,
+                                                            width: 420,
+                                                            overflowY: 'auto',
+                                                            backgroundColor: '#ffffff',
+                                                            color: '#1a1a1a',
+                                                            boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                                                            borderRadius: 2,
+                                                        }}
+                                                    >
+                                                        <Typography
+                                                            variant="subtitle2"
+                                                            sx={{ mb: 1, fontWeight: 600 }}
+                                                        >
+                                                            {option.templateName}
+                                                        </Typography>
+                                                        <Box
+                                                            sx={{
+                                                                fontSize: '0.875rem',
+                                                                lineHeight: 1.5,
+                                                            }}
+                                                            dangerouslySetInnerHTML={{
+                                                                __html: option.content || (t('template_no_content') || 'Matn yo‘q'),
+                                                            }}
+                                                        />
+                                                    </Paper>
+                                                }
+                                                componentsProps={{
+                                                    tooltip: {
+                                                        sx: {
+                                                            backgroundColor: 'transparent',
+                                                            padding: 0,
+                                                            maxWidth: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            >
+                                                <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                                                    <Typography variant="body2">
+                                                        {option.templateName}
+                                                    </Typography>
+                                                </Box>
+                                            </Tooltip>
+                                        </li>
+                                    )}
+                                    renderInput={(params) => (
+                                        <TextField
+                                            {...params}
+                                            label={t('template_examples') || 'Namunalar'}
+                                            placeholder={t('template_examples_placeholder') || 'Namunalar ro‘yxati'}
+                                            size="small"
+                                        />
+                                    )}
+                                />
                                 <Button
                                     variant="contained"
                                     startIcon={<SaveIcon />}
@@ -1721,78 +1804,6 @@ export default function DoctorPatients() {
                                         {t('report_word_upload') || 'Word yuklash (.docx)'}
                                     </Button>
                                 </Box>
-                                <Autocomplete
-                                    value={selectedTemplate}
-                                    onChange={(event, newValue) => {
-                                        setSelectedTemplate(newValue);
-                                        if (newValue?.content) {
-                                            setReportContent(newValue.content);
-                                        }
-                                    }}
-                                    options={templates}
-                                    loading={templatesLoading}
-                                    getOptionLabel={(option) => option?.templateName || ''}
-                                    isOptionEqualToValue={(option, value) => option?.id === value?.id}
-                                    renderOption={(props, option) => (
-                                        <li {...props} key={option.id}>
-                                            <Tooltip
-                                                placement="right"
-                                                title={
-                                                    <Paper
-                                                        sx={{
-                                                            p: 2,
-                                                            maxHeight: 320,
-                                                            width: 420,
-                                                            overflowY: 'auto',
-                                                            backgroundColor: '#ffffff',
-                                                            color: '#1a1a1a',
-                                                            boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-                                                            borderRadius: 2,
-                                                        }}
-                                                    >
-                                                        <Typography
-                                                            variant="subtitle2"
-                                                            sx={{ mb: 1, fontWeight: 600 }}
-                                                        >
-                                                            {option.templateName}
-                                                        </Typography>
-                                                        <Box
-                                                            sx={{
-                                                                fontSize: '0.875rem',
-                                                                lineHeight: 1.5,
-                                                            }}
-                                                            dangerouslySetInnerHTML={{
-                                                                __html: option.content || (t('template_no_content') || 'Matn yo‘q'),
-                                                            }}
-                                                        />
-                                                    </Paper>
-                                                }
-                                                componentsProps={{
-                                                    tooltip: {
-                                                        sx: {
-                                                            backgroundColor: 'transparent',
-                                                            padding: 0,
-                                                            maxWidth: 'none',
-                                                        },
-                                                    },
-                                                }}
-                                            >
-                                                <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                                                    <Typography variant="body2">
-                                                        {option.templateName}
-                                                    </Typography>
-                                                </Box>
-                                            </Tooltip>
-                                        </li>
-                                    )}
-                                    renderInput={(params) => (
-                                        <TextField
-                                            {...params}
-                                            label={t('select_template') || 'Shablon tanlang'}
-                                            placeholder={t('select_template_placeholder') || 'Shablonlar ro‘yxati'}
-                                        />
-                                    )}
-                                />
                                 <Paper
                                     sx={{
                                         p: 2,
