@@ -38,9 +38,9 @@ import { useTheme as useMuiTheme } from '@mui/material';
 
 const Rooms = forwardRef(({ hideLayout = false }, ref) => {
     const { t } = useTranslation();
-    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const [activeItem, setActiveItem] = useState('rooms');
     const [userData, setUserData] = useState(null);
+    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();

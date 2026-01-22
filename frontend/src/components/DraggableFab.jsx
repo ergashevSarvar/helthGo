@@ -4,7 +4,7 @@ import { Fab } from '@mui/material';
 const DraggableFab = ({
     onClick,
     children,
-    fabSize = 40,
+    fabSize = 64,
     offset = 24,
     sx,
     ...props
@@ -14,15 +14,19 @@ const DraggableFab = ({
     const dragged = useRef(false);
     const dragOffset = useRef({ x: 0, y: 0 });
 
-    const [position, setPosition] = useState(() => {
+    const getDefaultPosition = () => {
         if (typeof window === 'undefined') {
             return { x: offset, y: offset };
         }
+        const nextX = window.innerWidth - (fabSize + offset);
+        const nextY = window.innerHeight - (fabSize + offset);
         return {
-            x: window.innerWidth - (fabSize + offset),
-            y: window.innerHeight - (fabSize + offset),
+            x: Math.max(0, nextX),
+            y: Math.max(0, nextY),
         };
-    });
+    };
+
+    const [position, setPosition] = useState(getDefaultPosition);
 
     useEffect(() => {
         const handleMove = (event) => {
@@ -50,6 +54,20 @@ const DraggableFab = ({
             window.removeEventListener('mousemove', handleMove);
             window.removeEventListener('mouseup', handleUp);
         };
+    }, [fabSize]);
+
+    useEffect(() => {
+        const handleResize = () => {
+            if (isDragging.current) return;
+            const maxX = window.innerWidth - fabSize;
+            const maxY = window.innerHeight - fabSize;
+            setPosition((prev) => ({
+                x: Math.max(0, Math.min(prev.x, maxX)),
+                y: Math.max(0, Math.min(prev.y, maxY)),
+            }));
+        };
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
     }, [fabSize]);
 
     const handleMouseDown = (event) => {
@@ -84,6 +102,7 @@ const DraggableFab = ({
                     top: position.y,
                     width: fabSize,
                     height: fabSize,
+                    minWidth: fabSize,
                     minHeight: fabSize,
                     zIndex: 1000,
                 },

@@ -51,9 +51,9 @@ import { useTheme as useMuiTheme } from '@mui/material';
 
 const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
     const { t, i18n } = useTranslation();
-    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const [activeItem, setActiveItem] = useState('low_categories');
     const [userData, setUserData] = useState(null);
+    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();
