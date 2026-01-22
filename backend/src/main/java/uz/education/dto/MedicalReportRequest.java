@@ -14,6 +14,7 @@ public class MedicalReportRequest {
     private String patientId;
     private String doctorId;
     private String bookingId;
+    private String templateName;
     
     // Rich text content (single editor field)
     private String content;

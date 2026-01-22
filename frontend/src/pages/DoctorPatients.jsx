@@ -25,6 +25,7 @@ import {
     Grid,
     useTheme as useMuiTheme,
     Autocomplete,
+    Tooltip,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -88,6 +89,12 @@ export default function DoctorPatients() {
     const [savingReport, setSavingReport] = useState(false);
     const [isReadOnly, setIsReadOnly] = useState(false); // Admin va superadmin uchun faqat ko'rish rejimi
     const [reportContent, setReportContent] = useState('');
+    const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
+    const [templateName, setTemplateName] = useState('');
+    const [savingTemplate, setSavingTemplate] = useState(false);
+    const [templates, setTemplates] = useState([]);
+    const [templatesLoading, setTemplatesLoading] = useState(false);
+    const [selectedTemplate, setSelectedTemplate] = useState(null);
     const [qrLogoData, setQrLogoData] = useState('');
     const { t, i18n } = useTranslation();
     const wordInputRef = useRef(null);
@@ -840,6 +847,92 @@ export default function DoctorPatients() {
         setReportBooking(null);
         setMedicalReportId(null);
         setReportContent('');
+        setTemplateDialogOpen(false);
+        setTemplateName('');
+        setSelectedTemplate(null);
+    };
+
+    const fetchTemplates = useCallback(async (doctorId) => {
+        if (!doctorId) return;
+        try {
+            setTemplatesLoading(true);
+            const response = await api.get(`/api/medical-report-template/by-doctor/${doctorId}`);
+            if (response.data?.resultCode === 0) {
+                setTemplates(response.data.data || []);
+            } else {
+                setTemplates([]);
+            }
+        } catch (error) {
+            console.error('Error fetching templates:', error);
+            setTemplates([]);
+        } finally {
+            setTemplatesLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (!reportDrawerOpen) return;
+        const doctorId = reportBooking?.doctorId || reportBooking?.doctor?.id || userData?.id;
+        if (doctorId) {
+            fetchTemplates(doctorId);
+        }
+    }, [reportDrawerOpen, reportBooking, userData, fetchTemplates]);
+
+    const handleOpenTemplateDialog = () => {
+        setTemplateName('');
+        setTemplateDialogOpen(true);
+    };
+
+    const handleCloseTemplateDialog = () => {
+        if (savingTemplate) return;
+        setTemplateDialogOpen(false);
+    };
+
+    const handleSaveTemplate = async () => {
+        const name = (templateName || '').trim();
+        if (!name) {
+            toast.error(t('template_name_required') || 'Template nomini kiriting', {
+                position: 'top-center',
+                autoClose: 2000,
+            });
+            return;
+        }
+        const doctorId = reportBooking?.doctorId || reportBooking?.doctor?.id || userData?.id;
+        if (!doctorId) {
+            toast.error(t('doctor_not_found') || 'Shifokor topilmadi', {
+                position: 'top-center',
+                autoClose: 2000,
+            });
+            return;
+        }
+        try {
+            setSavingTemplate(true);
+            const response = await api.post('/api/medical-report-template/save', {
+                doctorId,
+                templateName: name,
+                content: reportContent || '',
+            });
+            if (response.data?.resultCode === 0) {
+                toast.success(t('template_saved') || 'Shablon saqlandi', {
+                    position: 'top-center',
+                    autoClose: 2000,
+                });
+                setTemplateDialogOpen(false);
+            } else {
+                toast.error(response.data?.resultNote || t('template_save_error') || 'Shablon saqlashda xatolik', {
+                    position: 'top-center',
+                    autoClose: 2000,
+                });
+            }
+        } catch (error) {
+            console.error('Error saving template:', error);
+            toast.error(t('template_save_error') || 'Shablon saqlashda xatolik', {
+                position: 'top-center',
+                autoClose: 2000,
+            });
+        } finally {
+            setSavingTemplate(false);
+        }
     };
 
     const quillModules = useMemo(() => ({
@@ -1542,6 +1635,19 @@ export default function DoctorPatients() {
                             </Typography>
                             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                                 <Button
+                                    variant="outlined"
+                                    onClick={handleOpenTemplateDialog}
+                                    disabled={isReadOnly || savingReport}
+                                    sx={{
+                                        borderRadius: '8px',
+                                        textTransform: 'none',
+                                        fontWeight: 600,
+                                        px: 2,
+                                    }}
+                                >
+                                    {t('save_as_template') || 'Shablon sifatida saqlash'}
+                                </Button>
+                                <Button
                                     variant="contained"
                                     startIcon={<SaveIcon />}
                                     onClick={handleSaveReport}
@@ -1615,6 +1721,78 @@ export default function DoctorPatients() {
                                         {t('report_word_upload') || 'Word yuklash (.docx)'}
                                     </Button>
                                 </Box>
+                                <Autocomplete
+                                    value={selectedTemplate}
+                                    onChange={(event, newValue) => {
+                                        setSelectedTemplate(newValue);
+                                        if (newValue?.content) {
+                                            setReportContent(newValue.content);
+                                        }
+                                    }}
+                                    options={templates}
+                                    loading={templatesLoading}
+                                    getOptionLabel={(option) => option?.templateName || ''}
+                                    isOptionEqualToValue={(option, value) => option?.id === value?.id}
+                                    renderOption={(props, option) => (
+                                        <li {...props} key={option.id}>
+                                            <Tooltip
+                                                placement="right"
+                                                title={
+                                                    <Paper
+                                                        sx={{
+                                                            p: 2,
+                                                            maxHeight: 320,
+                                                            width: 420,
+                                                            overflowY: 'auto',
+                                                            backgroundColor: '#ffffff',
+                                                            color: '#1a1a1a',
+                                                            boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                                                            borderRadius: 2,
+                                                        }}
+                                                    >
+                                                        <Typography
+                                                            variant="subtitle2"
+                                                            sx={{ mb: 1, fontWeight: 600 }}
+                                                        >
+                                                            {option.templateName}
+                                                        </Typography>
+                                                        <Box
+                                                            sx={{
+                                                                fontSize: '0.875rem',
+                                                                lineHeight: 1.5,
+                                                            }}
+                                                            dangerouslySetInnerHTML={{
+                                                                __html: option.content || (t('template_no_content') || 'Matn yo‘q'),
+                                                            }}
+                                                        />
+                                                    </Paper>
+                                                }
+                                                componentsProps={{
+                                                    tooltip: {
+                                                        sx: {
+                                                            backgroundColor: 'transparent',
+                                                            padding: 0,
+                                                            maxWidth: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            >
+                                                <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                                                    <Typography variant="body2">
+                                                        {option.templateName}
+                                                    </Typography>
+                                                </Box>
+                                            </Tooltip>
+                                        </li>
+                                    )}
+                                    renderInput={(params) => (
+                                        <TextField
+                                            {...params}
+                                            label={t('select_template') || 'Shablon tanlang'}
+                                            placeholder={t('select_template_placeholder') || 'Shablonlar ro‘yxati'}
+                                        />
+                                    )}
+                                />
                                 <Paper
                                     sx={{
                                         p: 2,
@@ -1791,6 +1969,40 @@ export default function DoctorPatients() {
                         </Box>
                     </Box>
                 </Drawer>
+
+                <Dialog
+                    open={templateDialogOpen}
+                    onClose={handleCloseTemplateDialog}
+                    maxWidth="xs"
+                    fullWidth
+                >
+                    <DialogTitle>
+                        {t('save_as_template') || 'Shablon sifatida saqlash'}
+                    </DialogTitle>
+                    <DialogContent>
+                        <TextField
+                            autoFocus
+                            fullWidth
+                            label={t('template_name') || 'Template nomi'}
+                            placeholder={t('template_name_placeholder') || 'Masalan: Standart xulosa'}
+                            value={templateName}
+                            onChange={(e) => setTemplateName(e.target.value)}
+                            sx={{ mt: 1 }}
+                        />
+                    </DialogContent>
+                    <DialogActions>
+                        <Button onClick={handleCloseTemplateDialog} disabled={savingTemplate}>
+                            {t('cancel') || 'Bekor qilish'}
+                        </Button>
+                        <Button
+                            onClick={handleSaveTemplate}
+                            variant="contained"
+                            disabled={savingTemplate}
+                        >
+                            {savingTemplate ? '...' : (t('save') || 'Saqlash')}
+                        </Button>
+                    </DialogActions>
+                </Dialog>
             </ModernLayout>
     );
 }

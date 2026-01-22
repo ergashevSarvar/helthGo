@@ -73,6 +73,9 @@ public class MedicalReportService {
                 report.setContent(request.getContent());
                 System.out.println("Set content (length): " + request.getContent().length());
             }
+            if (request.getTemplateName() != null) {
+                report.setTemplateName(request.getTemplateName());
+            }
             if (request.getIsCompleted() != null) {
                 report.setIsCompleted(request.getIsCompleted());
                 System.out.println("Set isCompleted: " + request.getIsCompleted());
