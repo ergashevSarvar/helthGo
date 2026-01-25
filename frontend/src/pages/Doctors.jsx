@@ -1,5 +1,5 @@
 // src/pages/Doctors.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
     Box,
     Paper,
@@ -15,6 +15,7 @@ import {
     MenuItem,
     FormControl,
     InputLabel,
+    Checkbox,
     Avatar,
     Chip,
     CircularProgress,
@@ -117,6 +118,7 @@ export default function Doctors() {
     const [servicesDialogOpen, setServicesDialogOpen] = useState(false);
     const [availableServices, setAvailableServices] = useState([]);
     const [selectedServices, setSelectedServices] = useState([]);
+    const [serviceSearchText, setServiceSearchText] = useState('');
     const [draggedItem, setDraggedItem] = useState(null);
     const [servicesDialogPosition, setServicesDialogPosition] = useState('center'); // 'center' or 'right'
     const [selectedServiceTopCategory, setSelectedServiceTopCategory] = useState(null);
@@ -1183,6 +1185,138 @@ export default function Doctors() {
         
         return parts.join(' > ');
     };
+
+    const normalizeSearchText = (text) => (text || '')
+        .toString()
+        .toLowerCase()
+        .replace(/[’`ʻ]/g, "'");
+
+    const latinToCyrillic = (text) => {
+        let result = normalizeSearchText(text);
+        const multiMap = [
+            ["o'", 'ў'],
+            ["g'", 'ғ'],
+            ['sh', 'ш'],
+            ['ch', 'ч'],
+            ['ya', 'я'],
+            ['yo', 'ё'],
+            ['yu', 'ю'],
+            ['ts', 'ц'],
+        ];
+        multiMap.forEach(([latin, cyr]) => {
+            result = result.replace(new RegExp(latin, 'g'), cyr);
+        });
+        const singleMap = {
+            a: 'а', b: 'б', d: 'д', e: 'е', f: 'ф', g: 'г', h: 'х', i: 'и',
+            j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'қ',
+            r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'й', z: 'з',
+        };
+        result = result.split('').map((ch) => singleMap[ch] || ch).join('');
+        return result;
+    };
+
+    const cyrillicToLatin = (text) => {
+        let result = normalizeSearchText(text);
+        const multiMap = [
+            ['ў', "o'"],
+            ['ғ', "g'"],
+            ['ш', 'sh'],
+            ['ч', 'ch'],
+            ['я', 'ya'],
+            ['ё', 'yo'],
+            ['ю', 'yu'],
+            ['ц', 'ts'],
+        ];
+        multiMap.forEach(([cyr, latin]) => {
+            result = result.replace(new RegExp(cyr, 'g'), latin);
+        });
+        const singleMap = {
+            а: 'a', б: 'b', д: 'd', е: 'e', ф: 'f', г: 'g', х: 'h', и: 'i',
+            ж: 'j', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', қ: 'q',
+            р: 'r', с: 's', т: 't', у: 'u', в: 'v', й: 'y', з: 'z',
+            ъ: '', ь: '', э: 'e',
+        };
+        result = result.split('').map((ch) => singleMap[ch] || ch).join('');
+        return result;
+    };
+
+    const createSearchVariants = (text) => {
+        const normalized = normalizeSearchText(text);
+        return [normalized, latinToCyrillic(normalized), cyrillicToLatin(normalized)].filter(Boolean);
+    };
+
+    const matchesServiceSearch = (value, query) => {
+        if (!query) return true;
+        const valueVariants = createSearchVariants(value);
+        const queryVariants = createSearchVariants(query);
+        return queryVariants.some((q) => valueVariants.some((v) => v.includes(q)));
+    };
+
+    const filteredServices = useMemo(() => {
+        if (!serviceSearchText) return availableServices;
+        return availableServices.filter((service) => {
+            const serviceName = getServiceName(service);
+            const categoryName = getCategoryName(service.categoryId);
+            const topCategoryName = getTopCategoryName(service.topCategoryId);
+            return (
+                matchesServiceSearch(serviceName, serviceSearchText) ||
+                matchesServiceSearch(categoryName, serviceSearchText) ||
+                matchesServiceSearch(topCategoryName, serviceSearchText)
+            );
+        });
+    }, [availableServices, serviceSearchText, i18n.language, categories, topCategories]);
+
+    const filteredTopCategories = useMemo(() => {
+        if (!serviceSearchText) return topCategories;
+        return topCategories.filter((topCat) => {
+            const topName = getTopCategoryName(topCat.id);
+            return (
+                matchesServiceSearch(topName, serviceSearchText) ||
+                filteredServices.some((service) => String(service.topCategoryId) === String(topCat.id))
+            );
+        });
+    }, [topCategories, filteredServices, serviceSearchText, i18n.language]);
+
+    const filteredCategories = useMemo(() => {
+        if (!serviceSearchText) return categories;
+        return categories.filter((cat) => {
+            const catName = getCategoryName(cat.id);
+            return (
+                matchesServiceSearch(catName, serviceSearchText) ||
+                filteredServices.some((service) => String(service.categoryId) === String(cat.id))
+            );
+        });
+    }, [categories, filteredServices, serviceSearchText, i18n.language]);
+
+    useEffect(() => {
+        if (!serviceSearchText) return;
+        if (!filteredTopCategories.length) {
+            setSelectedServiceTopCategory(null);
+            setSelectedServiceCategory(null);
+            return;
+        }
+        if (!filteredTopCategories.some((tc) => String(tc.id) === String(selectedServiceTopCategory))) {
+            setSelectedServiceTopCategory(filteredTopCategories[0].id);
+            setSelectedServiceCategory(null);
+        }
+    }, [serviceSearchText, filteredTopCategories, selectedServiceTopCategory]);
+
+    useEffect(() => {
+        if (!serviceSearchText || !selectedServiceTopCategory) return;
+        const allowedCategoryIds = filteredCategories
+            .filter((cat) =>
+                filteredServices.some(
+                    (service) =>
+                        String(service.categoryId) === String(cat.id) &&
+                        String(service.topCategoryId) === String(selectedServiceTopCategory)
+                )
+            )
+            .map((cat) => String(cat.id));
+
+        if (selectedServiceCategory && !allowedCategoryIds.includes(String(selectedServiceCategory))) {
+            setSelectedServiceCategory(allowedCategoryIds[0] || null);
+        }
+    }, [serviceSearchText, filteredCategories, filteredServices, selectedServiceTopCategory, selectedServiceCategory]);
 
     const handleOpenServicesDialog = async () => {
         await loadAvailableServices();
@@ -3119,8 +3253,24 @@ export default function Doctors() {
                     }
                 }}
             >
-                <DialogTitle>
-                    {t('services')}
+                <DialogTitle sx={{ pb: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Typography variant="h6">{t('services')}</Typography>
+                        <TextField
+                            size="small"
+                            placeholder={i18n.language === 'ru' ? 'Поиск' : 'Qidiruv'}
+                            value={serviceSearchText}
+                            onChange={(e) => setServiceSearchText(e.target.value)}
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon fontSize="small" />
+                                    </InputAdornment>
+                                ),
+                            }}
+                            sx={{ maxWidth: 260 }}
+                        />
+                    </Box>
                 </DialogTitle>
                 <DialogContent sx={{ 
                     minHeight: 'calc(100vh - 220px)',
@@ -3135,11 +3285,12 @@ export default function Doctors() {
                                 {t('top_categories')}
                             </Typography>
                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                {topCategories.map((topCat) => {
+                                {filteredTopCategories.map((topCat) => {
                                     const isActive = String(selectedServiceTopCategory) === String(topCat.id);
                                     const topCategoryServiceIds = getServiceIdsByTopCategory(topCat.id);
                                     const isTopChecked = topCategoryServiceIds.length > 0 &&
                                         topCategoryServiceIds.every((id) => selectedServices.includes(id));
+                                    const isTopIndeterminate = topCategoryServiceIds.some((id) => selectedServices.includes(id)) && !isTopChecked;
                                     return (
                                         <Button
                                             key={topCat.id}
@@ -3151,17 +3302,22 @@ export default function Doctors() {
                                             sx={{ textTransform: 'none', fontWeight: 600 }}
                                         >
                                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                                <Box
-                                                    component="input"
-                                                    type="checkbox"
+                                                <Checkbox
+                                                    size="small"
                                                     checked={isTopChecked}
+                                                    indeterminate={isTopIndeterminate}
                                                     onClick={(event) => {
                                                         event.stopPropagation();
                                                         toggleServicesSelection(topCategoryServiceIds, !isTopChecked);
                                                         setSelectedServiceTopCategory(topCat.id);
                                                     }}
-                                                    readOnly
-                                                    sx={{ width: 14, height: 14 }}
+                                                    sx={{
+                                                        p: 0,
+                                                        '& svg': { fontSize: 16 },
+                                                        color: isActive ? '#fff' : theme.colors.primary,
+                                                        '&.Mui-checked': { color: isActive ? '#fff' : theme.colors.primary },
+                                                        '&.MuiCheckbox-indeterminate': { color: isActive ? '#fff' : theme.colors.primary },
+                                                    }}
                                                 />
                                                 <span>
                                                     {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
@@ -3177,9 +3333,9 @@ export default function Doctors() {
                                 {t('categories')}
                             </Typography>
                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                {categories
+                                {filteredCategories
                                     .filter((cat) =>
-                                        availableServices.some(
+                                        filteredServices.some(
                                             (service) =>
                                                 String(service.topCategoryId) === String(selectedServiceTopCategory) &&
                                                 String(service.categoryId) === String(cat.id)
@@ -3190,6 +3346,7 @@ export default function Doctors() {
                                         const categoryServiceIds = getServiceIdsByCategory(cat.id);
                                         const isCategoryChecked = categoryServiceIds.length > 0 &&
                                             categoryServiceIds.every((id) => selectedServices.includes(id));
+                                        const isCategoryIndeterminate = categoryServiceIds.some((id) => selectedServices.includes(id)) && !isCategoryChecked;
                                         return (
                                             <Button
                                                 key={cat.id}
@@ -3198,17 +3355,22 @@ export default function Doctors() {
                                                 sx={{ textTransform: 'none', fontWeight: 600 }}
                                             >
                                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                                    <Box
-                                                        component="input"
-                                                        type="checkbox"
+                                                    <Checkbox
+                                                        size="small"
                                                         checked={isCategoryChecked}
+                                                        indeterminate={isCategoryIndeterminate}
                                                         onClick={(event) => {
                                                             event.stopPropagation();
                                                             toggleServicesSelection(categoryServiceIds, !isCategoryChecked);
                                                             setSelectedServiceCategory(cat.id);
                                                         }}
-                                                        readOnly
-                                                        sx={{ width: 14, height: 14 }}
+                                                        sx={{
+                                                            p: 0,
+                                                            '& svg': { fontSize: 16 },
+                                                            color: isActive ? '#fff' : theme.colors.primary,
+                                                            '&.Mui-checked': { color: isActive ? '#fff' : theme.colors.primary },
+                                                            '&.MuiCheckbox-indeterminate': { color: isActive ? '#fff' : theme.colors.primary },
+                                                        }}
                                                     />
                                                     <span>
                                                         {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
@@ -3230,18 +3392,19 @@ export default function Doctors() {
                                 minHeight: 0,
                                 overflowY: 'auto',
                                 display: 'grid',
-                                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-                                gridAutoRows: '1fr',
+                                gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+                                gridAutoRows: 'max-content',
                                 alignContent: 'flex-start',
-                                alignItems: 'stretch',
-                                gap: 0.4,
-                                p: 0.25,
+                                alignItems: 'flex-start',
+                                justifyItems: 'start',
+                                gap: 0.3,
+                                p: 0.2,
                                 border: '1px solid',
                                 borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0,0,0,0.08)',
                                 borderRadius: 2,
                                 backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f9f9f9',
                             }}>
-                                {availableServices
+                                {filteredServices
                                     .filter((service) =>
                                         String(service.topCategoryId) === String(selectedServiceTopCategory) &&
                                         (selectedServiceCategory
