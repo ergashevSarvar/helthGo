@@ -3280,17 +3280,6 @@ export default function Doctors() {
                                                 />
                                                 <Box sx={{ minWidth: 0 }}>
                                                     <Typography
-                                                        variant="caption"
-                                                        sx={{
-                                                            fontSize: '0.65rem',
-                                                            color: 'text.secondary',
-                                                            display: 'block',
-                                                            lineHeight: 1.15,
-                                                        }}
-                                                    >
-                                                        {getFullServicePath(service)}
-                                                    </Typography>
-                                                    <Typography
                                                         variant="body2"
                                                         sx={{
                                                             fontSize: '0.8rem',
