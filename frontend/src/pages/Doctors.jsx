@@ -461,9 +461,7 @@ export default function Doctors() {
         if (!formData.lastname.trim()) {
             errors.lastname = t('lastname_required');
         }
-        if (!formData.email.trim()) {
-            errors.email = t('email_required');
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+        if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
             errors.email = t('email_format_error');
         }
         
@@ -485,16 +483,12 @@ export default function Doctors() {
         }
         
         // Pasport raqami validatsiyasi: 2 ta katta harf + 7 ta raqam (AA1234567)
-        if (!formData.passport_no.trim()) {
-            errors.passport_no = t('passport_required');
-        } else if (!/^[A-Z]{2}\d{7}$/.test(formData.passport_no.trim())) {
+        if (formData.passport_no && !/^[A-Z]{2}\d{7}$/.test(formData.passport_no.trim())) {
             errors.passport_no = t('passport_format_error');
         }
         
         // PINFL validatsiyasi: 14 ta raqam
-        if (!formData.pinfl.trim()) {
-            errors.pinfl = t('pinfl_required');
-        } else if (!/^\d{14}$/.test(formData.pinfl.trim())) {
+        if (formData.pinfl && !/^\d{14}$/.test(formData.pinfl.trim())) {
             errors.pinfl = t('pinfl_format_error');
         }
         
@@ -2557,13 +2551,12 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label={`${t('email_label')} *`}
+                                label={t('email_label')}
                                 name="email"
                                 type="email"
                                 value={formData.email}
                                 onChange={handleInputChange}
                                 disabled={dialogMode === 'view'}
-                                required
                                 error={!!validationErrors.email}
                                 helperText={validationErrors.email}
                                 sx={{
@@ -2738,7 +2731,7 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label={`${t('passport_label')} *`}
+                                label={t('passport_label')}
                                 name="passport_no"
                                 value={formData.passport_no}
                                 onChange={(e) => {
@@ -2763,7 +2756,6 @@ export default function Doctors() {
                                     }
                                 }}
                                 disabled={dialogMode === 'view'}
-                                required
                                 error={!!validationErrors.passport_no}
                                 helperText={validationErrors.passport_no || ''}
                                 placeholder="AA1234567"
@@ -2801,7 +2793,7 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label={`${t('pinfl_label')} *`}
+                                label={t('pinfl_label')}
                                 name="pinfl"
                                 value={formData.pinfl}
                                 onChange={(e) => {
@@ -2819,7 +2811,6 @@ export default function Doctors() {
                                     }
                                 }}
                                 disabled={dialogMode === 'view'}
-                                required
                                 error={!!validationErrors.pinfl}
                                 helperText={validationErrors.pinfl || ''}
                                 placeholder="12345678901234"
