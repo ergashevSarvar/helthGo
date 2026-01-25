@@ -3267,8 +3267,18 @@ export default function Doctors() {
                                         <SearchIcon fontSize="small" />
                                     </InputAdornment>
                                 ),
+                                endAdornment: serviceSearchText ? (
+                                    <InputAdornment position="end">
+                                        <IconButton
+                                            size="small"
+                                            onClick={() => setServiceSearchText('')}
+                                        >
+                                            <CloseIcon fontSize="small" />
+                                        </IconButton>
+                                    </InputAdornment>
+                                ) : null,
                             }}
-                            sx={{ maxWidth: 260 }}
+                            sx={{ maxWidth: 520 }}
                         />
                     </Box>
                 </DialogTitle>
