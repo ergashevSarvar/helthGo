@@ -3256,19 +3256,15 @@ export default function Doctors() {
                                                     display: 'flex',
                                                     alignItems: 'center',
                                                     gap: 0.75,
-                                                    p: 0.65,
-                                                    minHeight: 44,
-                                                    border: '1px solid',
-                                                    borderColor: isActive ? theme.colors.primary : (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)'),
-                                                    borderRadius: 1,
-                                                    backgroundColor: isActive ? hexToRgba(theme.colors.primary, 0.08) : 'transparent',
+                                                    p: 0.35,
+                                                    minHeight: 32,
+                                                    border: 'none',
+                                                    borderRadius: 0,
+                                                    backgroundColor: 'transparent',
                                                     cursor: 'pointer',
                                                     transition: 'all 0.2s ease',
                                                     '&:hover': {
-                                                        borderColor: theme.colors.primary,
-                                                        backgroundColor: isActive
-                                                            ? hexToRgba(theme.colors.primary, 0.12)
-                                                            : hexToRgba(theme.colors.primary, 0.04),
+                                                        backgroundColor: 'transparent',
                                                     },
                                                 }}
                                             >
