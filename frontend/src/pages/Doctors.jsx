@@ -1253,6 +1253,28 @@ export default function Doctors() {
         setDraggedItem(null);
     };
 
+    const toggleServicesSelection = (serviceIds, shouldSelect) => {
+        setSelectedServices((prev) => {
+            const next = new Set(prev);
+            if (shouldSelect) {
+                serviceIds.forEach((id) => next.add(id));
+            } else {
+                serviceIds.forEach((id) => next.delete(id));
+            }
+            return Array.from(next);
+        });
+    };
+
+    const getServiceIdsByTopCategory = (topCategoryId) =>
+        availableServices
+            .filter((service) => String(service.topCategoryId) === String(topCategoryId))
+            .map((service) => service.id.toString());
+
+    const getServiceIdsByCategory = (categoryId) =>
+        availableServices
+            .filter((service) => String(service.categoryId) === String(categoryId))
+            .map((service) => service.id.toString());
+
     const handleServiceClick = (serviceId, isSelected) => {
         const idStr = serviceId.toString();
         if (isSelected) {
@@ -3115,6 +3137,9 @@ export default function Doctors() {
                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                                 {topCategories.map((topCat) => {
                                     const isActive = String(selectedServiceTopCategory) === String(topCat.id);
+                                    const topCategoryServiceIds = getServiceIdsByTopCategory(topCat.id);
+                                    const isTopChecked = topCategoryServiceIds.length > 0 &&
+                                        topCategoryServiceIds.every((id) => selectedServices.includes(id));
                                     return (
                                         <Button
                                             key={topCat.id}
@@ -3125,7 +3150,23 @@ export default function Doctors() {
                                             }}
                                             sx={{ textTransform: 'none', fontWeight: 600 }}
                                         >
-                                            {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                <Box
+                                                    component="input"
+                                                    type="checkbox"
+                                                    checked={isTopChecked}
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        toggleServicesSelection(topCategoryServiceIds, !isTopChecked);
+                                                        setSelectedServiceTopCategory(topCat.id);
+                                                    }}
+                                                    readOnly
+                                                    sx={{ width: 14, height: 14 }}
+                                                />
+                                                <span>
+                                                    {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
+                                                </span>
+                                            </Box>
                                         </Button>
                                     );
                                 })}
@@ -3146,6 +3187,9 @@ export default function Doctors() {
                                     )
                                     .map((cat) => {
                                         const isActive = String(selectedServiceCategory) === String(cat.id);
+                                        const categoryServiceIds = getServiceIdsByCategory(cat.id);
+                                        const isCategoryChecked = categoryServiceIds.length > 0 &&
+                                            categoryServiceIds.every((id) => selectedServices.includes(id));
                                         return (
                                             <Button
                                                 key={cat.id}
@@ -3153,7 +3197,23 @@ export default function Doctors() {
                                                 onClick={() => setSelectedServiceCategory(cat.id)}
                                                 sx={{ textTransform: 'none', fontWeight: 600 }}
                                             >
-                                                {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
+                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                    <Box
+                                                        component="input"
+                                                        type="checkbox"
+                                                        checked={isCategoryChecked}
+                                                        onClick={(event) => {
+                                                            event.stopPropagation();
+                                                            toggleServicesSelection(categoryServiceIds, !isCategoryChecked);
+                                                            setSelectedServiceCategory(cat.id);
+                                                        }}
+                                                        readOnly
+                                                        sx={{ width: 14, height: 14 }}
+                                                    />
+                                                    <span>
+                                                        {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
+                                                    </span>
+                                                </Box>
                                             </Button>
                                         );
                                     })}
@@ -3170,9 +3230,12 @@ export default function Doctors() {
                                 minHeight: 0,
                                 overflowY: 'auto',
                                 display: 'grid',
-                                gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-                                gap: 1.5,
-                                p: 1,
+                                gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+                                gridAutoRows: 'max-content',
+                                alignContent: 'flex-start',
+                                alignItems: 'flex-start',
+                                gap: 1,
+                                p: 0.75,
                                 border: '1px solid',
                                 borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0,0,0,0.08)',
                                 borderRadius: 2,
@@ -3192,11 +3255,11 @@ export default function Doctors() {
                                                 sx={{
                                                     display: 'flex',
                                                     alignItems: 'flex-start',
-                                                    gap: 1,
-                                                    p: 1,
+                                                    gap: 0.75,
+                                                    p: 0.75,
                                                     border: '1px solid',
                                                     borderColor: isActive ? theme.colors.primary : (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)'),
-                                                    borderRadius: 1.5,
+                                                    borderRadius: 1,
                                                     backgroundColor: isActive ? hexToRgba(theme.colors.primary, 0.12) : (isDark ? 'rgba(45, 45, 45, 0.6)' : '#ffffff'),
                                                     cursor: 'pointer',
                                                     transition: 'all 0.2s ease',
@@ -3213,16 +3276,16 @@ export default function Doctors() {
                                                     type="checkbox"
                                                     checked={isActive}
                                                     readOnly
-                                                    sx={{ mt: '3px' }}
+                                                    sx={{ mt: '2px', width: 14, height: 14 }}
                                                 />
                                                 <Box sx={{ minWidth: 0 }}>
                                                     <Typography
                                                         variant="caption"
                                                         sx={{
-                                                            fontSize: '0.7rem',
+                                                            fontSize: '0.65rem',
                                                             color: 'text.secondary',
                                                             display: 'block',
-                                                            lineHeight: 1.2,
+                                                            lineHeight: 1.15,
                                                         }}
                                                     >
                                                         {getFullServicePath(service)}
@@ -3230,7 +3293,7 @@ export default function Doctors() {
                                                     <Typography
                                                         variant="body2"
                                                         sx={{
-                                                            fontSize: '0.85rem',
+                                                            fontSize: '0.8rem',
                                                             fontWeight: 600,
                                                         }}
                                                     >
