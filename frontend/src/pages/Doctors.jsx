@@ -3256,8 +3256,8 @@ export default function Doctors() {
                                                     display: 'flex',
                                                     alignItems: 'center',
                                                     gap: 0.75,
-                                                    p: 0.35,
-                                                    minHeight: 35,
+                                                    p: 0.2,
+                                                    minHeight: 26,
                                                     border: 'none',
                                                     borderRadius: 0,
                                                     backgroundColor: 'transparent',
@@ -3273,14 +3273,14 @@ export default function Doctors() {
                                                     type="checkbox"
                                                     checked={isActive}
                                                     readOnly
-                                                    sx={{ mt: '2px', width: 14, height: 14 }}
+                                                    sx={{ mt: '1px', width: 12, height: 12 }}
                                                 />
                                                 <Box sx={{ minWidth: 0 }}>
                                                     <Typography
                                                         variant="body2"
                                                         sx={{
-                                                            fontSize: '0.8rem',
-                                                            fontWeight: 600,
+                                                            fontSize: '0.72rem',
+                                                            fontWeight: 500,
                                                         }}
                                                     >
                                                         {getServiceName(service)}
