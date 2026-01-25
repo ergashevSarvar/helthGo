@@ -3257,7 +3257,7 @@ export default function Doctors() {
                                                     alignItems: 'center',
                                                     gap: 0.75,
                                                     p: 0.35,
-                                                    minHeight: 32,
+                                                    minHeight: 35,
                                                     border: 'none',
                                                     borderRadius: 0,
                                                     backgroundColor: 'transparent',
