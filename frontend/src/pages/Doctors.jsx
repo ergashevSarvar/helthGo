@@ -3161,7 +3161,7 @@ export default function Doctors() {
                         </Box>
                     </Box>
                     <Grid container spacing={2} sx={{ flex: 1, minHeight: 0 }}>
-                        <Grid item xs={12} md={7} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                        <Grid item xs={12} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                             <Typography variant="subtitle2" sx={{ mb: 1 }}>
                                 {t('low_categories')}
                             </Typography>
@@ -3169,9 +3169,9 @@ export default function Doctors() {
                                 flex: 1,
                                 minHeight: 0,
                                 overflowY: 'auto',
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                gap: 1,
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+                                gap: 1.5,
                                 p: 1,
                                 border: '1px solid',
                                 borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0,0,0,0.08)',
@@ -3186,76 +3186,60 @@ export default function Doctors() {
                                     .map((service) => {
                                         const isActive = selectedServices.includes(service.id.toString());
                                         return (
-                                            <Button
-                                                key={service.id}
-                                                variant={isActive ? 'contained' : 'outlined'}
-                                                onClick={() => handleServiceClick(service.id, isActive)}
-                                                sx={{ textTransform: 'none' }}
-                                            >
-                                                {getServiceName(service)}
-                                            </Button>
-                                        );
-                                    })}
-                            </Box>
-                        </Grid>
-                        <Grid item xs={12} md={5} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                            <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                                {t('selected_services')} ({selectedServices.length})
-                            </Typography>
-                            <Box sx={{ 
-                                flex: 1,
-                                minHeight: 0,
-                                overflowY: 'auto',
-                                border: '1px solid',
-                                borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0,0,0,0.08)',
-                                borderRadius: 2,
-                                p: 1.5,
-                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : `${theme.colors.primary}08`,
-                            }}>
-                                {selectedServices.length === 0 ? (
-                                    <Typography variant="body2" color="text.secondary">
-                                        {t('select_services_drag')}
-                                    </Typography>
-                                ) : (
-                                    selectedServices.map((serviceId) => {
-                                        const service = availableServices.find(s => s.id.toString() === serviceId);
-                                        if (!service) return null;
-                                        return (
                                             <Box
-                                                key={serviceId}
+                                                key={service.id}
+                                                onClick={() => handleServiceClick(service.id, isActive)}
                                                 sx={{
-                                                    p: 1,
-                                                    mb: 1,
-                                                    border: '1px solid',
-                                                    borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)',
-                                                    borderRadius: 1,
-                                                    backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : '#ffffff',
                                                     display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'space-between',
+                                                    alignItems: 'flex-start',
                                                     gap: 1,
+                                                    p: 1,
+                                                    border: '1px solid',
+                                                    borderColor: isActive ? theme.colors.primary : (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)'),
+                                                    borderRadius: 1.5,
+                                                    backgroundColor: isActive ? hexToRgba(theme.colors.primary, 0.12) : (isDark ? 'rgba(45, 45, 45, 0.6)' : '#ffffff'),
+                                                    cursor: 'pointer',
+                                                    transition: 'all 0.2s ease',
+                                                    '&:hover': {
+                                                        borderColor: theme.colors.primary,
+                                                        backgroundColor: isActive
+                                                            ? hexToRgba(theme.colors.primary, 0.18)
+                                                            : hexToRgba(theme.colors.primary, 0.06),
+                                                    },
                                                 }}
                                             >
+                                                <Box
+                                                    component="input"
+                                                    type="checkbox"
+                                                    checked={isActive}
+                                                    readOnly
+                                                    sx={{ mt: '3px' }}
+                                                />
                                                 <Box sx={{ minWidth: 0 }}>
-                                                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                                                    <Typography
+                                                        variant="caption"
+                                                        sx={{
+                                                            fontSize: '0.7rem',
+                                                            color: 'text.secondary',
+                                                            display: 'block',
+                                                            lineHeight: 1.2,
+                                                        }}
+                                                    >
                                                         {getFullServicePath(service)}
                                                     </Typography>
-                                                    <Typography variant="body2" fontWeight={600}>
+                                                    <Typography
+                                                        variant="body2"
+                                                        sx={{
+                                                            fontSize: '0.85rem',
+                                                            fontWeight: 600,
+                                                        }}
+                                                    >
                                                         {getServiceName(service)}
                                                     </Typography>
                                                 </Box>
-                                                {dialogMode !== 'view' && (
-                                                    <IconButton
-                                                        size="small"
-                                                        onClick={() => handleServiceClick(service.id, true)}
-                                                    >
-                                                        <CloseIcon fontSize="small" />
-                                                    </IconButton>
-                                                )}
                                             </Box>
                                         );
-                                    })
-                                )}
+                                    })}
                             </Box>
                         </Grid>
                     </Grid>
