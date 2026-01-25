@@ -10,6 +10,8 @@ import {
     DialogTitle,
     DialogContent,
     DialogActions,
+    Drawer,
+    Divider,
     TextField,
     Select,
     MenuItem,
@@ -38,6 +40,7 @@ import {
     ContentCopy as ContentCopyIcon,
     Description as DescriptionIcon,
     Print as PrintIcon,
+    Close as CloseIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -1977,40 +1980,48 @@ export default function Bookings() {
             </ModernLayout>
 
             {/* Dialog */}
-            <Dialog
+            <Drawer
+                anchor="right"
                 open={openDialog}
                 onClose={handleCloseDialog}
-                maxWidth="lg"
-                fullWidth
-                PaperProps={{
-                    sx: { 
-                        borderRadius: '16px',
+                sx={{
+                    '& .MuiDrawer-paper': {
+                        width: '100vw',
+                        maxWidth: '100vw',
+                        height: '100vh',
                         backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                         backgroundImage: 'none',
-                    }
+                    },
                 }}
             >
-                <DialogTitle sx={{ 
-                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
-                    color: 'text.primary',
-                    borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
-                }}>
-                    {dialogMode === 'create' && t('booking_create_title')}
-                    {dialogMode === 'edit' && t('booking_edit_title')}
-                    {dialogMode === 'view' && t('booking_view_title')}
-                </DialogTitle>
-                
-                <DialogContent sx={{ 
-                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
-                    color: 'text.primary',
-                }}>
-                    {dialogLoading ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-                            <CircularProgress />
-                            <Typography sx={{ ml: 2 }}>{t('loading')}</Typography>
-                        </Box>
-                    ) : (
-                        <Grid container spacing={2} sx={{ mt: 1 }}>
+                <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                    <Box sx={{ 
+                        px: 3,
+                        py: 2,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        color: 'text.primary',
+                    }}>
+                        <Typography variant="h6" fontWeight={600}>
+                            {dialogMode === 'create' && t('booking_create_title')}
+                            {dialogMode === 'edit' && t('booking_edit_title')}
+                            {dialogMode === 'view' && t('booking_view_title')}
+                        </Typography>
+                        <IconButton onClick={handleCloseDialog} size="small">
+                            <CloseIcon />
+                        </IconButton>
+                    </Box>
+                    <Divider />
+                    <Box sx={{ flex: 1, overflowY: 'auto', px: 3, py: 2 }}>
+                        {dialogLoading ? (
+                            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+                                <CircularProgress />
+                                <Typography sx={{ ml: 2 }}>{t('loading')}</Typography>
+                            </Box>
+                        ) : (
+                            <Grid container spacing={2} sx={{ mt: 1 }}>
                             {/* First Row: Bemor, Telefon, Shifokor */}
                             <Grid item xs={12} sm={4}>
                                 <Autocomplete
@@ -2691,78 +2702,98 @@ export default function Bookings() {
                                             <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
                                                 <CircularProgress size={24} />
                                             </Box>
-                                        ) : availableTimeSlots.length > 0 ? (
-                                            <Box sx={{ 
-                                                display: 'grid', 
-                                                gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))',
-                                                gap: 1.5,
-                                                mt: 1
-                                            }}>
-                                                {availableTimeSlots.map((time) => {
-                                                    // Use current date (local timezone, not UTC)
-                                                    const today = new Date();
-                                                    const year = today.getFullYear();
-                                                    const month = String(today.getMonth() + 1).padStart(2, '0');
-                                                    const day = String(today.getDate()).padStart(2, '0');
-                                                    const currentDate = `${year}-${month}-${day}`;
+                                        ) : (
+                                            (() => {
+                                                const now = new Date();
+                                                const year = now.getFullYear();
+                                                const monthIndex = now.getMonth();
+                                                const month = String(monthIndex + 1).padStart(2, '0');
+                                                const day = String(now.getDate()).padStart(2, '0');
+                                                const currentDate = `${year}-${month}-${day}`;
+                                                const filteredSlots = availableTimeSlots.filter((time) => {
                                                     const normalizedTime = (time || '').trim();
                                                     const [hourStr, minuteStr] = normalizedTime.split(':');
-                                                    const hour = String(Number(hourStr)).padStart(2, '0');
-                                                    const minute = String(Number(minuteStr)).padStart(2, '0');
-                                                    const fullDateTime = `${currentDate}T${hour}:${minute}:00`;
-                                                    const isSelected = formData.selectedTimeSlot === fullDateTime;
+                                                    const parsedHour = Number(hourStr);
+                                                    const parsedMinute = Number(minuteStr);
+                                                    if (Number.isNaN(parsedHour) || Number.isNaN(parsedMinute)) {
+                                                        return false;
+                                                    }
+                                                    const slotDateTime = new Date(year, monthIndex, now.getDate(), parsedHour, parsedMinute, 0);
+                                                    return slotDateTime.getTime() > now.getTime();
+                                                });
+
+                                                if (filteredSlots.length === 0) {
                                                     return (
-                                                        <Button
-                                                            key={time}
-                                                            variant={isSelected ? 'contained' : 'outlined'}
-                                                            onClick={() => {
-                                                                const lowCat = lowCategories.find(lc => lc.id === formData.lowCategoryId || String(lc.id) === String(formData.lowCategoryId));
-                                                                const treatTime = lowCat?.treatTime || 20;
-                                                                const parsedHour = Number(hourStr);
-                                                                const parsedMinute = Number(minuteStr);
-                                                                if (Number.isNaN(parsedHour) || Number.isNaN(parsedMinute)) {
-                                                                    return;
-                                                                }
-                                                                const startDateTime = new Date(year, today.getMonth(), today.getDate(), parsedHour, parsedMinute, 0);
-                                                                const endDateTime = new Date(startDateTime.getTime() + treatTime * 60000);
-                                                                const endYear = endDateTime.getFullYear();
-                                                                const endMonth = String(endDateTime.getMonth() + 1).padStart(2, '0');
-                                                                const endDay = String(endDateTime.getDate()).padStart(2, '0');
-                                                                const endHour = String(endDateTime.getHours()).padStart(2, '0');
-                                                                const endMinute = String(endDateTime.getMinutes()).padStart(2, '0');
-                                                                setFormData(prev => ({
-                                                                    ...prev,
-                                                                    selectedTimeSlot: fullDateTime,
-                                                                    startTime: fullDateTime,
-                                                                    finishedTime: `${endYear}-${endMonth}-${endDay}T${endHour}:${endMinute}:00`
-                                                                }));
-                                                            }}
-                                        sx={{
-                                                                minWidth: '80px',
-                                                                height: '40px',
-                                                                borderRadius: '8px',
-                                                                fontWeight: isSelected ? 'bold' : 'normal',
-                                                                fontSize: '0.875rem',
-                                                                textTransform: 'none',
-                                                                backgroundColor: isSelected ? 'primary.main' : 'transparent',
-                                                                color: isSelected ? 'white' : 'text.primary',
-                                                                border: isSelected ? 'none' : '1px solid',
-                                                                borderColor: 'divider',
-                                            '&:hover': {
-                                                                    backgroundColor: isSelected ? 'primary.dark' : 'action.hover',
-                                                                    borderColor: isSelected ? 'primary.dark' : 'primary.main',
-                                            },
-                                        }}
-                                    >
-                                                            {time}
-                                                        </Button>
+                                                        <Typography variant="body2" color="text.secondary">
+                                                            Bugungi sanada mavjud vaqtlar yo'q
+                                                        </Typography>
                                                     );
-                                                })}
-                                            </Box>
-                                        ) : (
-                                            <Typography variant="body2" color="text.secondary">
-                                                Bugungi sanada mavjud vaqtlar yo'q
-                                            </Typography>
+                                                }
+
+                                                return (
+                                                    <Box sx={{ 
+                                                        display: 'grid', 
+                                                        gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))',
+                                                        gap: 1.5,
+                                                        mt: 1
+                                                    }}>
+                                                        {filteredSlots.map((time) => {
+                                                            const normalizedTime = (time || '').trim();
+                                                            const [hourStr, minuteStr] = normalizedTime.split(':');
+                                                            const hour = String(Number(hourStr)).padStart(2, '0');
+                                                            const minute = String(Number(minuteStr)).padStart(2, '0');
+                                                            const fullDateTime = `${currentDate}T${hour}:${minute}:00`;
+                                                            const isSelected = formData.selectedTimeSlot === fullDateTime;
+                                                            return (
+                                                                <Button
+                                                                    key={time}
+                                                                    variant={isSelected ? 'contained' : 'outlined'}
+                                                                    onClick={() => {
+                                                                        const lowCat = lowCategories.find(lc => lc.id === formData.lowCategoryId || String(lc.id) === String(formData.lowCategoryId));
+                                                                        const treatTime = lowCat?.treatTime || 20;
+                                                                        const parsedHour = Number(hourStr);
+                                                                        const parsedMinute = Number(minuteStr);
+                                                                        if (Number.isNaN(parsedHour) || Number.isNaN(parsedMinute)) {
+                                                                            return;
+                                                                        }
+                                                                        const startDateTime = new Date(year, monthIndex, now.getDate(), parsedHour, parsedMinute, 0);
+                                                                        const endDateTime = new Date(startDateTime.getTime() + treatTime * 60000);
+                                                                        const endYear = endDateTime.getFullYear();
+                                                                        const endMonth = String(endDateTime.getMonth() + 1).padStart(2, '0');
+                                                                        const endDay = String(endDateTime.getDate()).padStart(2, '0');
+                                                                        const endHour = String(endDateTime.getHours()).padStart(2, '0');
+                                                                        const endMinute = String(endDateTime.getMinutes()).padStart(2, '0');
+                                                                        setFormData(prev => ({
+                                                                            ...prev,
+                                                                            selectedTimeSlot: fullDateTime,
+                                                                            startTime: fullDateTime,
+                                                                            finishedTime: `${endYear}-${endMonth}-${endDay}T${endHour}:${endMinute}:00`
+                                                                        }));
+                                                                    }}
+                                                                    sx={{
+                                                                        minWidth: '80px',
+                                                                        height: '40px',
+                                                                        borderRadius: '8px',
+                                                                        fontWeight: isSelected ? 'bold' : 'normal',
+                                                                        fontSize: '0.875rem',
+                                                                        textTransform: 'none',
+                                                                        backgroundColor: isSelected ? 'primary.main' : 'transparent',
+                                                                        color: isSelected ? 'white' : 'text.primary',
+                                                                        border: isSelected ? 'none' : '1px solid',
+                                                                        borderColor: 'divider',
+                                                                        '&:hover': {
+                                                                            backgroundColor: isSelected ? 'primary.dark' : 'action.hover',
+                                                                            borderColor: isSelected ? 'primary.dark' : 'primary.main',
+                                                                        },
+                                                                    }}
+                                                                >
+                                                                    {time}
+                                                                </Button>
+                                                            );
+                                                        })}
+                                                    </Box>
+                                                );
+                                            })()
                                         )}
                                     </Paper>
                                 </Grid>
@@ -2944,34 +2975,37 @@ export default function Bookings() {
                                     }}
                                 />
                             </Grid>
-                        </Grid>
-                    )}
-                </DialogContent>
-                
-                <DialogActions sx={{ 
-                    p: 3,
-                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
-                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
-                }}>
-                    <Button onClick={handleCloseDialog}>
-                        {dialogMode === 'view' ? t('close') : t('cancel')}
-                    </Button>
-                    {dialogMode !== 'view' && (
-                        <Button
-                            variant="contained"
-                            onClick={handleSave}
-                            sx={{
-                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                                '&:hover': {
-                                    background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
-                                },
-                            }}
-                        >
-                            {t('save')}
+                            </Grid>
+                        )}
+                    </Box>
+                    <Divider />
+                    <Box sx={{ 
+                        p: 3,
+                        display: 'flex',
+                        justifyContent: 'flex-end',
+                        gap: 2,
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    }}>
+                        <Button onClick={handleCloseDialog}>
+                            {dialogMode === 'view' ? t('close') : t('cancel')}
                         </Button>
-                    )}
-                </DialogActions>
-            </Dialog>
+                        {dialogMode !== 'view' && (
+                            <Button
+                                variant="contained"
+                                onClick={handleSave}
+                                sx={{
+                                    background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                    '&:hover': {
+                                        background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                    },
+                                }}
+                            >
+                                {t('save')}
+                            </Button>
+                        )}
+                    </Box>
+                </Box>
+            </Drawer>
 
             {/* Delete Confirmation Dialog */}
             <Dialog

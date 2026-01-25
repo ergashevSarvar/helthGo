@@ -119,6 +119,8 @@ export default function Doctors() {
     const [selectedServices, setSelectedServices] = useState([]);
     const [draggedItem, setDraggedItem] = useState(null);
     const [servicesDialogPosition, setServicesDialogPosition] = useState('center'); // 'center' or 'right'
+    const [selectedServiceTopCategory, setSelectedServiceTopCategory] = useState(null);
+    const [selectedServiceCategory, setSelectedServiceCategory] = useState(null);
     const [categories, setCategories] = useState([]);
     const [topCategories, setTopCategories] = useState([]);
     const [rooms, setRooms] = useState([]);
@@ -1194,6 +1196,25 @@ export default function Doctors() {
         setServicesDialogOpen(false);
         setServicesDialogPosition('center');
     };
+
+    useEffect(() => {
+        if (!servicesDialogOpen) return;
+        if (topCategories.length > 0 && !selectedServiceTopCategory) {
+            setSelectedServiceTopCategory(topCategories[0]?.id || null);
+        }
+        if (selectedServiceTopCategory && categories.length > 0 && !selectedServiceCategory) {
+            const firstCategory = categories.find((cat) =>
+                availableServices.some(
+                    (service) =>
+                        String(service.topCategoryId) === String(selectedServiceTopCategory) &&
+                        String(service.categoryId) === String(cat.id)
+                )
+            );
+            if (firstCategory) {
+                setSelectedServiceCategory(firstCategory.id);
+            }
+        }
+    }, [servicesDialogOpen, topCategories, categories, availableServices, selectedServiceTopCategory, selectedServiceCategory]);
 
     const handleSaveServices = () => {
         // Close dialog
@@ -3057,7 +3078,7 @@ export default function Doctors() {
             <Dialog
                 open={servicesDialogOpen}
                 onClose={handleCloseServicesDialog}
-                maxWidth="md"
+                maxWidth="xl"
                 fullWidth
                 PaperProps={{
                     sx: { 
@@ -3071,7 +3092,8 @@ export default function Doctors() {
                         right: servicesDialogPosition === 'right' ? 0 : 'auto',
                         top: servicesDialogPosition === 'right' ? 0 : 'auto',
                         margin: servicesDialogPosition === 'right' ? 0 : 'auto',
-                        transition: 'all 0.3s ease'
+                        transition: 'all 0.3s ease',
+                        maxWidth: '95vw',
                     }
                 }}
             >
@@ -3079,207 +3101,164 @@ export default function Doctors() {
                     {t('services')}
                 </DialogTitle>
                 <DialogContent sx={{ 
-                    minHeight: 'calc(100vh - 200px)',
-                    maxHeight: 'calc(100vh - 150px)',
+                    minHeight: 'calc(100vh - 220px)',
+                    maxHeight: 'calc(100vh - 180px)',
                     display: 'flex',
-                    flexDirection: 'column'
+                    flexDirection: 'column',
+                    gap: 2,
                 }}>
-                    {servicesDialogPosition === 'right' ? (
-                        <Box sx={{ p: 2 }}>
-                            <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-                                {t('available_services')}
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Box>
+                            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                                {t('top_categories')}
                             </Typography>
-                            <Box
-                                sx={{
-                                    border: '2px solid #e0e0e0',
-                                    borderRadius: '8px',
-                                    minHeight: '300px',
-                                    maxHeight: '400px',
-                                    overflowY: 'auto',
-                                    p: 2,
-                                    backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f9f9f9'
-                                }}
-                            >
-                                {availableServices
-                                    .filter(service => !selectedServices.includes(service.id.toString()))
-                                    .map((service) => (
-                                        <Box
-                                            key={service.id}
-                                            sx={{
-                                                p: 1.5,
-                                                mb: 1,
-                                                border: '1px solid #ddd',
-                                                borderRadius: '8px',
-                                                backgroundColor: 'white',
-                                                transition: 'all 0.2s ease',
-                                                '&:hover': {
-                                                    backgroundColor: '#f5f5f5',
-                                                    borderColor: '#667eea'
-                                                }
-                                            }}
-                                        >
-                                            <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5 }}>
-                                                {getFullServicePath(service)}
-                                            </Typography>
-                                            <Typography variant="body2" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                                                {getServiceName(service)}
-                                            </Typography>
-                                        </Box>
-                                    ))}
-                                {availableServices.filter(service => !selectedServices.includes(service.id.toString())).length === 0 && (
-                                    <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
-                                        {t('all_services_selected')}
-                                    </Typography>
-                                )}
-                            </Box>
-                        </Box>
-                    ) : (
-                        <Grid container spacing={2} sx={{ mt: 1, flex: 1, minHeight: 0 }}>
-                        {/* Available Services */}
-                        <Grid item xs={6} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                            <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-                                {t('available_services')}
-                            </Typography>
-                            <Box
-                                sx={{
-                                    border: '2px solid #e0e0e0',
-                                    borderRadius: '8px',
-                                    flex: 1,
-                                    minHeight: 0,
-                                    overflowY: 'auto',
-                                    p: 2,
-                                    backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f9f9f9'
-                                }}
-                                onDragOver={handleDragOver}
-                                onDrop={(e) => handleDrop(e, 'available')}
-                            >
-                                {availableServices
-                                    .filter(service => !selectedServices.includes(service.id.toString()))
-                                    .map((service) => (
-                                        <Box
-                                            key={service.id}
-                                            draggable
-                                            onDragStart={(e) => handleDragStart(e, service, 'available')}
-                                            onClick={() => handleServiceClick(service.id, false)}
-                                            sx={{
-                                                p: 1.5,
-                                                mb: 1,
-                                                border: '1px solid #ddd',
-                                                borderRadius: '8px',
-                                                backgroundColor: 'white',
-                                                cursor: 'move',
-                                                transition: 'all 0.2s ease',
-                                                wordBreak: 'break-word',
-                                                overflow: 'hidden',
-                                                '&:hover': {
-                                                    backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.06),
-                                                    borderColor: theme.colors.primary,
-                                                    transform: 'translateX(4px)'
-                                                }
-                                            }}
-                                        >
-                                            <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5, lineHeight: 1.2 }}>
-                                                {getFullServicePath(service)}
-                                            </Typography>
-                                            <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.875rem', lineHeight: 1.3 }}>
-                                                {getServiceName(service)}
-                                            </Typography>
-                                        </Box>
-                                    ))}
-                                {availableServices.filter(service => !selectedServices.includes(service.id.toString())).length === 0 && (
-                                    <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
-                                        {t('all_services_selected')}
-                                    </Typography>
-                                )}
-                            </Box>
-                        </Grid>
-                        {/* Selected Services */}
-                        <Grid item xs={6} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                            <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-                                {t('selected_services')}
-                            </Typography>
-                            <Box
-                                sx={{
-                                    border: '2px solid #667eea',
-                                    borderRadius: '8px',
-                                    flex: 1,
-                                    minHeight: 0,
-                                    overflowY: 'auto',
-                                    p: 2,
-                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : `${theme.colors.primary}08`
-                                }}
-                                onDragOver={handleDragOver}
-                                onDrop={(e) => handleDrop(e, 'selected')}
-                            >
-                                {selectedServices.map((serviceId) => {
-                                    const service = availableServices.find(s => s.id.toString() === serviceId);
-                                    if (!service) return null;
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                {topCategories.map((topCat) => {
+                                    const isActive = String(selectedServiceTopCategory) === String(topCat.id);
                                     return (
-                                        <Box
-                                            key={serviceId}
-                                            draggable
-                                            onDragStart={(e) => handleDragStart(e, service, 'selected')}
-                                            onClick={() => handleServiceClick(service.id, true)}
-                                            sx={{
-                                                p: 1.5,
-                                                mb: 1,
-                                                border: '1px solid #667eea',
-                                                borderRadius: '8px',
-                                                backgroundColor: 'white',
-                                                cursor: 'move',
-                                                transition: 'all 0.2s ease',
-                                                wordBreak: 'break-word',
-                                                overflow: 'hidden',
-                                                display: 'flex',
-                                                alignItems: 'flex-start',
-                                                justifyContent: 'space-between',
-                                                gap: 1,
-                                                '&:hover': {
-                                                    backgroundColor: '#e8f0ff',
-                                                    borderColor: '#764ba2',
-                                                    transform: 'translateX(-4px)'
-                                                }
+                                        <Button
+                                            key={topCat.id}
+                                            variant={isActive ? 'contained' : 'outlined'}
+                                            onClick={() => {
+                                                setSelectedServiceTopCategory(topCat.id);
+                                                setSelectedServiceCategory(null);
                                             }}
+                                            sx={{ textTransform: 'none', fontWeight: 600 }}
                                         >
-                                            <Box sx={{ flex: 1, minWidth: 0 }}>
-                                                <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5, lineHeight: 1.2 }}>
-                                                    {getFullServicePath(service)}
-                                                </Typography>
-                                                <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.875rem', lineHeight: 1.3 }}>
-                                                    {getServiceName(service)}
-                                                </Typography>
-                                            </Box>
-                                            {dialogMode !== 'view' && (
-                                                <IconButton
-                                                    size="small"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleServiceClick(service.id, true);
-                                                    }}
-                                                    sx={{
-                                                        flexShrink: 0,
-                                                        color: 'error.main',
-                                                        '&:hover': {
-                                                            backgroundColor: 'error.light',
-                                                            color: 'error.dark'
-                                                        }
-                                                    }}
-                                                >
-                                                    <CloseIcon fontSize="small" />
-                                                </IconButton>
-                                            )}
-                                        </Box>
+                                            {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
+                                        </Button>
                                     );
                                 })}
-                                {selectedServices.length === 0 && (
-                                    <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
+                            </Box>
+                        </Box>
+                        <Box>
+                            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                                {t('categories')}
+                            </Typography>
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                {categories
+                                    .filter((cat) =>
+                                        availableServices.some(
+                                            (service) =>
+                                                String(service.topCategoryId) === String(selectedServiceTopCategory) &&
+                                                String(service.categoryId) === String(cat.id)
+                                        )
+                                    )
+                                    .map((cat) => {
+                                        const isActive = String(selectedServiceCategory) === String(cat.id);
+                                        return (
+                                            <Button
+                                                key={cat.id}
+                                                variant={isActive ? 'contained' : 'outlined'}
+                                                onClick={() => setSelectedServiceCategory(cat.id)}
+                                                sx={{ textTransform: 'none', fontWeight: 600 }}
+                                            >
+                                                {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
+                                            </Button>
+                                        );
+                                    })}
+                            </Box>
+                        </Box>
+                    </Box>
+                    <Grid container spacing={2} sx={{ flex: 1, minHeight: 0 }}>
+                        <Grid item xs={12} md={7} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                                {t('low_categories')}
+                            </Typography>
+                            <Box sx={{ 
+                                flex: 1,
+                                minHeight: 0,
+                                overflowY: 'auto',
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                gap: 1,
+                                p: 1,
+                                border: '1px solid',
+                                borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0,0,0,0.08)',
+                                borderRadius: 2,
+                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f9f9f9',
+                            }}>
+                                {availableServices
+                                    .filter((service) =>
+                                        String(service.topCategoryId) === String(selectedServiceTopCategory) &&
+                                        String(service.categoryId) === String(selectedServiceCategory)
+                                    )
+                                    .map((service) => {
+                                        const isActive = selectedServices.includes(service.id.toString());
+                                        return (
+                                            <Button
+                                                key={service.id}
+                                                variant={isActive ? 'contained' : 'outlined'}
+                                                onClick={() => handleServiceClick(service.id, isActive)}
+                                                sx={{ textTransform: 'none' }}
+                                            >
+                                                {getServiceName(service)}
+                                            </Button>
+                                        );
+                                    })}
+                            </Box>
+                        </Grid>
+                        <Grid item xs={12} md={5} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                                {t('selected_services')} ({selectedServices.length})
+                            </Typography>
+                            <Box sx={{ 
+                                flex: 1,
+                                minHeight: 0,
+                                overflowY: 'auto',
+                                border: '1px solid',
+                                borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0,0,0,0.08)',
+                                borderRadius: 2,
+                                p: 1.5,
+                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : `${theme.colors.primary}08`,
+                            }}>
+                                {selectedServices.length === 0 ? (
+                                    <Typography variant="body2" color="text.secondary">
                                         {t('select_services_drag')}
                                     </Typography>
+                                ) : (
+                                    selectedServices.map((serviceId) => {
+                                        const service = availableServices.find(s => s.id.toString() === serviceId);
+                                        if (!service) return null;
+                                        return (
+                                            <Box
+                                                key={serviceId}
+                                                sx={{
+                                                    p: 1,
+                                                    mb: 1,
+                                                    border: '1px solid',
+                                                    borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)',
+                                                    borderRadius: 1,
+                                                    backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : '#ffffff',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'space-between',
+                                                    gap: 1,
+                                                }}
+                                            >
+                                                <Box sx={{ minWidth: 0 }}>
+                                                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                                                        {getFullServicePath(service)}
+                                                    </Typography>
+                                                    <Typography variant="body2" fontWeight={600}>
+                                                        {getServiceName(service)}
+                                                    </Typography>
+                                                </Box>
+                                                {dialogMode !== 'view' && (
+                                                    <IconButton
+                                                        size="small"
+                                                        onClick={() => handleServiceClick(service.id, true)}
+                                                    >
+                                                        <CloseIcon fontSize="small" />
+                                                    </IconButton>
+                                                )}
+                                            </Box>
+                                        );
+                                    })
                                 )}
                             </Box>
                         </Grid>
                     </Grid>
-                    )}
                 </DialogContent>
                 <DialogActions sx={{ p: 3 }}>
                     <Button onClick={handleSaveServices} variant="contained" sx={{

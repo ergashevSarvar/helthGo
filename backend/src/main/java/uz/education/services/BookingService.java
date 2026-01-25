@@ -1091,9 +1091,18 @@ public class BookingService {
                 }
             }
             
+            // Check if this slot is in the past for today's date
+            LocalDateTime slotDateTime = date.atTime(currentTime);
+            if (date.equals(LocalDate.now())) {
+                LocalDateTime now = LocalDateTime.now();
+                if (!slotDateTime.isAfter(now)) {
+                    currentTime = currentTime.plusMinutes(25);
+                    continue;
+                }
+            }
+
             // Check if this slot conflicts with any booking
             boolean isBooked = false;
-            LocalDateTime slotDateTime = date.atTime(currentTime);
             
             for (Booking booking : allBookings) {
                 if (booking.getStartTime() != null && booking.getFinishedTime() != null) {
