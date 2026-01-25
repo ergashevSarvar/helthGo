@@ -3244,7 +3244,9 @@ export default function Doctors() {
                                 {availableServices
                                     .filter((service) =>
                                         String(service.topCategoryId) === String(selectedServiceTopCategory) &&
-                                        String(service.categoryId) === String(selectedServiceCategory)
+                                        (selectedServiceCategory
+                                            ? String(service.categoryId) === String(selectedServiceCategory)
+                                            : true)
                                     )
                                     .map((service) => {
                                         const isActive = selectedServices.includes(service.id.toString());
