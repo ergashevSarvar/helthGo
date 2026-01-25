@@ -3230,12 +3230,12 @@ export default function Doctors() {
                                 minHeight: 0,
                                 overflowY: 'auto',
                                 display: 'grid',
-                                gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-                                gridAutoRows: 'max-content',
+                                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                                gridAutoRows: '1fr',
                                 alignContent: 'flex-start',
-                                alignItems: 'flex-start',
-                                gap: 1,
-                                p: 0.75,
+                                alignItems: 'stretch',
+                                gap: 0.75,
+                                p: 0.5,
                                 border: '1px solid',
                                 borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0,0,0,0.08)',
                                 borderRadius: 2,
@@ -3254,20 +3254,21 @@ export default function Doctors() {
                                                 onClick={() => handleServiceClick(service.id, isActive)}
                                                 sx={{
                                                     display: 'flex',
-                                                    alignItems: 'flex-start',
+                                                    alignItems: 'center',
                                                     gap: 0.75,
-                                                    p: 0.75,
+                                                    p: 0.65,
+                                                    minHeight: 44,
                                                     border: '1px solid',
                                                     borderColor: isActive ? theme.colors.primary : (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)'),
                                                     borderRadius: 1,
-                                                    backgroundColor: isActive ? hexToRgba(theme.colors.primary, 0.12) : (isDark ? 'rgba(45, 45, 45, 0.6)' : '#ffffff'),
+                                                    backgroundColor: isActive ? hexToRgba(theme.colors.primary, 0.08) : 'transparent',
                                                     cursor: 'pointer',
                                                     transition: 'all 0.2s ease',
                                                     '&:hover': {
                                                         borderColor: theme.colors.primary,
                                                         backgroundColor: isActive
-                                                            ? hexToRgba(theme.colors.primary, 0.18)
-                                                            : hexToRgba(theme.colors.primary, 0.06),
+                                                            ? hexToRgba(theme.colors.primary, 0.12)
+                                                            : hexToRgba(theme.colors.primary, 0.04),
                                                     },
                                                 }}
                                             >
