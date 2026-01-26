@@ -1,5 +1,5 @@
 // src/pages/Bookings.jsx
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
     Box,
     Paper,
@@ -18,6 +18,12 @@ import {
     FormControl,
     InputLabel,
     Chip,
+    Table,
+    TableBody,
+    TableCell,
+    TableContainer,
+    TableHead,
+    TableRow,
     CircularProgress,
     Grid,
     InputAdornment,
@@ -110,6 +116,9 @@ export default function Bookings() {
     const [topCategories, setTopCategories] = useState([]);
     const [categories, setCategories] = useState([]);
     const [lowCategories, setLowCategories] = useState([]);
+    const [selectedServiceTopCategory, setSelectedServiceTopCategory] = useState(null);
+    const [selectedServiceCategory, setSelectedServiceCategory] = useState(null);
+    const [selectedServiceRows, setSelectedServiceRows] = useState([]);
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedBooking, setSelectedBooking] = useState(null);
@@ -572,6 +581,99 @@ export default function Bookings() {
         }
     };
 
+    const getLowCategoryDisplayName = (lowCat) => {
+        if (!lowCat) return '';
+        const isRu = i18n.language === 'ru';
+        return isRu ? (lowCat.nameRu || lowCat.nameUz || '') : (lowCat.nameUz || lowCat.nameRu || '');
+    };
+
+    const getLowCategoryPrice = (lowCat) => {
+        if (!lowCat) return 0;
+        return Number(lowCat.price1 || 0);
+    };
+
+    const buildServiceRow = (lowCat, overrides = {}) => ({
+        id: String(lowCat.id),
+        name: getLowCategoryDisplayName(lowCat),
+        price: getLowCategoryPrice(lowCat),
+        topCategoryId: lowCat.topCategoryId || null,
+        categoryId: lowCat.categoryId || null,
+        doctorId: overrides.doctorId || '',
+        partnerId: overrides.partnerId || '',
+    });
+
+    const toggleServiceRow = (lowCat) => {
+        if (!lowCat) return;
+        const rowId = String(lowCat.id);
+        setSelectedServiceRows((prev) => {
+            const exists = prev.some((row) => row.id === rowId);
+            if (exists) {
+                return prev.filter((row) => row.id !== rowId);
+            }
+            return [...prev, buildServiceRow(lowCat)];
+        });
+    };
+
+    const toggleServicesByIds = (lowCategoryIds, shouldSelect) => {
+        const idSet = new Set((lowCategoryIds || []).map((id) => String(id)));
+        setSelectedServiceRows((prev) => {
+            if (shouldSelect) {
+                const existingIds = new Set(prev.map((row) => row.id));
+                const rowsToAdd = lowCategories
+                    .filter((lowCat) => idSet.has(String(lowCat.id)) && !existingIds.has(String(lowCat.id)))
+                    .map((lowCat) => buildServiceRow(lowCat));
+                return [...prev, ...rowsToAdd];
+            }
+            return prev.filter((row) => !idSet.has(row.id));
+        });
+    };
+
+    const updateServiceRow = (rowId, updates) => {
+        setSelectedServiceRows((prev) =>
+            prev.map((row) => (row.id === String(rowId) ? { ...row, ...updates } : row))
+        );
+    };
+
+    const getLowCategoryIdsByTopCategory = (topCategoryId) =>
+        lowCategories
+            .filter((lowCat) => String(lowCat.topCategoryId) === String(topCategoryId))
+            .map((lowCat) => String(lowCat.id));
+
+    const getLowCategoryIdsByCategory = (categoryId) =>
+        lowCategories
+            .filter((lowCat) => String(lowCat.categoryId) === String(categoryId))
+            .map((lowCat) => String(lowCat.id));
+
+    const selectedServicesTotal = useMemo(() => (
+        selectedServiceRows.reduce((sum, row) => sum + (Number(row.price) || 0), 0)
+    ), [selectedServiceRows]);
+
+    useEffect(() => {
+        const firstRow = selectedServiceRows[0];
+        const firstDoctorId = selectedServiceRows.find((row) => row.doctorId)?.doctorId || '';
+        const firstPartnerId = selectedServiceRows.find((row) => row.partnerId)?.partnerId || '';
+        setFormData((prev) => ({
+            ...prev,
+            lowCategoryId: firstRow ? Number(firstRow.id) : null,
+            topCategoryId: firstRow?.topCategoryId ?? null,
+            categoryId: firstRow?.categoryId ?? null,
+            price: selectedServicesTotal,
+            doctorId: firstDoctorId || prev.doctorId,
+            partnerId: firstPartnerId || prev.partnerId,
+        }));
+    }, [selectedServiceRows, selectedServicesTotal]);
+
+    const filteredLowCategoriesForServices = useMemo(() => {
+        let list = [...lowCategories];
+        if (selectedServiceTopCategory) {
+            list = list.filter((lowCat) => String(lowCat.topCategoryId) === String(selectedServiceTopCategory));
+        }
+        if (selectedServiceCategory) {
+            list = list.filter((lowCat) => String(lowCat.categoryId) === String(selectedServiceCategory));
+        }
+        return list;
+    }, [lowCategories, selectedServiceTopCategory, selectedServiceCategory]);
+
     const createPatientIfNotExists = async (name, phone, gender = '', birthDate = '') => {
         if (!name || !name.trim()) {
             return null;
@@ -846,6 +948,9 @@ export default function Bookings() {
                 categoryIds: new Set(),
                 lowCategoryIds: new Set(),
             });
+            setSelectedServiceRows([]);
+            setSelectedServiceTopCategory(null);
+            setSelectedServiceCategory(null);
         } else if ((mode === 'edit' || mode === 'view') && booking) {
             setDialogLoading(true);
             try {
@@ -885,6 +990,25 @@ export default function Bookings() {
                         finishedTime: finishedTime,
                     });
                     setSelectedBooking(bookingData);
+                    if (bookingData.lowCategoryId) {
+                        const lowCat = lowCategories.find(
+                            (lc) => String(lc.id) === String(bookingData.lowCategoryId)
+                        );
+                        if (lowCat) {
+                            setSelectedServiceRows([
+                                buildServiceRow(lowCat, {
+                                    doctorId: bookingData.doctorId || '',
+                                    partnerId: bookingData.partnerId || '',
+                                })
+                            ]);
+                            setSelectedServiceTopCategory(lowCat.topCategoryId || null);
+                            setSelectedServiceCategory(lowCat.categoryId || null);
+                        } else {
+                            setSelectedServiceRows([]);
+                        }
+                    } else {
+                        setSelectedServiceRows([]);
+                    }
                 } else {
                     // Fallback to using the data from the table
                     const startTime = safeDateToISOString(booking.startTime);
@@ -905,6 +1029,25 @@ export default function Bookings() {
                         startTime: startTime,
                         finishedTime: finishedTime,
                     });
+                    if (booking.lowCategoryId) {
+                        const lowCat = lowCategories.find(
+                            (lc) => String(lc.id) === String(booking.lowCategoryId)
+                        );
+                        if (lowCat) {
+                            setSelectedServiceRows([
+                                buildServiceRow(lowCat, {
+                                    doctorId: booking.doctorId || '',
+                                    partnerId: booking.partnerId || '',
+                                })
+                            ]);
+                            setSelectedServiceTopCategory(lowCat.topCategoryId || null);
+                            setSelectedServiceCategory(lowCat.categoryId || null);
+                        } else {
+                            setSelectedServiceRows([]);
+                        }
+                    } else {
+                        setSelectedServiceRows([]);
+                    }
                 }
             } catch (error) {
                 console.error('Error fetching booking details:', error);
@@ -942,6 +1085,25 @@ export default function Bookings() {
                     startTime: startTime,
                     finishedTime: finishedTime,
                 });
+                if (booking.lowCategoryId) {
+                    const lowCat = lowCategories.find(
+                        (lc) => String(lc.id) === String(booking.lowCategoryId)
+                    );
+                    if (lowCat) {
+                        setSelectedServiceRows([
+                            buildServiceRow(lowCat, {
+                                doctorId: booking.doctorId || '',
+                                partnerId: booking.partnerId || '',
+                            })
+                        ]);
+                        setSelectedServiceTopCategory(lowCat.topCategoryId || null);
+                        setSelectedServiceCategory(lowCat.categoryId || null);
+                    } else {
+                        setSelectedServiceRows([]);
+                    }
+                } else {
+                    setSelectedServiceRows([]);
+                }
             } finally {
                 setDialogLoading(false);
             }
@@ -983,6 +1145,9 @@ export default function Bookings() {
             categoryIds: new Set(),
             lowCategoryIds: new Set(),
         });
+        setSelectedServiceRows([]);
+        setSelectedServiceTopCategory(null);
+        setSelectedServiceCategory(null);
         setValidationErrors({});
     };
 
@@ -2022,8 +2187,8 @@ export default function Bookings() {
                             </Box>
                         ) : (
                             <Grid container spacing={2} sx={{ mt: 1 }}>
-                            {/* First Row: Bemor, Telefon, Shifokor */}
-                            <Grid item xs={12} sm={4}>
+                            {/* Row 1: Bemor FISH, Telefon, Bemor jinsi, Tug'ilgan kun */}
+                            <Grid item xs={12} sm={3}>
                                 <Autocomplete
                                     freeSolo
                                     options={patients}
@@ -2173,7 +2338,7 @@ export default function Bookings() {
                                     }}
                                 />
                             </Grid>
-                            <Grid item xs={12} sm={4}>
+                            <Grid item xs={12} sm={3}>
                                 <TextField
                                     fullWidth
                                     label="Telefon *"
@@ -2264,45 +2429,23 @@ export default function Bookings() {
                                     }}
                                 />
                             </Grid>
-                            <Grid item xs={12} sm={4}>
-                                <FormControl fullWidth>
-                                    <InputLabel>Bemor jinsi</InputLabel>
-                                    <Select
+                            <Grid item xs={12} sm={3}>
+                                <FormControl component="fieldset">
+                                    <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
+                                        Bemor jinsi
+                                    </FormLabel>
+                                    <RadioGroup
+                                        row
                                         name="patientGender"
                                         value={formData.patientGender}
                                         onChange={handleInputChange}
-                                        disabled={dialogMode === 'view'}
-                                        label="Bemor jinsi"
-                                        sx={{
-                                            backgroundColor: formData.patientId 
-                                                ? (isDark ? hexToRgba(theme.colors.success, 0.15) : hexToRgba(theme.colors.success, 0.1))
-                                                : (isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03)),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: formData.patientId 
-                                                    ? (isDark ? hexToRgba(theme.colors.success, 0.2) : hexToRgba(theme.colors.success, 0.15))
-                                                    : (isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08)),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        }}
                                     >
-                                        <MenuItem value="">Tanlang</MenuItem>
-                                        <MenuItem value="Erkak">Erkak</MenuItem>
-                                        <MenuItem value="Ayol">Ayol</MenuItem>
-                                    </Select>
+                                        <FormControlLabel value="Erkak" control={<Radio />} label="Erkak" />
+                                        <FormControlLabel value="Ayol" control={<Radio />} label="Ayol" />
+                                    </RadioGroup>
                                 </FormControl>
                             </Grid>
-                            <Grid item xs={12} sm={4}>
+                            <Grid item xs={12} sm={3}>
                                 <TextField
                                     fullWidth
                                     label="Tug'ilgan kuni"
@@ -2333,472 +2476,7 @@ export default function Bookings() {
                                     }}
                                 />
                             </Grid>
-                            <Grid item xs={12} sm={4}>
-                                <FormControl fullWidth error={!!validationErrors.doctorId}>
-                                    <InputLabel>{t('booking_doctor')} *</InputLabel>
-                                    <Select
-                                        name="doctorId"
-                                        value={formData.doctorId}
-                                        onChange={handleInputChange}
-                                        disabled={dialogMode === 'view'}
-                                        label={`${t('booking_doctor')} *`}
-                                        required
-                                        sx={{
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        }}
-                                    >
-                                        {doctors.map((doctor) => (
-                                            <MenuItem key={doctor.id} value={doctor.id}>
-                                                {[doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || doctor.login}
-                                            </MenuItem>
-                                        ))}
-                                    </Select>
-                                    {validationErrors.doctorId && (
-                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                            {validationErrors.doctorId}
-                                        </Typography>
-                                    )}
-                                </FormControl>
-                            </Grid>
-                            {/* Categories - filtered by doctor's services */}
-                            <Grid item xs={12} sm={4}>
-                                <FormControl fullWidth error={!!validationErrors.topCategoryId}>
-                                    <InputLabel>{t('top_categories')} *</InputLabel>
-                                    <Select
-                                        name="topCategoryId"
-                                        value={formData.topCategoryId || ''}
-                                        onChange={handleInputChange}
-                                        disabled={dialogMode === 'view' || !formData.doctorId}
-                                        label={`${t('top_categories')} *`}
-                                        required
-                                        sx={{
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        }}
-                                    >
-                                        {formData.doctorId && doctorCategories.topCategoryIds.size === 0 ? (
-                                            <MenuItem disabled>Shifokor xizmatlari yuklanmoqda...</MenuItem>
-                                        ) : topCategories
-                                            .filter(cat => {
-                                                if (!formData.doctorId || doctorCategories.topCategoryIds.size === 0) return false;
-                                                const catIdStr = String(cat.id);
-                                                // Check if category ID exists in doctor's services
-                                                return doctorCategories.topCategoryIds.has(catIdStr);
-                                            })
-                                            .map((cat) => (
-                                            <MenuItem key={cat.id} value={cat.id}>
-                                                {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
-                                            </MenuItem>
-                                        ))}
-                                        {formData.doctorId && doctorCategories.topCategoryIds.size > 0 && topCategories.filter(cat => doctorCategories.topCategoryIds.has(String(cat.id))).length === 0 && (
-                                            <MenuItem disabled>Bu shifokor uchun kategoriyalar topilmadi</MenuItem>
-                                        )}
-                                    </Select>
-                                    {validationErrors.topCategoryId && (
-                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                            {validationErrors.topCategoryId}
-                                        </Typography>
-                                    )}
-                                </FormControl>
-                            </Grid>
-                            <Grid item xs={12} sm={4}>
-                                <FormControl fullWidth error={!!validationErrors.categoryId}>
-                                    <InputLabel>{t('categories')} *</InputLabel>
-                                    <Select
-                                        name="categoryId"
-                                        value={formData.categoryId || ''}
-                                        onChange={handleInputChange}
-                                        disabled={dialogMode === 'view' || !formData.doctorId || !formData.topCategoryId}
-                                        label={`${t('categories')} *`}
-                                        required
-                                        sx={{
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        }}
-                                    >
-                                        {formData.doctorId && formData.topCategoryId && doctorCategories.categoryIds.size === 0 ? (
-                                            <MenuItem disabled>Kategoriyalar yuklanmoqda...</MenuItem>
-                                        ) : categories
-                                            .filter(cat => {
-                                                if (!formData.doctorId || !formData.topCategoryId || doctorCategories.categoryIds.size === 0) return false;
-                                                const catIdStr = String(cat.id);
-                                                // Check if category ID exists in doctor's services
-                                                if (!doctorCategories.categoryIds.has(catIdStr)) return false;
-                                                // Check if category belongs to selected top category by checking LowCategory
-                                                // Find if there's a LowCategory with this categoryId and the selected topCategoryId
-                                                const hasMatchingLowCategory = lowCategories.some(lowCat => 
-                                                    String(lowCat.categoryId) === catIdStr && 
-                                                    String(lowCat.topCategoryId) === String(formData.topCategoryId)
-                                                );
-                                                return hasMatchingLowCategory;
-                                            })
-                                            .map((cat) => (
-                                                <MenuItem key={cat.id} value={cat.id}>
-                                                    {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
-                                                </MenuItem>
-                                            ))}
-                                        {formData.doctorId && formData.topCategoryId && doctorCategories.categoryIds.size > 0 && categories.filter(cat => {
-                                            const catIdStr = String(cat.id);
-                                            if (!doctorCategories.categoryIds.has(catIdStr)) return false;
-                                            const hasMatchingLowCategory = lowCategories.some(lowCat => 
-                                                String(lowCat.categoryId) === catIdStr && 
-                                                String(lowCat.topCategoryId) === String(formData.topCategoryId)
-                                            );
-                                            return hasMatchingLowCategory;
-                                        }).length === 0 && (
-                                            <MenuItem disabled>Bu shifokor uchun kategoriyalar topilmadi</MenuItem>
-                                        )}
-                                    </Select>
-                                    {validationErrors.categoryId && (
-                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                            {validationErrors.categoryId}
-                                        </Typography>
-                                    )}
-                                </FormControl>
-                            </Grid>
-                            <Grid item xs={12} sm={4}>
-                                <FormControl fullWidth error={!!validationErrors.lowCategoryId}>
-                                    <InputLabel>{t('low_categories')} *</InputLabel>
-                                    <Select
-                                        name="lowCategoryId"
-                                        value={formData.lowCategoryId || ''}
-                                        onChange={handleInputChange}
-                                        disabled={dialogMode === 'view' || !formData.doctorId || !formData.categoryId}
-                                        label={`${t('low_categories')} *`}
-                                        required
-                                        sx={{
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        }}
-                                    >
-                                        {formData.doctorId && formData.categoryId && doctorCategories.lowCategoryIds.size === 0 ? (
-                                            <MenuItem disabled>Quyi kategoriyalar yuklanmoqda...</MenuItem>
-                                        ) : lowCategories
-                                            .filter(lowCat => {
-                                                if (!formData.doctorId || !formData.categoryId || doctorCategories.lowCategoryIds.size === 0) return false;
-                                                const lowCatIdStr = String(lowCat.id);
-                                                // Check if low category ID exists in doctor's services
-                                                if (!doctorCategories.lowCategoryIds.has(lowCatIdStr)) return false;
-                                                // Check if low category belongs to selected category
-                                                if (String(lowCat.categoryId) !== String(formData.categoryId)) return false;
-                                                return true;
-                                            })
-                                            .map((lowCat) => (
-                                                <MenuItem key={lowCat.id} value={lowCat.id}>
-                                                    {i18n.language === 'ru' ? (lowCat.nameRu || lowCat.nameUz) : (lowCat.nameUz || lowCat.nameRu)}
-                                                </MenuItem>
-                                            ))}
-                                        {formData.doctorId && formData.categoryId && doctorCategories.lowCategoryIds.size > 0 && lowCategories.filter(lowCat => {
-                                            const lowCatIdStr = String(lowCat.id);
-                                            return doctorCategories.lowCategoryIds.has(lowCatIdStr) && String(lowCat.categoryId) === String(formData.categoryId);
-                                        }).length === 0 && (
-                                            <MenuItem disabled>Bu shifokor uchun quyi kategoriyalar topilmadi</MenuItem>
-                                        )}
-                                    </Select>
-                                    {validationErrors.lowCategoryId && (
-                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                            {validationErrors.lowCategoryId}
-                                        </Typography>
-                                    )}
-                                </FormControl>
-                            </Grid>
-                            
-                            {/* Price - auto-filled from low category, but editable */}
-                            <Grid item xs={12} sm={6}>
-                                <TextField
-                                    fullWidth
-                                    label={t('booking_price')}
-                                    type="number"
-                                    name="price"
-                                    value={formData.price}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        },
-                                        '& .MuiInputLabel-root': {
-                                            '&.Mui-focused': {
-                                                color: theme.colors.primary,
-                                            },
-                                        },
-                                    }}
-                                    helperText={formData.lowCategoryId ? 'Narx quyi kategoriyadan avtomatik olinadi, lekin tahrirlash mumkin' : ''}
-                                />
-                            </Grid>
-                            
-                            {/* Partner - Optional */}
-                            <Grid item xs={12} sm={6}>
-                                <Autocomplete
-                                    options={partners}
-                                    getOptionLabel={(option) => {
-                                        if (typeof option === 'string') return option;
-                                        const fullName = [option.lastname, option.firstname, option.middlename]
-                                            .filter(Boolean)
-                                            .join(' ') || '';
-                                        return fullName;
-                                    }}
-                                    filterOptions={(options, params) => {
-                                        const { inputValue } = params;
-                                        const searchTerm = (inputValue || '').toLowerCase().trim();
-                                        
-                                        if (!searchTerm) {
-                                            return options;
-                                        }
-                                        
-                                        return options.filter(option => {
-                                            const lastname = (option.lastname || '').toLowerCase();
-                                            const firstname = (option.firstname || '').toLowerCase();
-                                            const middlename = (option.middlename || '').toLowerCase();
-                                            const fullName = [option.lastname, option.firstname, option.middlename]
-                                                .filter(Boolean)
-                                                .join(' ')
-                                                .toLowerCase();
-                                            
-                                            return fullName.includes(searchTerm) ||
-                                                   lastname.includes(searchTerm) ||
-                                                   firstname.includes(searchTerm) ||
-                                                   middlename.includes(searchTerm);
-                                        });
-                                    }}
-                                    value={formData.partnerId ? partners.find(p => p.id === formData.partnerId || String(p.id) === String(formData.partnerId)) : null}
-                                    onChange={(event, newValue) => {
-                                        setFormData(prev => ({
-                                            ...prev,
-                                            partnerId: newValue && newValue.id ? newValue.id : ''
-                                        }));
-                                    }}
-                                    disabled={dialogMode === 'view'}
-                                    renderInput={(params) => (
-                                        <TextField
-                                            {...params}
-                                            label="Hamkor"
-                                            placeholder="Hamkor qidirish"
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        },
-                                        '& .MuiInputLabel-root': {
-                                            '&.Mui-focused': {
-                                                color: theme.colors.primary,
-                                            },
-                                        },
-                                    }}
-                                        />
-                                    )}
-                                    renderOption={(props, option) => {
-                                        const fullName = [option.lastname, option.firstname, option.middlename]
-                                            .filter(Boolean)
-                                            .join(' ') || '';
-                                        return (
-                                            <li {...props} key={option.id}>
-                                                {fullName}
-                                            </li>
-                                        );
-                                    }}
-                                />
-                            </Grid>
-                            
-                            {/* Available Time Slots */}
-                            {formData.lowCategoryId && formData.doctorId && (
-                                <Grid item xs={12}>
-                                    <Paper sx={{ 
-                                        p: 2, 
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03), 
-                                        borderRadius: '12px',
-                                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-                                    }}>
-                                        <Typography variant="subtitle1" fontWeight="600" sx={{ mb: 2 }}>
-                                            Mavjud vaqtlar (Bugungi sana):
-                                        </Typography>
-                                        {loadingTimeSlots ? (
-                                            <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
-                                                <CircularProgress size={24} />
-                                            </Box>
-                                        ) : (
-                                            (() => {
-                                                const now = new Date();
-                                                const year = now.getFullYear();
-                                                const monthIndex = now.getMonth();
-                                                const month = String(monthIndex + 1).padStart(2, '0');
-                                                const day = String(now.getDate()).padStart(2, '0');
-                                                const currentDate = `${year}-${month}-${day}`;
-                                                const filteredSlots = availableTimeSlots.filter((time) => {
-                                                    const normalizedTime = (time || '').trim();
-                                                    const [hourStr, minuteStr] = normalizedTime.split(':');
-                                                    const parsedHour = Number(hourStr);
-                                                    const parsedMinute = Number(minuteStr);
-                                                    if (Number.isNaN(parsedHour) || Number.isNaN(parsedMinute)) {
-                                                        return false;
-                                                    }
-                                                    const slotDateTime = new Date(year, monthIndex, now.getDate(), parsedHour, parsedMinute, 0);
-                                                    return slotDateTime.getTime() > now.getTime();
-                                                });
-
-                                                if (filteredSlots.length === 0) {
-                                                    return (
-                                                        <Typography variant="body2" color="text.secondary">
-                                                            Bugungi sanada mavjud vaqtlar yo'q
-                                                        </Typography>
-                                                    );
-                                                }
-
-                                                return (
-                                                    <Box sx={{ 
-                                                        display: 'grid', 
-                                                        gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))',
-                                                        gap: 1.5,
-                                                        mt: 1
-                                                    }}>
-                                                        {filteredSlots.map((time) => {
-                                                            const normalizedTime = (time || '').trim();
-                                                            const [hourStr, minuteStr] = normalizedTime.split(':');
-                                                            const hour = String(Number(hourStr)).padStart(2, '0');
-                                                            const minute = String(Number(minuteStr)).padStart(2, '0');
-                                                            const fullDateTime = `${currentDate}T${hour}:${minute}:00`;
-                                                            const isSelected = formData.selectedTimeSlot === fullDateTime;
-                                                            return (
-                                                                <Button
-                                                                    key={time}
-                                                                    variant={isSelected ? 'contained' : 'outlined'}
-                                                                    onClick={() => {
-                                                                        const lowCat = lowCategories.find(lc => lc.id === formData.lowCategoryId || String(lc.id) === String(formData.lowCategoryId));
-                                                                        const treatTime = lowCat?.treatTime || 20;
-                                                                        const parsedHour = Number(hourStr);
-                                                                        const parsedMinute = Number(minuteStr);
-                                                                        if (Number.isNaN(parsedHour) || Number.isNaN(parsedMinute)) {
-                                                                            return;
-                                                                        }
-                                                                        const startDateTime = new Date(year, monthIndex, now.getDate(), parsedHour, parsedMinute, 0);
-                                                                        const endDateTime = new Date(startDateTime.getTime() + treatTime * 60000);
-                                                                        const endYear = endDateTime.getFullYear();
-                                                                        const endMonth = String(endDateTime.getMonth() + 1).padStart(2, '0');
-                                                                        const endDay = String(endDateTime.getDate()).padStart(2, '0');
-                                                                        const endHour = String(endDateTime.getHours()).padStart(2, '0');
-                                                                        const endMinute = String(endDateTime.getMinutes()).padStart(2, '0');
-                                                                        setFormData(prev => ({
-                                                                            ...prev,
-                                                                            selectedTimeSlot: fullDateTime,
-                                                                            startTime: fullDateTime,
-                                                                            finishedTime: `${endYear}-${endMonth}-${endDay}T${endHour}:${endMinute}:00`
-                                                                        }));
-                                                                    }}
-                                                                    sx={{
-                                                                        minWidth: '80px',
-                                                                        height: '40px',
-                                                                        borderRadius: '8px',
-                                                                        fontWeight: isSelected ? 'bold' : 'normal',
-                                                                        fontSize: '0.875rem',
-                                                                        textTransform: 'none',
-                                                                        backgroundColor: isSelected ? 'primary.main' : 'transparent',
-                                                                        color: isSelected ? 'white' : 'text.primary',
-                                                                        border: isSelected ? 'none' : '1px solid',
-                                                                        borderColor: 'divider',
-                                                                        '&:hover': {
-                                                                            backgroundColor: isSelected ? 'primary.dark' : 'action.hover',
-                                                                            borderColor: isSelected ? 'primary.dark' : 'primary.main',
-                                                                        },
-                                                                    }}
-                                                                >
-                                                                    {time}
-                                                                </Button>
-                                                            );
-                                                        })}
-                                                    </Box>
-                                                );
-                                            })()
-                                        )}
-                                    </Paper>
-                                </Grid>
-                            )}
-                            {/* Payment Method */}
+                            {/* Row 2: Payment method */}
                             <Grid item xs={12}>
                                 <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
                                     <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
@@ -2937,7 +2615,7 @@ export default function Bookings() {
                                 </>
                             )}
                             
-                            {/* Description */}
+                            {/* Row 3: Tavsif */}
                             <Grid item xs={12}>
                                 <TextField
                                     fullWidth
@@ -2974,6 +2652,278 @@ export default function Bookings() {
                                         },
                                     }}
                                 />
+                            </Grid>
+
+                            {/* Row 4: Tanlangan xizmatlar jadvali */}
+                            <Grid item xs={12}>
+                                <Paper sx={{
+                                    p: 2,
+                                    borderRadius: '12px',
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.06) : hexToRgba(theme.colors.primary, 0.03),
+                                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                }}>
+                                    <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>
+                                        Tanlangan xizmatlar
+                                    </Typography>
+                                    <TableContainer>
+                                        <Table size="small">
+                                            <TableHead>
+                                                <TableRow>
+                                                    <TableCell sx={{ fontWeight: 600 }}>№</TableCell>
+                                                    <TableCell sx={{ fontWeight: 600 }}>Xizmat turi</TableCell>
+                                                    <TableCell sx={{ fontWeight: 600 }}>Narxi</TableCell>
+                                                    <TableCell sx={{ fontWeight: 600 }}>Shifokor</TableCell>
+                                                    <TableCell sx={{ fontWeight: 600 }}>Hamkor</TableCell>
+                                                </TableRow>
+                                            </TableHead>
+                                            <TableBody>
+                                                {selectedServiceRows.length === 0 ? (
+                                                    <TableRow>
+                                                        <TableCell colSpan={5}>
+                                                            <Typography variant="body2" color="text.secondary">
+                                                                Hozircha xizmat tanlanmagan
+                                                            </Typography>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ) : (
+                                                    selectedServiceRows.map((row, index) => (
+                                                        <TableRow key={row.id}>
+                                                            <TableCell>{index + 1}</TableCell>
+                                                            <TableCell>
+                                                                <Typography variant="body2">{row.name}</Typography>
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <Typography variant="body2">
+                                                                    {Number(row.price || 0).toLocaleString('uz-UZ')}
+                                                                </Typography>
+                                                            </TableCell>
+                                                            <TableCell sx={{ minWidth: 220 }}>
+                                                                <Autocomplete
+                                                                    size="small"
+                                                                    options={doctors}
+                                                                    getOptionLabel={(option) => {
+                                                                        if (typeof option === 'string') return option;
+                                                                        return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
+                                                                    }}
+                                                                    value={row.doctorId
+                                                                        ? doctors.find(d => String(d.id) === String(row.doctorId)) || null
+                                                                        : null}
+                                                                    onChange={(event, newValue) => {
+                                                                        updateServiceRow(row.id, { doctorId: newValue?.id || '' });
+                                                                    }}
+                                                                    renderInput={(params) => (
+                                                                        <TextField
+                                                                            {...params}
+                                                                            placeholder="Shifokorni tanlang"
+                                                                        />
+                                                                    )}
+                                                                />
+                                                            </TableCell>
+                                                            <TableCell sx={{ minWidth: 220 }}>
+                                                                <Autocomplete
+                                                                    size="small"
+                                                                    options={partners}
+                                                                    getOptionLabel={(option) => {
+                                                                        if (typeof option === 'string') return option;
+                                                                        return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
+                                                                    }}
+                                                                    value={row.partnerId
+                                                                        ? partners.find(p => String(p.id) === String(row.partnerId)) || null
+                                                                        : null}
+                                                                    onChange={(event, newValue) => {
+                                                                        updateServiceRow(row.id, { partnerId: newValue?.id || '' });
+                                                                    }}
+                                                                    renderInput={(params) => (
+                                                                        <TextField
+                                                                            {...params}
+                                                                            placeholder="Hamkorni tanlang"
+                                                                        />
+                                                                    )}
+                                                                />
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    ))
+                                                )}
+                                            </TableBody>
+                                        </Table>
+                                    </TableContainer>
+                                    <Box sx={{ mt: 1.5, display: 'flex', justifyContent: 'space-between' }}>
+                                        <Typography variant="body2" color="text.secondary">
+                                            Jami xizmatlar: {selectedServiceRows.length} ta
+                                        </Typography>
+                                        <Typography variant="body2" color="text.secondary">
+                                            Jami narx: {selectedServicesTotal.toLocaleString('uz-UZ')}
+                                        </Typography>
+                                    </Box>
+                                </Paper>
+                            </Grid>
+
+                            {/* Row 5: Xizmatlar tanlash UI */}
+                            <Grid item xs={12}>
+                                <Paper sx={{
+                                    p: 2,
+                                    borderRadius: '12px',
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.04) : hexToRgba(theme.colors.primary, 0.02),
+                                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                }}>
+                                    <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>
+                                        Xizmatlar
+                                    </Typography>
+                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                                        <Box>
+                                            <Typography variant="caption" sx={{ display: 'block', mb: 0.5 }}>
+                                                {t('top_categories')}
+                                            </Typography>
+                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                                {topCategories.map((topCat) => {
+                                                    const isActive = String(selectedServiceTopCategory) === String(topCat.id);
+                                                    const topCategoryServiceIds = getLowCategoryIdsByTopCategory(topCat.id);
+                                                    const isTopChecked = topCategoryServiceIds.length > 0 &&
+                                                        topCategoryServiceIds.every((id) => selectedServiceRows.some((row) => row.id === id));
+                                                    const isTopIndeterminate = topCategoryServiceIds.some((id) => selectedServiceRows.some((row) => row.id === id)) && !isTopChecked;
+                                                    return (
+                                                        <Button
+                                                            key={topCat.id}
+                                                            size="small"
+                                                            variant={isActive ? 'contained' : 'outlined'}
+                                                            onClick={() => {
+                                                                setSelectedServiceTopCategory(topCat.id);
+                                                                setSelectedServiceCategory(null);
+                                                            }}
+                                                            sx={{ textTransform: 'none', fontWeight: 500 }}
+                                                        >
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                                                                <Checkbox
+                                                                    size="small"
+                                                                    checked={isTopChecked}
+                                                                    indeterminate={isTopIndeterminate}
+                                                                    onClick={(event) => {
+                                                                        event.stopPropagation();
+                                                                        toggleServicesByIds(topCategoryServiceIds, !isTopChecked);
+                                                                        setSelectedServiceTopCategory(topCat.id);
+                                                                    }}
+                                                                    sx={{
+                                                                        p: 0,
+                                                                        '& svg': { fontSize: 16 },
+                                                                        color: isActive ? '#fff' : theme.colors.primary,
+                                                                        '&.Mui-checked': { color: isActive ? '#fff' : theme.colors.primary },
+                                                                        '&.MuiCheckbox-indeterminate': { color: isActive ? '#fff' : theme.colors.primary },
+                                                                    }}
+                                                                />
+                                                                <span>
+                                                                    {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
+                                                                </span>
+                                                            </Box>
+                                                        </Button>
+                                                    );
+                                                })}
+                                            </Box>
+                                        </Box>
+                                        <Box>
+                                            <Typography variant="caption" sx={{ display: 'block', mb: 0.5 }}>
+                                                {t('categories')}
+                                            </Typography>
+                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                                {categories
+                                                    .filter((cat) => {
+                                                        if (selectedServiceTopCategory) {
+                                                            return lowCategories.some(
+                                                                (lowCat) =>
+                                                                    String(lowCat.topCategoryId) === String(selectedServiceTopCategory) &&
+                                                                    String(lowCat.categoryId) === String(cat.id)
+                                                            );
+                                                        }
+                                                        return lowCategories.some((lowCat) => String(lowCat.categoryId) === String(cat.id));
+                                                    })
+                                                    .map((cat) => {
+                                                        const isActive = String(selectedServiceCategory) === String(cat.id);
+                                                        const categoryServiceIds = getLowCategoryIdsByCategory(cat.id);
+                                                        const isCategoryChecked = categoryServiceIds.length > 0 &&
+                                                            categoryServiceIds.every((id) => selectedServiceRows.some((row) => row.id === id));
+                                                        const isCategoryIndeterminate = categoryServiceIds.some((id) => selectedServiceRows.some((row) => row.id === id)) && !isCategoryChecked;
+                                                        return (
+                                                            <Button
+                                                                key={cat.id}
+                                                                size="small"
+                                                                variant={isActive ? 'contained' : 'outlined'}
+                                                                onClick={() => setSelectedServiceCategory(cat.id)}
+                                                                sx={{ textTransform: 'none', fontWeight: 500 }}
+                                                            >
+                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                                                                    <Checkbox
+                                                                        size="small"
+                                                                        checked={isCategoryChecked}
+                                                                        indeterminate={isCategoryIndeterminate}
+                                                                        onClick={(event) => {
+                                                                            event.stopPropagation();
+                                                                            toggleServicesByIds(categoryServiceIds, !isCategoryChecked);
+                                                                            setSelectedServiceCategory(cat.id);
+                                                                        }}
+                                                                        sx={{
+                                                                            p: 0,
+                                                                            '& svg': { fontSize: 16 },
+                                                                            color: isActive ? '#fff' : theme.colors.primary,
+                                                                            '&.Mui-checked': { color: isActive ? '#fff' : theme.colors.primary },
+                                                                            '&.MuiCheckbox-indeterminate': { color: isActive ? '#fff' : theme.colors.primary },
+                                                                        }}
+                                                                    />
+                                                                    <span>
+                                                                        {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
+                                                                    </span>
+                                                                </Box>
+                                                            </Button>
+                                                        );
+                                                    })}
+                                            </Box>
+                                        </Box>
+                                        <Box>
+                                            <Typography variant="caption" sx={{ display: 'block', mb: 0.5 }}>
+                                                {t('low_categories')}
+                                            </Typography>
+                                            <Box sx={{
+                                                display: 'grid',
+                                                gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+                                                gridAutoRows: 'max-content',
+                                                alignContent: 'flex-start',
+                                                alignItems: 'start',
+                                                justifyItems: 'start',
+                                                gap: 0.3,
+                                            }}>
+                                                {filteredLowCategoriesForServices.map((lowCat) => {
+                                                    const isActive = selectedServiceRows.some((row) => row.id === String(lowCat.id));
+                                                    return (
+                                                        <Box
+                                                            key={lowCat.id}
+                                                            onClick={() => toggleServiceRow(lowCat)}
+                                                            sx={{
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                gap: 0.5,
+                                                                p: 0.2,
+                                                                minHeight: 26,
+                                                                cursor: 'pointer',
+                                                            }}
+                                                        >
+                                                            <Box
+                                                                component="input"
+                                                                type="checkbox"
+                                                                checked={isActive}
+                                                                readOnly
+                                                                sx={{ width: 12, height: 12 }}
+                                                            />
+                                                            <Typography variant="body2" sx={{ fontSize: '0.72rem', fontWeight: 400 }}>
+                                                                {getLowCategoryDisplayName(lowCat)}
+                                                            </Typography>
+                                                            <Typography variant="body2" sx={{ fontSize: '0.7rem', fontWeight: 400, color: 'text.secondary' }}>
+                                                                {Number(lowCat.price1 || 0).toLocaleString('uz-UZ')}
+                                                            </Typography>
+                                                        </Box>
+                                                    );
+                                                })}
+                                            </Box>
+                                        </Box>
+                                    </Box>
+                                </Paper>
                             </Grid>
                             </Grid>
                         )}
