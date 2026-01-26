@@ -109,6 +109,19 @@ export default function Bookings() {
         const b = parseInt(cleanHex.slice(5, 7), 16);
         return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
     };
+    const interfacePanelSx = {
+        p: 2,
+        borderRadius: '12px',
+        background: isDark
+            ? `linear-gradient(180deg, ${theme.colors.surface} 0%, rgba(26, 26, 26, 0.9) 100%)`
+            : `linear-gradient(180deg, #ffffff 0%, ${theme.colors.primary}08 100%)`,
+        border: isDark
+            ? `1px solid ${theme.colors.primary}30`
+            : `1px solid ${theme.colors.primary}20`,
+        boxShadow: isDark
+            ? '0 10px 28px rgba(0, 0, 0, 0.35)'
+            : `0 10px 28px ${theme.colors.primary}20`,
+    };
     const [bookings, setBookings] = useState([]);
     const [filteredBookings, setFilteredBookings] = useState([]);
     const [doctors, setDoctors] = useState([]);
@@ -120,6 +133,7 @@ export default function Bookings() {
     const [selectedServiceTopCategory, setSelectedServiceTopCategory] = useState(null);
     const [selectedServiceCategory, setSelectedServiceCategory] = useState(null);
     const [selectedServiceRows, setSelectedServiceRows] = useState([]);
+    const [serviceSearchText, setServiceSearchText] = useState('');
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedBooking, setSelectedBooking] = useState(null);
@@ -582,10 +596,29 @@ export default function Bookings() {
         }
     };
 
+    const normalizeGenderValue = (value) => {
+        const normalized = (value || '').toString().toLowerCase();
+        if (['m', 'male', 'erkak'].includes(normalized)) return 'Erkak';
+        if (['f', 'female', 'ayol'].includes(normalized)) return 'Ayol';
+        return value || '';
+    };
+
     const getLowCategoryDisplayName = (lowCat) => {
         if (!lowCat) return '';
         const isRu = i18n.language === 'ru';
         return isRu ? (lowCat.nameRu || lowCat.nameUz || '') : (lowCat.nameUz || lowCat.nameRu || '');
+    };
+
+    const getCategoryDisplayName = (category) => {
+        if (!category) return '';
+        const isRu = i18n.language === 'ru';
+        return isRu ? (category.nameRu || category.nameUz || '') : (category.nameUz || category.nameRu || '');
+    };
+
+    const getTopCategoryDisplayName = (topCategory) => {
+        if (!topCategory) return '';
+        const isRu = i18n.language === 'ru';
+        return isRu ? (topCategory.nameRu || topCategory.nameUz || '') : (topCategory.nameUz || topCategory.nameRu || '');
     };
 
     const getLowCategoryPrice = (lowCat) => {
@@ -635,6 +668,72 @@ export default function Bookings() {
         );
     };
 
+    const normalizeSearchText = (text) => (text || '')
+        .toString()
+        .toLowerCase()
+        .replace(/[’`ʻ]/g, "'");
+
+    const latinToCyrillic = (text) => {
+        let result = normalizeSearchText(text);
+        const multiMap = [
+            ["o'", 'ў'],
+            ["g'", 'ғ'],
+            ['sh', 'ш'],
+            ['ch', 'ч'],
+            ['ya', 'я'],
+            ['yo', 'ё'],
+            ['yu', 'ю'],
+            ['ts', 'ц'],
+        ];
+        multiMap.forEach(([latin, cyr]) => {
+            result = result.replace(new RegExp(latin, 'g'), cyr);
+        });
+        const singleMap = {
+            a: 'а', b: 'б', d: 'д', e: 'е', f: 'ф', g: 'г', h: 'х', i: 'и',
+            j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'қ',
+            r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'й', z: 'з',
+        };
+        result = result.split('').map((ch) => singleMap[ch] || ch).join('');
+        return result;
+    };
+
+    const cyrillicToLatin = (text) => {
+        let result = normalizeSearchText(text);
+        const multiMap = [
+            ['ў', "o'"],
+            ['ғ', "g'"],
+            ['ш', 'sh'],
+            ['ч', 'ch'],
+            ['я', 'ya'],
+            ['ё', 'yo'],
+            ['ю', 'yu'],
+            ['ц', 'ts'],
+        ];
+        multiMap.forEach(([cyr, latin]) => {
+            result = result.replace(new RegExp(cyr, 'g'), latin);
+        });
+        const singleMap = {
+            а: 'a', б: 'b', д: 'd', е: 'e', ф: 'f', г: 'g', х: 'h', и: 'i',
+            ж: 'j', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', қ: 'q',
+            р: 'r', с: 's', т: 't', у: 'u', в: 'v', й: 'y', з: 'z',
+            ъ: '', ь: '', э: 'e',
+        };
+        result = result.split('').map((ch) => singleMap[ch] || ch).join('');
+        return result;
+    };
+
+    const createSearchVariants = (text) => {
+        const normalized = normalizeSearchText(text);
+        return [normalized, latinToCyrillic(normalized), cyrillicToLatin(normalized)].filter(Boolean);
+    };
+
+    const matchesServiceSearch = (value, query) => {
+        if (!query) return true;
+        const valueVariants = createSearchVariants(value);
+        const queryVariants = createSearchVariants(query);
+        return queryVariants.some((q) => valueVariants.some((v) => v.includes(q)));
+    };
+
     const getLowCategoryIdsByTopCategory = (topCategoryId) =>
         lowCategories
             .filter((lowCat) => String(lowCat.topCategoryId) === String(topCategoryId))
@@ -672,8 +771,56 @@ export default function Bookings() {
         if (selectedServiceCategory) {
             list = list.filter((lowCat) => String(lowCat.categoryId) === String(selectedServiceCategory));
         }
+        if (serviceSearchText) {
+            list = list.filter((lowCat) => {
+                const lowName = getLowCategoryDisplayName(lowCat);
+                const categoryName = getCategoryDisplayName(categories.find((cat) => String(cat.id) === String(lowCat.categoryId)));
+                const topName = getTopCategoryDisplayName(topCategories.find((tc) => String(tc.id) === String(lowCat.topCategoryId)));
+                return (
+                    matchesServiceSearch(lowName, serviceSearchText) ||
+                    matchesServiceSearch(categoryName, serviceSearchText) ||
+                    matchesServiceSearch(topName, serviceSearchText)
+                );
+            });
+        }
         return list;
-    }, [lowCategories, selectedServiceTopCategory, selectedServiceCategory]);
+    }, [lowCategories, selectedServiceTopCategory, selectedServiceCategory, serviceSearchText, categories, topCategories, i18n.language]);
+
+    const filteredTopCategoriesForServices = useMemo(() => {
+        if (!serviceSearchText) return topCategories;
+        return topCategories.filter((topCat) => {
+            const topName = getTopCategoryDisplayName(topCat);
+            return (
+                matchesServiceSearch(topName, serviceSearchText) ||
+                filteredLowCategoriesForServices.some((lowCat) => String(lowCat.topCategoryId) === String(topCat.id))
+            );
+        });
+    }, [topCategories, serviceSearchText, filteredLowCategoriesForServices, i18n.language]);
+
+    const filteredCategoriesForServices = useMemo(() => {
+        if (!serviceSearchText) return categories;
+        return categories.filter((cat) => {
+            const catName = getCategoryDisplayName(cat);
+            return (
+                matchesServiceSearch(catName, serviceSearchText) ||
+                filteredLowCategoriesForServices.some((lowCat) => String(lowCat.categoryId) === String(cat.id))
+            );
+        });
+    }, [categories, serviceSearchText, filteredLowCategoriesForServices, i18n.language]);
+
+    useEffect(() => {
+        if (!selectedServiceTopCategory) return;
+        const firstCategory = filteredCategoriesForServices.find((cat) =>
+            lowCategories.some(
+                (lowCat) =>
+                    String(lowCat.topCategoryId) === String(selectedServiceTopCategory) &&
+                    String(lowCat.categoryId) === String(cat.id)
+            )
+        );
+        if (firstCategory && String(firstCategory.id) !== String(selectedServiceCategory)) {
+            setSelectedServiceCategory(firstCategory.id);
+        }
+    }, [selectedServiceTopCategory, filteredCategoriesForServices, lowCategories, selectedServiceCategory]);
 
     const createPatientIfNotExists = async (name, phone, gender = '', birthDate = '') => {
         if (!name || !name.trim()) {
@@ -968,7 +1115,7 @@ export default function Bookings() {
                         ? [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ')
                         : '';
                     const patientPhone = patient ? (patient.phone || patient.phone1 || patient.login || '') : '';
-                    const patientGender = patient ? (patient.gender || '') : '';
+                    const patientGender = patient ? normalizeGenderValue(patient.gender || '') : '';
                     const patientBirthDate = patient ? (patient.birthDate || '') : '';
                     
                     setFormData({
@@ -1064,7 +1211,7 @@ export default function Bookings() {
                     ? [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ')
                     : '';
                 const patientPhone = patient ? (patient.phone || patient.phone1 || patient.login || '') : '';
-                const patientGender = patient ? (patient.gender || '') : '';
+                const patientGender = patient ? normalizeGenderValue(patient.gender || '') : '';
                 const patientBirthDate = patient ? (patient.birthDate || '') : '';
                 
                 setFormData({
@@ -2188,9 +2335,24 @@ export default function Bookings() {
                             </Box>
                         ) : (
                             <Grid container spacing={2} sx={{ mt: 1 }}>
-                            {/* Row 1: Bemor FISH, Telefon, Bemor jinsi, Tug'ilgan kun */}
-                            <Grid item xs={12} sm={3}>
-                                <Autocomplete
+                            <Grid item xs={12}>
+                                <Paper sx={{
+                                    p: 2,
+                                    borderRadius: '12px',
+                                    background: isDark
+                                        ? `linear-gradient(180deg, ${theme.colors.surface} 0%, rgba(26, 26, 26, 0.9) 100%)`
+                                        : `linear-gradient(180deg, #ffffff 0%, ${theme.colors.primary}08 100%)`,
+                                    border: isDark
+                                        ? `1px solid ${theme.colors.primary}30`
+                                        : `1px solid ${theme.colors.primary}20`,
+                                    boxShadow: isDark
+                                        ? '0 10px 28px rgba(0, 0, 0, 0.35)'
+                                        : `0 10px 28px ${theme.colors.primary}20`,
+                                }}>
+                                    <Grid container spacing={2}>
+                                        {/* Row 1: Bemor FISH, Telefon, Bemor jinsi, Tug'ilgan kun */}
+                                        <Grid item xs={12} sm={3}>
+                                            <Autocomplete
                                     freeSolo
                                     options={patients}
                                     getOptionLabel={(option) => {
@@ -2254,7 +2416,7 @@ export default function Bookings() {
                                                 patientPhone = '+' + patientPhone;
                                             }
                                             const patientName = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
-                                            const patientGender = newValue.gender || '';
+                                            const patientGender = normalizeGenderValue(newValue.gender || '');
                                             const patientBirthDate = newValue.birthDate || '';
 
                                             setFormData(prev => ({
@@ -2337,10 +2499,10 @@ export default function Bookings() {
                                             </li>
                                         );
                                     }}
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={3}>
-                                <TextField
+                                            />
+                                        </Grid>
+                                        <Grid item xs={12} sm={3}>
+                                            <TextField
                                     fullWidth
                                     label="Telefon *"
                                     name="patientPhone"
@@ -2428,26 +2590,25 @@ export default function Bookings() {
                                             },
                                         },
                                     }}
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={3}>
-                                <FormControl component="fieldset">
-                                    <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
-                                        Bemor jinsi
-                                    </FormLabel>
-                                    <RadioGroup
-                                        row
-                                        name="patientGender"
-                                        value={formData.patientGender}
-                                        onChange={handleInputChange}
-                                    >
-                                        <FormControlLabel value="Erkak" control={<Radio />} label="Erkak" />
-                                        <FormControlLabel value="Ayol" control={<Radio />} label="Ayol" />
-                                    </RadioGroup>
-                                </FormControl>
-                            </Grid>
-                            <Grid item xs={12} sm={3}>
-                                <TextField
+                                            />
+                                        </Grid>
+                                        <Grid item xs={12} sm={3}>
+                                            <FormControl fullWidth>
+                                                <InputLabel>Bemor jinsi</InputLabel>
+                                                <Select
+                                                    name="patientGender"
+                                                    value={formData.patientGender}
+                                                    onChange={handleInputChange}
+                                                    disabled={dialogMode === 'view'}
+                                                    label="Bemor jinsi"
+                                                >
+                                                    <MenuItem value="Erkak">Erkak</MenuItem>
+                                                    <MenuItem value="Ayol">Ayol</MenuItem>
+                                                </Select>
+                                            </FormControl>
+                                        </Grid>
+                                        <Grid item xs={12} sm={3}>
+                                            <TextField
                                     fullWidth
                                     label="Tug'ilgan kuni"
                                     name="patientBirthDate"
@@ -2475,31 +2636,34 @@ export default function Bookings() {
                                             },
                                         },
                                     }}
-                                />
-                            </Grid>
-                            {/* Row 2: Payment method */}
-                            <Grid item xs={12}>
-                                <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
-                                    <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
-                                        To'lov usuli *
-                                    </FormLabel>
-                                    <RadioGroup
-                                        row
-                                        name="paymentMethod"
-                                        value={formData.paymentMethod}
-                                        onChange={handlePaymentMethodChange}
-                                    >
-                                        <FormControlLabel value="cash" control={<Radio />} label="Naqd" />
-                                        <FormControlLabel value="card" control={<Radio />} label="Bank kartasi" />
-                                        <FormControlLabel value="electronic" control={<Radio />} label="Elektron" />
-                                        <FormControlLabel value="mixed" control={<Radio />} label="Aralash" />
-                                    </RadioGroup>
-                                    {validationErrors.paymentMethod && (
-                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                            {validationErrors.paymentMethod}
-                                        </Typography>
-                                    )}
-                                </FormControl>
+                                            />
+                                        </Grid>
+                                        {/* Row 2: Payment method */}
+                                        <Grid item xs={12}>
+                                            <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
+                                                <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
+                                                    To'lov usuli *
+                                                </FormLabel>
+                                                <RadioGroup
+                                                    row
+                                                    name="paymentMethod"
+                                                    value={formData.paymentMethod}
+                                                    onChange={handlePaymentMethodChange}
+                                                >
+                                                    <FormControlLabel value="cash" control={<Radio />} label="Naqd" />
+                                                    <FormControlLabel value="card" control={<Radio />} label="Bank kartasi" />
+                                                    <FormControlLabel value="electronic" control={<Radio />} label="Elektron" />
+                                                    <FormControlLabel value="mixed" control={<Radio />} label="Aralash" />
+                                                </RadioGroup>
+                                                {validationErrors.paymentMethod && (
+                                                    <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                                                        {validationErrors.paymentMethod}
+                                                    </Typography>
+                                                )}
+                                            </FormControl>
+                                        </Grid>
+                                    </Grid>
+                                </Paper>
                             </Grid>
                             
                             {/* Mixed Payment - Show price inputs */}
@@ -2660,13 +2824,24 @@ export default function Bookings() {
                                 <Paper sx={{
                                     p: 2,
                                     borderRadius: '12px',
-                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.06) : hexToRgba(theme.colors.primary, 0.03),
-                                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                    background: isDark
+                                        ? `linear-gradient(180deg, ${theme.colors.surface} 0%, rgba(26, 26, 26, 0.9) 100%)`
+                                        : `linear-gradient(180deg, #ffffff 0%, ${theme.colors.primary}08 100%)`,
+                                    border: isDark
+                                        ? `1px solid ${theme.colors.primary}30`
+                                        : `1px solid ${theme.colors.primary}20`,
+                                    boxShadow: isDark
+                                        ? '0 10px 28px rgba(0, 0, 0, 0.35)'
+                                        : `0 10px 28px ${theme.colors.primary}20`,
                                 }}>
                                     <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>
                                         Tanlangan xizmatlar
                                     </Typography>
-                                    <TableContainer>
+                                    <TableContainer sx={{
+                                        border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.08)',
+                                        borderRadius: '10px',
+                                        overflow: 'hidden',
+                                    }}>
                                         <Table size="small">
                                             <TableHead>
                                                 <TableRow>
@@ -2749,10 +2924,10 @@ export default function Bookings() {
                                         </Table>
                                     </TableContainer>
                                     <Box sx={{ mt: 1.5, display: 'flex', justifyContent: 'space-between' }}>
-                                        <Typography variant="body2" color="text.secondary">
+                                        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
                                             Jami xizmatlar: {selectedServiceRows.length} ta
                                         </Typography>
-                                        <Typography variant="body2" color="text.secondary">
+                                        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
                                             Jami narx: {selectedServicesTotal.toLocaleString('uz-UZ')}
                                         </Typography>
                                     </Box>
@@ -2764,19 +2939,22 @@ export default function Bookings() {
                                 <Paper sx={{
                                     p: 2,
                                     borderRadius: '12px',
-                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.04) : hexToRgba(theme.colors.primary, 0.02),
-                                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                    background: isDark
+                                        ? `linear-gradient(180deg, ${theme.colors.surface} 0%, rgba(26, 26, 26, 0.9) 100%)`
+                                        : `linear-gradient(180deg, #ffffff 0%, ${theme.colors.primary}08 100%)`,
+                                    border: isDark
+                                        ? `1px solid ${theme.colors.primary}30`
+                                        : `1px solid ${theme.colors.primary}20`,
+                                    boxShadow: isDark
+                                        ? '0 10px 28px rgba(0, 0, 0, 0.35)'
+                                        : `0 10px 28px ${theme.colors.primary}20`,
                                 }}>
                                     <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>
                                         Xizmatlar
                                     </Typography>
                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                                        <Box>
-                                            <Typography variant="caption" sx={{ display: 'block', mb: 0.5 }}>
-                                                {t('top_categories')}
-                                            </Typography>
-                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                                {topCategories.map((topCat) => {
+                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                                            {filteredTopCategoriesForServices.map((topCat) => {
                                                     const isActive = String(selectedServiceTopCategory) === String(topCat.id);
                                                     const topCategoryServiceIds = getLowCategoryIdsByTopCategory(topCat.id);
                                                     const isTopChecked = topCategoryServiceIds.length > 0 &&
@@ -2818,14 +2996,24 @@ export default function Bookings() {
                                                         </Button>
                                                     );
                                                 })}
-                                            </Box>
+                                            <TextField
+                                                size="small"
+                                                placeholder={i18n.language === 'ru' ? 'Поиск' : 'Qidiruv'}
+                                                value={serviceSearchText}
+                                                onChange={(e) => setServiceSearchText(e.target.value)}
+                                                InputProps={{
+                                                    startAdornment: (
+                                                        <InputAdornment position="start">
+                                                            <SearchIcon fontSize="small" />
+                                                        </InputAdornment>
+                                                    ),
+                                                }}
+                                                sx={{ minWidth: 220 }}
+                                            />
                                         </Box>
                                         <Box>
-                                            <Typography variant="caption" sx={{ display: 'block', mb: 0.5 }}>
-                                                {t('categories')}
-                                            </Typography>
                                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                                {categories
+                                                {filteredCategoriesForServices
                                                     .filter((cat) => {
                                                         if (selectedServiceTopCategory) {
                                                             return lowCategories.some(
@@ -2878,9 +3066,6 @@ export default function Bookings() {
                                             </Box>
                                         </Box>
                                         <Box>
-                                            <Typography variant="caption" sx={{ display: 'block', mb: 0.5 }}>
-                                                {t('low_categories')}
-                                            </Typography>
                                             <Box sx={{
                                                 display: 'grid',
                                                 gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
