@@ -25,6 +25,7 @@ import {
     TableHead,
     TableRow,
     CircularProgress,
+    Popover,
     Grid,
     InputAdornment,
     Autocomplete,
@@ -42,6 +43,7 @@ import {
     Search as SearchIcon,
     FilterList as FilterIcon,
     QrCode2 as QrCodeIcon,
+    AccessTime as AccessTimeIcon,
     OpenInNew as OpenInNewIcon,
     ContentCopy as ContentCopyIcon,
     Description as DescriptionIcon,
@@ -133,6 +135,10 @@ export default function Bookings() {
     const [selectedServiceCategory, setSelectedServiceCategory] = useState(null);
     const [selectedServiceRows, setSelectedServiceRows] = useState([]);
     const [serviceSearchText, setServiceSearchText] = useState('');
+    const [timeSlotAnchor, setTimeSlotAnchor] = useState(null);
+    const [timeSlotRowId, setTimeSlotRowId] = useState(null);
+    const [timeSlotOptions, setTimeSlotOptions] = useState([]);
+    const [timeSlotLoading, setTimeSlotLoading] = useState(false);
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedBooking, setSelectedBooking] = useState(null);
@@ -574,6 +580,39 @@ export default function Bookings() {
         }
     };
 
+    const fetchAvailableTimeSlotsForRow = async (doctorId, lowCategoryId) => {
+        if (!doctorId || !lowCategoryId) return [];
+        try {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            const currentDate = `${year}-${month}-${day}`;
+
+            const lowCat = lowCategories.find(
+                (lc) => lc.id === lowCategoryId || String(lc.id) === String(lowCategoryId)
+            );
+            if (!lowCat) return [];
+
+            const response = await api.post('/api/booking/getAvailableTimeSlotsV2', {
+                doctorId: doctorId || null,
+                date: currentDate,
+                topCategoryId: lowCat.topCategoryId ? String(lowCat.topCategoryId) : null,
+                categoryId: lowCat.categoryId ? String(lowCat.categoryId) : null,
+                lowCategoryId: String(lowCategoryId),
+                lang: i18n.language || 'uz',
+            }, { timeout: 30000 });
+
+            if (response.data.resultCode === 0) {
+                const data = response.data.data;
+                return data.times || [];
+            }
+        } catch (error) {
+            console.error('Error fetching row time slots:', error);
+        }
+        return [];
+    };
+
     const generateDefaultPhone = () => {
         // Generate a unique phone number for patients without phone
         const timestamp = Date.now();
@@ -648,6 +687,7 @@ export default function Bookings() {
         categoryId: lowCat.categoryId || null,
         doctorId: overrides.doctorId || '',
         partnerId: overrides.partnerId || '',
+        timeSlot: overrides.timeSlot || '',
     });
 
     const toggleServiceRow = (lowCat) => {
@@ -666,6 +706,28 @@ export default function Bookings() {
         setSelectedServiceRows((prev) =>
             prev.map((row) => (row.id === String(rowId) ? { ...row, ...updates } : row))
         );
+    };
+
+    const handleOpenTimePicker = async (event, row) => {
+        if (!row.doctorId) {
+            toast.warn('Iltimos shifokorni tanlang');
+            return;
+        }
+        setTimeSlotAnchor(event.currentTarget);
+        setTimeSlotRowId(row.id);
+        setTimeSlotLoading(true);
+        const slots = await fetchAvailableTimeSlotsForRow(row.doctorId, row.id);
+        const usedSlots = usedTimeSlotsByDoctor.get(String(row.doctorId)) || new Set();
+        const filteredSlots = slots.filter((slot) => !usedSlots.has(slot) || slot === row.timeSlot);
+        setTimeSlotOptions(filteredSlots);
+        setTimeSlotLoading(false);
+    };
+
+    const handleCloseTimePicker = () => {
+        setTimeSlotAnchor(null);
+        setTimeSlotRowId(null);
+        setTimeSlotOptions([]);
+        setTimeSlotLoading(false);
     };
 
     const normalizeSearchText = (text) => (text || '')
@@ -747,6 +809,19 @@ export default function Bookings() {
     const selectedServicesTotal = useMemo(() => (
         selectedServiceRows.reduce((sum, row) => sum + (Number(row.price) || 0), 0)
     ), [selectedServiceRows]);
+
+    const usedTimeSlotsByDoctor = useMemo(() => {
+        const map = new Map();
+        selectedServiceRows.forEach((row) => {
+            if (!row.doctorId || !row.timeSlot) return;
+            const key = String(row.doctorId);
+            if (!map.has(key)) {
+                map.set(key, new Set());
+            }
+            map.get(key).add(row.timeSlot);
+        });
+        return map;
+    }, [selectedServiceRows]);
 
     useEffect(() => {
         const firstRow = selectedServiceRows[0];
@@ -2888,6 +2963,7 @@ export default function Bookings() {
                                                     <TableCell sx={{ fontWeight: 600 }}>Narxi</TableCell>
                                                     <TableCell sx={{ fontWeight: 600 }}>Shifokor</TableCell>
                                                     <TableCell sx={{ fontWeight: 600 }}>Hamkor</TableCell>
+                                                    <TableCell sx={{ fontWeight: 600 }}>Vaqt</TableCell>
                                                 </TableRow>
                                             </TableHead>
                                             <TableBody>
@@ -2923,7 +2999,10 @@ export default function Bookings() {
                                                                         ? doctors.find(d => String(d.id) === String(row.doctorId)) || null
                                                                         : null}
                                                                     onChange={(event, newValue) => {
-                                                                        updateServiceRow(row.id, { doctorId: newValue?.id || '' });
+                                                                        updateServiceRow(row.id, {
+                                                                            doctorId: newValue?.id || '',
+                                                                            timeSlot: '',
+                                                                        });
                                                                     }}
                                                                     renderInput={(params) => (
                                                                         <TextField
@@ -2932,6 +3011,20 @@ export default function Bookings() {
                                                                         />
                                                                     )}
                                                                 />
+                                                            </TableCell>
+                                                            <TableCell sx={{ minWidth: 120 }}>
+                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                                    <IconButton
+                                                                        size="small"
+                                                                        onClick={(event) => handleOpenTimePicker(event, row)}
+                                                                        sx={{ color: 'primary.main' }}
+                                                                    >
+                                                                        <AccessTimeIcon fontSize="small" />
+                                                                    </IconButton>
+                                                                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                                                        {row.timeSlot || '--'}
+                                                                    </Typography>
+                                                                </Box>
                                                             </TableCell>
                                                             <TableCell sx={{ minWidth: 220 }}>
                                                                 <Autocomplete
@@ -2961,11 +3054,58 @@ export default function Bookings() {
                                             </TableBody>
                                         </Table>
                                     </TableContainer>
-                                    <Box sx={{ mt: 1.5, display: 'flex', justifyContent: 'space-between' }}>
+                                    <Popover
+                                        open={Boolean(timeSlotAnchor)}
+                                        anchorEl={timeSlotAnchor}
+                                        onClose={handleCloseTimePicker}
+                                        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+                                        transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                                        PaperProps={{
+                                            sx: {
+                                                p: 1.5,
+                                                borderRadius: 2,
+                                                minWidth: 220,
+                                            },
+                                        }}
+                                    >
+                                        {timeSlotLoading ? (
+                                            <Box sx={{ display: 'flex', justifyContent: 'center', py: 1.5 }}>
+                                                <CircularProgress size={20} />
+                                            </Box>
+                                        ) : (
+                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                                {timeSlotOptions.length === 0 ? (
+                                                    <Typography variant="body2" color="text.secondary">
+                                                        Bo'sh vaqt topilmadi
+                                                    </Typography>
+                                                ) : (
+                                                    timeSlotOptions.map((slot) => (
+                                                        <Button
+                                                            key={slot}
+                                                            size="small"
+                                                            variant="outlined"
+                                                            onClick={() => {
+                                                                updateServiceRow(timeSlotRowId, { timeSlot: slot });
+                                                                handleCloseTimePicker();
+                                                            }}
+                                                            sx={{ textTransform: 'none', fontWeight: 500 }}
+                                                        >
+                                                            {slot}
+                                                        </Button>
+                                                    ))
+                                                )}
+                                            </Box>
+                                        )}
+                                    </Popover>
+                                    <Box sx={{ mt: 1.5, display: 'flex', alignItems: 'center' }}>
                                         <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
                                             Jami xizmatlar: {selectedServiceRows.length} ta
                                         </Typography>
-                                        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+                                        <Typography
+                                            variant="body2"
+                                            color="text.secondary"
+                                            sx={{ fontWeight: 600, flex: 1, textAlign: 'center', fontSize: '1.06rem' }}
+                                        >
                                             {selectedServicesTotal.toLocaleString('uz-UZ')}
                                         </Typography>
                                     </Box>
