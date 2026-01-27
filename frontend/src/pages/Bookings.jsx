@@ -1286,24 +1286,12 @@ export default function Bookings() {
         } else if (!formData.patientId) {
             errors.patientPhone = 'Telefon raqami kiritilishi shart';
         }
-        if (!formData.doctorId || !formData.doctorId.trim()) {
-            errors.doctorId = t('booking_validation_error');
+        if (selectedServiceRows.length === 0) {
+            errors.services = 'Kamida bitta xizmat tanlanishi kerak';
         }
-        if (formData.lowCategoryId === null) {
-            errors.lowCategoryId = t('booking_validation_error');
-        }
-        if (formData.topCategoryId === null) {
-            errors.topCategoryId = t('booking_validation_error');
-        }
-        if (formData.categoryId === null) {
-            errors.categoryId = t('booking_validation_error');
-        }
-        // Time validation - either startTime/finishedTime or selectedTimeSlot
-        if (!formData.startTime && !formData.selectedTimeSlot) {
-            errors.startTime = 'Vaqt tanlanishi shart';
-        }
-        if (!formData.selectedTimeSlot && !formData.startTime) {
-            errors.selectedTimeSlot = 'Vaqt tanlanishi shart';
+        const invalidRow = selectedServiceRows.find((row) => !row.doctorId || !row.timeSlot);
+        if (invalidRow) {
+            errors.services = 'Har bir xizmat uchun shifokor va vaqt tanlanishi shart';
         }
         // Payment validation for mixed payment
         if (formData.paymentMethod === 'mixed') {

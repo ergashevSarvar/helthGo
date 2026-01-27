@@ -1151,15 +1151,7 @@ public class BookingService {
                 }
             }
             
-            // Check if this slot is in the past for today's date
             LocalDateTime slotDateTime = date.atTime(currentTime);
-            if (date.equals(LocalDate.now())) {
-                LocalDateTime now = LocalDateTime.now();
-                if (!slotDateTime.isAfter(now)) {
-                    currentTime = currentTime.plusMinutes(25);
-                    continue;
-                }
-            }
 
             // Check if this slot conflicts with any booking
             boolean isBooked = false;
@@ -1189,22 +1181,9 @@ public class BookingService {
             }
             
             if (!isBooked) {
-                // Filter out past times for today's date
-                boolean isPastTime = false;
-                LocalDate today = LocalDate.now();
-                if (date.equals(today)) {
-                    LocalTime now = LocalTime.now();
-                    // If the slot time is before current time, don't include it
-                    if (currentTime.isBefore(now)) {
-                        isPastTime = true;
-                    }
-                }
-
-                if (!isPastTime) {
                 // Format as 24 hourly format (e.g., "9:00", "9:25", "15:30")
                 String formattedTime = currentTime.format(formatter);
                 availableSlots.add(formattedTime);
-                }
             }
             
             // Move to next slot (25 minutes later)
@@ -1406,20 +1385,8 @@ public class BookingService {
             }
             
             if (!isBooked) {
-                // Filter out past times for today's date
-                boolean isPastTime = false;
-                LocalDate today = LocalDate.now();
-                if (date.equals(today)) {
-                    LocalTime now = LocalTime.now();
-                    if (currentTime.isBefore(now)) {
-                        isPastTime = true;
-                    }
-                }
-
-                if (!isPastTime) {
-                    String formattedTime = currentTime.format(formatter);
-                    availableSlots.add(formattedTime);
-                }
+                String formattedTime = currentTime.format(formatter);
+                availableSlots.add(formattedTime);
             }
             
             // Move to next slot (25 minutes later)
