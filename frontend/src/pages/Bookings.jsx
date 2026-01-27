@@ -2891,6 +2891,11 @@ export default function Bookings() {
                                                     onChange={handleInputChange}
                                                     disabled={dialogMode === 'view'}
                                                     label="Bemor jinsi"
+                                                    sx={{
+                                                        '& .MuiSelect-select': {
+                                                            textAlign: 'center',
+                                                        },
+                                                    }}
                                                 >
                                                     <MenuItem value="Erkak">Erkak</MenuItem>
                                                     <MenuItem value="Ayol">Ayol</MenuItem>
@@ -3461,7 +3466,9 @@ export default function Bookings() {
                                 <TableCell sx={{ fontWeight: 600 }}>Shifokor</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Hamkor</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Vaqt</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }} />
+                                <TableCell sx={{ fontWeight: 600, textAlign: 'center' }}>
+                                    <DeleteIcon fontSize="small" sx={{ color: 'text.primary' }} />
+                                </TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
@@ -3491,7 +3498,7 @@ export default function Bookings() {
                                             </Typography>
                                         </TableCell>
                                         <TableCell sx={{ minWidth: 200 }}>
-                                            <Autocomplete
+                                                <Autocomplete
                                                 size="small"
                                                 options={partners}
                                                 getOptionLabel={(option) => {
@@ -3504,6 +3511,8 @@ export default function Bookings() {
                                                 onChange={(event, newValue) => {
                                                     updateServiceRow(row.id, { partnerId: newValue?.id || '' });
                                                 }}
+                                                    clearOnEscape
+                                                    clearIcon={<CloseIcon fontSize="small" />}
                                                 renderInput={(params) => (
                                                     <TextField
                                                         {...params}
@@ -3521,7 +3530,7 @@ export default function Bookings() {
                                             <IconButton
                                                 size="small"
                                                 onClick={() => updateServiceRow(row.id, { remove: true })}
-                                                sx={{ color: 'text.primary' }}
+                                                sx={{ color: 'error.main' }}
                                             >
                                                 <DeleteIcon fontSize="small" />
                                             </IconButton>
