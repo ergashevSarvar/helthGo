@@ -43,10 +43,10 @@ public class Booking extends AbstractAuditingEntity {
     @Column(name = "LOW_CATEGORY_ID", nullable = false)
     private Long lowCategoryId;
 
-    @Column(name = "TOP_CATEGORY_ID", nullable = false)
+    @Column(name = "TOP_CATEGORY_ID", nullable = true)
     private Long topCategoryId;
 
-    @Column(name = "CATEGORY_ID", nullable = false)
+    @Column(name = "CATEGORY_ID", nullable = true)
     private Long categoryId;
 
     @Column(name = "status", nullable = false)

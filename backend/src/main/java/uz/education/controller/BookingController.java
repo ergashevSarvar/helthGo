@@ -31,12 +31,7 @@ public class BookingController {
             if (booking.getLowCategoryId() == null) {
                 return ResponseEntity.ok(ApiResponse.error(62, "Quyi kategoriya ID kiritilishi shart"));
             }
-            if (booking.getTopCategoryId() == null) {
-                return ResponseEntity.ok(ApiResponse.error(63, "Yuqori kategoriya ID kiritilishi shart"));
-            }
-            if (booking.getCategoryId() == null) {
-                return ResponseEntity.ok(ApiResponse.error(64, "Kategoriya ID kiritilishi shart"));
-            }
+            // topCategoryId va categoryId endi ixtiyoriy - faqat quyi kategoriya kiritilishi shart
 
             // Check for duplicate booking for new bookings only
             if (booking.getId() == null || booking.getId().trim().isEmpty()) {

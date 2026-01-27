@@ -33,9 +33,7 @@ public class LowCategoryController {
             if (lowCategory.getNameUz() == null || lowCategory.getNameUz().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(22, "Quyi kategoriya nomi kiritilishi shart"));
             }
-            if (lowCategory.getCategoryId() == null || lowCategory.getCategoryId().trim().isEmpty()) {
-                return ResponseEntity.ok(ApiResponse.error(23, "Kategoriya ID kiritilishi shart"));
-            }
+            // categoryId va topCategoryId endi ixtiyoriy - faqat quyi kategoriya kiritilishi shart
             LowCategory createdLowCategory = lowCategoryService.createLowCategory(lowCategory);
             return ResponseEntity.ok(ApiResponse.success(createdLowCategory, "Quyi kategoriya muvaffaqiyatli yaratildi"));
         } catch (Exception e) {
@@ -52,9 +50,7 @@ public class LowCategoryController {
             if (lowCategory.getNameUz() == null || lowCategory.getNameUz().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(26, "Quyi kategoriya nomi kiritilishi shart"));
             }
-            if (lowCategory.getCategoryId() == null || lowCategory.getCategoryId().trim().isEmpty()) {
-                return ResponseEntity.ok(ApiResponse.error(27, "Kategoriya ID kiritilishi shart"));
-            }
+            // categoryId va topCategoryId endi ixtiyoriy - faqat quyi kategoriya nomi kiritilishi shart
             LowCategory updatedLowCategory = lowCategoryService.updateLowCategory(lowCategory.getId(), lowCategory);
             if (updatedLowCategory != null) {
                 return ResponseEntity.ok(ApiResponse.success(updatedLowCategory, "Quyi kategoriya muvaffaqiyatli yangilandi"));
