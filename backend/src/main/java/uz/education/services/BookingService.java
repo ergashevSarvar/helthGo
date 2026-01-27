@@ -778,6 +778,10 @@ public class BookingService {
 
         bookingData.put("categories", categories);
 
+        // Service items (child rows)
+        List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findByBookingId(booking.getId());
+        bookingData.put("serviceItems", serviceItems);
+
         // Doctor information
         if (booking.getDoctorId() != null) {
             Optional<User> doctorOpt = userRepository.findById(booking.getDoctorId());

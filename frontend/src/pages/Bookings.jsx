@@ -168,6 +168,7 @@ export default function Bookings() {
     const [checkBooking, setCheckBooking] = useState(null);
     const { t, i18n } = useTranslation();
     const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
+    const isViewMode = dialogMode === 'view';
     
     // Get current date in YYYY-MM-DD format
     const getCurrentDate = () => {
@@ -796,6 +797,15 @@ export default function Bookings() {
         return Number(lowCat.price1 || 0);
     };
 
+    const formatTimeSlot = (value) => {
+        if (!value) return '';
+        const date = new Date(value);
+        if (!isNaN(date)) {
+            return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        }
+        return '';
+    };
+
     const buildServiceRow = (lowCat, overrides = {}) => ({
         id: String(lowCat.id),
         name: getLowCategoryDisplayName(lowCat),
@@ -806,6 +816,25 @@ export default function Bookings() {
         partnerId: overrides.partnerId || '',
         timeSlot: overrides.timeSlot || '',
     });
+
+    const buildServiceRowsFromItems = (items) => {
+        if (!Array.isArray(items)) return [];
+        return items.map((item) => {
+            const lowCat = lowCategories.find((lc) => String(lc.id) === String(item.lowCategoryId));
+            if (!lowCat) {
+                return null;
+            }
+            const baseRow = buildServiceRow(lowCat, {
+                doctorId: item.doctorId || '',
+                partnerId: item.partnerId || '',
+                timeSlot: formatTimeSlot(item.startTime),
+            });
+            return {
+                ...baseRow,
+                price: item.price !== undefined && item.price !== null ? item.price : baseRow.price,
+            };
+        }).filter(Boolean);
+    };
 
     const toggleServiceRow = (lowCat) => {
         if (!lowCat) return;
@@ -830,6 +859,7 @@ export default function Bookings() {
     };
 
     const handleServiceClick = async (lowCat, event) => {
+        if (isViewMode) return;
         if (!lowCat) return;
         const rowId = String(lowCat.id);
         if (servicePickerRowId && servicePickerRowId !== rowId) {
@@ -1432,16 +1462,26 @@ export default function Bookings() {
                         finishedTime: finishedTime,
                     });
                     setSelectedBooking(bookingData);
-                    if (bookingData.lowCategoryId) {
+                    if (bookingData.serviceItems && bookingData.serviceItems.length) {
+                        const rows = buildServiceRowsFromItems(bookingData.serviceItems);
+                        setSelectedServiceRows(rows);
+                        const firstRow = rows[0];
+                        setSelectedServiceTopCategory(firstRow?.topCategoryId ?? null);
+                        setSelectedServiceCategory(firstRow?.categoryId ?? null);
+                    } else if (bookingData.lowCategoryId) {
                         const lowCat = lowCategories.find(
                             (lc) => String(lc.id) === String(bookingData.lowCategoryId)
                         );
                         if (lowCat) {
                             setSelectedServiceRows([
-                                buildServiceRow(lowCat, {
-                                    doctorId: bookingData.doctorId || '',
-                                    partnerId: bookingData.partnerId || '',
-                                })
+                                {
+                                    ...buildServiceRow(lowCat, {
+                                        doctorId: bookingData.doctorId || '',
+                                        partnerId: bookingData.partnerId || '',
+                                        timeSlot: formatTimeSlot(bookingData.startTime),
+                                    }),
+                                    price: bookingData.price || getLowCategoryPrice(lowCat),
+                                }
                             ]);
                             setSelectedServiceTopCategory(lowCat.topCategoryId || null);
                             setSelectedServiceCategory(lowCat.categoryId || null);
@@ -1471,16 +1511,26 @@ export default function Bookings() {
                         startTime: startTime,
                         finishedTime: finishedTime,
                     });
-                    if (booking.lowCategoryId) {
+                    if (booking.serviceItems && booking.serviceItems.length) {
+                        const rows = buildServiceRowsFromItems(booking.serviceItems);
+                        setSelectedServiceRows(rows);
+                        const firstRow = rows[0];
+                        setSelectedServiceTopCategory(firstRow?.topCategoryId ?? null);
+                        setSelectedServiceCategory(firstRow?.categoryId ?? null);
+                    } else if (booking.lowCategoryId) {
                         const lowCat = lowCategories.find(
                             (lc) => String(lc.id) === String(booking.lowCategoryId)
                         );
                         if (lowCat) {
                             setSelectedServiceRows([
-                                buildServiceRow(lowCat, {
-                                    doctorId: booking.doctorId || '',
-                                    partnerId: booking.partnerId || '',
-                                })
+                                {
+                                    ...buildServiceRow(lowCat, {
+                                        doctorId: booking.doctorId || '',
+                                        partnerId: booking.partnerId || '',
+                                        timeSlot: formatTimeSlot(booking.startTime),
+                                    }),
+                                    price: booking.price || getLowCategoryPrice(lowCat),
+                                }
                             ]);
                             setSelectedServiceTopCategory(lowCat.topCategoryId || null);
                             setSelectedServiceCategory(lowCat.categoryId || null);
@@ -3314,9 +3364,11 @@ export default function Bookings() {
                                                         size="small"
                                                         variant={isActive ? 'contained' : 'outlined'}
                                                         onClick={() => {
+                                                            if (isViewMode) return;
                                                             setSelectedServiceTopCategory(topCat.id);
                                                             setSelectedServiceCategory(null);
                                                         }}
+                                                        disabled={isViewMode}
                                                         sx={{ textTransform: 'none', fontWeight: 500 }}
                                                     >
                                                         {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
@@ -3328,6 +3380,7 @@ export default function Bookings() {
                                                 placeholder={i18n.language === 'ru' ? 'Поиск' : 'Qidiruv'}
                                                 value={serviceSearchText}
                                                 onChange={(e) => setServiceSearchText(e.target.value)}
+                                                disabled={isViewMode}
                                                 InputProps={{
                                                     startAdornment: (
                                                         <InputAdornment position="start">
@@ -3358,7 +3411,8 @@ export default function Bookings() {
                                                                 key={cat.id}
                                                                 size="small"
                                                                 variant={isActive ? 'contained' : 'outlined'}
-                                                                onClick={() => setSelectedServiceCategory(cat.id)}
+                                                                onClick={() => !isViewMode && setSelectedServiceCategory(cat.id)}
+                                                                disabled={isViewMode}
                                                                 sx={{ textTransform: 'none', fontWeight: 500 }}
                                                             >
                                                                 {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
@@ -3390,7 +3444,7 @@ export default function Bookings() {
                                                                 gap: 0.5,
                                                                 p: 0.2,
                                                                 minHeight: 26,
-                                                                cursor: 'pointer',
+                                                                cursor: isViewMode ? 'default' : 'pointer',
                                                             }}
                                                         >
                                                             <Box
@@ -3398,6 +3452,7 @@ export default function Bookings() {
                                                                 type="checkbox"
                                                                 checked={isActive}
                                                                 readOnly
+                                                                disabled={isViewMode}
                                                                 sx={{ width: 12, height: 12 }}
                                                             />
                                                             <Typography variant="body2" sx={{ fontSize: '0.72rem', fontWeight: 400 }}>
@@ -3525,7 +3580,9 @@ export default function Bookings() {
                                 <TableCell sx={{ fontWeight: 600 }}>Hamkor</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Vaqt</TableCell>
                                 <TableCell sx={{ fontWeight: 600, textAlign: 'center' }}>
-                                    <DeleteIcon fontSize="small" sx={{ color: 'text.primary' }} />
+                                    {!isViewMode && (
+                                        <DeleteIcon fontSize="small" sx={{ color: 'text.primary' }} />
+                                    )}
                                 </TableCell>
                             </TableRow>
                         </TableHead>
@@ -3569,6 +3626,7 @@ export default function Bookings() {
                                                 onChange={(event, newValue) => {
                                                     updateServiceRow(row.id, { partnerId: newValue?.id || '' });
                                                 }}
+                                                disabled={isViewMode}
                                                     clearOnEscape
                                                     clearIcon={<CloseIcon fontSize="small" />}
                                                 renderInput={(params) => (
@@ -3585,13 +3643,15 @@ export default function Bookings() {
                                             </Typography>
                                         </TableCell>
                                         <TableCell sx={{ width: 44 }}>
-                                            <IconButton
-                                                size="small"
-                                                onClick={() => updateServiceRow(row.id, { remove: true })}
-                                                sx={{ color: 'error.main' }}
-                                            >
-                                                <DeleteIcon fontSize="small" />
-                                            </IconButton>
+                                            {!isViewMode && (
+                                                <IconButton
+                                                    size="small"
+                                                    onClick={() => updateServiceRow(row.id, { remove: true })}
+                                                    sx={{ color: 'error.main' }}
+                                                >
+                                                    <DeleteIcon fontSize="small" />
+                                                </IconButton>
+                                            )}
                                         </TableCell>
                                     </TableRow>
                                 ))
@@ -3971,10 +4031,10 @@ export default function Bookings() {
                             {/* Clinic Information */}
                             <Box sx={{ textAlign: 'center', mb: 2, fontSize: '13px' }}>
                                 <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
-                                    Манзил: Тошкент шахри, Яшнобод тумани, Алимкент 1 тор 33/2
+                                    Манзил: Тошкент шахри, Яшнобод тумани
                                 </Typography>
                                 <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
-                                    МФО 01136
+                                    Алимкент 1 тор 33/2
                                 </Typography>
                                 <Typography variant="body2">
                                     Тел: (90) 973 44 43
@@ -4003,9 +4063,6 @@ export default function Bookings() {
                                     Пациент: {getPatientFullName(checkBooking.patientId)}
                                 </Typography>
                                 <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                    ФИО: {getPatientFullName(checkBooking.patientId)}
-                                </Typography>
-                                <Typography variant="body2" sx={{ mb: 0.5 }}>
                                     {(() => {
                                         const startTime = checkBooking.startTime 
                                             ? new Date(checkBooking.startTime) 
@@ -4018,6 +4075,21 @@ export default function Bookings() {
                                             })}`;
                                         }
                                         return 'Дата приёма: - - -';
+                                    })()}
+                                </Typography>
+                                <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                    {(() => {
+                                        const items = checkBooking.serviceItems?.length
+                                            ? checkBooking.serviceItems
+                                            : [{ doctorId: checkBooking.doctorId }];
+                                        const rooms = items
+                                            .map((item) => {
+                                                const doctor = doctors.find((doc) => String(doc.id) === String(item.doctorId));
+                                                return doctor?.room !== null && doctor?.room !== undefined ? String(doctor.room) : null;
+                                            })
+                                            .filter(Boolean);
+                                        const uniqueRooms = Array.from(new Set(rooms));
+                                        return `Xona: ${uniqueRooms.length ? uniqueRooms.join(', ') : '-'}`;
                                     })()}
                                 </Typography>
                                 <Typography variant="body2" sx={{ mb: 0.5 }}>
@@ -4038,49 +4110,56 @@ export default function Bookings() {
                             }}>
                                 <Typography variant="body2" sx={{ width: '30px' }}>№</Typography>
                                 <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>Услуга</Typography>
-                                <Typography variant="body2" sx={{ width: '100px', textAlign: 'right' }}>Цена</Typography>
+                                <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>Время</Typography>
+                                <Typography variant="body2" sx={{ width: '60px', textAlign: 'center' }}>Комната</Typography>
+                                <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>Цена</Typography>
                             </Box>
 
-                            {/* Service Item */}
-                            <Box sx={{ 
-                                display: 'flex', 
-                                justifyContent: 'space-between',
-                                mb: 1,
-                                fontSize: '13px',
-                                '@media print': {
-                                    display: 'flex !important',
-                                    visibility: 'visible !important',
+                            {(checkBooking.serviceItems?.length ? checkBooking.serviceItems : [
+                                {
+                                    id: checkBooking.id,
+                                    lowCategoryId: checkBooking.lowCategoryId,
+                                    price: checkBooking.price,
+                                    startTime: checkBooking.startTime,
+                                    doctorId: checkBooking.doctorId,
                                 }
-                            }}>
-                                <Typography variant="body2" sx={{ 
-                                    width: '30px',
-                                    '@media print': {
-                                        visibility: 'visible !important',
-                                        display: 'block !important',
-                                    }
-                                }}>1</Typography>
-                                <Typography variant="body2" sx={{ 
-                                    flex: 1, 
-                                    textAlign: 'left', 
-                                    ml: 1,
-                                    '@media print': {
-                                        visibility: 'visible !important',
-                                        display: 'block !important',
-                                    }
-                                }}>
-                                    {getLowCategoryName(checkBooking.lowCategoryId) || 'Noma\'lum xizmat'}
-                                </Typography>
-                                <Typography variant="body2" sx={{ 
-                                    width: '100px', 
-                                    textAlign: 'right',
-                                    '@media print': {
-                                        visibility: 'visible !important',
-                                        display: 'block !important',
-                                    }
-                                }}>
-                                    {checkBooking.price ? checkBooking.price.toLocaleString() : '0'}
-                                </Typography>
-                            </Box>
+                            ]).map((item, index) => {
+                                const start = item.startTime ? new Date(item.startTime) : null;
+                                const timeText = start && !isNaN(start)
+                                    ? start.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+                                    : '--:--';
+                                const doctor = doctors.find((doc) => String(doc.id) === String(item.doctorId));
+                                const roomText = doctor?.room !== null && doctor?.room !== undefined ? String(doctor.room) : '-';
+                                return (
+                                    <Box
+                                        key={`${item.id || item.lowCategoryId}-${index}`}
+                                        sx={{
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            mb: 1,
+                                            fontSize: '13px',
+                                            '@media print': {
+                                                display: 'flex !important',
+                                                visibility: 'visible !important',
+                                            },
+                                        }}
+                                    >
+                                        <Typography variant="body2" sx={{ width: '30px' }}>{index + 1}</Typography>
+                                        <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>
+                                            {getLowCategoryName(item.lowCategoryId) || 'Noma\'lum xizmat'}
+                                        </Typography>
+                                        <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>
+                                            {timeText}
+                                        </Typography>
+                                        <Typography variant="body2" sx={{ width: '60px', textAlign: 'center' }}>
+                                            {roomText}
+                                        </Typography>
+                                        <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>
+                                            {item.price ? item.price.toLocaleString() : '0'}
+                                        </Typography>
+                                    </Box>
+                                );
+                            })}
 
                             {/* Separator */}
                             <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
