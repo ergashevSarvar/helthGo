@@ -139,6 +139,7 @@ export default function Bookings() {
     const [timeSlotRowId, setTimeSlotRowId] = useState(null);
     const [timeSlotOptions, setTimeSlotOptions] = useState([]);
     const [timeSlotLoading, setTimeSlotLoading] = useState(false);
+    const [doctorIdsByLowCategory, setDoctorIdsByLowCategory] = useState({});
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedBooking, setSelectedBooking] = useState(null);
@@ -234,14 +235,16 @@ export default function Bookings() {
     }, []);
 
     const prevSelectedRowsCountRef = useRef(0);
+    const shouldAutoScrollRef = useRef(false);
 
     useEffect(() => {
-        if (!openDialog) return;
+        if (!openDialog || !shouldAutoScrollRef.current) return;
         const currentCount = selectedServiceRows.length;
         if (currentCount !== prevSelectedRowsCountRef.current) {
             scrollServicePanelToBottom();
             prevSelectedRowsCountRef.current = currentCount;
         }
+        shouldAutoScrollRef.current = false;
     }, [openDialog, selectedServiceRows.length]);
 
     useEffect(() => {
@@ -619,6 +622,45 @@ export default function Bookings() {
         return [];
     };
 
+    const ensureDoctorIdsForLowCategory = async (lowCategoryId) => {
+        const key = String(lowCategoryId || '');
+        if (!key || doctorIdsByLowCategory[key]) return;
+
+        const lowCat = lowCategories.find(
+            (lc) => lc.id === lowCategoryId || String(lc.id) === key
+        );
+        if (!lowCat) return;
+
+        try {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            const currentDate = `${year}-${month}-${day}`;
+
+            const response = await api.post('/api/booking/getAvailableTimeSlotsV2', {
+                doctorId: null,
+                date: currentDate,
+                topCategoryId: lowCat.topCategoryId ? String(lowCat.topCategoryId) : null,
+                categoryId: lowCat.categoryId ? String(lowCat.categoryId) : null,
+                lowCategoryId: String(lowCategoryId),
+                lang: i18n.language || 'uz'
+            }, { timeout: 30000 });
+
+            if (response.data.resultCode === 0) {
+                const data = response.data.data || {};
+                const doctorsForDate = data[currentDate] || [];
+                const ids = doctorsForDate.map((doctor) => String(doctor.doctorId));
+                setDoctorIdsByLowCategory((prev) => ({
+                    ...prev,
+                    [key]: ids,
+                }));
+            }
+        } catch (error) {
+            console.error('Error fetching doctor services for low category:', error);
+        }
+    };
+
     const generateDefaultPhone = () => {
         // Generate a unique phone number for patients without phone
         const timestamp = Date.now();
@@ -699,6 +741,7 @@ export default function Bookings() {
     const toggleServiceRow = (lowCat) => {
         if (!lowCat) return;
         const rowId = String(lowCat.id);
+        shouldAutoScrollRef.current = true;
         setSelectedServiceRows((prev) => {
             const exists = prev.some((row) => row.id === rowId);
             if (exists) {
@@ -921,6 +964,13 @@ export default function Bookings() {
             setSelectedServiceCategory(firstCategory.id);
         }
     }, [selectedServiceTopCategory, filteredCategoriesForServices, lowCategories, selectedServiceCategory]);
+
+    useEffect(() => {
+        if (selectedServiceRows.length === 0) return;
+        selectedServiceRows.forEach((row) => {
+            ensureDoctorIdsForLowCategory(row.id);
+        });
+    }, [selectedServiceRows, lowCategories, i18n.language]);
 
     const createPatientIfNotExists = async (name, phone, gender = '', birthDate = '') => {
         if (!name || !name.trim()) {
@@ -2998,15 +3048,21 @@ export default function Bookings() {
                                                                 </Typography>
                                                             </TableCell>
                                                             <TableCell sx={{ minWidth: 220 }}>
+                                                                {(() => {
+                                                                    const allowedDoctorIds = doctorIdsByLowCategory[String(row.id)];
+                                                                    const doctorOptions = allowedDoctorIds
+                                                                        ? doctors.filter((doc) => allowedDoctorIds.includes(String(doc.id)))
+                                                                        : doctors;
+                                                                    return (
                                                                 <Autocomplete
                                                                     size="small"
-                                                                    options={doctors}
+                                                                    options={doctorOptions}
                                                                     getOptionLabel={(option) => {
                                                                         if (typeof option === 'string') return option;
                                                                         return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
                                                                     }}
                                                                     value={row.doctorId
-                                                                        ? doctors.find(d => String(d.id) === String(row.doctorId)) || null
+                                                                        ? doctorOptions.find(d => String(d.id) === String(row.doctorId)) || null
                                                                         : null}
                                                                     onChange={(event, newValue) => {
                                                                         updateServiceRow(row.id, {
@@ -3021,6 +3077,8 @@ export default function Bookings() {
                                                                         />
                                                                     )}
                                                                 />
+                                                                    );
+                                                                })()}
                                                             </TableCell>
                                                             <TableCell sx={{ minWidth: 220 }}>
                                                                 <Autocomplete
