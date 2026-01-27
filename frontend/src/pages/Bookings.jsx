@@ -810,7 +810,7 @@ export default function Bookings() {
     }, [openDialog, dialogMode, topCategories, selectedServiceTopCategory, i18n.language]);
 
     useEffect(() => {
-        if (!selectedServiceTopCategory) return;
+        if (!selectedServiceTopCategory || selectedServiceCategory) return;
         const firstCategory = filteredCategoriesForServices.find((cat) =>
             lowCategories.some(
                 (lowCat) =>
@@ -818,7 +818,7 @@ export default function Bookings() {
                     String(lowCat.categoryId) === String(cat.id)
             )
         );
-        if (firstCategory && String(firstCategory.id) !== String(selectedServiceCategory)) {
+        if (firstCategory) {
             setSelectedServiceCategory(firstCategory.id);
         }
     }, [selectedServiceTopCategory, filteredCategoriesForServices, lowCategories, selectedServiceCategory]);
