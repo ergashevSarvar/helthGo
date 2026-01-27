@@ -709,9 +709,12 @@ export default function Bookings() {
     };
 
     const updateServiceRow = (rowId, updates) => {
-        setSelectedServiceRows((prev) =>
-            prev.map((row) => (row.id === String(rowId) ? { ...row, ...updates } : row))
-        );
+        setSelectedServiceRows((prev) => {
+            if (updates?.remove) {
+                return prev.filter((row) => row.id !== String(rowId));
+            }
+            return prev.map((row) => (row.id === String(rowId) ? { ...row, ...updates } : row));
+        });
     };
 
     const handleOpenTimePicker = async (event, row) => {
@@ -2970,12 +2973,13 @@ export default function Bookings() {
                                                     <TableCell sx={{ fontWeight: 600 }}>Shifokor</TableCell>
                                                     <TableCell sx={{ fontWeight: 600 }}>Hamkor</TableCell>
                                                     <TableCell sx={{ fontWeight: 600 }}>Vaqt</TableCell>
+                                                    <TableCell sx={{ fontWeight: 600 }} />
                                                 </TableRow>
                                             </TableHead>
                                             <TableBody>
                                                 {selectedServiceRows.length === 0 ? (
                                                     <TableRow>
-                                                        <TableCell colSpan={6}>
+                                                        <TableCell colSpan={7}>
                                                             <Typography variant="body2" color="text.secondary">
                                                                 Hozircha xizmat tanlanmagan
                                                             </Typography>
@@ -3054,6 +3058,15 @@ export default function Bookings() {
                                                                     </Typography>
                                                                 </Box>
                                                             </TableCell>
+                                                            <TableCell sx={{ width: 44 }}>
+                                                                <IconButton
+                                                                    size="small"
+                                                                    onClick={() => updateServiceRow(row.id, { remove: true })}
+                                                                    sx={{ color: 'error.main' }}
+                                                                >
+                                                                    <DeleteIcon fontSize="small" />
+                                                                </IconButton>
+                                                            </TableCell>
                                                         </TableRow>
                                                     ))
                                                 )}
@@ -3066,11 +3079,14 @@ export default function Bookings() {
                                         onClose={handleCloseTimePicker}
                                         anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
                                         transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                                        marginThreshold={24}
                                         PaperProps={{
                                             sx: {
                                                 p: 1.5,
                                                 borderRadius: 2,
                                                 minWidth: 220,
+                                                mt: 1,
+                                                ml: 1,
                                             },
                                         }}
                                     >
