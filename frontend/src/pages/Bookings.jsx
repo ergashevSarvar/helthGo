@@ -49,7 +49,6 @@ import {
     Description as DescriptionIcon,
     Print as PrintIcon,
     Close as CloseIcon,
-    ExpandMore as ExpandMoreIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -262,6 +261,12 @@ export default function Bookings() {
         }
         shouldAutoScrollRef.current = false;
     }, [openDialog, selectedServiceRows.length]);
+
+    useEffect(() => {
+        if (!openDialog) {
+            setSummaryAnchor(null);
+        }
+    }, [openDialog]);
 
     useEffect(() => {
         applyFilters();
@@ -738,6 +743,20 @@ export default function Bookings() {
         return isRu ? (topCategory.nameRu || topCategory.nameUz || '') : (topCategory.nameUz || topCategory.nameRu || '');
     };
 
+    const getDoctorDisplayName = (doctorId) => {
+        if (!doctorId) return '--';
+        const doctor = doctors.find((doc) => String(doc.id) === String(doctorId));
+        if (!doctor) return '--';
+        return [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || doctor.login || '--';
+    };
+
+    const getPartnerDisplayName = (partnerId) => {
+        if (!partnerId) return '--';
+        const partner = partners.find((p) => String(p.id) === String(partnerId));
+        if (!partner) return '--';
+        return [partner.lastname, partner.firstname, partner.middlename].filter(Boolean).join(' ') || '--';
+    };
+
     const getLowCategoryPrice = (lowCat) => {
         if (!lowCat) return 0;
         return Number(lowCat.price1 || 0);
@@ -785,7 +804,7 @@ export default function Bookings() {
             if (alreadySelected) {
                 return prev.filter((row) => row.id !== rowId);
             }
-            return [...prev, buildServiceRow(lowCat)];
+            return [...prev, buildServiceRow(lowCat, { partnerId: formData.partnerId || '' })];
         });
 
         if (!alreadySelected) {
@@ -2894,6 +2913,36 @@ export default function Bookings() {
                                     }}
                                             />
                                         </Grid>
+                                        <Grid item xs={12} sm={3}>
+                                            <Autocomplete
+                                                size="small"
+                                                options={partners}
+                                                getOptionLabel={(option) => {
+                                                    if (typeof option === 'string') return option;
+                                                    return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
+                                                }}
+                                                value={formData.partnerId
+                                                    ? partners.find((p) => String(p.id) === String(formData.partnerId)) || null
+                                                    : null}
+                                                onChange={(event, newValue) => {
+                                                    const nextPartnerId = newValue?.id || '';
+                                                    setFormData((prev) => ({ ...prev, partnerId: nextPartnerId }));
+                                                    setSelectedServiceRows((prev) =>
+                                                        prev.map((row) => ({
+                                                            ...row,
+                                                            partnerId: nextPartnerId || row.partnerId,
+                                                        }))
+                                                    );
+                                                }}
+                                                renderInput={(params) => (
+                                                    <TextField
+                                                        {...params}
+                                                        label="Hamkor"
+                                                        placeholder="Hamkorni tanlang"
+                                                    />
+                                                )}
+                                            />
+                                        </Grid>
                                         {/* Row 2: Payment method */}
                                         <Grid item xs={12}>
                                             <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
@@ -3083,7 +3132,8 @@ export default function Bookings() {
                                     sx: {
                                         p: 2,
                                         borderRadius: 2,
-                                        minWidth: 260,
+                                        minWidth: 360,
+                                        maxWidth: 360,
                                     },
                                 }}
                             >
@@ -3113,6 +3163,7 @@ export default function Bookings() {
                                                     <TextField
                                                         {...params}
                                                         placeholder="Shifokorni tanlang"
+                                                        fullWidth
                                                     />
                                                 )}
                                             />
@@ -3136,7 +3187,7 @@ export default function Bookings() {
                                                                     updateServiceRow(servicePickerRowId, { timeSlot: slot });
                                                                     handleCloseServicePicker();
                                                                 }}
-                                                                sx={{ textTransform: 'none', fontWeight: 500 }}
+                                                                sx={{ textTransform: 'none', fontWeight: 500, minWidth: 64 }}
                                                             >
                                                                 {slot}
                                                             </Button>
@@ -3310,37 +3361,37 @@ export default function Bookings() {
                     </Box>
                 </Box>
             </Drawer>
-            <Box
-                ref={summaryBoxRef}
-                onMouseDown={handleSummaryMouseDown}
-                sx={{
-                    position: 'fixed',
-                    left: summaryPosition.x,
-                    top: summaryPosition.y,
-                    zIndex: 1300,
-                    p: 1.5,
-                    minWidth: 200,
-                    borderRadius: 2,
-                    cursor: 'grab',
-                    background: isDark ? theme.colors.surface : '#ffffff',
-                    border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.08)',
-                    boxShadow: isDark ? '0 8px 20px rgba(0,0,0,0.35)' : '0 8px 20px rgba(0,0,0,0.12)',
-                }}
-            >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                    <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                            Xizmatlar soni: {selectedServiceRows.length} ta
-                        </Typography>
-                        <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>
-                            Jami summa: {selectedServicesTotal.toLocaleString('uz-UZ')} so'm
-                        </Typography>
+            {openDialog && (
+                <Box
+                    ref={summaryBoxRef}
+                    onMouseDown={handleSummaryMouseDown}
+                    onClick={(event) => setSummaryAnchor(event.currentTarget)}
+                    sx={{
+                        position: 'fixed',
+                        left: summaryPosition.x,
+                        top: summaryPosition.y,
+                        zIndex: 1300,
+                        p: 1.5,
+                        minWidth: 220,
+                        borderRadius: 2,
+                        cursor: 'grab',
+                        background: isDark ? hexToRgba(theme.colors.surface, 0.9) : '#f6f7fb',
+                        border: isDark ? '1px solid rgba(255,255,255,0.16)' : '1px solid rgba(0,0,0,0.08)',
+                        boxShadow: isDark ? '0 8px 20px rgba(0,0,0,0.35)' : '0 8px 20px rgba(0,0,0,0.12)',
+                    }}
+                >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                Xizmatlar soni: {selectedServiceRows.length} ta
+                            </Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>
+                                Jami summa: {selectedServicesTotal.toLocaleString('uz-UZ')} so'm
+                            </Typography>
+                        </Box>
                     </Box>
-                    <IconButton size="small" onClick={(event) => setSummaryAnchor(event.currentTarget)}>
-                        <ExpandMoreIcon fontSize="small" />
-                    </IconButton>
                 </Box>
-            </Box>
+            )}
             <Popover
                 open={Boolean(summaryAnchor)}
                 anchorEl={summaryAnchor}
@@ -3357,9 +3408,14 @@ export default function Bookings() {
                     },
                 }}
             >
-                <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>
-                    Tanlangan xizmatlar
-                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                        Tanlangan xizmatlar
+                    </Typography>
+                    <IconButton size="small" onClick={() => setSummaryAnchor(null)}>
+                        <CloseIcon fontSize="small" />
+                    </IconButton>
+                </Box>
                 <TableContainer sx={{
                     border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.08)',
                     borderRadius: '10px',
@@ -3410,13 +3466,30 @@ export default function Bookings() {
                                         </TableCell>
                                         <TableCell>
                                             <Typography variant="body2">
-                                                {doctors.find((d) => String(d.id) === String(row.doctorId))?.firstname || '--'}
+                                                {getDoctorDisplayName(row.doctorId)}
                                             </Typography>
                                         </TableCell>
-                                        <TableCell>
-                                            <Typography variant="body2">
-                                                {partners.find((p) => String(p.id) === String(row.partnerId))?.firstname || '--'}
-                                            </Typography>
+                                        <TableCell sx={{ minWidth: 200 }}>
+                                            <Autocomplete
+                                                size="small"
+                                                options={partners}
+                                                getOptionLabel={(option) => {
+                                                    if (typeof option === 'string') return option;
+                                                    return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
+                                                }}
+                                                value={(row.partnerId || formData.partnerId)
+                                                    ? partners.find((p) => String(p.id) === String(row.partnerId || formData.partnerId)) || null
+                                                    : null}
+                                                onChange={(event, newValue) => {
+                                                    updateServiceRow(row.id, { partnerId: newValue?.id || '' });
+                                                }}
+                                                renderInput={(params) => (
+                                                    <TextField
+                                                        {...params}
+                                                        placeholder="Hamkorni tanlang"
+                                                    />
+                                                )}
+                                            />
                                         </TableCell>
                                         <TableCell>
                                             <Typography variant="body2">
