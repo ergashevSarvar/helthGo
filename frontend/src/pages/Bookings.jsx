@@ -3424,8 +3424,8 @@ export default function Bookings() {
                     sx: {
                         p: 2,
                         borderRadius: 2,
-                        minWidth: 970,
-                        maxWidth: 1250,
+                        minWidth: 1120,
+                        maxWidth: 1400,
                     },
                 }}
             >
@@ -3521,7 +3521,7 @@ export default function Bookings() {
                                             <IconButton
                                                 size="small"
                                                 onClick={() => updateServiceRow(row.id, { remove: true })}
-                                                sx={{ color: 'error.main' }}
+                                                sx={{ color: 'text.primary' }}
                                             >
                                                 <DeleteIcon fontSize="small" />
                                             </IconButton>
