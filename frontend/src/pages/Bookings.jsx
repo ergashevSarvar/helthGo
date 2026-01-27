@@ -148,6 +148,7 @@ export default function Bookings() {
     const summaryBoxRef = useRef(null);
     const summaryDragging = useRef(false);
     const summaryDragOffset = useRef({ x: 0, y: 0 });
+    const skipServiceRemoveOnCloseRef = useRef(false);
     const [summaryPosition, setSummaryPosition] = useState(() => {
         if (typeof window === 'undefined') return { x: 24, y: 24 };
         return {
@@ -818,7 +819,9 @@ export default function Bookings() {
     };
 
     const handleCloseServicePicker = () => {
-        if (servicePickerRowId) {
+        if (skipServiceRemoveOnCloseRef.current) {
+            skipServiceRemoveOnCloseRef.current = false;
+        } else if (servicePickerRowId) {
             const row = selectedServiceRows.find((r) => r.id === String(servicePickerRowId));
             if (row && (!row.doctorId || !row.timeSlot)) {
                 updateServiceRow(servicePickerRowId, { remove: true });
@@ -3202,6 +3205,7 @@ export default function Bookings() {
                                                                 variant="outlined"
                                                                 onClick={() => {
                                                                     updateServiceRow(servicePickerRowId, { timeSlot: slot });
+                                                                    skipServiceRemoveOnCloseRef.current = true;
                                                                     handleCloseServicePicker();
                                                                 }}
                                                                 sx={{ textTransform: 'none', fontWeight: 500, minWidth: 64 }}
@@ -3420,8 +3424,8 @@ export default function Bookings() {
                     sx: {
                         p: 2,
                         borderRadius: 2,
-                        minWidth: 720,
-                        maxWidth: 1000,
+                        minWidth: 970,
+                        maxWidth: 1250,
                     },
                 }}
             >
