@@ -11,8 +11,11 @@ const DraggableFab = ({
 }) => {
     const fabRef = useRef(null);
     const isDragging = useRef(false);
+    const pendingDrag = useRef(false);
     const dragged = useRef(false);
     const dragOffset = useRef({ x: 0, y: 0 });
+    const startPointer = useRef({ x: 0, y: 0 });
+    const DRAG_THRESHOLD = 20;
 
     const [position, setPosition] = useState(() => {
         if (typeof window === 'undefined') {
@@ -26,8 +29,16 @@ const DraggableFab = ({
 
     useEffect(() => {
         const handleMove = (event) => {
-            if (!isDragging.current) return;
-            dragged.current = true;
+            if (!pendingDrag.current && !isDragging.current) return;
+
+            if (!isDragging.current) {
+                const deltaX = event.clientX - startPointer.current.x;
+                const deltaY = event.clientY - startPointer.current.y;
+                const distance = Math.hypot(deltaX, deltaY);
+                if (distance < DRAG_THRESHOLD) return;
+                isDragging.current = true;
+                dragged.current = true;
+            }
 
             const nextX = event.clientX - dragOffset.current.x;
             const nextY = event.clientY - dragOffset.current.y;
@@ -42,6 +53,7 @@ const DraggableFab = ({
 
         const handleUp = () => {
             isDragging.current = false;
+            pendingDrag.current = false;
         };
 
         window.addEventListener('mousemove', handleMove);
@@ -56,12 +68,12 @@ const DraggableFab = ({
         const rect = fabRef.current?.getBoundingClientRect();
         if (!rect) return;
         dragged.current = false;
-        isDragging.current = true;
+        pendingDrag.current = true;
         dragOffset.current = {
             x: event.clientX - rect.left,
             y: event.clientY - rect.top,
         };
-        event.preventDefault();
+        startPointer.current = { x: event.clientX, y: event.clientY };
     };
 
     const handleClick = (event) => {
