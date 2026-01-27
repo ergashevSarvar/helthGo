@@ -798,6 +798,9 @@ export default function Bookings() {
     const handleServiceClick = async (lowCat, event) => {
         if (!lowCat) return;
         const rowId = String(lowCat.id);
+        if (servicePickerRowId && servicePickerRowId !== rowId) {
+            handleCloseServicePicker();
+        }
         const alreadySelected = selectedServiceRows.some((row) => row.id === rowId);
         shouldAutoScrollRef.current = true;
         setSelectedServiceRows((prev) => {
@@ -815,6 +818,12 @@ export default function Bookings() {
     };
 
     const handleCloseServicePicker = () => {
+        if (servicePickerRowId) {
+            const row = selectedServiceRows.find((r) => r.id === String(servicePickerRowId));
+            if (row && (!row.doctorId || !row.timeSlot)) {
+                updateServiceRow(servicePickerRowId, { remove: true });
+            }
+        }
         setServicePickerAnchor(null);
         setServicePickerRowId(null);
         setServicePickerTimes([]);
@@ -2716,17 +2725,18 @@ export default function Bookings() {
                                         }
                                     }}
                                         disabled={dialogMode === 'view'}
-                                    renderInput={(params) => (
+                                            renderInput={(params) => (
                                         <TextField
                                             {...params}
                                             label="Bemor FISH *"
                                             error={!!validationErrors.patientId}
                                             helperText={validationErrors.patientId || 'Bemor tanlang yoki yangi bemor FISH ni kiriting'}
                                             placeholder="Bemor qidirish yoki FISH kiriting"
+                                                    size="small"
                                         sx={{
                                             '& .MuiOutlinedInput-root': {
                                                 backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                borderRadius: '12px',
+                                                            borderRadius: '10px',
                                                 transition: 'all 0.3s ease',
                                                 '&:hover': {
                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
@@ -2764,6 +2774,7 @@ export default function Bookings() {
                                         </Grid>
                                         <Grid item xs={12} sm={3}>
                                             <TextField
+                                    size="small"
                                     fullWidth
                                     label="Telefon *"
                                     name="patientPhone"
@@ -2840,7 +2851,7 @@ export default function Bookings() {
                                             backgroundColor: formData.patientId
                                                 ? (isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9')
                                                 : (isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5'),
-                                            borderRadius: '12px',
+                                            borderRadius: '10px',
                                             '&:hover': {
                                                 backgroundColor: formData.patientId
                                                     ? (isDark ? hexToRgba(theme.colors.success, 0.2) : '#e8f5e9')
@@ -2859,7 +2870,7 @@ export default function Bookings() {
                                                 sx={{
                                                     '& .MuiOutlinedInput-root': {
                                                         backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5',
-                                                        borderRadius: '12px',
+                                                        borderRadius: '10px',
                                                         '&:hover': {
                                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : '#eeeeee',
                                                         },
@@ -2871,6 +2882,7 @@ export default function Bookings() {
                                             >
                                                 <InputLabel>Bemor jinsi</InputLabel>
                                                 <Select
+                                                    size="small"
                                                     name="patientGender"
                                                     value={formData.patientGender}
                                                     onChange={handleInputChange}
@@ -2884,6 +2896,7 @@ export default function Bookings() {
                                         </Grid>
                                         <Grid item xs={12} sm={3}>
                                             <TextField
+                                    size="small"
                                     fullWidth
                                     label="Tug'ilgan kuni"
                                     name="patientBirthDate"
@@ -2900,7 +2913,7 @@ export default function Bookings() {
                                             backgroundColor: formData.patientId
                                                 ? (isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9')
                                                 : (isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5'),
-                                            borderRadius: '12px',
+                                            borderRadius: '10px',
                                             '&:hover': {
                                                 backgroundColor: formData.patientId
                                                     ? (isDark ? hexToRgba(theme.colors.success, 0.2) : '#e8f5e9')
@@ -2912,6 +2925,30 @@ export default function Bookings() {
                                         },
                                     }}
                                             />
+                                        </Grid>
+                                        {/* Row 2: Payment method */}
+                                        <Grid item xs={12} sm={9}>
+                                            <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
+                                                <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
+                                                    To'lov usuli *
+                                                </FormLabel>
+                                                <RadioGroup
+                                                    row
+                                                    name="paymentMethod"
+                                                    value={formData.paymentMethod}
+                                                    onChange={handlePaymentMethodChange}
+                                                >
+                                                    <FormControlLabel value="cash" control={<Radio />} label="Naqd" />
+                                                    <FormControlLabel value="card" control={<Radio />} label="Bank kartasi" />
+                                                    <FormControlLabel value="electronic" control={<Radio />} label="Elektron" />
+                                                    <FormControlLabel value="mixed" control={<Radio />} label="Aralash" />
+                                                </RadioGroup>
+                                                {validationErrors.paymentMethod && (
+                                                    <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                                                        {validationErrors.paymentMethod}
+                                                    </Typography>
+                                                )}
+                                            </FormControl>
                                         </Grid>
                                         <Grid item xs={12} sm={3}>
                                             <Autocomplete
@@ -2939,39 +2976,17 @@ export default function Bookings() {
                                                         {...params}
                                                         label="Hamkor"
                                                         placeholder="Hamkorni tanlang"
+                                                        size="small"
                                                     />
                                                 )}
                                             />
-                                        </Grid>
-                                        {/* Row 2: Payment method */}
-                                        <Grid item xs={12}>
-                                            <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
-                                                <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
-                                                    To'lov usuli *
-                                                </FormLabel>
-                                                <RadioGroup
-                                                    row
-                                                    name="paymentMethod"
-                                                    value={formData.paymentMethod}
-                                                    onChange={handlePaymentMethodChange}
-                                                >
-                                                    <FormControlLabel value="cash" control={<Radio />} label="Naqd" />
-                                                    <FormControlLabel value="card" control={<Radio />} label="Bank kartasi" />
-                                                    <FormControlLabel value="electronic" control={<Radio />} label="Elektron" />
-                                                    <FormControlLabel value="mixed" control={<Radio />} label="Aralash" />
-                                                </RadioGroup>
-                                                {validationErrors.paymentMethod && (
-                                                    <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                                        {validationErrors.paymentMethod}
-                                                    </Typography>
-                                                )}
-                                            </FormControl>
                                         </Grid>
                                         {/* Row 3: Mixed Payment - Show price inputs */}
                                         {formData.paymentMethod === 'mixed' && (
                                             <>
                                                 <Grid item xs={12} sm={4}>
                                                     <TextField
+                                                        size="small"
                                                         fullWidth
                                                         label="Naqd narx"
                                                         type="number"
@@ -2982,7 +2997,7 @@ export default function Bookings() {
                                                         sx={{
                                                             '& .MuiOutlinedInput-root': {
                                                                 backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                                borderRadius: '12px',
+                                                                borderRadius: '10px',
                                                                 transition: 'all 0.3s ease',
                                                                 '&:hover': {
                                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
@@ -3008,6 +3023,7 @@ export default function Bookings() {
                                                 </Grid>
                                                 <Grid item xs={12} sm={4}>
                                                     <TextField
+                                                        size="small"
                                                         fullWidth
                                                         label="Bank kartasi narx"
                                                         type="number"
@@ -3018,7 +3034,7 @@ export default function Bookings() {
                                                         sx={{
                                                             '& .MuiOutlinedInput-root': {
                                                                 backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                                borderRadius: '12px',
+                                                                borderRadius: '10px',
                                                                 transition: 'all 0.3s ease',
                                                                 '&:hover': {
                                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
@@ -3044,6 +3060,7 @@ export default function Bookings() {
                                                 </Grid>
                                                 <Grid item xs={12} sm={4}>
                                                     <TextField
+                                                        size="small"
                                                         fullWidth
                                                         label="Elektron narx"
                                                         type="number"
@@ -3054,7 +3071,7 @@ export default function Bookings() {
                                                         sx={{
                                                             '& .MuiOutlinedInput-root': {
                                                                 backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                                borderRadius: '12px',
+                                                                borderRadius: '10px',
                                                                 transition: 'all 0.3s ease',
                                                                 '&:hover': {
                                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
@@ -3132,8 +3149,8 @@ export default function Bookings() {
                                     sx: {
                                         p: 2,
                                         borderRadius: 2,
-                                        minWidth: 360,
-                                        maxWidth: 360,
+                                        minWidth: 420,
+                                        maxWidth: 420,
                                     },
                                 }}
                             >
@@ -3403,8 +3420,8 @@ export default function Bookings() {
                     sx: {
                         p: 2,
                         borderRadius: 2,
-                        minWidth: 520,
-                        maxWidth: 800,
+                        minWidth: 720,
+                        maxWidth: 1000,
                     },
                 }}
             >
