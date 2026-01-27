@@ -58,7 +58,7 @@ import SockJS from 'sockjs-client';
 import ModernLayout from '../components/ModernLayout';
 import DraggableFab from '../components/DraggableFab';
 import api from '../api/axios';
-import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
+import { topCategoryAPI, categoryAPI, lowCategoryAPI, roomAPI } from '../api/categories';
 import { partnerAPI } from '../api/partners';
 import { setFavicon } from '../utils/favicon';
 import logoImage from '../assets/logo_main.png';
@@ -128,6 +128,7 @@ export default function Bookings() {
     const [doctors, setDoctors] = useState([]);
     const [patients, setPatients] = useState([]);
     const [partners, setPartners] = useState([]);
+    const [rooms, setRooms] = useState([]);
     const [topCategories, setTopCategories] = useState([]);
     const [categories, setCategories] = useState([]);
     const [lowCategories, setLowCategories] = useState([]);
@@ -170,6 +171,16 @@ export default function Bookings() {
     const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const isViewMode = dialogMode === 'view';
     const checkLocale = i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ';
+
+    const roomNumberById = useMemo(() => {
+        const map = new Map();
+        rooms.forEach((room) => {
+            if (room?.id !== undefined && room?.id !== null) {
+                map.set(String(room.id), room.roomNumber);
+            }
+        });
+        return map;
+    }, [rooms]);
 
     const checkItems = useMemo(() => {
         if (!checkBooking) return [];
@@ -262,6 +273,7 @@ export default function Bookings() {
         fetchDoctors();
         fetchPatients();
         fetchPartners();
+        fetchRooms();
         fetchCategories();
     }, []);
 
@@ -458,6 +470,17 @@ export default function Bookings() {
             }
         } catch (error) {
             console.error('Error fetching partners:', error);
+        }
+    };
+
+    const fetchRooms = async () => {
+        try {
+            const response = await roomAPI.getAll();
+            if (response.data.resultCode === 0) {
+                setRooms(response.data.data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching rooms:', error);
         }
     };
 
@@ -3993,14 +4016,15 @@ export default function Bookings() {
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                             {checkItems.map((item, index) => {
                                 const startTime = item.startTime ? new Date(item.startTime) : null;
-                                const visitDate = startTime && !isNaN(startTime)
-                                    ? startTime.toLocaleDateString(checkLocale, { day: '2-digit', month: '2-digit', year: 'numeric' })
-                                    : '- - -';
                                 const visitTime = startTime && !isNaN(startTime)
                                     ? startTime.toLocaleTimeString(checkLocale, { hour: '2-digit', minute: '2-digit' })
                                     : '--:--';
                                 const doctor = doctors.find((doc) => String(doc.id) === String(item.doctorId));
-                                const roomText = doctor?.room !== null && doctor?.room !== undefined ? String(doctor.room) : '-';
+                                const doctorRoomId = doctor?.room !== null && doctor?.room !== undefined ? String(doctor.room) : '';
+                                const roomNumber = doctorRoomId ? roomNumberById.get(doctorRoomId) : null;
+                                const roomText = roomNumber !== undefined && roomNumber !== null
+                                    ? String(roomNumber)
+                                    : (doctorRoomId ? doctorRoomId : '-');
                                 return (
                                     <Box
                                         key={`${item.id || item.lowCategoryId || index}`}
@@ -4092,7 +4116,7 @@ export default function Bookings() {
                                                 {t('check_patient')}: {getPatientFullName(checkBooking.patientId)}
                                             </Typography>
                                             <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                                {t('check_visit_date')}: {visitDate}
+                                                {t('check_visit_time')}: {visitTime}
                                             </Typography>
                                             <Typography variant="body2" sx={{ mb: 0.5 }}>
                                                 {t('check_room')}: {roomText}
@@ -4117,8 +4141,7 @@ export default function Bookings() {
                                         >
                                             <Typography variant="body2" sx={{ width: '30px' }}>{t('check_service_no')}</Typography>
                                             <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>{t('check_service')}</Typography>
-                                            <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>{t('check_time')}</Typography>
-                                            <Typography variant="body2" sx={{ width: '60px', textAlign: 'center' }}>{t('check_room_col')}</Typography>
+                                            <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>{t('check_room_col')}</Typography>
                                             <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>{t('check_price')}</Typography>
                                         </Box>
 
@@ -4139,9 +4162,6 @@ export default function Bookings() {
                                                 {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
                                             </Typography>
                                             <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>
-                                                {visitTime}
-                                            </Typography>
-                                            <Typography variant="body2" sx={{ width: '60px', textAlign: 'center' }}>
                                                 {roomText}
                                             </Typography>
                                             <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>
