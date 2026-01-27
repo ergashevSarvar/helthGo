@@ -49,6 +49,7 @@ import {
     Description as DescriptionIcon,
     Print as PrintIcon,
     Close as CloseIcon,
+    ExpandMore as ExpandMoreIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -140,6 +141,21 @@ export default function Bookings() {
     const [timeSlotOptions, setTimeSlotOptions] = useState([]);
     const [timeSlotLoading, setTimeSlotLoading] = useState(false);
     const [doctorIdsByLowCategory, setDoctorIdsByLowCategory] = useState({});
+    const [servicePickerAnchor, setServicePickerAnchor] = useState(null);
+    const [servicePickerRowId, setServicePickerRowId] = useState(null);
+    const [servicePickerTimes, setServicePickerTimes] = useState([]);
+    const [servicePickerLoading, setServicePickerLoading] = useState(false);
+    const [summaryAnchor, setSummaryAnchor] = useState(null);
+    const summaryBoxRef = useRef(null);
+    const summaryDragging = useRef(false);
+    const summaryDragOffset = useRef({ x: 0, y: 0 });
+    const [summaryPosition, setSummaryPosition] = useState(() => {
+        if (typeof window === 'undefined') return { x: 24, y: 24 };
+        return {
+            x: window.innerWidth - 260,
+            y: window.innerHeight - 140,
+        };
+    });
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedBooking, setSelectedBooking] = useState(null);
@@ -759,6 +775,82 @@ export default function Bookings() {
             return prev.map((row) => (row.id === String(rowId) ? { ...row, ...updates } : row));
         });
     };
+
+    const handleServiceClick = async (lowCat, event) => {
+        if (!lowCat) return;
+        const rowId = String(lowCat.id);
+        const alreadySelected = selectedServiceRows.some((row) => row.id === rowId);
+        shouldAutoScrollRef.current = true;
+        setSelectedServiceRows((prev) => {
+            if (alreadySelected) {
+                return prev.filter((row) => row.id !== rowId);
+            }
+            return [...prev, buildServiceRow(lowCat)];
+        });
+
+        if (!alreadySelected) {
+            setServicePickerAnchor(event.currentTarget);
+            setServicePickerRowId(rowId);
+            await ensureDoctorIdsForLowCategory(rowId);
+        }
+    };
+
+    const handleCloseServicePicker = () => {
+        setServicePickerAnchor(null);
+        setServicePickerRowId(null);
+        setServicePickerTimes([]);
+        setServicePickerLoading(false);
+    };
+
+    const handleSelectDoctorForService = async (rowId, doctorId) => {
+        updateServiceRow(rowId, { doctorId: doctorId || '', timeSlot: '' });
+        if (!doctorId) {
+            setServicePickerTimes([]);
+            return;
+        }
+        setServicePickerLoading(true);
+        const slots = await fetchAvailableTimeSlotsForRow(doctorId, rowId);
+        const usedSlots = usedTimeSlotsByDoctor.get(String(doctorId)) || new Set();
+        const filteredSlots = slots.filter((slot) => !usedSlots.has(slot));
+        setServicePickerTimes(filteredSlots);
+        setServicePickerLoading(false);
+    };
+
+    const handleSummaryMouseDown = (event) => {
+        const rect = summaryBoxRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        summaryDragging.current = true;
+        summaryDragOffset.current = {
+            x: event.clientX - rect.left,
+            y: event.clientY - rect.top,
+        };
+        event.preventDefault();
+    };
+
+    useEffect(() => {
+        const handleMove = (event) => {
+            if (!summaryDragging.current) return;
+            const nextX = event.clientX - summaryDragOffset.current.x;
+            const nextY = event.clientY - summaryDragOffset.current.y;
+            const maxX = window.innerWidth - 220;
+            const maxY = window.innerHeight - 80;
+            setSummaryPosition({
+                x: Math.max(0, Math.min(nextX, maxX)),
+                y: Math.max(0, Math.min(nextY, maxY)),
+            });
+        };
+
+        const handleUp = () => {
+            summaryDragging.current = false;
+        };
+
+        window.addEventListener('mousemove', handleMove);
+        window.addEventListener('mouseup', handleUp);
+        return () => {
+            window.removeEventListener('mousemove', handleMove);
+            window.removeEventListener('mouseup', handleUp);
+        };
+    }, []);
 
     const handleOpenTimePicker = async (event, row) => {
         if (!row.doctorId) {
@@ -2980,217 +3072,84 @@ export default function Bookings() {
                                     </Grid>
                                 </Paper>
                             </Grid>
+                            <Popover
+                                open={Boolean(servicePickerAnchor)}
+                                anchorEl={servicePickerAnchor}
+                                onClose={handleCloseServicePicker}
+                                anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+                                transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+                                marginThreshold={24}
+                                PaperProps={{
+                                    sx: {
+                                        p: 2,
+                                        borderRadius: 2,
+                                        minWidth: 260,
+                                    },
+                                }}
+                            >
+                                {(() => {
+                                    if (!servicePickerRowId) return null;
+                                    const allowedDoctorIds = doctorIdsByLowCategory[String(servicePickerRowId)];
+                                    const doctorOptions = allowedDoctorIds
+                                        ? doctors.filter((doc) => allowedDoctorIds.includes(String(doc.id)))
+                                        : doctors;
+                                    const currentRow = selectedServiceRows.find((row) => row.id === String(servicePickerRowId));
+                                    return (
+                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                            <Autocomplete
+                                                size="small"
+                                                options={doctorOptions}
+                                                getOptionLabel={(option) => {
+                                                    if (typeof option === 'string') return option;
+                                                    return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
+                                                }}
+                                                value={currentRow?.doctorId
+                                                    ? doctorOptions.find((d) => String(d.id) === String(currentRow.doctorId)) || null
+                                                    : null}
+                                                onChange={(event, newValue) => {
+                                                    handleSelectDoctorForService(servicePickerRowId, newValue?.id || '');
+                                                }}
+                                                renderInput={(params) => (
+                                                    <TextField
+                                                        {...params}
+                                                        placeholder="Shifokorni tanlang"
+                                                    />
+                                                )}
+                                            />
+                                            {servicePickerLoading ? (
+                                                <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}>
+                                                    <CircularProgress size={18} />
+                                                </Box>
+                                            ) : (
+                                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                                    {servicePickerTimes.length === 0 ? (
+                                                        <Typography variant="body2" color="text.secondary">
+                                                            Bo'sh vaqt topilmadi
+                                                        </Typography>
+                                                    ) : (
+                                                        servicePickerTimes.map((slot) => (
+                                                            <Button
+                                                                key={slot}
+                                                                size="small"
+                                                                variant="outlined"
+                                                                onClick={() => {
+                                                                    updateServiceRow(servicePickerRowId, { timeSlot: slot });
+                                                                    handleCloseServicePicker();
+                                                                }}
+                                                                sx={{ textTransform: 'none', fontWeight: 500 }}
+                                                            >
+                                                                {slot}
+                                                            </Button>
+                                                        ))
+                                                    )}
+                                                </Box>
+                                            )}
+                                        </Box>
+                                    );
+                                })()}
+                            </Popover>
 
-                            {/* Row 4: Tanlangan xizmatlar jadvali */}
-                            <Grid item xs={12}>
-                                <Paper sx={{
-                                    p: 2,
-                                    borderRadius: '12px',
-                                    background: isDark
-                                        ? `linear-gradient(180deg, ${theme.colors.surface} 0%, rgba(26, 26, 26, 0.9) 100%)`
-                                        : `linear-gradient(180deg, #ffffff 0%, ${theme.colors.primary}08 100%)`,
-                                    border: isDark
-                                        ? `1px solid ${theme.colors.primary}30`
-                                        : `1px solid ${theme.colors.primary}20`,
-                                    boxShadow: isDark
-                                        ? '0 10px 28px rgba(0, 0, 0, 0.35)'
-                                        : `0 10px 28px ${theme.colors.primary}20`,
-                                }}>
-                                    <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>
-                                        Tanlangan xizmatlar
-                                    </Typography>
-                                    <TableContainer sx={{
-                                        border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.08)',
-                                        borderRadius: '10px',
-                                        overflow: 'hidden',
-                                    }}>
-                                        <Table
-                                            size="small"
-                                            sx={{
-                                                borderCollapse: 'collapse',
-                                                '& th, & td': {
-                                                    border: isDark
-                                                        ? '1px solid rgba(255,255,255,0.12)'
-                                                        : '1px solid rgba(0,0,0,0.08)',
-                                                },
-                                            }}
-                                        >
-                                            <TableHead>
-                                                <TableRow>
-                                                    <TableCell sx={{ fontWeight: 600 }}>№</TableCell>
-                                                    <TableCell sx={{ fontWeight: 600 }}>Xizmat turi</TableCell>
-                                                    <TableCell sx={{ fontWeight: 600 }}>Narxi</TableCell>
-                                                    <TableCell sx={{ fontWeight: 600 }}>Shifokor</TableCell>
-                                                    <TableCell sx={{ fontWeight: 600 }}>Hamkor</TableCell>
-                                                    <TableCell sx={{ fontWeight: 600 }}>Vaqt</TableCell>
-                                                    <TableCell sx={{ fontWeight: 600 }} />
-                                                </TableRow>
-                                            </TableHead>
-                                            <TableBody>
-                                                {selectedServiceRows.length === 0 ? (
-                                                    <TableRow>
-                                                        <TableCell colSpan={7}>
-                                                            <Typography variant="body2" color="text.secondary">
-                                                                Hozircha xizmat tanlanmagan
-                                                            </Typography>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ) : (
-                                                    selectedServiceRows.map((row, index) => (
-                                                        <TableRow key={row.id}>
-                                                            <TableCell>{index + 1}</TableCell>
-                                                            <TableCell>
-                                                                <Typography variant="body2">{row.name}</Typography>
-                                                            </TableCell>
-                                                            <TableCell>
-                                                                <Typography variant="body2">
-                                                                    {Number(row.price || 0).toLocaleString('uz-UZ')}
-                                                                </Typography>
-                                                            </TableCell>
-                                                            <TableCell sx={{ minWidth: 220 }}>
-                                                                {(() => {
-                                                                    const allowedDoctorIds = doctorIdsByLowCategory[String(row.id)];
-                                                                    const doctorOptions = allowedDoctorIds
-                                                                        ? doctors.filter((doc) => allowedDoctorIds.includes(String(doc.id)))
-                                                                        : doctors;
-                                                                    return (
-                                                                <Autocomplete
-                                                                    size="small"
-                                                                    options={doctorOptions}
-                                                                    getOptionLabel={(option) => {
-                                                                        if (typeof option === 'string') return option;
-                                                                        return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
-                                                                    }}
-                                                                    value={row.doctorId
-                                                                        ? doctorOptions.find(d => String(d.id) === String(row.doctorId)) || null
-                                                                        : null}
-                                                                    onChange={(event, newValue) => {
-                                                                        updateServiceRow(row.id, {
-                                                                            doctorId: newValue?.id || '',
-                                                                            timeSlot: '',
-                                                                        });
-                                                                    }}
-                                                                    renderInput={(params) => (
-                                                                        <TextField
-                                                                            {...params}
-                                                                            placeholder="Shifokorni tanlang"
-                                                                        />
-                                                                    )}
-                                                                />
-                                                                    );
-                                                                })()}
-                                                            </TableCell>
-                                                            <TableCell sx={{ minWidth: 220 }}>
-                                                                <Autocomplete
-                                                                    size="small"
-                                                                    options={partners}
-                                                                    getOptionLabel={(option) => {
-                                                                        if (typeof option === 'string') return option;
-                                                                        return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
-                                                                    }}
-                                                                    value={row.partnerId
-                                                                        ? partners.find(p => String(p.id) === String(row.partnerId)) || null
-                                                                        : null}
-                                                                    onChange={(event, newValue) => {
-                                                                        updateServiceRow(row.id, { partnerId: newValue?.id || '' });
-                                                                    }}
-                                                                    renderInput={(params) => (
-                                                                        <TextField
-                                                                            {...params}
-                                                                            placeholder="Hamkorni tanlang"
-                                                                        />
-                                                                    )}
-                                                                />
-                                                            </TableCell>
-                                                            <TableCell sx={{ minWidth: 120 }}>
-                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                                                    <IconButton
-                                                                        size="small"
-                                                                        onClick={(event) => handleOpenTimePicker(event, row)}
-                                                                        sx={{ color: 'primary.main' }}
-                                                                    >
-                                                                        <AccessTimeIcon fontSize="small" />
-                                                                    </IconButton>
-                                                                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                                                        {row.timeSlot || '--'}
-                                                                    </Typography>
-                                                                </Box>
-                                                            </TableCell>
-                                                            <TableCell sx={{ width: 44 }}>
-                                                                <IconButton
-                                                                    size="small"
-                                                                    onClick={() => updateServiceRow(row.id, { remove: true })}
-                                                                    sx={{ color: 'error.main' }}
-                                                                >
-                                                                    <DeleteIcon fontSize="small" />
-                                                                </IconButton>
-                                                            </TableCell>
-                                                        </TableRow>
-                                                    ))
-                                                )}
-                                            </TableBody>
-                                        </Table>
-                                    </TableContainer>
-                                    <Popover
-                                        open={Boolean(timeSlotAnchor)}
-                                        anchorEl={timeSlotAnchor}
-                                        onClose={handleCloseTimePicker}
-                                        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-                                        transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-                                        marginThreshold={24}
-                                        PaperProps={{
-                                            sx: {
-                                                p: 1.5,
-                                                borderRadius: 2,
-                                                minWidth: 220,
-                                                mt: 1,
-                                                ml: 1,
-                                            },
-                                        }}
-                                    >
-                                        {timeSlotLoading ? (
-                                            <Box sx={{ display: 'flex', justifyContent: 'center', py: 1.5 }}>
-                                                <CircularProgress size={20} />
-                                            </Box>
-                                        ) : (
-                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                                {timeSlotOptions.length === 0 ? (
-                                                    <Typography variant="body2" color="text.secondary">
-                                                        Bo'sh vaqt topilmadi
-                                                    </Typography>
-                                                ) : (
-                                                    timeSlotOptions.map((slot) => (
-                                                        <Button
-                                                            key={slot}
-                                                            size="small"
-                                                            variant="outlined"
-                                                            onClick={() => {
-                                                                updateServiceRow(timeSlotRowId, { timeSlot: slot });
-                                                                handleCloseTimePicker();
-                                                            }}
-                                                            sx={{ textTransform: 'none', fontWeight: 500 }}
-                                                        >
-                                                            {slot}
-                                                        </Button>
-                                                    ))
-                                                )}
-                                            </Box>
-                                        )}
-                                    </Popover>
-                                    <Box sx={{ mt: 1.5, display: 'flex', alignItems: 'center' }}>
-                                        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
-                                            Jami xizmatlar: {selectedServiceRows.length} ta
-                                        </Typography>
-                                        <Typography
-                                            variant="body2"
-                                            color="text.secondary"
-                                            sx={{ fontWeight: 600, flex: 1, textAlign: 'center', fontSize: '1.06rem' }}
-                                        >
-                                            {selectedServicesTotal.toLocaleString('uz-UZ')}
-                                        </Typography>
-                                    </Box>
-                                </Paper>
-                            </Grid>
+                            <Grid item xs={12} />
 
                             {/* Row 5: Xizmatlar tanlash UI */}
                             <Grid item xs={12}>
@@ -3289,7 +3248,7 @@ export default function Bookings() {
                                                     return (
                                                         <Box
                                                             key={lowCat.id}
-                                                            onClick={() => toggleServiceRow(lowCat)}
+                                                        onClick={(event) => handleServiceClick(lowCat, event)}
                                                             sx={{
                                                                 display: 'flex',
                                                                 alignItems: 'center',
@@ -3351,6 +3310,135 @@ export default function Bookings() {
                     </Box>
                 </Box>
             </Drawer>
+            <Box
+                ref={summaryBoxRef}
+                onMouseDown={handleSummaryMouseDown}
+                sx={{
+                    position: 'fixed',
+                    left: summaryPosition.x,
+                    top: summaryPosition.y,
+                    zIndex: 1300,
+                    p: 1.5,
+                    minWidth: 200,
+                    borderRadius: 2,
+                    cursor: 'grab',
+                    background: isDark ? theme.colors.surface : '#ffffff',
+                    border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.08)',
+                    boxShadow: isDark ? '0 8px 20px rgba(0,0,0,0.35)' : '0 8px 20px rgba(0,0,0,0.12)',
+                }}
+            >
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                    <Box>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            Xizmatlar soni: {selectedServiceRows.length} ta
+                        </Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>
+                            Jami summa: {selectedServicesTotal.toLocaleString('uz-UZ')} so'm
+                        </Typography>
+                    </Box>
+                    <IconButton size="small" onClick={(event) => setSummaryAnchor(event.currentTarget)}>
+                        <ExpandMoreIcon fontSize="small" />
+                    </IconButton>
+                </Box>
+            </Box>
+            <Popover
+                open={Boolean(summaryAnchor)}
+                anchorEl={summaryAnchor}
+                onClose={() => setSummaryAnchor(null)}
+                anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                marginThreshold={24}
+                PaperProps={{
+                    sx: {
+                        p: 2,
+                        borderRadius: 2,
+                        minWidth: 520,
+                        maxWidth: 800,
+                    },
+                }}
+            >
+                <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>
+                    Tanlangan xizmatlar
+                </Typography>
+                <TableContainer sx={{
+                    border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.08)',
+                    borderRadius: '10px',
+                    overflow: 'hidden',
+                }}>
+                    <Table
+                        size="small"
+                        sx={{
+                            borderCollapse: 'collapse',
+                            '& th, & td': {
+                                border: isDark
+                                    ? '1px solid rgba(255,255,255,0.12)'
+                                    : '1px solid rgba(0,0,0,0.08)',
+                            },
+                        }}
+                    >
+                        <TableHead>
+                            <TableRow>
+                                <TableCell sx={{ fontWeight: 600 }}>№</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>Xizmat turi</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>Narxi</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>Shifokor</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>Hamkor</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>Vaqt</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }} />
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
+                            {selectedServiceRows.length === 0 ? (
+                                <TableRow>
+                                    <TableCell colSpan={7}>
+                                        <Typography variant="body2" color="text.secondary">
+                                            Hozircha xizmat tanlanmagan
+                                        </Typography>
+                                    </TableCell>
+                                </TableRow>
+                            ) : (
+                                selectedServiceRows.map((row, index) => (
+                                    <TableRow key={row.id}>
+                                        <TableCell>{index + 1}</TableCell>
+                                        <TableCell>
+                                            <Typography variant="body2">{row.name}</Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Typography variant="body2">
+                                                {Number(row.price || 0).toLocaleString('uz-UZ')}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Typography variant="body2">
+                                                {doctors.find((d) => String(d.id) === String(row.doctorId))?.firstname || '--'}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Typography variant="body2">
+                                                {partners.find((p) => String(p.id) === String(row.partnerId))?.firstname || '--'}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Typography variant="body2">
+                                                {row.timeSlot || '--'}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell sx={{ width: 44 }}>
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => updateServiceRow(row.id, { remove: true })}
+                                                sx={{ color: 'error.main' }}
+                                            >
+                                                <DeleteIcon fontSize="small" />
+                                            </IconButton>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </TableContainer>
+            </Popover>
 
             {/* Delete Confirmation Dialog */}
             <Dialog
