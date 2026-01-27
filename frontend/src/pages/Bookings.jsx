@@ -2677,161 +2677,159 @@ export default function Bookings() {
                                                 )}
                                             </FormControl>
                                         </Grid>
+                                        {/* Row 3: Mixed Payment - Show price inputs */}
+                                        {formData.paymentMethod === 'mixed' && (
+                                            <>
+                                                <Grid item xs={12} sm={4}>
+                                                    <TextField
+                                                        fullWidth
+                                                        label="Naqd narx"
+                                                        type="number"
+                                                        name="priceCash"
+                                                        value={formData.priceCash}
+                                                        onChange={handleInputChange}
+                                                        disabled={dialogMode === 'view'}
+                                                        sx={{
+                                                            '& .MuiOutlinedInput-root': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                                borderRadius: '12px',
+                                                                transition: 'all 0.3s ease',
+                                                                '&:hover': {
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                                        borderColor: theme.colors.primary,
+                                                                    },
+                                                                },
+                                                                '&.Mui-focused': {
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                                        borderColor: theme.colors.primary,
+                                                                        borderWidth: '2px',
+                                                                    },
+                                                                },
+                                                            },
+                                                            '& .MuiInputLabel-root': {
+                                                                '&.Mui-focused': {
+                                                                    color: theme.colors.primary,
+                                                                },
+                                                            },
+                                                        }}
+                                                    />
+                                                </Grid>
+                                                <Grid item xs={12} sm={4}>
+                                                    <TextField
+                                                        fullWidth
+                                                        label="Bank kartasi narx"
+                                                        type="number"
+                                                        name="priceCard"
+                                                        value={formData.priceCard}
+                                                        onChange={handleInputChange}
+                                                        disabled={dialogMode === 'view'}
+                                                        sx={{
+                                                            '& .MuiOutlinedInput-root': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                                borderRadius: '12px',
+                                                                transition: 'all 0.3s ease',
+                                                                '&:hover': {
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                                        borderColor: theme.colors.primary,
+                                                                    },
+                                                                },
+                                                                '&.Mui-focused': {
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                                        borderColor: theme.colors.primary,
+                                                                        borderWidth: '2px',
+                                                                    },
+                                                                },
+                                                            },
+                                                            '& .MuiInputLabel-root': {
+                                                                '&.Mui-focused': {
+                                                                    color: theme.colors.primary,
+                                                                },
+                                                            },
+                                                        }}
+                                                    />
+                                                </Grid>
+                                                <Grid item xs={12} sm={4}>
+                                                    <TextField
+                                                        fullWidth
+                                                        label="Elektron narx"
+                                                        type="number"
+                                                        name="priceElectronic"
+                                                        value={formData.priceElectronic}
+                                                        onChange={handleInputChange}
+                                                        disabled={dialogMode === 'view'}
+                                                        sx={{
+                                                            '& .MuiOutlinedInput-root': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                                borderRadius: '12px',
+                                                                transition: 'all 0.3s ease',
+                                                                '&:hover': {
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                                        borderColor: theme.colors.primary,
+                                                                    },
+                                                                },
+                                                                '&.Mui-focused': {
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                                        borderColor: theme.colors.primary,
+                                                                        borderWidth: '2px',
+                                                                    },
+                                                                },
+                                                            },
+                                                            '& .MuiInputLabel-root': {
+                                                                '&.Mui-focused': {
+                                                                    color: theme.colors.primary,
+                                                                },
+                                                            },
+                                                        }}
+                                                    />
+                                                </Grid>
+                                            </>
+                                        )}
+                                        {/* Row 4: Tavsif */}
+                                        <Grid item xs={12}>
+                                            <TextField
+                                                fullWidth
+                                                label={t('booking_description')}
+                                                name="description"
+                                                value={formData.description}
+                                                onChange={handleInputChange}
+                                                disabled={dialogMode === 'view'}
+                                                multiline
+                                                rows={3}
+                                                sx={{
+                                                    '& .MuiOutlinedInput-root': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                        borderRadius: '12px',
+                                                        transition: 'all 0.3s ease',
+                                                        '&:hover': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                                borderColor: theme.colors.primary,
+                                                            },
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                                borderColor: theme.colors.primary,
+                                                                borderWidth: '2px',
+                                                            },
+                                                        },
+                                                    },
+                                                    '& .MuiInputLabel-root': {
+                                                        '&.Mui-focused': {
+                                                            color: theme.colors.primary,
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
                                     </Grid>
                                 </Paper>
-                            </Grid>
-                            
-                            {/* Mixed Payment - Show price inputs */}
-                            {formData.paymentMethod === 'mixed' && (
-                                <>
-                            <Grid item xs={12} sm={4}>
-                                        <TextField
-                                            fullWidth
-                                            label="Naqd narx"
-                                            type="number"
-                                            name="priceCash"
-                                            value={formData.priceCash}
-                                        onChange={handleInputChange}
-                                        disabled={dialogMode === 'view'}
-                                        sx={{
-                                            '& .MuiOutlinedInput-root': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                borderRadius: '12px',
-                                                transition: 'all 0.3s ease',
-                                                '&:hover': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                    },
-                                                },
-                                                '&.Mui-focused': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                        borderWidth: '2px',
-                                                    },
-                                                },
-                                            },
-                                            '& .MuiInputLabel-root': {
-                                                '&.Mui-focused': {
-                                                    color: theme.colors.primary,
-                                                },
-                                            },
-                                        }}
-                                        />
-                            </Grid>
-                            <Grid item xs={12} sm={4}>
-                                <TextField
-                                    fullWidth
-                                            label="Bank kartasi narx"
-                                    type="number"
-                                            name="priceCard"
-                                            value={formData.priceCard}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        },
-                                        '& .MuiInputLabel-root': {
-                                            '&.Mui-focused': {
-                                                color: theme.colors.primary,
-                                            },
-                                        },
-                                    }}
-                                />
-                            </Grid>
-                                    <Grid item xs={12} sm={4}>
-                                <TextField
-                                    fullWidth
-                                            label="Elektron narx"
-                                            type="number"
-                                            name="priceElectronic"
-                                            value={formData.priceElectronic}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        },
-                                        '& .MuiInputLabel-root': {
-                                            '&.Mui-focused': {
-                                                color: theme.colors.primary,
-                                            },
-                                        },
-                                    }}
-                                />
-                            </Grid>
-                                </>
-                            )}
-                            
-                            {/* Row 3: Tavsif */}
-                            <Grid item xs={12}>
-                                <TextField
-                                    fullWidth
-                                    label={t('booking_description')}
-                                    name="description"
-                                    value={formData.description}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    multiline
-                                    rows={3}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        },
-                                        '& .MuiInputLabel-root': {
-                                            '&.Mui-focused': {
-                                                color: theme.colors.primary,
-                                            },
-                                        },
-                                    }}
-                                />
                             </Grid>
 
                             {/* Row 4: Tanlangan xizmatlar jadvali */}
