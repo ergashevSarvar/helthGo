@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import uz.education.dto.DoctorAvailableTimesResponse;
 import uz.education.entity.Booking;
+import uz.education.entity.BookingServiceItem;
 import uz.education.entity.DoctorsWH;
 import uz.education.entity.Holiday;
 import uz.education.entity.User;
@@ -14,6 +15,7 @@ import uz.education.entity.Category;
 import uz.education.entity.TopCategory;
 import uz.education.entity.Partner;
 import uz.education.repository.BookingRepository;
+import uz.education.repository.BookingServiceItemRepository;
 import uz.education.repository.DoctorsWHRepository;
 import uz.education.repository.DoctorServicesRepository;
 import uz.education.repository.UserRepository;
@@ -39,6 +41,8 @@ public class BookingService {
 
     @Autowired
     private BookingRepository bookingRepository;
+    @Autowired
+    private BookingServiceItemRepository bookingServiceItemRepository;
     
     @Autowired
     private DoctorsWHRepository doctorsWHRepository;
@@ -593,7 +597,11 @@ public class BookingService {
     }
 
     public Map<String, Object> saveBooking(Booking booking) {
+        if (booking.getServiceItems() != null && !booking.getServiceItems().isEmpty()) {
+            booking.setPrice(calculateServiceItemsTotal(booking.getServiceItems()));
+        }
         Booking saved = bookingRepository.save(booking);
+        saveBookingServiceItems(saved, booking.getServiceItems());
         
         // If booking is paid (statusPayment = 1), cancel conflicting unpaid bookings
         if (saved.getStatusPayment() != null && saved.getStatusPayment() == 1) {
@@ -601,6 +609,58 @@ public class BookingService {
         }
         publishBookingChange("BOOKING_CREATED", saved.getId());
         return createEnhancedBookingResponse(saved);
+    }
+
+    private void saveBookingServiceItems(Booking booking, List<BookingServiceItem> items) {
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+        for (BookingServiceItem item : items) {
+            BookingServiceItem entity = new BookingServiceItem();
+            entity.setBookingId(booking.getId());
+            entity.setDoctorId(item.getDoctorId());
+            entity.setPartnerId(item.getPartnerId());
+            entity.setTopCategoryId(item.getTopCategoryId());
+            entity.setCategoryId(item.getCategoryId());
+            entity.setLowCategoryId(item.getLowCategoryId());
+            entity.setPrice(item.getPrice() != null ? item.getPrice() : 0);
+            entity.setStartTime(item.getStartTime());
+
+            if (item.getFinishTime() != null) {
+                entity.setFinishTime(item.getFinishTime());
+            } else if (item.getStartTime() != null && item.getLowCategoryId() != null) {
+                lowCategoryService.getLowCategoryById(item.getLowCategoryId()).ifPresent(lowCategory -> {
+                    Integer treatTime = lowCategory.getTreatTime();
+                    if (treatTime != null && treatTime > 0) {
+                        entity.setFinishTime(item.getStartTime().plusMinutes(treatTime));
+                    }
+                });
+            }
+
+            bookingServiceItemRepository.save(entity);
+        }
+    }
+
+    private Integer calculateServiceItemsTotal(List<BookingServiceItem> items) {
+        int total = 0;
+        for (BookingServiceItem item : items) {
+            if (item != null && item.getPrice() != null) {
+                total += item.getPrice();
+            }
+        }
+        return total;
+    }
+
+    private void replaceBookingServiceItems(Booking booking, List<BookingServiceItem> items) {
+        if (items == null) {
+            return;
+        }
+        List<BookingServiceItem> existing = bookingServiceItemRepository.findByBookingId(booking.getId());
+        for (BookingServiceItem item : existing) {
+            item.setDeleted(1);
+            bookingServiceItemRepository.save(item);
+        }
+        saveBookingServiceItems(booking, items);
     }
     
     /**
@@ -843,7 +903,11 @@ public class BookingService {
             booking.setStatus(bookingDetails.getStatus());
             booking.setStatusPayment(bookingDetails.getStatusPayment());
             booking.setDescription(bookingDetails.getDescription());
-            booking.setPrice(bookingDetails.getPrice());
+            if (bookingDetails.getServiceItems() != null && !bookingDetails.getServiceItems().isEmpty()) {
+                booking.setPrice(calculateServiceItemsTotal(bookingDetails.getServiceItems()));
+            } else {
+                booking.setPrice(bookingDetails.getPrice());
+            }
             booking.setStartTime(bookingDetails.getStartTime());
             booking.setFinishedTime(bookingDetails.getFinishedTime());
             booking.setNotes(bookingDetails.getNotes());
@@ -1014,15 +1078,11 @@ public class BookingService {
             }
         }
         
-        // 4. Get all bookings for this doctor on this date (not just pending, all active bookings)
+        // 4. Get all paid booking items for this doctor on this date
         LocalDateTime startOfDay = date.atStartOfDay();
         LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
-        List<Booking> allBookings = bookingRepository.findByDoctorId(doctorId).stream()
-            .filter(b -> b.getStartTime() != null && 
-                        !b.getStartTime().isBefore(startOfDay) && 
-                        b.getStartTime().isBefore(startOfNextDay) &&
-                        b.isDeleted() == 0)
-            .collect(Collectors.toList());
+        List<BookingServiceItem> allBookings = bookingServiceItemRepository
+            .findPaidByDoctorIdAndDate(doctorId, startOfDay, startOfNextDay);
         
         // 5. Check for partial day holidays and adjust working hours
         LocalTime adjustedStartTime = startTime;
@@ -1104,10 +1164,10 @@ public class BookingService {
             // Check if this slot conflicts with any booking
             boolean isBooked = false;
             
-            for (Booking booking : allBookings) {
-                if (booking.getStartTime() != null && booking.getFinishedTime() != null) {
+            for (BookingServiceItem booking : allBookings) {
+                if (booking.getStartTime() != null && booking.getFinishTime() != null) {
                     LocalDateTime bookingStart = booking.getStartTime();
-                    LocalDateTime bookingEnd = booking.getFinishedTime();
+                    LocalDateTime bookingEnd = booking.getFinishTime();
                     LocalDateTime slotEnd = slotDateTime.plusMinutes(20);
                     
                     // Check if slot overlaps with booking in any way:
@@ -1165,12 +1225,12 @@ public class BookingService {
      */
     private List<String> getAvailableTimeSlotsOptimized(
             String doctorId, LocalDate date, String time,
-            DoctorsWH doctorsWH, List<Holiday> holidays, List<Booking> allBookings) {
+            DoctorsWH doctorsWH, List<Holiday> holidays, List<BookingServiceItem> allBookings) {
         
         List<String> availableSlots = new ArrayList<>();
         
         // OPTIMIZATION: Sort bookings by start time for faster lookup
-        List<Booking> sortedBookings = new ArrayList<>(allBookings);
+        List<BookingServiceItem> sortedBookings = new ArrayList<>(allBookings);
         sortedBookings.sort((b1, b2) -> {
             if (b1.getStartTime() == null && b2.getStartTime() == null) return 0;
             if (b1.getStartTime() == null) return 1;
@@ -1319,13 +1379,13 @@ public class BookingService {
             LocalDateTime slotEnd = slotDateTime.plusMinutes(20);
             
             // OPTIMIZATION: Use sorted bookings for faster lookup with early exit
-            for (Booking booking : sortedBookings) {
-                if (booking.getStartTime() == null || booking.getFinishedTime() == null) {
+            for (BookingServiceItem booking : sortedBookings) {
+                if (booking.getStartTime() == null || booking.getFinishTime() == null) {
                     continue;
                 }
                 
                 LocalDateTime bookingStart = booking.getStartTime();
-                LocalDateTime bookingEnd = booking.getFinishedTime();
+                LocalDateTime bookingEnd = booking.getFinishTime();
                 
                 // Early exit: if booking starts after slot ends, no need to check further bookings
                 // (bookings are sorted by start time, so we can break here)
@@ -1828,22 +1888,20 @@ public class BookingService {
             }
         }
 
-        // Batch load all bookings for all doctors on this date
-        // OPTIMIZATION: Only load bookings if we have doctors to process
-        List<Booking> allBookings = new ArrayList<>();
+        // Batch load all paid booking items for all doctors on this date
+        List<BookingServiceItem> allBookings = new ArrayList<>();
         if (!doctorIds.isEmpty()) {
             LocalDateTime startOfDay = date.atStartOfDay();
             LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
             try {
-                allBookings = bookingRepository.findByDoctorIdInAndDate(doctorIds, startOfDay, startOfNextDay);
+                allBookings = bookingServiceItemRepository.findPaidByDoctorIdInAndDate(doctorIds, startOfDay, startOfNextDay);
             } catch (Exception e) {
-                System.err.println("Error loading bookings: " + e.getMessage());
-                // Continue with empty bookings list
+                System.err.println("Error loading booking items: " + e.getMessage());
                 allBookings = new ArrayList<>();
             }
         }
-        Map<String, List<Booking>> bookingsMap = new HashMap<>();
-        for (Booking booking : allBookings) {
+        Map<String, List<BookingServiceItem>> bookingsMap = new HashMap<>();
+        for (BookingServiceItem booking : allBookings) {
             String doctorId = booking.getDoctorId();
             if (doctorId != null) {
                 bookingsMap.computeIfAbsent(doctorId, k -> new ArrayList<>()).add(booking);
@@ -1864,7 +1922,7 @@ public class BookingService {
             try {
                 // Use optimized version with pre-loaded data
                 // Get bookings for this specific doctor (already filtered by date)
-                List<Booking> doctorBookings = bookingsMap.getOrDefault(doctorId, new ArrayList<>());
+                List<BookingServiceItem> doctorBookings = bookingsMap.getOrDefault(doctorId, new ArrayList<>());
                 
                 long doctorStartTime = System.currentTimeMillis();
                 List<String> availableTimes = getAvailableTimeSlotsOptimized(

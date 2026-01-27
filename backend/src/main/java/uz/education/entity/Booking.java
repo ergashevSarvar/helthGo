@@ -9,6 +9,7 @@ import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "BOOKING", indexes = {@Index(columnList = "id", unique = true)})
@@ -98,6 +99,9 @@ public class Booking extends AbstractAuditingEntity {
 
     @Column(name = "PARTNER_ID", length = 50, nullable = true)
     private String partnerId;
+
+    @Transient
+    private List<BookingServiceItem> serviceItems;
 
     public Integer getPriceCash() {
         return priceCash;
@@ -289,6 +293,14 @@ public class Booking extends AbstractAuditingEntity {
 
     public void setPartnerId(String partnerId) {
         this.partnerId = partnerId;
+    }
+
+    public List<BookingServiceItem> getServiceItems() {
+        return serviceItems;
+    }
+
+    public void setServiceItems(List<BookingServiceItem> serviceItems) {
+        this.serviceItems = serviceItems;
     }
 }
 

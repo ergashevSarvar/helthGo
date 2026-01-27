@@ -1708,8 +1708,41 @@ export default function Bookings() {
             }
 
             // Prepare booking data
-            // Use selectedTimeSlot if available, otherwise use startTime
-            const startTimeValue = formData.selectedTimeSlot || formData.startTime;
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            const currentDate = `${year}-${month}-${day}`;
+
+            if (selectedServiceRows.length === 0) {
+                toast.error('Kamida bitta xizmat tanlanishi kerak');
+                return;
+            }
+
+            const invalidRow = selectedServiceRows.find((row) => !row.doctorId || !row.timeSlot);
+            if (invalidRow) {
+                toast.error('Har bir xizmat uchun shifokor va vaqt tanlanishi shart');
+                return;
+            }
+
+            const normalizeTimeSlot = (slot) => {
+                const parts = String(slot || '').split(':');
+                const hour = (parts[0] || '0').padStart(2, '0');
+                const minute = (parts[1] || '0').padStart(2, '0');
+                return `${hour}:${minute}`;
+            };
+
+            const serviceItems = selectedServiceRows.map((row) => ({
+                doctorId: row.doctorId,
+                partnerId: row.partnerId || formData.partnerId || null,
+                topCategoryId: row.topCategoryId || null,
+                categoryId: row.categoryId || null,
+                lowCategoryId: Number(row.id),
+                price: row.price || 0,
+                startTime: `${currentDate}T${normalizeTimeSlot(row.timeSlot)}`,
+            }));
+
+            const startTimeValue = serviceItems[0]?.startTime || formData.selectedTimeSlot || formData.startTime;
             if (!startTimeValue) {
                 toast.error('Vaqt tanlanishi shart');
                 return;
@@ -1746,6 +1779,7 @@ export default function Bookings() {
                 startTime: startTimeValue,
                 finishedTime: formData.finishedTime,
                 partnerId: formData.partnerId || null,
+                serviceItems: serviceItems,
             };
 
             // Set payment type based on payment method
@@ -2894,6 +2928,9 @@ export default function Bookings() {
                                                     sx={{
                                                         '& .MuiSelect-select': {
                                                             textAlign: 'center',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            minHeight: 36,
                                                         },
                                                     }}
                                                 >
