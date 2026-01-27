@@ -233,10 +233,16 @@ export default function Bookings() {
         fetchCategories();
     }, []);
 
+    const prevSelectedRowsCountRef = useRef(0);
+
     useEffect(() => {
         if (!openDialog) return;
-        scrollServicePanelToBottom();
-    }, [openDialog, selectedServiceRows, selectedServiceTopCategory, selectedServiceCategory]);
+        const currentCount = selectedServiceRows.length;
+        if (currentCount !== prevSelectedRowsCountRef.current) {
+            scrollServicePanelToBottom();
+            prevSelectedRowsCountRef.current = currentCount;
+        }
+    }, [openDialog, selectedServiceRows.length]);
 
     useEffect(() => {
         applyFilters();
@@ -2969,7 +2975,7 @@ export default function Bookings() {
                                             <TableBody>
                                                 {selectedServiceRows.length === 0 ? (
                                                     <TableRow>
-                                                        <TableCell colSpan={5}>
+                                                        <TableCell colSpan={6}>
                                                             <Typography variant="body2" color="text.secondary">
                                                                 Hozircha xizmat tanlanmagan
                                                             </Typography>
@@ -3012,20 +3018,6 @@ export default function Bookings() {
                                                                     )}
                                                                 />
                                                             </TableCell>
-                                                            <TableCell sx={{ minWidth: 120 }}>
-                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                                                    <IconButton
-                                                                        size="small"
-                                                                        onClick={(event) => handleOpenTimePicker(event, row)}
-                                                                        sx={{ color: 'primary.main' }}
-                                                                    >
-                                                                        <AccessTimeIcon fontSize="small" />
-                                                                    </IconButton>
-                                                                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                                                        {row.timeSlot || '--'}
-                                                                    </Typography>
-                                                                </Box>
-                                                            </TableCell>
                                                             <TableCell sx={{ minWidth: 220 }}>
                                                                 <Autocomplete
                                                                     size="small"
@@ -3047,6 +3039,20 @@ export default function Bookings() {
                                                                         />
                                                                     )}
                                                                 />
+                                                            </TableCell>
+                                                            <TableCell sx={{ minWidth: 120 }}>
+                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                                    <IconButton
+                                                                        size="small"
+                                                                        onClick={(event) => handleOpenTimePicker(event, row)}
+                                                                        sx={{ color: 'primary.main' }}
+                                                                    >
+                                                                        <AccessTimeIcon fontSize="small" />
+                                                                    </IconButton>
+                                                                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                                                        {row.timeSlot || '--'}
+                                                                    </Typography>
+                                                                </Box>
                                                             </TableCell>
                                                         </TableRow>
                                                     ))
