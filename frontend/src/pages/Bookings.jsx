@@ -169,6 +169,20 @@ export default function Bookings() {
     const { t, i18n } = useTranslation();
     const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const isViewMode = dialogMode === 'view';
+    const checkLocale = i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ';
+
+    const checkItems = useMemo(() => {
+        if (!checkBooking) return [];
+        if (checkBooking.serviceItems?.length) return checkBooking.serviceItems;
+        return [{
+            id: checkBooking.id,
+            lowCategoryId: checkBooking.lowCategoryId,
+            price: checkBooking.price,
+            startTime: checkBooking.startTime,
+            doctorId: checkBooking.doctorId,
+            partnerId: checkBooking.partnerId,
+        }];
+    }, [checkBooking]);
     
     // Get current date in YYYY-MM-DD format
     const getCurrentDate = () => {
@@ -3964,7 +3978,7 @@ export default function Bookings() {
                             <DescriptionIcon sx={{ fontSize: 28 }} />
                         </Box>
                         <Typography variant="h6" fontWeight="bold">
-                            СЧЁТ / Чек
+                            {t('check_dialog_title')}
                         </Typography>
                     </Box>
                 </DialogTitle>
@@ -3975,207 +3989,179 @@ export default function Bookings() {
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                 }}>
-                    {checkBooking && (
-                        <Box 
-                            id="check-content"
-                            sx={{
-                                width: '100%',
-                                maxWidth: '400px',
-                                margin: '0 auto',
-                                fontFamily: 'monospace',
-                                fontSize: '14px',
-                                lineHeight: '1.4',
-                                '@media print': {
-                                    maxWidth: '100%',
-                                    margin: 0,
-                                    fontSize: '11px !important',
-                                    lineHeight: '1.3 !important',
-                                }
-                            }}
-                        >
-                            {/* Header with Date/Time */}
-                            <Box sx={{ textAlign: 'left', mb: 2, fontSize: '12px' }}>
-                                {(() => {
-                                    const now = new Date();
-                                    const date = now.toLocaleDateString('ru-RU', { 
-                                        day: '2-digit', 
-                                        month: '2-digit', 
-                                        year: 'numeric' 
-                                    });
-                                    const time = now.toLocaleTimeString('ru-RU', { 
-                                        hour: '2-digit', 
-                                        minute: '2-digit' 
-                                    });
-                                    return `${date}, ${time}`;
-                                })()}
-                            </Box>
-
-                            {/* Logo */}
-                            <Box sx={{ textAlign: 'center', mb: 2 }}>
-                                <Box
-                                    component="img"
-                                    src={logoImage}
-                                    alt="Logo"
-                                    sx={{
-                                        maxWidth: '120px',
-                                        height: 'auto',
-                                        '@media print': {
-                                            maxWidth: '35mm !important',
-                                            width: '35mm !important',
-                                            height: 'auto !important',
-                                        }
-                                    }}
-                                />
-                            </Box>
-
-                            {/* Clinic Information */}
-                            <Box sx={{ textAlign: 'center', mb: 2, fontSize: '13px' }}>
-                                <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
-                                    Манзил: Тошкент шахри, Яшнобод тумани
-                                </Typography>
-                                <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
-                                    Алимкент 1 тор 33/2
-                                </Typography>
-                                <Typography variant="body2">
-                                    Тел: (90) 973 44 43
-                                </Typography>
-                            </Box>
-
-                            {/* Separator */}
-                            <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
-
-                            {/* Receipt Title */}
-                            <Typography 
-                                variant="h6" 
-                                sx={{ 
-                                    textAlign: 'center', 
-                                    fontWeight: 'bold', 
-                                    mb: 2,
-                                    fontSize: '16px'
-                                }}
-                            >
-                                СЧЁТ
-                            </Typography>
-
-                            {/* Patient Information */}
-                            <Box sx={{ mb: 2 }}>
-                                <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                    Пациент: {getPatientFullName(checkBooking.patientId)}
-                                </Typography>
-                                <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                    {(() => {
-                                        const startTime = checkBooking.startTime 
-                                            ? new Date(checkBooking.startTime) 
-                                            : null;
-                                        if (startTime && !isNaN(startTime)) {
-                                            return `Дата приёма: ${startTime.toLocaleDateString('ru-RU', {
-                                                day: '2-digit',
-                                                month: '2-digit',
-                                                year: 'numeric'
-                                            })}`;
-                                        }
-                                        return 'Дата приёма: - - -';
-                                    })()}
-                                </Typography>
-                                <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                    {(() => {
-                                        const items = checkBooking.serviceItems?.length
-                                            ? checkBooking.serviceItems
-                                            : [{ doctorId: checkBooking.doctorId }];
-                                        const rooms = items
-                                            .map((item) => {
-                                                const doctor = doctors.find((doc) => String(doc.id) === String(item.doctorId));
-                                                return doctor?.room !== null && doctor?.room !== undefined ? String(doctor.room) : null;
-                                            })
-                                            .filter(Boolean);
-                                        const uniqueRooms = Array.from(new Set(rooms));
-                                        return `Xona: ${uniqueRooms.length ? uniqueRooms.join(', ') : '-'}`;
-                                    })()}
-                                </Typography>
-                                <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                    Доктор: {getDoctorFullName(checkBooking.doctorId)}
-                                </Typography>
-                            </Box>
-
-                            {/* Separator */}
-                            <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
-
-                            {/* Service Table Header */}
-                            <Box sx={{ 
-                                display: 'flex', 
-                                justifyContent: 'space-between',
-                                mb: 1,
-                                fontWeight: 'bold',
-                                fontSize: '13px'
-                            }}>
-                                <Typography variant="body2" sx={{ width: '30px' }}>№</Typography>
-                                <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>Услуга</Typography>
-                                <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>Время</Typography>
-                                <Typography variant="body2" sx={{ width: '60px', textAlign: 'center' }}>Комната</Typography>
-                                <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>Цена</Typography>
-                            </Box>
-
-                            {(checkBooking.serviceItems?.length ? checkBooking.serviceItems : [
-                                {
-                                    id: checkBooking.id,
-                                    lowCategoryId: checkBooking.lowCategoryId,
-                                    price: checkBooking.price,
-                                    startTime: checkBooking.startTime,
-                                    doctorId: checkBooking.doctorId,
-                                }
-                            ]).map((item, index) => {
-                                const start = item.startTime ? new Date(item.startTime) : null;
-                                const timeText = start && !isNaN(start)
-                                    ? start.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+                    {checkItems.length > 0 && (
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                            {checkItems.map((item, index) => {
+                                const startTime = item.startTime ? new Date(item.startTime) : null;
+                                const visitDate = startTime && !isNaN(startTime)
+                                    ? startTime.toLocaleDateString(checkLocale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+                                    : '- - -';
+                                const visitTime = startTime && !isNaN(startTime)
+                                    ? startTime.toLocaleTimeString(checkLocale, { hour: '2-digit', minute: '2-digit' })
                                     : '--:--';
                                 const doctor = doctors.find((doc) => String(doc.id) === String(item.doctorId));
                                 const roomText = doctor?.room !== null && doctor?.room !== undefined ? String(doctor.room) : '-';
                                 return (
                                     <Box
-                                        key={`${item.id || item.lowCategoryId}-${index}`}
+                                        key={`${item.id || item.lowCategoryId || index}`}
+                                        className="check-content"
                                         sx={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            mb: 1,
-                                            fontSize: '13px',
+                                            width: '100%',
+                                            maxWidth: '400px',
+                                            margin: '0 auto',
+                                            fontFamily: 'monospace',
+                                            fontSize: '14px',
+                                            lineHeight: '1.4',
+                                            pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
                                             '@media print': {
-                                                display: 'flex !important',
-                                                visibility: 'visible !important',
+                                                maxWidth: '100%',
+                                                margin: 0,
+                                                fontSize: '11px !important',
+                                                lineHeight: '1.3 !important',
+                                                pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
                                             },
                                         }}
                                     >
-                                        <Typography variant="body2" sx={{ width: '30px' }}>{index + 1}</Typography>
-                                        <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>
-                                            {getLowCategoryName(item.lowCategoryId) || 'Noma\'lum xizmat'}
+                                        {/* Header with Date/Time */}
+                                        <Box sx={{ textAlign: 'left', mb: 2, fontSize: '12px' }}>
+                                            {(() => {
+                                                const now = new Date();
+                                                const date = now.toLocaleDateString(checkLocale, {
+                                                    day: '2-digit',
+                                                    month: '2-digit',
+                                                    year: 'numeric',
+                                                });
+                                                const time = now.toLocaleTimeString(checkLocale, {
+                                                    hour: '2-digit',
+                                                    minute: '2-digit',
+                                                });
+                                                return `${date}, ${time}`;
+                                            })()}
+                                        </Box>
+
+                                        {/* Logo */}
+                                        <Box sx={{ textAlign: 'center', mb: 2 }}>
+                                            <Box
+                                                component="img"
+                                                src={logoImage}
+                                                alt="Logo"
+                                                sx={{
+                                                    maxWidth: '120px',
+                                                    height: 'auto',
+                                                    '@media print': {
+                                                        maxWidth: '35mm !important',
+                                                        width: '35mm !important',
+                                                        height: 'auto !important',
+                                                    },
+                                                }}
+                                            />
+                                        </Box>
+
+                                        {/* Clinic Information */}
+                                        <Box sx={{ textAlign: 'center', mb: 2, fontSize: '13px' }}>
+                                            <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
+                                                {t('check_address_line1')}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
+                                                {t('check_address_line2')}
+                                            </Typography>
+                                            <Typography variant="body2">
+                                                {t('check_phone')}: (90) 973 44 43
+                                            </Typography>
+                                        </Box>
+
+                                        {/* Separator */}
+                                        <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+
+                                        {/* Receipt Title */}
+                                        <Typography
+                                            variant="h6"
+                                            sx={{
+                                                textAlign: 'center',
+                                                fontWeight: 'bold',
+                                                mb: 2,
+                                                fontSize: '16px',
+                                            }}
+                                        >
+                                            {t('check_title')}
                                         </Typography>
-                                        <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>
-                                            {timeText}
-                                        </Typography>
-                                        <Typography variant="body2" sx={{ width: '60px', textAlign: 'center' }}>
-                                            {roomText}
-                                        </Typography>
-                                        <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>
-                                            {item.price ? item.price.toLocaleString() : '0'}
-                                        </Typography>
+
+                                        {/* Patient Information */}
+                                        <Box sx={{ mb: 2 }}>
+                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                                {t('check_patient')}: {getPatientFullName(checkBooking.patientId)}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                                {t('check_visit_date')}: {visitDate}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                                {t('check_room')}: {roomText}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                                {t('check_doctor')}: {getDoctorFullName(item.doctorId)}
+                                            </Typography>
+                                        </Box>
+
+                                        {/* Separator */}
+                                        <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+
+                                        {/* Service Table Header */}
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                mb: 1,
+                                                fontWeight: 'bold',
+                                                fontSize: '13px',
+                                            }}
+                                        >
+                                            <Typography variant="body2" sx={{ width: '30px' }}>{t('check_service_no')}</Typography>
+                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>{t('check_service')}</Typography>
+                                            <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>{t('check_time')}</Typography>
+                                            <Typography variant="body2" sx={{ width: '60px', textAlign: 'center' }}>{t('check_room_col')}</Typography>
+                                            <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>{t('check_price')}</Typography>
+                                        </Box>
+
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                mb: 1,
+                                                fontSize: '13px',
+                                                '@media print': {
+                                                    display: 'flex !important',
+                                                    visibility: 'visible !important',
+                                                },
+                                            }}
+                                        >
+                                            <Typography variant="body2" sx={{ width: '30px' }}>1</Typography>
+                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>
+                                                {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>
+                                                {visitTime}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ width: '60px', textAlign: 'center' }}>
+                                                {roomText}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>
+                                                {item.price ? item.price.toLocaleString() : '0'}
+                                            </Typography>
+                                        </Box>
+
+                                        {/* Separator */}
+                                        <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+
+                                        {/* Total */}
+                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '14px' }}>
+                                            <Typography variant="body2">{t('check_total')}:</Typography>
+                                            <Typography variant="body2">
+                                                {item.price ? item.price.toLocaleString() : '0'} {t('sum')}
+                                            </Typography>
+                                        </Box>
                                     </Box>
                                 );
                             })}
-
-                            {/* Separator */}
-                            <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
-
-                            {/* Total */}
-                            <Box sx={{ 
-                                display: 'flex', 
-                                justifyContent: 'space-between',
-                                fontWeight: 'bold',
-                                fontSize: '14px'
-                            }}>
-                                <Typography variant="body2">ИТОГО:</Typography>
-                                <Typography variant="body2">
-                                    {checkBooking.price ? checkBooking.price.toLocaleString() : '0'} сум
-                                </Typography>
-                            </Box>
                         </Box>
                     )}
                 </DialogContent>
@@ -4219,7 +4205,7 @@ export default function Bookings() {
                             },
                         }}
                     >
-                        Печать / Печат
+                        {t('check_print')}
                     </Button>
                 </DialogActions>
             </Dialog>
@@ -4295,7 +4281,7 @@ export default function Bookings() {
                         width: 100% !important;
                         max-width: 100% !important;
                     }
-                    #check-content {
+                    .check-content {
                         position: relative !important;
                         left: 0 !important;
                         top: 0 !important;
@@ -4309,32 +4295,32 @@ export default function Bookings() {
                         font-size: 10px !important;
                         line-height: 1.2 !important;
                     }
-                    #check-content * {
+                    .check-content * {
                         visibility: visible !important;
                         color: black !important;
                         background: white !important;
                     }
-                    #check-content .MuiBox-root,
-                    #check-content .MuiTypography-root {
+                    .check-content .MuiBox-root,
+                    .check-content .MuiTypography-root {
                         visibility: visible !important;
                         font-size: inherit !important;
                     }
-                    #check-content .MuiBox-root[style*="display: flex"] {
+                    .check-content .MuiBox-root[style*="display: flex"] {
                         display: flex !important;
                     }
-                    #check-content img {
+                    .check-content img {
                         max-width: 35mm !important;
                         width: 35mm !important;
                         height: auto !important;
                     }
-                    #check-content .MuiTypography-h6 {
+                    .check-content .MuiTypography-h6 {
                         font-size: 12px !important;
                         font-weight: bold !important;
                     }
-                    #check-content .MuiTypography-body2 {
+                    .check-content .MuiTypography-body2 {
                         font-size: 10px !important;
                     }
-                    #check-content .MuiBox-root[style*="fontSize"] {
+                    .check-content .MuiBox-root[style*="fontSize"] {
                         font-size: 10px !important;
                     }
                 }
