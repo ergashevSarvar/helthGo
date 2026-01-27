@@ -24,7 +24,6 @@ import {
     TableContainer,
     TableHead,
     TableRow,
-    Checkbox,
     CircularProgress,
     Grid,
     InputAdornment,
@@ -793,6 +792,22 @@ export default function Bookings() {
             );
         });
     }, [categories, serviceSearchText, filteredLowCategoriesForServices, i18n.language]);
+
+    useEffect(() => {
+        if (!openDialog || dialogMode !== 'create') return;
+        if (selectedServiceTopCategory || topCategories.length === 0) return;
+
+        const defaultTopCategory = topCategories.find((topCat) => {
+            const name = getTopCategoryDisplayName(topCat).toLowerCase();
+            return name.includes('labarator') || name.includes('laborator');
+        });
+
+        const targetTopCategory = defaultTopCategory || topCategories[0];
+        if (targetTopCategory) {
+            setSelectedServiceTopCategory(targetTopCategory.id);
+            setSelectedServiceCategory(null);
+        }
+    }, [openDialog, dialogMode, topCategories, selectedServiceTopCategory, i18n.language]);
 
     useEffect(() => {
         if (!selectedServiceTopCategory) return;
