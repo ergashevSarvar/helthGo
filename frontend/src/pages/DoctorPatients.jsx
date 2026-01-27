@@ -35,6 +35,7 @@ import {
     Description as ReportIcon,
     Close as CloseIcon,
     Save as SaveIcon,
+    Print as PrintIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -1170,6 +1171,89 @@ export default function DoctorPatients() {
         }
     };
 
+    const handlePrint = () => {
+        const pages = previewPageRefs.current.filter(Boolean);
+        if (pages.length === 0) {
+            toast.error('Chop etish uchun sahifa topilmadi', {
+                position: 'top-right',
+                autoClose: 3000,
+            });
+            return;
+        }
+
+        // Create a print container
+        const printContainer = document.createElement('div');
+        printContainer.id = 'print-container';
+        printContainer.style.position = 'absolute';
+        printContainer.style.left = '-9999px';
+        printContainer.style.top = '-9999px';
+        printContainer.style.width = '210mm';
+        
+        // Clone all preview pages
+        pages.forEach((page) => {
+            const clonedPage = page.cloneNode(true);
+            // Remove elevation and adjust styles for print
+            clonedPage.style.boxShadow = 'none';
+            clonedPage.style.margin = '0';
+            clonedPage.style.marginBottom = '20mm';
+            printContainer.appendChild(clonedPage);
+        });
+
+        document.body.appendChild(printContainer);
+
+        // Add print styles
+        const printStyle = document.createElement('style');
+        printStyle.id = 'print-styles';
+        printStyle.textContent = `
+            @media print {
+                @page {
+                    size: A4;
+                    margin: 0;
+                }
+                body * {
+                    visibility: hidden;
+                }
+                #print-container,
+                #print-container * {
+                    visibility: visible;
+                }
+                #print-container {
+                    position: absolute;
+                    left: 0;
+                    top: 0;
+                    width: 100%;
+                }
+                #print-container > * {
+                    page-break-after: always;
+                }
+                #print-container > *:last-child {
+                    page-break-after: auto;
+                }
+            }
+        `;
+        document.head.appendChild(printStyle);
+
+        // Trigger print
+        window.print();
+
+        // Clean up after print dialog closes
+        const cleanup = () => {
+            if (printContainer && printContainer.parentNode) {
+                printContainer.parentNode.removeChild(printContainer);
+            }
+            const style = document.getElementById('print-styles');
+            if (style && style.parentNode) {
+                style.parentNode.removeChild(style);
+            }
+        };
+
+        // Clean up after a delay (in case print dialog is cancelled)
+        setTimeout(cleanup, 1000);
+        
+        // Also clean up when print dialog closes (works in most browsers)
+        window.addEventListener('afterprint', cleanup, { once: true });
+    };
+
     return (
         <ModernLayout
             user={userData}
@@ -1817,6 +1901,19 @@ export default function DoctorPatients() {
                                     }}
                                 >
                                     {t('report_pdf_download') || 'PDF yuklab olish'}
+                                </Button>
+                                <Button
+                                    variant="outlined"
+                                    onClick={handlePrint}
+                                    startIcon={<PrintIcon />}
+                                    sx={{
+                                        borderRadius: '8px',
+                                        textTransform: 'none',
+                                        fontWeight: 600,
+                                        px: 2,
+                                    }}
+                                >
+                                    {t('print') || 'Chop etish'}
                                 </Button>
                                 <IconButton 
                                     onClick={handleCloseReport} 
