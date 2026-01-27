@@ -720,11 +720,44 @@ export default function Bookings() {
     };
 
     const normalizeGenderValue = (value) => {
-        const normalized = (value || '').toString().toLowerCase();
-        if (['m', 'male', 'erkak'].includes(normalized)) return 'Erkak';
-        if (['f', 'female', 'ayol'].includes(normalized)) return 'Ayol';
+        const normalized = (value || '').toString().trim().toLowerCase();
+        if (['m', 'male', 'erkak', 'man', 'м', 'erkaklar'].includes(normalized)) return 'Erkak';
+        if (['f', 'female', 'ayol', 'woman', 'ж', 'ayollar'].includes(normalized)) return 'Ayol';
         return value || '';
     };
+
+    useEffect(() => {
+        if (!formData.patientId) return;
+        const patient = patients.find((p) => String(p.id) === String(formData.patientId));
+        if (!patient) return;
+        let patientPhone = patient.phone || patient.phone1 || patient.login || '';
+        if (patientPhone && !patientPhone.startsWith('+')) {
+            patientPhone = '+' + patientPhone;
+        }
+        const patientName = [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ');
+        const patientGender = normalizeGenderValue(patient.gender || patient.sex || patient.genderType || '');
+        const patientBirthDate = patient.birthDate || patient.birth_date || patient.birthdate || '';
+        setFormData((prev) => {
+            if (
+                prev.patientPhone === patientPhone &&
+                prev.patientGender === patientGender &&
+                prev.patientBirthDate === patientBirthDate &&
+                prev.patientName === patientName
+            ) {
+                return prev;
+            }
+            return {
+                ...prev,
+                patientName: patientName,
+                patientPhone: patientPhone,
+                patientGender: patientGender,
+                patientBirthDate: patientBirthDate,
+            };
+        });
+        if (patientName) {
+            setPatientSearchValue(patientName);
+        }
+    }, [formData.patientId, patients]);
 
     const getLowCategoryDisplayName = (lowCat) => {
         if (!lowCat) return '';
