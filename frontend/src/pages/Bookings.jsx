@@ -3039,15 +3039,16 @@ export default function Bookings() {
                                             </Box>
                                         </Box>
                                         <Box>
-                                            <Box sx={{
-                                                display: 'grid',
-                                                gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
-                                                gridAutoRows: 'max-content',
-                                                alignContent: 'flex-start',
-                                                alignItems: 'start',
-                                                justifyItems: 'start',
-                                                gap: 0.3,
-                                            }}>
+                                        <Box sx={{
+                                            display: 'grid',
+                                            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                                            gridAutoRows: 'max-content',
+                                            alignContent: 'flex-start',
+                                            alignItems: 'start',
+                                            justifyItems: 'start',
+                                            columnGap: 1.5,
+                                            rowGap: 0.75,
+                                        }}>
                                                 {filteredLowCategoriesForServices.map((lowCat) => {
                                                     const isActive = selectedServiceRows.some((row) => row.id === String(lowCat.id));
                                                     return (
