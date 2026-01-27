@@ -200,7 +200,17 @@ export default function Bookings() {
     });
     const apiRef = useGridApiRef();
     const bookingsFetchRef = useRef(null);
+    const servicePanelRef = useRef(null);
     const stompClientRef = useRef(null);
+
+    const scrollServicePanelToBottom = () => {
+        requestAnimationFrame(() => {
+            const panel = servicePanelRef.current;
+            if (panel) {
+                panel.scrollTop = panel.scrollHeight;
+            }
+        });
+    };
 
     useEffect(() => {
         // Set favicon
@@ -216,6 +226,11 @@ export default function Bookings() {
         fetchPartners();
         fetchCategories();
     }, []);
+
+    useEffect(() => {
+        if (!openDialog) return;
+        scrollServicePanelToBottom();
+    }, [openDialog, selectedServiceRows, selectedServiceTopCategory, selectedServiceCategory]);
 
     useEffect(() => {
         applyFilters();
@@ -2328,7 +2343,7 @@ export default function Bookings() {
                         </IconButton>
                     </Box>
                     <Divider />
-                    <Box sx={{ flex: 1, overflowY: 'auto', px: 3, py: 2 }}>
+                    <Box ref={servicePanelRef} sx={{ flex: 1, overflowY: 'auto', px: 3, py: 2 }}>
                         {dialogLoading ? (
                             <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
                                 <CircularProgress />
@@ -2951,7 +2966,7 @@ export default function Bookings() {
                                             Jami xizmatlar: {selectedServiceRows.length} ta
                                         </Typography>
                                         <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
-                                            Jami narx: {selectedServicesTotal.toLocaleString('uz-UZ')}
+                                            {selectedServicesTotal.toLocaleString('uz-UZ')}
                                         </Typography>
                                     </Box>
                                 </Paper>
