@@ -648,20 +648,6 @@ export default function Bookings() {
         });
     };
 
-    const toggleServicesByIds = (lowCategoryIds, shouldSelect) => {
-        const idSet = new Set((lowCategoryIds || []).map((id) => String(id)));
-        setSelectedServiceRows((prev) => {
-            if (shouldSelect) {
-                const existingIds = new Set(prev.map((row) => row.id));
-                const rowsToAdd = lowCategories
-                    .filter((lowCat) => idSet.has(String(lowCat.id)) && !existingIds.has(String(lowCat.id)))
-                    .map((lowCat) => buildServiceRow(lowCat));
-                return [...prev, ...rowsToAdd];
-            }
-            return prev.filter((row) => !idSet.has(row.id));
-        });
-    };
-
     const updateServiceRow = (rowId, updates) => {
         setSelectedServiceRows((prev) =>
             prev.map((row) => (row.id === String(rowId) ? { ...row, ...updates } : row))
@@ -2593,7 +2579,21 @@ export default function Bookings() {
                                             />
                                         </Grid>
                                         <Grid item xs={12} sm={3}>
-                                            <FormControl fullWidth>
+                                            <FormControl
+                                                fullWidth
+                                                sx={{
+                                                    '& .MuiOutlinedInput-root': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5',
+                                                        borderRadius: '12px',
+                                                        '&:hover': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : '#eeeeee',
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        },
+                                                    },
+                                                }}
+                                            >
                                                 <InputLabel>Bemor jinsi</InputLabel>
                                                 <Select
                                                     name="patientGender"
@@ -2842,7 +2842,17 @@ export default function Bookings() {
                                         borderRadius: '10px',
                                         overflow: 'hidden',
                                     }}>
-                                        <Table size="small">
+                                        <Table
+                                            size="small"
+                                            sx={{
+                                                borderCollapse: 'collapse',
+                                                '& th, & td': {
+                                                    border: isDark
+                                                        ? '1px solid rgba(255,255,255,0.12)'
+                                                        : '1px solid rgba(0,0,0,0.08)',
+                                                },
+                                            }}
+                                        >
                                             <TableHead>
                                                 <TableRow>
                                                     <TableCell sx={{ fontWeight: 600 }}>№</TableCell>
@@ -2955,47 +2965,22 @@ export default function Bookings() {
                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
                                             {filteredTopCategoriesForServices.map((topCat) => {
-                                                    const isActive = String(selectedServiceTopCategory) === String(topCat.id);
-                                                    const topCategoryServiceIds = getLowCategoryIdsByTopCategory(topCat.id);
-                                                    const isTopChecked = topCategoryServiceIds.length > 0 &&
-                                                        topCategoryServiceIds.every((id) => selectedServiceRows.some((row) => row.id === id));
-                                                    const isTopIndeterminate = topCategoryServiceIds.some((id) => selectedServiceRows.some((row) => row.id === id)) && !isTopChecked;
-                                                    return (
-                                                        <Button
-                                                            key={topCat.id}
-                                                            size="small"
-                                                            variant={isActive ? 'contained' : 'outlined'}
-                                                            onClick={() => {
-                                                                setSelectedServiceTopCategory(topCat.id);
-                                                                setSelectedServiceCategory(null);
-                                                            }}
-                                                            sx={{ textTransform: 'none', fontWeight: 500 }}
-                                                        >
-                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                                                                <Checkbox
-                                                                    size="small"
-                                                                    checked={isTopChecked}
-                                                                    indeterminate={isTopIndeterminate}
-                                                                    onClick={(event) => {
-                                                                        event.stopPropagation();
-                                                                        toggleServicesByIds(topCategoryServiceIds, !isTopChecked);
-                                                                        setSelectedServiceTopCategory(topCat.id);
-                                                                    }}
-                                                                    sx={{
-                                                                        p: 0,
-                                                                        '& svg': { fontSize: 16 },
-                                                                        color: isActive ? '#fff' : theme.colors.primary,
-                                                                        '&.Mui-checked': { color: isActive ? '#fff' : theme.colors.primary },
-                                                                        '&.MuiCheckbox-indeterminate': { color: isActive ? '#fff' : theme.colors.primary },
-                                                                    }}
-                                                                />
-                                                                <span>
-                                                                    {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
-                                                                </span>
-                                                            </Box>
-                                                        </Button>
-                                                    );
-                                                })}
+                                                const isActive = String(selectedServiceTopCategory) === String(topCat.id);
+                                                return (
+                                                    <Button
+                                                        key={topCat.id}
+                                                        size="small"
+                                                        variant={isActive ? 'contained' : 'outlined'}
+                                                        onClick={() => {
+                                                            setSelectedServiceTopCategory(topCat.id);
+                                                            setSelectedServiceCategory(null);
+                                                        }}
+                                                        sx={{ textTransform: 'none', fontWeight: 500 }}
+                                                    >
+                                                        {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
+                                                    </Button>
+                                                );
+                                            })}
                                             <TextField
                                                 size="small"
                                                 placeholder={i18n.language === 'ru' ? 'Поиск' : 'Qidiruv'}
@@ -3008,7 +2993,7 @@ export default function Bookings() {
                                                         </InputAdornment>
                                                     ),
                                                 }}
-                                                sx={{ minWidth: 220 }}
+                                                sx={{ minWidth: 320, ml: 'auto' }}
                                             />
                                         </Box>
                                         <Box>
@@ -3026,10 +3011,6 @@ export default function Bookings() {
                                                     })
                                                     .map((cat) => {
                                                         const isActive = String(selectedServiceCategory) === String(cat.id);
-                                                        const categoryServiceIds = getLowCategoryIdsByCategory(cat.id);
-                                                        const isCategoryChecked = categoryServiceIds.length > 0 &&
-                                                            categoryServiceIds.every((id) => selectedServiceRows.some((row) => row.id === id));
-                                                        const isCategoryIndeterminate = categoryServiceIds.some((id) => selectedServiceRows.some((row) => row.id === id)) && !isCategoryChecked;
                                                         return (
                                                             <Button
                                                                 key={cat.id}
@@ -3038,28 +3019,7 @@ export default function Bookings() {
                                                                 onClick={() => setSelectedServiceCategory(cat.id)}
                                                                 sx={{ textTransform: 'none', fontWeight: 500 }}
                                                             >
-                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                                                                    <Checkbox
-                                                                        size="small"
-                                                                        checked={isCategoryChecked}
-                                                                        indeterminate={isCategoryIndeterminate}
-                                                                        onClick={(event) => {
-                                                                            event.stopPropagation();
-                                                                            toggleServicesByIds(categoryServiceIds, !isCategoryChecked);
-                                                                            setSelectedServiceCategory(cat.id);
-                                                                        }}
-                                                                        sx={{
-                                                                            p: 0,
-                                                                            '& svg': { fontSize: 16 },
-                                                                            color: isActive ? '#fff' : theme.colors.primary,
-                                                                            '&.Mui-checked': { color: isActive ? '#fff' : theme.colors.primary },
-                                                                            '&.MuiCheckbox-indeterminate': { color: isActive ? '#fff' : theme.colors.primary },
-                                                                        }}
-                                                                    />
-                                                                    <span>
-                                                                        {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
-                                                                    </span>
-                                                                </Box>
+                                                                {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
                                                             </Button>
                                                         );
                                                     })}
