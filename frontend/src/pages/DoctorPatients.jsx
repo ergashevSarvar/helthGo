@@ -25,6 +25,8 @@ import {
     Grid,
     useTheme as useMuiTheme,
     Autocomplete,
+    Tooltip,
+    Skeleton,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -88,6 +90,16 @@ export default function DoctorPatients() {
     const [savingReport, setSavingReport] = useState(false);
     const [isReadOnly, setIsReadOnly] = useState(false); // Admin va superadmin uchun faqat ko'rish rejimi
     const [reportContent, setReportContent] = useState('');
+    const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
+    const [templateName, setTemplateName] = useState('');
+    const [savingTemplate, setSavingTemplate] = useState(false);
+    const [templateNameError, setTemplateNameError] = useState('');
+    const [templates, setTemplates] = useState([]);
+    const [templatesLoading, setTemplatesLoading] = useState(false);
+    const [selectedTemplate, setSelectedTemplate] = useState(null);
+    const [templatePreviewOpenId, setTemplatePreviewOpenId] = useState(null);
+    const [templatePreviewLoadingId, setTemplatePreviewLoadingId] = useState(null);
+    const [templatePreviewCache, setTemplatePreviewCache] = useState({});
     const [qrLogoData, setQrLogoData] = useState('');
     const { t, i18n } = useTranslation();
     const wordInputRef = useRef(null);
@@ -840,6 +852,116 @@ export default function DoctorPatients() {
         setReportBooking(null);
         setMedicalReportId(null);
         setReportContent('');
+        setTemplateDialogOpen(false);
+        setTemplateName('');
+        setTemplateNameError('');
+        setSelectedTemplate(null);
+    };
+
+    const fetchTemplates = useCallback(async (doctorId) => {
+        if (!doctorId) return;
+        try {
+            setTemplatesLoading(true);
+            const response = await api.get(`/api/medical-report-template/by-doctor/${doctorId}`);
+            if (response.data?.resultCode === 0) {
+                setTemplates(response.data.data || []);
+                setTemplatePreviewCache({});
+            } else {
+                setTemplates([]);
+            }
+        } catch (error) {
+            console.error('Error fetching templates:', error);
+            setTemplates([]);
+        } finally {
+            setTemplatesLoading(false);
+        }
+    }, []);
+
+    const fetchTemplatePreview = useCallback(async (templateId) => {
+        if (!templateId) return;
+        if (templatePreviewCache[templateId]) return;
+        try {
+            setTemplatePreviewLoadingId(templateId);
+            const response = await api.get(`/api/medical-report-template/${templateId}`);
+            if (response.data?.resultCode === 0 && response.data?.data) {
+                setTemplatePreviewCache((prev) => ({
+                    ...prev,
+                    [templateId]: response.data.data?.content || '',
+                }));
+            }
+        } catch (error) {
+            console.error('Error fetching template preview:', error);
+        } finally {
+            setTemplatePreviewLoadingId((prev) => (prev === templateId ? null : prev));
+        }
+    }, [templatePreviewCache]);
+
+    useEffect(() => {
+        if (!reportDrawerOpen) return;
+        const doctorId = reportBooking?.doctorId || reportBooking?.doctor?.id || userData?.id;
+        if (doctorId) {
+            fetchTemplates(doctorId);
+        }
+    }, [reportDrawerOpen, reportBooking, userData, fetchTemplates]);
+
+    const handleOpenTemplateDialog = () => {
+        setTemplateName('');
+        setTemplateNameError('');
+        setTemplateDialogOpen(true);
+    };
+
+    const handleCloseTemplateDialog = () => {
+        if (savingTemplate) return;
+        setTemplateDialogOpen(false);
+        setTemplateNameError('');
+    };
+
+    const handleSaveTemplate = async () => {
+        const name = (templateName || '').trim();
+        if (!name) {
+            setTemplateNameError(t('template_name_required') || 'Template nomini kiriting');
+            return;
+        }
+        const doctorId = reportBooking?.doctorId || reportBooking?.doctor?.id || userData?.id;
+        if (!doctorId) {
+            toast.error(t('doctor_not_found') || 'Shifokor topilmadi', {
+                position: 'top-center',
+                autoClose: 2000,
+            });
+            return;
+        }
+        try {
+            setSavingTemplate(true);
+            const response = await api.post('/api/medical-report-template/save', {
+                doctorId,
+                templateName: name,
+                content: reportContent || '',
+            });
+            if (response.data?.resultCode === 0) {
+                toast.success(t('template_saved') || 'Shablon saqlandi', {
+                    position: 'top-center',
+                    autoClose: 2000,
+                });
+                setTemplateDialogOpen(false);
+                setTemplateNameError('');
+                if (doctorId) {
+                    fetchTemplates(doctorId);
+                }
+            } else {
+                toast.error(response.data?.resultNote || t('template_save_error') || 'Shablon saqlashda xatolik', {
+                    position: 'top-center',
+                    autoClose: 2000,
+                });
+            }
+        } catch (error) {
+            console.error('Error saving template:', error);
+            toast.error(t('template_save_error') || 'Shablon saqlashda xatolik', {
+                position: 'top-center',
+                autoClose: 2000,
+            });
+        } finally {
+            setSavingTemplate(false);
+        }
     };
 
     const quillModules = useMemo(() => ({
@@ -879,7 +1001,7 @@ export default function DoctorPatients() {
             .join('');
     };
 
-    const splitContentIntoPages = (html, maxChars = 2200, maxBlocks = 14) => {
+    const splitContentIntoPages = (html, maxChars = 3200, maxBlocks = 20) => {
         if (!html) return [''];
         const rawParts = html
             .split(/<\/p>/i)
@@ -899,6 +1021,10 @@ export default function DoctorPatients() {
                 });
             }
         });
+
+        if (parts.length <= maxBlocks && html.length <= maxChars) {
+            return [parts.join('')];
+        }
 
         const pages = [];
         let current = '';
@@ -1540,7 +1666,128 @@ export default function DoctorPatients() {
                             >
                                 {reportBooking ? getPatientFullNameForDialog(reportBooking) : t('patient') || 'Bemor'}
                             </Typography>
-                            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+                                <Autocomplete
+                                    value={selectedTemplate}
+                                    onChange={(event, newValue) => {
+                                        setSelectedTemplate(newValue);
+                                        if (newValue?.content) {
+                                            setReportContent(newValue.content);
+                                        }
+                                    }}
+                                    options={templates}
+                                    loading={templatesLoading}
+                                    getOptionLabel={(option) => option?.templateName || ''}
+                                    isOptionEqualToValue={(option, value) => option?.id === value?.id}
+                                    sx={{
+                                        minWidth: 440,
+                                        '& .MuiInputBase-root': {
+                                            backgroundColor: '#ffffff',
+                                        },
+                                    }}
+                                    renderOption={(props, option) => (
+                                        <li
+                                            {...props}
+                                            key={option.id}
+                                            onMouseEnter={() => {
+                                                setTemplatePreviewOpenId(option.id);
+                                                fetchTemplatePreview(option.id);
+                                            }}
+                                            onMouseLeave={() => {
+                                                setTemplatePreviewOpenId((prev) => (prev === option.id ? null : prev));
+                                            }}
+                                        >
+                                            <Tooltip
+                                                placement="right"
+                                                open={templatePreviewOpenId === option.id}
+                                                disableHoverListener
+                                                disableFocusListener
+                                                disableTouchListener
+                                                title={
+                                                    <Paper
+                                                        sx={{
+                                                            p: 2,
+                                                            maxHeight: 640,
+                                                            width: 720,
+                                                            overflowY: 'auto',
+                                                            backgroundColor: '#ffffff',
+                                                            color: '#1a1a1a',
+                                                            boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                                                            borderRadius: 2,
+                                                        }}
+                                                    >
+                                                        <Typography
+                                                            variant="subtitle2"
+                                                            sx={{ mb: 1, fontWeight: 600 }}
+                                                        >
+                                                            {option.templateName}
+                                                        </Typography>
+                                                        {templatePreviewLoadingId === option.id && !templatePreviewCache[option.id] ? (
+                                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                                                <Skeleton variant="text" height={28} width="80%" />
+                                                                <Skeleton variant="text" height={20} width="100%" />
+                                                                <Skeleton variant="text" height={20} width="92%" />
+                                                                <Skeleton variant="text" height={20} width="95%" />
+                                                                <Skeleton variant="text" height={20} width="90%" />
+                                                                <Skeleton variant="text" height={20} width="85%" />
+                                                                <Skeleton variant="text" height={20} width="88%" />
+                                                                <Skeleton variant="text" height={20} width="75%" />
+                                                            </Box>
+                                                        ) : (
+                                                            <Box
+                                                                sx={{
+                                                                    fontSize: '0.875rem',
+                                                                    lineHeight: 1.5,
+                                                                }}
+                                                                dangerouslySetInnerHTML={{
+                                                                    __html: templatePreviewCache[option.id]
+                                                                        || option.content
+                                                                        || (t('template_no_content') || 'Matn yo‘q'),
+                                                                }}
+                                                            />
+                                                        )}
+                                                    </Paper>
+                                                }
+                                                componentsProps={{
+                                                    tooltip: {
+                                                        sx: {
+                                                            backgroundColor: 'transparent',
+                                                            padding: 0,
+                                                            maxWidth: 'none',
+                                                        },
+                                                    },
+                                                }}
+                                            >
+                                                <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                                                    <Typography variant="body2">
+                                                        {option.templateName}
+                                                    </Typography>
+                                                </Box>
+                                            </Tooltip>
+                                        </li>
+                                    )}
+                                    renderInput={(params) => (
+                                        <TextField
+                                            {...params}
+                                            label={t('template_examples') || 'Namunalar'}
+                                            placeholder={t('template_examples_placeholder') || 'Namunalar ro‘yxati'}
+                                            size="small"
+                                        />
+                                    )}
+                                />
+                                <Button
+                                    variant="outlined"
+                                    onClick={handleOpenTemplateDialog}
+                                    disabled={isReadOnly || savingReport}
+                                    sx={{
+                                        borderRadius: '8px',
+                                        textTransform: 'none',
+                                        fontWeight: 600,
+                                        px: 2,
+                                    }}
+                                >
+                                    {t('save_as_template') || 'Shablon sifatida saqlash'}
+                                </Button>
                                 <Button
                                     variant="contained"
                                     startIcon={<SaveIcon />}
@@ -1791,6 +2038,47 @@ export default function DoctorPatients() {
                         </Box>
                     </Box>
                 </Drawer>
+
+                <Dialog
+                    open={templateDialogOpen}
+                    onClose={handleCloseTemplateDialog}
+                    maxWidth="xs"
+                    fullWidth
+                >
+                    <DialogTitle>
+                        {t('save_as_template') || 'Shablon sifatida saqlash'}
+                    </DialogTitle>
+                    <DialogContent>
+                        <TextField
+                            autoFocus
+                            fullWidth
+                            label={t('template_name') || 'Template nomi'}
+                            placeholder={t('template_name_placeholder') || 'Masalan: Standart xulosa'}
+                            value={templateName}
+                            onChange={(e) => {
+                                setTemplateName(e.target.value);
+                                if (templateNameError) {
+                                    setTemplateNameError('');
+                                }
+                            }}
+                            error={!!templateNameError}
+                            helperText={templateNameError}
+                            sx={{ mt: 1 }}
+                        />
+                    </DialogContent>
+                    <DialogActions>
+                        <Button onClick={handleCloseTemplateDialog} disabled={savingTemplate}>
+                            {t('cancel') || 'Bekor qilish'}
+                        </Button>
+                        <Button
+                            onClick={handleSaveTemplate}
+                            variant="contained"
+                            disabled={savingTemplate}
+                        >
+                            {savingTemplate ? '...' : (t('save') || 'Saqlash')}
+                        </Button>
+                    </DialogActions>
+                </Dialog>
             </ModernLayout>
     );
 }

@@ -51,9 +51,9 @@ import { useTheme as useMuiTheme } from '@mui/material';
 
 const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
     const { t, i18n } = useTranslation();
-    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const [activeItem, setActiveItem] = useState('low_categories');
     const [userData, setUserData] = useState(null);
+    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();
@@ -757,6 +757,13 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                         <TableCell sx={{
                                             borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                                         }} align="center">
+                                            {(() => {
+                                                const showValue = category.show ?? category.showInBot ?? category.show_in_bot;
+                                                const isVisibleInBot =
+                                                    showValue === true ||
+                                                    showValue === 'true' ||
+                                                    Number(showValue) === 1;
+                                                return (
                                             <Box
                                                 sx={{
                                                     display: 'inline-flex',
@@ -765,12 +772,12 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                                     width: 28,
                                                     height: 28,
                                                     borderRadius: '6px',
-                                                    backgroundColor: category.showInBot 
+                                                backgroundColor: isVisibleInBot
                                                         ? 'rgba(76, 175, 80, 0.1)' 
                                                         : 'rgba(244, 67, 54, 0.1)',
                                                 }}
                                             >
-                                                {category.showInBot ? (
+                                            {isVisibleInBot ? (
                                                     <VisibilityIcon 
                                                         sx={{ 
                                                             color: '#4caf50',
@@ -786,6 +793,8 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                                     />
                                                 )}
                                             </Box>
+                                                );
+                                            })()}
                                         </TableCell>
                                         <TableCell sx={{
                                             borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,

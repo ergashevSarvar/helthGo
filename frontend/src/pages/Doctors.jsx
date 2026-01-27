@@ -1,5 +1,5 @@
 // src/pages/Doctors.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
     Box,
     Paper,
@@ -15,6 +15,7 @@ import {
     MenuItem,
     FormControl,
     InputLabel,
+    Checkbox,
     Avatar,
     Chip,
     CircularProgress,
@@ -117,8 +118,11 @@ export default function Doctors() {
     const [servicesDialogOpen, setServicesDialogOpen] = useState(false);
     const [availableServices, setAvailableServices] = useState([]);
     const [selectedServices, setSelectedServices] = useState([]);
+    const [serviceSearchText, setServiceSearchText] = useState('');
     const [draggedItem, setDraggedItem] = useState(null);
     const [servicesDialogPosition, setServicesDialogPosition] = useState('center'); // 'center' or 'right'
+    const [selectedServiceTopCategory, setSelectedServiceTopCategory] = useState(null);
+    const [selectedServiceCategory, setSelectedServiceCategory] = useState(null);
     const [categories, setCategories] = useState([]);
     const [topCategories, setTopCategories] = useState([]);
     const [rooms, setRooms] = useState([]);
@@ -457,9 +461,7 @@ export default function Doctors() {
         if (!formData.lastname.trim()) {
             errors.lastname = t('lastname_required');
         }
-        if (!formData.email.trim()) {
-            errors.email = t('email_required');
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+        if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
             errors.email = t('email_format_error');
         }
         
@@ -481,16 +483,12 @@ export default function Doctors() {
         }
         
         // Pasport raqami validatsiyasi: 2 ta katta harf + 7 ta raqam (AA1234567)
-        if (!formData.passport_no.trim()) {
-            errors.passport_no = t('passport_required');
-        } else if (!/^[A-Z]{2}\d{7}$/.test(formData.passport_no.trim())) {
+        if (formData.passport_no && !/^[A-Z]{2}\d{7}$/.test(formData.passport_no.trim())) {
             errors.passport_no = t('passport_format_error');
         }
         
         // PINFL validatsiyasi: 14 ta raqam
-        if (!formData.pinfl.trim()) {
-            errors.pinfl = t('pinfl_required');
-        } else if (!/^\d{14}$/.test(formData.pinfl.trim())) {
+        if (formData.pinfl && !/^\d{14}$/.test(formData.pinfl.trim())) {
             errors.pinfl = t('pinfl_format_error');
         }
         
@@ -1182,6 +1180,138 @@ export default function Doctors() {
         return parts.join(' > ');
     };
 
+    const normalizeSearchText = (text) => (text || '')
+        .toString()
+        .toLowerCase()
+        .replace(/[’`ʻ]/g, "'");
+
+    const latinToCyrillic = (text) => {
+        let result = normalizeSearchText(text);
+        const multiMap = [
+            ["o'", 'ў'],
+            ["g'", 'ғ'],
+            ['sh', 'ш'],
+            ['ch', 'ч'],
+            ['ya', 'я'],
+            ['yo', 'ё'],
+            ['yu', 'ю'],
+            ['ts', 'ц'],
+        ];
+        multiMap.forEach(([latin, cyr]) => {
+            result = result.replace(new RegExp(latin, 'g'), cyr);
+        });
+        const singleMap = {
+            a: 'а', b: 'б', d: 'д', e: 'е', f: 'ф', g: 'г', h: 'х', i: 'и',
+            j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'қ',
+            r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'й', z: 'з',
+        };
+        result = result.split('').map((ch) => singleMap[ch] || ch).join('');
+        return result;
+    };
+
+    const cyrillicToLatin = (text) => {
+        let result = normalizeSearchText(text);
+        const multiMap = [
+            ['ў', "o'"],
+            ['ғ', "g'"],
+            ['ш', 'sh'],
+            ['ч', 'ch'],
+            ['я', 'ya'],
+            ['ё', 'yo'],
+            ['ю', 'yu'],
+            ['ц', 'ts'],
+        ];
+        multiMap.forEach(([cyr, latin]) => {
+            result = result.replace(new RegExp(cyr, 'g'), latin);
+        });
+        const singleMap = {
+            а: 'a', б: 'b', д: 'd', е: 'e', ф: 'f', г: 'g', х: 'h', и: 'i',
+            ж: 'j', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', қ: 'q',
+            р: 'r', с: 's', т: 't', у: 'u', в: 'v', й: 'y', з: 'z',
+            ъ: '', ь: '', э: 'e',
+        };
+        result = result.split('').map((ch) => singleMap[ch] || ch).join('');
+        return result;
+    };
+
+    const createSearchVariants = (text) => {
+        const normalized = normalizeSearchText(text);
+        return [normalized, latinToCyrillic(normalized), cyrillicToLatin(normalized)].filter(Boolean);
+    };
+
+    const matchesServiceSearch = (value, query) => {
+        if (!query) return true;
+        const valueVariants = createSearchVariants(value);
+        const queryVariants = createSearchVariants(query);
+        return queryVariants.some((q) => valueVariants.some((v) => v.includes(q)));
+    };
+
+    const filteredServices = useMemo(() => {
+        if (!serviceSearchText) return availableServices;
+        return availableServices.filter((service) => {
+            const serviceName = getServiceName(service);
+            const categoryName = getCategoryName(service.categoryId);
+            const topCategoryName = getTopCategoryName(service.topCategoryId);
+            return (
+                matchesServiceSearch(serviceName, serviceSearchText) ||
+                matchesServiceSearch(categoryName, serviceSearchText) ||
+                matchesServiceSearch(topCategoryName, serviceSearchText)
+            );
+        });
+    }, [availableServices, serviceSearchText, i18n.language, categories, topCategories]);
+
+    const filteredTopCategories = useMemo(() => {
+        if (!serviceSearchText) return topCategories;
+        return topCategories.filter((topCat) => {
+            const topName = getTopCategoryName(topCat.id);
+            return (
+                matchesServiceSearch(topName, serviceSearchText) ||
+                filteredServices.some((service) => String(service.topCategoryId) === String(topCat.id))
+            );
+        });
+    }, [topCategories, filteredServices, serviceSearchText, i18n.language]);
+
+    const filteredCategories = useMemo(() => {
+        if (!serviceSearchText) return categories;
+        return categories.filter((cat) => {
+            const catName = getCategoryName(cat.id);
+            return (
+                matchesServiceSearch(catName, serviceSearchText) ||
+                filteredServices.some((service) => String(service.categoryId) === String(cat.id))
+            );
+        });
+    }, [categories, filteredServices, serviceSearchText, i18n.language]);
+
+    useEffect(() => {
+        if (!serviceSearchText) return;
+        if (!filteredTopCategories.length) {
+            setSelectedServiceTopCategory(null);
+            setSelectedServiceCategory(null);
+            return;
+        }
+        if (!filteredTopCategories.some((tc) => String(tc.id) === String(selectedServiceTopCategory))) {
+            setSelectedServiceTopCategory(filteredTopCategories[0].id);
+            setSelectedServiceCategory(null);
+        }
+    }, [serviceSearchText, filteredTopCategories, selectedServiceTopCategory]);
+
+    useEffect(() => {
+        if (!serviceSearchText || !selectedServiceTopCategory) return;
+        const allowedCategoryIds = filteredCategories
+            .filter((cat) =>
+                filteredServices.some(
+                    (service) =>
+                        String(service.categoryId) === String(cat.id) &&
+                        String(service.topCategoryId) === String(selectedServiceTopCategory)
+                )
+            )
+            .map((cat) => String(cat.id));
+
+        if (selectedServiceCategory && !allowedCategoryIds.includes(String(selectedServiceCategory))) {
+            setSelectedServiceCategory(allowedCategoryIds[0] || null);
+        }
+    }, [serviceSearchText, filteredCategories, filteredServices, selectedServiceTopCategory, selectedServiceCategory]);
+
     const handleOpenServicesDialog = async () => {
         await loadAvailableServices();
         if (dialogMode === 'edit' && selectedDoctor?.id) {
@@ -1194,6 +1324,25 @@ export default function Doctors() {
         setServicesDialogOpen(false);
         setServicesDialogPosition('center');
     };
+
+    useEffect(() => {
+        if (!servicesDialogOpen) return;
+        if (topCategories.length > 0 && !selectedServiceTopCategory) {
+            setSelectedServiceTopCategory(topCategories[0]?.id || null);
+        }
+        if (selectedServiceTopCategory && categories.length > 0 && !selectedServiceCategory) {
+            const firstCategory = categories.find((cat) =>
+                availableServices.some(
+                    (service) =>
+                        String(service.topCategoryId) === String(selectedServiceTopCategory) &&
+                        String(service.categoryId) === String(cat.id)
+                )
+            );
+            if (firstCategory) {
+                setSelectedServiceCategory(firstCategory.id);
+            }
+        }
+    }, [servicesDialogOpen, topCategories, categories, availableServices, selectedServiceTopCategory, selectedServiceCategory]);
 
     const handleSaveServices = () => {
         // Close dialog
@@ -1231,6 +1380,28 @@ export default function Doctors() {
         
         setDraggedItem(null);
     };
+
+    const toggleServicesSelection = (serviceIds, shouldSelect) => {
+        setSelectedServices((prev) => {
+            const next = new Set(prev);
+            if (shouldSelect) {
+                serviceIds.forEach((id) => next.add(id));
+            } else {
+                serviceIds.forEach((id) => next.delete(id));
+            }
+            return Array.from(next);
+        });
+    };
+
+    const getServiceIdsByTopCategory = (topCategoryId) =>
+        availableServices
+            .filter((service) => String(service.topCategoryId) === String(topCategoryId))
+            .map((service) => service.id.toString());
+
+    const getServiceIdsByCategory = (categoryId) =>
+        availableServices
+            .filter((service) => String(service.categoryId) === String(categoryId))
+            .map((service) => service.id.toString());
 
     const handleServiceClick = (serviceId, isSelected) => {
         const idStr = serviceId.toString();
@@ -2380,13 +2551,12 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label={`${t('email_label')} *`}
+                                label={t('email_label')}
                                 name="email"
                                 type="email"
                                 value={formData.email}
                                 onChange={handleInputChange}
                                 disabled={dialogMode === 'view'}
-                                required
                                 error={!!validationErrors.email}
                                 helperText={validationErrors.email}
                                 sx={{
@@ -2561,7 +2731,7 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label={`${t('passport_label')} *`}
+                                label={t('passport_label')}
                                 name="passport_no"
                                 value={formData.passport_no}
                                 onChange={(e) => {
@@ -2586,7 +2756,6 @@ export default function Doctors() {
                                     }
                                 }}
                                 disabled={dialogMode === 'view'}
-                                required
                                 error={!!validationErrors.passport_no}
                                 helperText={validationErrors.passport_no || ''}
                                 placeholder="AA1234567"
@@ -2624,7 +2793,7 @@ export default function Doctors() {
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 fullWidth
-                                label={`${t('pinfl_label')} *`}
+                                label={t('pinfl_label')}
                                 name="pinfl"
                                 value={formData.pinfl}
                                 onChange={(e) => {
@@ -2642,7 +2811,6 @@ export default function Doctors() {
                                     }
                                 }}
                                 disabled={dialogMode === 'view'}
-                                required
                                 error={!!validationErrors.pinfl}
                                 helperText={validationErrors.pinfl || ''}
                                 placeholder="12345678901234"
@@ -3057,7 +3225,7 @@ export default function Doctors() {
             <Dialog
                 open={servicesDialogOpen}
                 onClose={handleCloseServicesDialog}
-                maxWidth="md"
+                maxWidth="xl"
                 fullWidth
                 PaperProps={{
                     sx: { 
@@ -3071,215 +3239,225 @@ export default function Doctors() {
                         right: servicesDialogPosition === 'right' ? 0 : 'auto',
                         top: servicesDialogPosition === 'right' ? 0 : 'auto',
                         margin: servicesDialogPosition === 'right' ? 0 : 'auto',
-                        transition: 'all 0.3s ease'
+                        transition: 'all 0.3s ease',
+                        maxWidth: '95vw',
                     }
                 }}
             >
-                <DialogTitle>
-                    {t('services')}
+                <DialogTitle sx={{ pb: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Typography variant="h6">{t('services')}</Typography>
+                        <TextField
+                            size="small"
+                            placeholder={i18n.language === 'ru' ? 'Поиск' : 'Qidiruv'}
+                            value={serviceSearchText}
+                            onChange={(e) => setServiceSearchText(e.target.value)}
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon fontSize="small" />
+                                    </InputAdornment>
+                                ),
+                                endAdornment: serviceSearchText ? (
+                                    <InputAdornment position="end">
+                                        <IconButton
+                                            size="small"
+                                            onClick={() => setServiceSearchText('')}
+                                        >
+                                            <CloseIcon fontSize="small" />
+                                        </IconButton>
+                                    </InputAdornment>
+                                ) : null,
+                            }}
+                            sx={{ maxWidth: 520 }}
+                        />
+                    </Box>
                 </DialogTitle>
                 <DialogContent sx={{ 
-                    minHeight: 'calc(100vh - 200px)',
-                    maxHeight: 'calc(100vh - 150px)',
+                    minHeight: 'calc(100vh - 220px)',
+                    maxHeight: 'calc(100vh - 180px)',
                     display: 'flex',
-                    flexDirection: 'column'
+                    flexDirection: 'column',
+                    gap: 2,
                 }}>
-                    {servicesDialogPosition === 'right' ? (
-                        <Box sx={{ p: 2 }}>
-                            <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-                                {t('available_services')}
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Box>
+                            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                                {t('top_categories')}
                             </Typography>
-                            <Box
-                                sx={{
-                                    border: '2px solid #e0e0e0',
-                                    borderRadius: '8px',
-                                    minHeight: '300px',
-                                    maxHeight: '400px',
-                                    overflowY: 'auto',
-                                    p: 2,
-                                    backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f9f9f9'
-                                }}
-                            >
-                                {availableServices
-                                    .filter(service => !selectedServices.includes(service.id.toString()))
-                                    .map((service) => (
-                                        <Box
-                                            key={service.id}
-                                            sx={{
-                                                p: 1.5,
-                                                mb: 1,
-                                                border: '1px solid #ddd',
-                                                borderRadius: '8px',
-                                                backgroundColor: 'white',
-                                                transition: 'all 0.2s ease',
-                                                '&:hover': {
-                                                    backgroundColor: '#f5f5f5',
-                                                    borderColor: '#667eea'
-                                                }
-                                            }}
-                                        >
-                                            <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5 }}>
-                                                {getFullServicePath(service)}
-                                            </Typography>
-                                            <Typography variant="body2" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                                                {getServiceName(service)}
-                                            </Typography>
-                                        </Box>
-                                    ))}
-                                {availableServices.filter(service => !selectedServices.includes(service.id.toString())).length === 0 && (
-                                    <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
-                                        {t('all_services_selected')}
-                                    </Typography>
-                                )}
-                            </Box>
-                        </Box>
-                    ) : (
-                        <Grid container spacing={2} sx={{ mt: 1, flex: 1, minHeight: 0 }}>
-                        {/* Available Services */}
-                        <Grid item xs={6} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                            <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-                                {t('available_services')}
-                            </Typography>
-                            <Box
-                                sx={{
-                                    border: '2px solid #e0e0e0',
-                                    borderRadius: '8px',
-                                    flex: 1,
-                                    minHeight: 0,
-                                    overflowY: 'auto',
-                                    p: 2,
-                                    backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f9f9f9'
-                                }}
-                                onDragOver={handleDragOver}
-                                onDrop={(e) => handleDrop(e, 'available')}
-                            >
-                                {availableServices
-                                    .filter(service => !selectedServices.includes(service.id.toString()))
-                                    .map((service) => (
-                                        <Box
-                                            key={service.id}
-                                            draggable
-                                            onDragStart={(e) => handleDragStart(e, service, 'available')}
-                                            onClick={() => handleServiceClick(service.id, false)}
-                                            sx={{
-                                                p: 1.5,
-                                                mb: 1,
-                                                border: '1px solid #ddd',
-                                                borderRadius: '8px',
-                                                backgroundColor: 'white',
-                                                cursor: 'move',
-                                                transition: 'all 0.2s ease',
-                                                wordBreak: 'break-word',
-                                                overflow: 'hidden',
-                                                '&:hover': {
-                                                    backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.06),
-                                                    borderColor: theme.colors.primary,
-                                                    transform: 'translateX(4px)'
-                                                }
-                                            }}
-                                        >
-                                            <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5, lineHeight: 1.2 }}>
-                                                {getFullServicePath(service)}
-                                            </Typography>
-                                            <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.875rem', lineHeight: 1.3 }}>
-                                                {getServiceName(service)}
-                                            </Typography>
-                                        </Box>
-                                    ))}
-                                {availableServices.filter(service => !selectedServices.includes(service.id.toString())).length === 0 && (
-                                    <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
-                                        {t('all_services_selected')}
-                                    </Typography>
-                                )}
-                            </Box>
-                        </Grid>
-                        {/* Selected Services */}
-                        <Grid item xs={6} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                            <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-                                {t('selected_services')}
-                            </Typography>
-                            <Box
-                                sx={{
-                                    border: '2px solid #667eea',
-                                    borderRadius: '8px',
-                                    flex: 1,
-                                    minHeight: 0,
-                                    overflowY: 'auto',
-                                    p: 2,
-                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : `${theme.colors.primary}08`
-                                }}
-                                onDragOver={handleDragOver}
-                                onDrop={(e) => handleDrop(e, 'selected')}
-                            >
-                                {selectedServices.map((serviceId) => {
-                                    const service = availableServices.find(s => s.id.toString() === serviceId);
-                                    if (!service) return null;
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                {filteredTopCategories.map((topCat) => {
+                                    const isActive = String(selectedServiceTopCategory) === String(topCat.id);
+                                    const topCategoryServiceIds = getServiceIdsByTopCategory(topCat.id);
+                                    const isTopChecked = topCategoryServiceIds.length > 0 &&
+                                        topCategoryServiceIds.every((id) => selectedServices.includes(id));
+                                    const isTopIndeterminate = topCategoryServiceIds.some((id) => selectedServices.includes(id)) && !isTopChecked;
                                     return (
-                                        <Box
-                                            key={serviceId}
-                                            draggable
-                                            onDragStart={(e) => handleDragStart(e, service, 'selected')}
-                                            onClick={() => handleServiceClick(service.id, true)}
-                                            sx={{
-                                                p: 1.5,
-                                                mb: 1,
-                                                border: '1px solid #667eea',
-                                                borderRadius: '8px',
-                                                backgroundColor: 'white',
-                                                cursor: 'move',
-                                                transition: 'all 0.2s ease',
-                                                wordBreak: 'break-word',
-                                                overflow: 'hidden',
-                                                display: 'flex',
-                                                alignItems: 'flex-start',
-                                                justifyContent: 'space-between',
-                                                gap: 1,
-                                                '&:hover': {
-                                                    backgroundColor: '#e8f0ff',
-                                                    borderColor: '#764ba2',
-                                                    transform: 'translateX(-4px)'
-                                                }
+                                        <Button
+                                            key={topCat.id}
+                                            variant={isActive ? 'contained' : 'outlined'}
+                                            onClick={() => {
+                                                setSelectedServiceTopCategory(topCat.id);
+                                                setSelectedServiceCategory(null);
                                             }}
+                                            sx={{ textTransform: 'none', fontWeight: 600 }}
                                         >
-                                            <Box sx={{ flex: 1, minWidth: 0 }}>
-                                                <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'text.secondary', display: 'block', mb: 0.5, lineHeight: 1.2 }}>
-                                                    {getFullServicePath(service)}
-                                                </Typography>
-                                                <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.875rem', lineHeight: 1.3 }}>
-                                                    {getServiceName(service)}
-                                                </Typography>
-                                            </Box>
-                                            {dialogMode !== 'view' && (
-                                                <IconButton
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                <Checkbox
                                                     size="small"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleServiceClick(service.id, true);
+                                                    checked={isTopChecked}
+                                                    indeterminate={isTopIndeterminate}
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        toggleServicesSelection(topCategoryServiceIds, !isTopChecked);
+                                                        setSelectedServiceTopCategory(topCat.id);
                                                     }}
                                                     sx={{
-                                                        flexShrink: 0,
-                                                        color: 'error.main',
-                                                        '&:hover': {
-                                                            backgroundColor: 'error.light',
-                                                            color: 'error.dark'
-                                                        }
+                                                        p: 0,
+                                                        '& svg': { fontSize: 16 },
+                                                        color: isActive ? '#fff' : theme.colors.primary,
+                                                        '&.Mui-checked': { color: isActive ? '#fff' : theme.colors.primary },
+                                                        '&.MuiCheckbox-indeterminate': { color: isActive ? '#fff' : theme.colors.primary },
                                                     }}
-                                                >
-                                                    <CloseIcon fontSize="small" />
-                                                </IconButton>
-                                            )}
-                                        </Box>
+                                                />
+                                                <span>
+                                                    {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
+                                                </span>
+                                            </Box>
+                                        </Button>
                                     );
                                 })}
-                                {selectedServices.length === 0 && (
-                                    <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
-                                        {t('select_services_drag')}
-                                    </Typography>
-                                )}
+                            </Box>
+                        </Box>
+                        <Box>
+                            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                                {t('categories')}
+                            </Typography>
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                {filteredCategories
+                                    .filter((cat) =>
+                                        filteredServices.some(
+                                            (service) =>
+                                                String(service.topCategoryId) === String(selectedServiceTopCategory) &&
+                                                String(service.categoryId) === String(cat.id)
+                                        )
+                                    )
+                                    .map((cat) => {
+                                        const isActive = String(selectedServiceCategory) === String(cat.id);
+                                        const categoryServiceIds = getServiceIdsByCategory(cat.id);
+                                        const isCategoryChecked = categoryServiceIds.length > 0 &&
+                                            categoryServiceIds.every((id) => selectedServices.includes(id));
+                                        const isCategoryIndeterminate = categoryServiceIds.some((id) => selectedServices.includes(id)) && !isCategoryChecked;
+                                        return (
+                                            <Button
+                                                key={cat.id}
+                                                variant={isActive ? 'contained' : 'outlined'}
+                                                onClick={() => setSelectedServiceCategory(cat.id)}
+                                                sx={{ textTransform: 'none', fontWeight: 600 }}
+                                            >
+                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                    <Checkbox
+                                                        size="small"
+                                                        checked={isCategoryChecked}
+                                                        indeterminate={isCategoryIndeterminate}
+                                                        onClick={(event) => {
+                                                            event.stopPropagation();
+                                                            toggleServicesSelection(categoryServiceIds, !isCategoryChecked);
+                                                            setSelectedServiceCategory(cat.id);
+                                                        }}
+                                                        sx={{
+                                                            p: 0,
+                                                            '& svg': { fontSize: 16 },
+                                                            color: isActive ? '#fff' : theme.colors.primary,
+                                                            '&.Mui-checked': { color: isActive ? '#fff' : theme.colors.primary },
+                                                            '&.MuiCheckbox-indeterminate': { color: isActive ? '#fff' : theme.colors.primary },
+                                                        }}
+                                                    />
+                                                    <span>
+                                                        {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
+                                                    </span>
+                                                </Box>
+                                            </Button>
+                                        );
+                                    })}
+                            </Box>
+                        </Box>
+                    </Box>
+                    <Grid container spacing={2} sx={{ flex: 1, minHeight: 0 }}>
+                        <Grid item xs={12} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                                {t('low_categories')}
+                            </Typography>
+                            <Box sx={{ 
+                                flex: 1,
+                                minHeight: 0,
+                                overflowY: 'auto',
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+                                gridAutoRows: 'max-content',
+                                alignContent: 'flex-start',
+                                alignItems: 'flex-start',
+                                justifyItems: 'start',
+                                gap: 0.3,
+                                p: 0.2,
+                                border: '1px solid',
+                                borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0,0,0,0.08)',
+                                borderRadius: 2,
+                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f9f9f9',
+                            }}>
+                                {filteredServices
+                                    .filter((service) =>
+                                        String(service.topCategoryId) === String(selectedServiceTopCategory) &&
+                                        (selectedServiceCategory
+                                            ? String(service.categoryId) === String(selectedServiceCategory)
+                                            : true)
+                                    )
+                                    .map((service) => {
+                                        const isActive = selectedServices.includes(service.id.toString());
+                                        return (
+                                            <Box
+                                                key={service.id}
+                                                onClick={() => handleServiceClick(service.id, isActive)}
+                                                sx={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: 0.75,
+                                                    p: 0.2,
+                                                    minHeight: 26,
+                                                    border: 'none',
+                                                    borderRadius: 0,
+                                                    backgroundColor: 'transparent',
+                                                    cursor: 'pointer',
+                                                    transition: 'all 0.2s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: 'transparent',
+                                                    },
+                                                }}
+                                            >
+                                                <Box
+                                                    component="input"
+                                                    type="checkbox"
+                                                    checked={isActive}
+                                                    readOnly
+                                                    sx={{ mt: '1px', width: 12, height: 12 }}
+                                                />
+                                                <Box sx={{ minWidth: 0 }}>
+                                                    <Typography
+                                                        variant="body2"
+                                                        sx={{
+                                                            fontSize: '0.72rem',
+                                                            fontWeight: 500,
+                                                        }}
+                                                    >
+                                                        {getServiceName(service)}
+                                                    </Typography>
+                                                </Box>
+                                            </Box>
+                                        );
+                                    })}
                             </Box>
                         </Grid>
                     </Grid>
-                    )}
                 </DialogContent>
                 <DialogActions sx={{ p: 3 }}>
                     <Button onClick={handleSaveServices} variant="contained" sx={{

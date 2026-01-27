@@ -30,6 +30,9 @@ public class MedicalReport extends AbstractAuditingEntity {
     @Column(name = "booking_id", nullable = false)
     private String bookingId;
 
+    @Column(name = "template_name")
+    private String templateName;
+
     // Rich text content (single editor field)
     @Column(name = "content", columnDefinition = "TEXT")
     private String content;
