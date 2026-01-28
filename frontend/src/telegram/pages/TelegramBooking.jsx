@@ -22,8 +22,6 @@ import MonetizationOnRoundedIcon from "@mui/icons-material/MonetizationOnRounded
 import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import SearchIcon from "@mui/icons-material/Search";
 import CreditCardRoundedIcon from "@mui/icons-material/CreditCardRounded";
-import MedicalServicesRoundedIcon from "@mui/icons-material/MedicalServicesRounded";
-import HealthAndSafetyRoundedIcon from "@mui/icons-material/HealthAndSafetyRounded";
 import ChecklistRtlRoundedIcon from "@mui/icons-material/ChecklistRtlRounded";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
@@ -33,7 +31,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import api from "../../api/axios";
-import { topCategoryAPI, categoryAPI, lowCategoryAPI } from "../../api/categories";
+import { lowCategoryAPI } from "../../api/categories";
 
 import useSwipeNavigation from "../hooks/useSwipeNavigation";
 import useTelegramBackButton from "../hooks/useTelegramBackButton";
@@ -225,8 +223,6 @@ export default function TelegramBooking() {
   });
   const [selectedTime, setSelectedTime] = useState("");
 
-  const [topCategories, setTopCategories] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [lowCategories, setLowCategories] = useState([]);
 
   const [topId, setTopId] = useState(null);
@@ -249,21 +245,13 @@ export default function TelegramBooking() {
     return activeLang === "ru" ? ru : uz;
   };
 
-  const filteredCategories = useMemo(() => {
-    // Hozircha kategoriyalarni topId bo‘yicha cheklamaymiz, agar kerak bo‘lsa bu yerga filter qo‘shish mumkin
-    return categories || [];
-  }, [categories]);
-
   const filteredLowCategories = useMemo(() => {
     const source = lowCategories || [];
+    // Faqat show=1 bo'lganlarigina ko'rinishi kerak
     return source.filter(
-      (l) =>
-        (!topId || String(l.topCategoryId) === String(topId)) &&
-        (!catId || String(l.categoryId) === String(catId))
+      (l) => l.show === 1 || l.show === "1"
     );
-  }, [lowCategories, topId, catId]);
-
-  const availableTopCategories = useMemo(() => topCategories || [], [topCategories]);
+  }, [lowCategories]);
 
   const trimmedSearch = search.trim();
   const isSearchActive = trimmedSearch.length >= 2;
@@ -341,25 +329,13 @@ export default function TelegramBooking() {
     );
   }, [days]);
 
-  // 2) Kategoriyalarni yuklash (static master)
+  // 2) Quyi kategoriyalarni yuklash (faqat show=1 bo'lganlar)
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const [topRes, categoryRes, lowRes] = await Promise.all([
-          topCategoryAPI.getAll(),
-          categoryAPI.getAll(),
-          lowCategoryAPI.getAll(),
-        ]);
+        const lowRes = await lowCategoryAPI.getAll();
         if (!active) return;
-
-        if (topRes.data?.resultCode === 0) {
-          setTopCategories(topRes.data.data || []);
-        }
-
-        if (categoryRes.data?.resultCode === 0) {
-          setCategories(categoryRes.data.data || []);
-        }
 
         if (lowRes.data?.resultCode === 0) {
           setLowCategories(lowRes.data.data || []);
@@ -373,19 +349,7 @@ export default function TelegramBooking() {
     };
   }, []);
 
-  // 3) filteredCategories bilan catId mosligi
-  useEffect(() => {
-    const scoped = filteredCategories;
-    if (!scoped.length) {
-      if (catId) setCatId(null);
-      return;
-    }
-    if (catId && !scoped.some((c) => c.id === catId)) {
-      setCatId(null);
-    }
-  }, [filteredCategories, catId]);
-
-  // 4) filteredLowCategories bilan lowId mosligi
+  // 3) filteredLowCategories bilan lowId mosligi
   useEffect(() => {
     const scoped = filteredLowCategories;
     if (!scoped.length) {
@@ -410,9 +374,10 @@ export default function TelegramBooking() {
       lang: activeLang,
     };
 
+    // Faqat lowId bo'lsa ham ishlaydi, topId va catId ixtiyoriy
+    if (lowId) payload.lowCategoryId = lowId;
     if (topId) payload.topCategoryId = topId;
     if (catId) payload.categoryId = catId;
-    if (lowId) payload.lowCategoryId = lowId;
 
     let active = true;
     setSlotsLoading(true);
@@ -441,12 +406,7 @@ export default function TelegramBooking() {
         setAvailableTimesFromApi(timeList);
 
         // optional: backenddan qaytgan kategoriyalarni ham yangilab turish mumkin
-        if (Array.isArray(data.topCategories) && data.topCategories.length) {
-          setTopCategories(data.topCategories);
-        }
-        if (Array.isArray(data.categories) && data.categories.length) {
-          setCategories(data.categories);
-        }
+        // TopCategories va Categories endi ishlatilmaydi - faqat LowCategory ishlatiladi
         if (Array.isArray(data.lowCategories) && data.lowCategories.length) {
           // bu yerda faqat id + nameUz bor, master lowCategories bilan birga ishlatamiz
           // hozircha master listni o‘zgartirmaymiz
@@ -530,9 +490,9 @@ export default function TelegramBooking() {
     };
   }, [
     selectedDate,
+    lowId,
     topId,
     catId,
-    lowId,
     activeLang,
     lockedDoctor,
     isSearchActive,
@@ -597,12 +557,12 @@ export default function TelegramBooking() {
     };
   }, [isSearchActive, trimmedSearch, lockedDoctor]);
 
-  // 7) Agar lockedDoctor yo‘q bo‘lsa va filterlar o‘zgarsa – tanlangan doktorni reset
+  // 7) Agar lockedDoctor yo'q bo'lsa va filterlar o'zgarsa – tanlangan doktorni reset
   useEffect(() => {
     if (lockedDoctor) return;
     setSelectedDoctor(null);
     setSelectedTime("");
-  }, [selectedDate, topId, catId, lowId, lockedDoctor]);
+  }, [selectedDate, lowId, topId, catId, lockedDoctor]);
 
   // 8) Eng yaqin vaqtni avtomatik tanlash
   useEffect(() => {
@@ -765,65 +725,6 @@ export default function TelegramBooking() {
 
       {/* FILTERS */}
       <Stack spacing={1.2} mb={2.5}>
-        {/* TOP CATEGORY */}
-        <FilterCard>
-          <Stack direction="row" alignItems="center" spacing={1.5}>
-            <FilterIcon>
-              <MedicalServicesRoundedIcon fontSize="small" />
-            </FilterIcon>
-            <Box flex={1}>
-              <Autocomplete
-                options={availableTopCategories}
-                value={availableTopCategories.find((x) => x.id === topId) || null}
-                getOptionLabel={getCategoryLabel}
-                onChange={(e, val) => {
-                  setTopId(val?.id ?? null);
-                  setCatId(null);
-                  setLowId(null);
-                }}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    variant="standard"
-                    placeholder={copy.topCategory}
-                    InputProps={{ ...params.InputProps, disableUnderline: true }}
-                  />
-                )}
-              />
-            </Box>
-            <ArrowForwardIosRoundedIcon sx={{ color: "#94a3b8" }} />
-          </Stack>
-        </FilterCard>
-
-        {/* CATEGORY */}
-        <FilterCard>
-          <Stack direction="row" alignItems="center" spacing={1.5}>
-            <FilterIcon>
-              <HealthAndSafetyRoundedIcon fontSize="small" />
-            </FilterIcon>
-            <Box flex={1}>
-              <Autocomplete
-                options={filteredCategories}
-                value={filteredCategories.find((x) => x.id === catId) || null}
-                getOptionLabel={getCategoryLabel}
-                onChange={(e, val) => {
-                  setCatId(val?.id ?? null);
-                  setLowId(null);
-                }}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    variant="standard"
-                    placeholder={copy.category}
-                    InputProps={{ ...params.InputProps, disableUnderline: true }}
-                  />
-                )}
-              />
-            </Box>
-            <ArrowForwardIosRoundedIcon sx={{ color: "#94a3b8" }} />
-          </Stack>
-        </FilterCard>
-
         {/* LOW CATEGORY */}
         <FilterCard>
           <Stack direction="row" alignItems="center" spacing={1.5}>
@@ -835,7 +736,16 @@ export default function TelegramBooking() {
                 options={filteredLowCategories}
                 value={filteredLowCategories.find((x) => x.id === lowId) || null}
                 getOptionLabel={getCategoryLabel}
-                onChange={(e, val) => setLowId(val?.id ?? null)}
+                onChange={(e, val) => {
+                  setLowId(val?.id ?? null);
+                  // Quyi kategoriya tanlanganda, ushbu servislarga xizmat ko'rsatuvchi shifokorlar ro'yxati avtomatik yuklanadi
+                  // va pastdagi qidirish qismiga chiqib qoladi (getAvailableTimeSlotsV2 API orqali)
+                  if (val?.id) {
+                    // lowId o'zgarganda useEffect avtomatik shifokorlarni yuklaydi
+                    setSelectedDoctor(null);
+                    setSelectedTime("");
+                  }
+                }}
                 renderInput={(params) => (
                   <TextField
                     {...params}
