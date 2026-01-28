@@ -24,7 +24,8 @@ export default function ThemeSelector() {
     const { theme, themeId, themeMode, actualMode, changeTheme, changeThemeMode } = useTheme();
     const muiTheme = useMuiTheme();
     const isDark = actualMode === 'dark';
-    const themes = getThemeList();
+    // Dark mode mavzusi kartochkasini sozlamalar sahifasidan olib tashlaymiz
+    const themes = getThemeList(true);
 
     const getThemeName = (themeItem) => {
         if (i18n.language === 'uz') return themeItem.nameUz;

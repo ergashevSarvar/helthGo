@@ -39,14 +39,12 @@ import {
     Add as AddIcon,
     Edit as EditIcon,
     Delete as DeleteIcon,
-    Visibility as ViewIcon,
     Search as SearchIcon,
     FilterList as FilterIcon,
     QrCode2 as QrCodeIcon,
     AccessTime as AccessTimeIcon,
     OpenInNew as OpenInNewIcon,
     ContentCopy as ContentCopyIcon,
-    Description as DescriptionIcon,
     Print as PrintIcon,
     Close as CloseIcon,
 } from '@mui/icons-material';
@@ -2190,19 +2188,6 @@ export default function Bookings() {
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
                     <IconButton
                         size="small"
-                        onClick={() => handleOpenDialog('view', params.row)}
-                        sx={{ 
-                            color: 'info.main',
-                            bgcolor: 'rgba(33, 150, 243, 0.1)',
-                            '&:hover': {
-                                bgcolor: 'rgba(33, 150, 243, 0.2)',
-                            },
-                        }}
-                    >
-                        <ViewIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                        size="small"
                         onClick={() => handleCheckClick(params.row)}
                         sx={{ 
                             color: 'primary.main',
@@ -2213,7 +2198,7 @@ export default function Bookings() {
                         }}
                         title="Чек/Счёт"
                     >
-                        <DescriptionIcon fontSize="small" />
+                        <PrintIcon fontSize="small" />
                     </IconButton>
                     <IconButton
                         size="small"
@@ -3998,7 +3983,7 @@ export default function Bookings() {
                             alignItems: 'center',
                             justifyContent: 'center'
                         }}>
-                            <DescriptionIcon sx={{ fontSize: 28 }} />
+                            <PrintIcon sx={{ fontSize: 28 }} />
                         </Box>
                         <Typography variant="h6" fontWeight="bold">
                             {t('check_dialog_title')}

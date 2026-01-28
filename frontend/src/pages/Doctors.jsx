@@ -55,7 +55,7 @@ export default function Doctors() {
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();
-    
+
     // Helper function to convert hex to rgba
     const hexToRgba = (hex, alpha) => {
         const r = parseInt(hex.slice(1, 3), 16);
@@ -88,6 +88,7 @@ export default function Doctors() {
     });
     const { t, i18n } = useTranslation();
     const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
+    const isAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'admin';
     const [formData, setFormData] = useState({
         login: '',
         firstname: '',
@@ -129,11 +130,13 @@ export default function Doctors() {
     const [imageLightboxOpen, setImageLightboxOpen] = useState(false);
     const [lightboxImageUrl, setLightboxImageUrl] = useState(null);
     const [doctorReportSummaries, setDoctorReportSummaries] = useState({}); // {doctorId: {total, cash, electronic}}
+    const [allUsers, setAllUsers] = useState([]); // Barcha foydalanuvchilar (user_type bo'yicha filter qilish uchun)
+    const [activeTab, setActiveTab] = useState('doctors'); // 'doctors' | 'registrars'
 
     useEffect(() => {
         // Set favicon
         setFavicon('/logo_main.png');
-        
+
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
             setUserData(JSON.parse(storedUserData));
@@ -142,6 +145,7 @@ export default function Doctors() {
         fetchDoctorTypes();
         fetchDoctorStatistics(); // Fetch real statistics from backend
         fetchRooms();
+        fetchUsers();
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Recalculate stats when doctorTypes change (fallback only)
@@ -162,12 +166,24 @@ export default function Doctors() {
         }
     }, [doctors, selectedSpeciality]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // Foydalanuvchilarni olish (doctor va admin sonini hisoblash uchun)
+    const fetchUsers = async () => {
+        try {
+            const response = await api.post('/api/user/all', {});
+            if (response.data.resultCode === 0) {
+                setAllUsers(response.data.data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching users for stats:', error);
+        }
+    };
+
     const fetchDoctors = async () => {
         try {
             setLoading(true);
             // Faqat shifokorlarni olish uchun maxsus endpoint
             const response = await api.post('/api/doctor/all', {});
-            
+
             if (response.data.resultCode === 0) {
                 // API allaqachon faqat doctorlarni qaytaradi
                 const doctorsData = response.data.data;
@@ -225,7 +241,7 @@ export default function Doctors() {
             const response = await api.post('/api/doctor/bySpeciality', {
                 specialityId: specialityId
             });
-            
+
             if (response.data.resultCode === 0) {
                 setFilteredDoctors(response.data.data);
             } else {
@@ -283,10 +299,10 @@ export default function Doctors() {
                         percentage: null // DoctorStatisticsDto doesn't have percentage
                     }));
                 setDoctorStats(statsData);
-                
+
                 // If currently selected specialty no longer exists, switch to "all"
                 if (selectedSpeciality !== 'all') {
-                    const selectedExists = statsData.some(stat => 
+                    const selectedExists = statsData.some(stat =>
                         String(stat.specialityId) === String(selectedSpeciality)
                     );
                     if (!selectedExists) {
@@ -313,16 +329,16 @@ export default function Doctors() {
     const fetchAllDoctorReportSummaries = async (doctorsList) => {
         const storedUserData = localStorage.getItem('userData');
         if (!storedUserData) return;
-        
+
         const user = JSON.parse(storedUserData);
         if (user.userType !== 'superadmin') return;
-        
+
         // Son 30 kun uchun hisobotlarni olish
         const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
         const endDate = new Date().toISOString().split('T')[0];
-        
+
         const summaries = {};
-        
+
         // Har bir shifokor uchun hisobotlarni parallel olish
         const promises = doctorsList.map(async (doctor) => {
             try {
@@ -331,13 +347,13 @@ export default function Doctors() {
                     startDate: startDate,
                     endDate: endDate
                 });
-                
+
                 if (response.data.resultCode === 0 && response.data.data) {
                     const reports = response.data.data;
                     const total = reports.reduce((sum, r) => sum + (r.summa || 0), 0);
                     const cash = reports.filter(r => r.paidType === 'naqd').reduce((sum, r) => sum + (r.summa || 0), 0);
                     const electronic = reports.filter(r => r.paidType === 'electron').reduce((sum, r) => sum + (r.summa || 0), 0);
-                    
+
                     summaries[doctor.id] = { total, cash, electronic };
                 } else {
                     summaries[doctor.id] = { total: 0, cash: 0, electronic: 0 };
@@ -347,7 +363,7 @@ export default function Doctors() {
                 summaries[doctor.id] = { total: 0, cash: 0, electronic: 0 };
             }
         });
-        
+
         await Promise.all(promises);
         setDoctorReportSummaries(summaries);
     };
@@ -361,7 +377,7 @@ export default function Doctors() {
                 stats[specialityId] = (stats[specialityId] || 0) + 1;
             }
         });
-        
+
         const statsArray = Object.entries(stats)
             .map(([specialityId, count]) => {
                 const doctorType = doctorTypes.find(dt => dt.id.toString() === specialityId);
@@ -373,12 +389,12 @@ export default function Doctors() {
             })
             .filter(stat => stat.count > 0) // Hide specialities with 0 doctors
             .sort((a, b) => b.count - a.count);
-        
+
         setDoctorStats(statsArray);
-        
+
         // If currently selected specialty no longer exists, switch to "all"
         if (selectedSpeciality !== 'all') {
-            const selectedExists = statsArray.some(stat => 
+            const selectedExists = statsArray.some(stat =>
                 String(stat.specialityId) === String(selectedSpeciality)
             );
             if (!selectedExists) {
@@ -400,7 +416,7 @@ export default function Doctors() {
                 }
             }
         }
-        
+
         // Normalize specialityId - handle null, undefined, empty string
         if (!specialityId || specialityId === '' || specialityId === 'null' || specialityId === 'undefined') {
             if (doctorTypes.length === 0) {
@@ -409,32 +425,32 @@ export default function Doctors() {
             // If specialityId is empty but doctorTypes exist, return unknown
             return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
         }
-        
+
         // If doctorTypes not loaded yet, return unknown
         if (doctorTypes.length === 0) {
             return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
         }
-        
+
         // Try different comparison methods
         let doctorType = null;
-        
+
         // Normalize specialityId to string and trim
         const specialityIdStr = String(specialityId).trim();
-        
+
         // Method 1: String comparison (most reliable)
         doctorType = doctorTypes.find(dt => String(dt.id).trim() === specialityIdStr);
-        
+
         // Method 2: Number comparison (convert string to number)
         if (!doctorType && !isNaN(specialityIdStr)) {
             const specialityIdNum = Number(specialityIdStr);
             doctorType = doctorTypes.find(dt => dt.id === specialityIdNum);
         }
-        
+
         // Method 3: Direct ID comparison (number to number) - fallback
         if (!doctorType && typeof specialityId === 'number') {
             doctorType = doctorTypes.find(dt => dt.id === specialityId);
         }
-        
+
         if (doctorType) {
             // Return name based on current language
             if (i18n.language === 'ru') {
@@ -443,14 +459,14 @@ export default function Doctors() {
                 return doctorType.nameUz || doctorType.nameRu || 'Noma\'lum';
             }
         }
-        
+
         // If still not found, return unknown
         return i18n.language === 'ru' ? 'Неизвестно' : 'Noma\'lum';
     };
 
     const validateForm = () => {
         const errors = {};
-        
+
         // Required field validations
         if (!formData.login.trim()) {
             errors.login = t('login_required');
@@ -464,7 +480,7 @@ export default function Doctors() {
         if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
             errors.email = t('email_format_error');
         }
-        
+
         // Telefon raqam validatsiyasi: +998 XX XXX XX XX (13 ta belgi)
         if (!formData.phone.trim()) {
             errors.phone = t('phone_required');
@@ -474,28 +490,29 @@ export default function Doctors() {
                 errors.phone = t('phone_format_error');
             }
         }
-        
+
         if (!formData.gender) {
             errors.gender = t('gender_required');
         }
-        if (!formData.speciality) {
+        // Mutaxassislik faqat shifokorlar uchun majburiy
+        if (formData.userType === 'doctor' && !formData.speciality) {
             errors.speciality = t('specialization_required');
         }
-        
+
         // Pasport raqami validatsiyasi: 2 ta katta harf + 7 ta raqam (AA1234567)
         if (formData.passport_no && !/^[A-Z]{2}\d{7}$/.test(formData.passport_no.trim())) {
             errors.passport_no = t('passport_format_error');
         }
-        
+
         // PINFL validatsiyasi: 14 ta raqam
         if (formData.pinfl && !/^\d{14}$/.test(formData.pinfl.trim())) {
             errors.pinfl = t('pinfl_format_error');
         }
-        
+
         if (dialogMode === 'create' && !formData.passwordOpen.trim()) {
             errors.passwordOpen = t('password_required');
         }
-        
+
         setValidationErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -507,15 +524,15 @@ export default function Doctors() {
                 toast.error(t('photo_size_error'));
                 return;
             }
-            
+
             const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
             if (!allowedTypes.includes(file.type)) {
                 toast.error(t('photo_format_error'));
                 return;
             }
-            
+
             setSelectedPhoto(file);
-            
+
             // Create preview
             const reader = new FileReader();
             reader.onload = (e) => {
@@ -533,12 +550,12 @@ export default function Doctors() {
     const handleOpenDialog = async (mode, doctor = null) => {
         setDialogMode(mode);
         setSelectedDoctor(doctor);
-        
+
         // Ensure doctorTypes are loaded before opening dialog
         if (doctorTypes.length === 0) {
             await fetchDoctorTypes();
         }
-        
+
         // Load available services, categories, and topCategories if not already loaded
         // This is needed to display selected services properly
         if (availableServices.length === 0 || categories.length === 0 || topCategories.length === 0) {
@@ -549,7 +566,7 @@ export default function Doctors() {
                 // Don't block dialog opening if services fail to load
             }
         }
-        
+
         if (mode === 'create') {
             setFormData({
                 login: '',
@@ -580,12 +597,12 @@ export default function Doctors() {
                 const response = await api.post('/api/user/userById', {
                     userId: doctor.id
                 });
-                
+
                 if (response.data.resultCode === 0 && response.data.data) {
                     const doctorDetails = response.data.data;
                     // Convert speciality to string for Select component
-                    const specialityValue = doctorDetails.speciality != null && doctorDetails.speciality !== '' 
-                        ? String(doctorDetails.speciality).trim() 
+                    const specialityValue = doctorDetails.speciality != null && doctorDetails.speciality !== ''
+                        ? String(doctorDetails.speciality).trim()
                         : '';
                     setFormData({
                         login: doctorDetails.login || '',
@@ -613,7 +630,7 @@ export default function Doctors() {
                     // Show specific error message from API
                     const errorMessage = response.data.resultNote || t('error_loading_user');
                     toast.error(errorMessage);
-                    
+
                     // Fallback to using the data from the table
                     const fallbackSpeciality = doctor.speciality ? String(doctor.speciality).trim() : '';
                     setFormData({
@@ -639,10 +656,10 @@ export default function Doctors() {
                     setPhotoPreview(getPhotoUrl(doctor.photo));
                     setSelectedDoctor(doctor);
                 }
-                
+
                 // Load doctor services for both edit and view modes
-                const doctorId = (response.data.resultCode === 0 && response.data.data) 
-                    ? response.data.data.id 
+                const doctorId = (response.data.resultCode === 0 && response.data.data)
+                    ? response.data.data.id
                     : (doctor?.id || selectedDoctor?.id);
                 if ((mode === 'edit' || mode === 'view') && doctorId) {
                     try {
@@ -658,10 +675,10 @@ export default function Doctors() {
                 }
             } catch (error) {
                 console.error('Error fetching doctor details:', error);
-                
+
                 // Only show toast error for critical client errors (4xx status codes)
                 // Don't show error for network issues, server errors (5xx), or if we can fallback to table data
-                if (error.response && typeof error.response.status === 'number' && 
+                if (error.response && typeof error.response.status === 'number' &&
                     error.response.status >= 400 && error.response.status < 500) {
                     // Only show for client errors (4xx), not for server errors or network issues
                     let errorMessage = t('error_loading_user');
@@ -675,7 +692,7 @@ export default function Doctors() {
                     toast.error(errorMessage);
                 }
                 // If no real error response, network error, or server error, silently fallback to table data
-                
+
                 // Fallback to using the data from the table
                 const fallbackSpeciality = doctor.speciality ? String(doctor.speciality).trim() : '';
                 setFormData({
@@ -700,7 +717,7 @@ export default function Doctors() {
                 setSelectedPhoto(null);
                 setPhotoPreview(getPhotoUrl(doctor.photo));
                 setSelectedDoctor(doctor);
-                
+
                 // Load doctor services even in catch block for edit/view modes
                 if ((mode === 'edit' || mode === 'view') && doctor?.id) {
                     try {
@@ -716,7 +733,7 @@ export default function Doctors() {
             }
         }
         setValidationErrors({});
-        
+
         setOpenDialog(true);
     };
 
@@ -767,7 +784,8 @@ export default function Doctors() {
             const userData = {
                 ...formData,
                 id: dialogMode === 'edit' ? selectedDoctor.id : null,
-                userType: 'doctor',
+                // Foydalanuvchi ro'liga qarab userType ni belgilaymiz
+                userType: formData.userType === 'admin' ? 'admin' : 'doctor',
                 // If passwordOpen is provided, also set it as password for backend processing
                 password: formData.passwordOpen || formData.password || '',
                 // Convert room to integer if provided
@@ -776,7 +794,7 @@ export default function Doctors() {
 
             const formDataToSend = new FormData();
             formDataToSend.append('user', JSON.stringify(userData));
-            
+
             // Add photo if selected
             if (selectedPhoto) {
                 formDataToSend.append('photo', selectedPhoto);
@@ -791,7 +809,7 @@ export default function Doctors() {
             if (response.data.resultCode === 0) {
                 const savedUser = response.data.data;
                 const userId = savedUser?.id || (dialogMode === 'edit' ? selectedDoctor.id : null);
-                
+
                 // Save doctor services if services are selected
                 if (userId && selectedServices.length > 0) {
                     try {
@@ -804,7 +822,7 @@ export default function Doctors() {
                                 categoryId: service?.categoryId || null
                             };
                         });
-                        
+
                         await api.post('/api/doctorservices/save', {
                             userId: userId,
                             services: servicesToSave
@@ -814,21 +832,23 @@ export default function Doctors() {
                         toast.error(t('error_saving_services'));
                     }
                 }
-                
+
                 toast.success(response.data.resultNote || t('success_saved'));
                 handleCloseDialog();
-                fetchDoctors(); // Refresh the list
-                fetchDoctorStatistics(); // Refresh statistics
+                // Ro'yxatlarni yangilash
+                fetchDoctors(); // Refresh doctors list
+                fetchDoctorStatistics(); // Refresh specialization statistics
+                fetchUsers(); // Refresh users list for Shifokorlar/Registratorlar soni
             } else {
                 toast.error(response.data.resultNote || t('error_saving'));
             }
         } catch (error) {
             console.error('Error saving doctor:', error);
             // Show specific error message from backend
-            const errorMessage = error.response?.data?.resultNote || 
-                               error.response?.data?.message || 
-                               error.message || 
-                               t('error_saving');
+            const errorMessage = error.response?.data?.resultNote ||
+                error.response?.data?.message ||
+                error.message ||
+                t('error_saving');
             toast.error(errorMessage);
         }
     };
@@ -842,7 +862,7 @@ export default function Doctors() {
         setSelectedDoctorForStats(doctor);
         setStatisticsDialogOpen(true);
         setReportDialogLoading(true);
-        
+
         try {
             // Fetch doctor hisobotlar
             // Convert doctorId to string as backend expects String type
@@ -908,7 +928,7 @@ export default function Doctors() {
             [name]: value
         };
         setDateFilter(newFilter);
-        
+
         // Refresh data when both dates are set
         if (selectedDoctorForStats && newFilter.startDate && newFilter.endDate) {
             setReportDialogLoading(true);
@@ -960,11 +980,11 @@ export default function Doctors() {
             const response = await api.post('/api/doctor-report/create', reportData);
             if (response.data.resultCode === 0) {
                 toast.success(t('success_report_added'));
-                
+
                 // Determine date range for refresh - use current filter or default to last 10 days
                 let startDate = dateFilter.startDate;
                 let endDate = dateFilter.endDate;
-                
+
                 // If date filter is empty, use default 10 days range
                 if (!startDate || !endDate) {
                     startDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
@@ -972,7 +992,7 @@ export default function Doctors() {
                     // Update dateFilter state to match
                     setDateFilter({ startDate, endDate });
                 }
-                
+
                 // Refresh hisobotlar list with current date filter
                 try {
                     const reportsResponse = await api.post(`/api/doctor-report/by-doctor`, {
@@ -995,14 +1015,14 @@ export default function Doctors() {
                         }
                     }
                 }
-                
+
                 // Reset form
                 setReportFormData({
                     summa: '',
                     paidType: 'naqd',
                     description: ''
                 });
-                
+
                 // Jadvaldagi summalarni ham yangilash (superadmin uchun)
                 if (userData?.userType === 'superadmin' && selectedDoctorForStats) {
                     // Faqat shu shifokor uchun summary'ni yangilash
@@ -1023,10 +1043,10 @@ export default function Doctors() {
             }
         } catch (error) {
             console.error('Error adding hisobot:', error);
-            const errorMessage = error.response?.data?.resultNote || 
-                               error.response?.data?.message || 
-                               error.message || 
-                               t('error_adding_report');
+            const errorMessage = error.response?.data?.resultNote ||
+                error.response?.data?.message ||
+                error.message ||
+                t('error_adding_report');
             toast.error(errorMessage);
         } finally {
             setReportDialogLoading(false);
@@ -1035,11 +1055,13 @@ export default function Doctors() {
 
     const handleDeleteConfirm = async () => {
         if (!doctorToDelete) return;
-        
+
         try {
             const response = await api.post('/api/doctor/delete', { id: doctorToDelete.id });
             if (response.data.resultCode === 0) {
-                toast.success(i18n.language === 'ru' ? 'Врач успешно удален' : 'Shifokor muvaffaqiyatli o\'chirildi');
+                toast.success(i18n.language === 'ru'
+                    ? (activeTab === 'registrars' ? 'Регистратор успешно удален' : 'Врач успешно удален')
+                    : (activeTab === 'registrars' ? 'Registrator muvaffaqiyatli o\'chirildi' : 'Shifokor muvaffaqiyatli o\'chirildi'));
                 fetchDoctors(); // Refresh the list
                 fetchDoctorStatistics(); // Refresh statistics
                 setDeleteDialogOpen(false);
@@ -1049,7 +1071,9 @@ export default function Doctors() {
             }
         } catch (error) {
             console.error('Error deleting doctor:', error);
-            toast.error(error.response?.data?.resultNote || (i18n.language === 'ru' ? 'Ошибка при удалении врача' : 'O\'chirishda xatolik yuz berdi'));
+            toast.error(error.response?.data?.resultNote || (i18n.language === 'ru'
+                ? (activeTab === 'registrars' ? 'Ошибка при удалении регистратора' : 'Ошибка при удалении врача')
+                : 'O\'chirishda xatolik yuz berdi'));
         }
     };
 
@@ -1071,17 +1095,17 @@ export default function Doctors() {
     // Helper function to get photo URL
     const getPhotoUrl = (photoPath) => {
         if (!photoPath) return null;
-        
+
         // If it's already a data URL (base64), return as is
         if (photoPath.startsWith('data:image/')) {
             return photoPath;
         }
-        
+
         // If it's already a full URL, return as is
         if (photoPath.startsWith('http://') || photoPath.startsWith('https://')) {
             return photoPath;
         }
-        
+
         // If it's a file path, construct the URL to static/photos directory
         if (photoPath && photoPath.trim() !== '') {
             // Remove any leading slashes and construct the full URL
@@ -1090,7 +1114,7 @@ export default function Doctors() {
             const baseUrl = window.location.origin;
             return `${baseUrl}/photos/${cleanPath}`;
         }
-        
+
         return null;
     };
 
@@ -1101,16 +1125,16 @@ export default function Doctors() {
                 categoryAPI.getAll(),
                 topCategoryAPI.getAll()
             ]);
-            
+
             if (lowRes.data.resultCode === 0) {
                 const services = lowRes.data.data || [];
                 setAvailableServices(services);
             }
-            
+
             if (catRes.data.resultCode === 0) {
                 setCategories(catRes.data.data || []);
             }
-            
+
             if (topRes.data.resultCode === 0) {
                 setTopCategories(topRes.data.data || []);
             }
@@ -1163,20 +1187,20 @@ export default function Doctors() {
     const getFullServicePath = (service) => {
         if (!service) return '';
         const parts = [];
-        
+
         if (service.topCategoryId) {
             const topCatName = getTopCategoryName(service.topCategoryId);
             if (topCatName) parts.push(topCatName);
         }
-        
+
         if (service.categoryId) {
             const catName = getCategoryName(service.categoryId);
             if (catName) parts.push(catName);
         }
-        
+
         const serviceName = getServiceName(service);
         if (serviceName) parts.push(serviceName);
-        
+
         return parts.join(' > ');
     };
 
@@ -1365,7 +1389,7 @@ export default function Doctors() {
         if (!draggedItem) return;
 
         const { item, source } = draggedItem;
-        
+
         if (source === 'available' && target === 'selected') {
             // Move from available to selected
             const itemId = typeof item === 'object' ? item.id.toString() : item.toString();
@@ -1377,7 +1401,7 @@ export default function Doctors() {
             const itemId = typeof item === 'object' ? item.id.toString() : item.toString();
             setSelectedServices(selectedServices.filter(id => id !== itemId));
         }
-        
+
         setDraggedItem(null);
     };
 
@@ -1451,9 +1475,9 @@ export default function Doctors() {
                 return (
                     <Avatar
                         src={photoUrl}
-                        sx={{ 
-                            bgcolor: 'primary.main', 
-                            width: 40, 
+                        sx={{
+                            bgcolor: 'primary.main',
+                            width: 40,
                             height: 40,
                             cursor: photoUrl ? 'pointer' : 'default',
                             '&:hover': photoUrl ? {
@@ -1488,8 +1512,8 @@ export default function Doctors() {
                     </Typography>
                     {params.row.description && (
                         <Typography variant="caption" color="text.secondary">
-                            {params.row.description.includes('||SPECIALITY:') 
-                                ? params.row.description.split('||SPECIALITY:')[0] 
+                            {params.row.description.includes('||SPECIALITY:')
+                                ? params.row.description.split('||SPECIALITY:')[0]
                                 : params.row.description}
                         </Typography>
                     )}
@@ -1543,10 +1567,10 @@ export default function Doctors() {
                     );
                 }
                 return (
-                    <Typography 
-                        variant="body2" 
+                    <Typography
+                        variant="body2"
                         fontWeight="bold"
-                        sx={{ 
+                        sx={{
                             color: summary.total > 0 ? 'primary.main' : 'text.secondary'
                         }}
                     >
@@ -1574,9 +1598,9 @@ export default function Doctors() {
                         label={`${summary.cash.toLocaleString('uz-UZ')} so'm`}
                         size="small"
                         sx={{
-                            backgroundColor: summary.cash > 0 
-                        ? (isDark ? 'rgba(72, 187, 120, 0.2)' : '#e8f5e9') 
-                        : (isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5'),
+                            backgroundColor: summary.cash > 0
+                                ? (isDark ? 'rgba(72, 187, 120, 0.2)' : '#e8f5e9')
+                                : (isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5'),
                             color: summary.cash > 0 ? '#2e7d32' : 'text.secondary',
                             fontWeight: 'bold',
                             fontSize: '0.75rem',
@@ -1604,8 +1628,8 @@ export default function Doctors() {
                         label={`${summary.electronic.toLocaleString('uz-UZ')} so'm`}
                         size="small"
                         sx={{
-                            backgroundColor: summary.electronic > 0 
-                                ? (isDark ? 'rgba(66, 153, 225, 0.2)' : '#e3f2fd') 
+                            backgroundColor: summary.electronic > 0
+                                ? (isDark ? 'rgba(66, 153, 225, 0.2)' : '#e3f2fd')
                                 : (isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5'),
                             color: summary.electronic > 0 ? '#1565c0' : 'text.secondary',
                             fontWeight: 'bold',
@@ -1614,6 +1638,63 @@ export default function Doctors() {
                     />
                 );
             },
+        },
+    ];
+
+    // Registratorlar uchun ustunlar
+    const registrarColumns = [
+        ...baseColumns,
+        ...regularUserColumns.filter(col => col.field === 'phone'), // Faqat telefon raqam
+        {
+            field: 'description',
+            headerName: t('description') || 'Tavsif',
+            flex: 1.5,
+            minWidth: 200,
+            renderCell: (params) => (
+                <Typography variant="body2" color="text.secondary">
+                    {params.value || '-'}
+                </Typography>
+            ),
+        },
+        {
+            field: 'actions',
+            headerName: t('actions'),
+            width: 180,
+            flex: 0,
+            renderCell: (params) => (
+                <Box sx={{ display: 'flex', gap: 0.5 }}>
+                    {isSuperAdmin && (
+                        <IconButton
+                            size="small"
+                            onClick={() => handleOpenStatisticsDialog(params.row)}
+                            sx={{ color: 'success.main' }}
+                            title={t('statistics')}
+                        >
+                            <StatisticsIcon fontSize="small" />
+                        </IconButton>
+                    )}
+                    {(isSuperAdmin || isAdmin) && (
+                        <IconButton
+                            size="small"
+                            onClick={() => handleOpenDialog('edit', params.row)}
+                            sx={{ color: 'warning.main' }}
+                        >
+                            <EditIcon fontSize="small" />
+                        </IconButton>
+                    )}
+                    {isSuperAdmin && (
+                        <IconButton
+                            size="small"
+                            onClick={() => handleDeleteClick(params.row)}
+                            sx={{ color: 'error.main' }}
+                        >
+                            <DeleteIcon fontSize="small" />
+                        </IconButton>
+                    )}
+                </Box>
+            ),
+            sortable: false,
+            filterable: false,
         },
     ];
 
@@ -1640,7 +1721,7 @@ export default function Doctors() {
             renderCell: (params) => {
                 const experience = params.value;
                 if (!experience || experience.trim() === '') return '-';
-                
+
                 // Agar yil kiritilgan bo'lsa, hozirgi yildan ayirib hisoblash
                 const yearStarted = parseInt(experience);
                 if (!isNaN(yearStarted) && yearStarted > 1900 && yearStarted <= new Date().getFullYear()) {
@@ -1648,7 +1729,7 @@ export default function Doctors() {
                     const yearsOfExperience = currentYear - yearStarted;
                     return `${yearsOfExperience} yil`;
                 }
-                
+
                 return experience;
             },
         },
@@ -1707,14 +1788,14 @@ export default function Doctors() {
     // Filter doctors based on search text
     const filteredDoctorsWithSearch = filteredDoctors.filter((doctor) => {
         if (!searchText) return true;
-        
+
         const searchLower = searchText.toLowerCase();
         const fullName = [doctor.lastname, doctor.firstname, doctor.middlename]
             .filter(Boolean)
             .join(' ')
             .toLowerCase();
         const specialityName = getDoctorTypeName(doctor.speciality, doctor.description).toLowerCase();
-        
+
         return (
             fullName.includes(searchLower) ||
             (doctor.login || '').toLowerCase().includes(searchLower) ||
@@ -1723,6 +1804,49 @@ export default function Doctors() {
             specialityName.includes(searchLower)
         );
     });
+
+    // Registratorlar bo'yicha filter
+    const registrarUsers = useMemo(
+        () => (allUsers || []).filter((u) => {
+            const type = (u.userType || u.user_type || '').toLowerCase();
+            return type === 'admin';
+        }),
+        [allUsers]
+    );
+
+    const filteredRegistrarsWithSearch = registrarUsers.filter((registrar) => {
+        if (!searchText) return true;
+
+        const searchLower = searchText.toLowerCase();
+        const fullName = [registrar.lastname, registrar.firstname, registrar.middlename]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+
+        return (
+            fullName.includes(searchLower) ||
+            (registrar.login || '').toLowerCase().includes(searchLower) ||
+            (registrar.email || '').toLowerCase().includes(searchLower) ||
+            (registrar.phone || '').toLowerCase().includes(searchLower) ||
+            (registrar.description || '').toLowerCase().includes(searchLower)
+        );
+    });
+
+    // Foydalanuvchilar bo'yicha statistika (doctor va registratorlar soni)
+    const doctorUsers = useMemo(
+        () => (allUsers || []).filter((u) => {
+            const type = (u.userType || u.user_type || '').toLowerCase();
+            return type === 'doctor';
+        }),
+        [allUsers]
+    );
+
+
+
+    // registrarUsers definition moved up to be used in search filter
+
+    const doctorCount = doctorUsers.length;
+    const registrarCount = registrarUsers.length;
 
 
     if (loading) {
@@ -1753,145 +1877,257 @@ export default function Doctors() {
                 user={userData}
                 activeItem={activeItem}
                 onMenuItemClick={handleMenuItemClick}
-                title={t('doctors') || 'Shifokorlar'}
+                title={t('users') || 'Foydalanuvchilar'}
             >
-                    {/* Content */}
-                    <Box sx={{ 
-                        flex: 1,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 2,
-                        overflow: 'visible',
-                        minHeight: 0,
-                    }}>
-                        {/* Stats Cards */}
-                        <Grid container spacing={3}>
-                            <Grid item xs={12}>
-                                <Paper sx={{ 
-                                    p: 4,
-                                    borderRadius: 3,
-                                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
-                                    background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
-                                    backdropFilter: 'blur(20px) saturate(180%)',
-                                    WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                                    boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
-                                }}>
-                                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                                        <Box sx={{ 
-                                            bgcolor: 'primary.main', 
-                                            borderRadius: '12px', 
-                                            p: 1.5, 
-                                            mr: 2,
+                {/* Tabs: Shifokorlar / Registratorlar */}
+                <Box sx={{ px: 3, pt: 2, pb: 1 }}>
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            gap: 1,
+                            p: 1,
+                            borderRadius: '12px',
+                            backgroundColor: isDark
+                                ? 'rgba(255, 255, 255, 0.05)'
+                                : '#ffffff',
+                            width: 'fit-content',
+                        }}
+                    >
+                        {/* Shifokorlar tab */}
+                        <Button
+                            onClick={() => setActiveTab('doctors')}
+                            sx={{
+                                textTransform: 'none',
+                                fontWeight: activeTab === 'doctors' ? 600 : 500,
+                                fontSize: '0.875rem',
+                                minHeight: '36px',
+                                px: 2,
+                                py: 0.75,
+                                borderRadius: '10px',
+                                whiteSpace: 'nowrap',
+                                color: activeTab === 'doctors'
+                                    ? theme.colors.primary
+                                    : 'text.primary',
+                                backgroundColor: activeTab === 'doctors'
+                                    ? `${theme.colors.primary}15`
+                                    : 'transparent',
+                            }}
+                        >
+                            {t('doctors') || 'Shifokorlar'}
+                            <Box
+                                sx={{
+                                    ml: 1,
+                                    minWidth: 24,
+                                    height: 24,
+                                    borderRadius: '999px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 700,
+                                    backgroundColor: activeTab === 'doctors'
+                                        ? theme.colors.primary
+                                        : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)'),
+                                    color: activeTab === 'doctors' ? '#ffffff' : 'text.secondary',
+                                }}
+                            >
+                                {doctorCount}
+                            </Box>
+                        </Button>
+
+                        {/* Registratorlar tab (user_type = admin) */}
+                        <Button
+                            onClick={() => setActiveTab('registrars')}
+                            sx={{
+                                textTransform: 'none',
+                                fontWeight: activeTab === 'registrars' ? 600 : 500,
+                                fontSize: '0.875rem',
+                                minHeight: '36px',
+                                px: 2,
+                                py: 0.75,
+                                borderRadius: '10px',
+                                whiteSpace: 'nowrap',
+                                color: activeTab === 'registrars'
+                                    ? theme.colors.primary
+                                    : 'text.primary',
+                                backgroundColor: activeTab === 'registrars'
+                                    ? `${theme.colors.primary}15`
+                                    : 'transparent',
+                            }}
+                        >
+                            {t('registrars') || 'Registratorlar'}
+                            <Box
+                                sx={{
+                                    ml: 1,
+                                    minWidth: 24,
+                                    height: 24,
+                                    borderRadius: '999px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 700,
+                                    backgroundColor: activeTab === 'registrars'
+                                        ? theme.colors.primary
+                                        : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)'),
+                                    color: activeTab === 'registrars' ? '#ffffff' : 'text.secondary',
+                                }}
+                            >
+                                {registrarCount}
+                            </Box>
+                        </Button>
+                    </Box>
+                </Box>
+
+                {/* Content */}
+                <Box sx={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
+                    overflow: 'visible',
+                    minHeight: 0,
+                }}>
+                    {/* Specialization filter tabs (simple tabs with count badge) - Only for Doctors */}
+                    {activeTab === 'doctors' && (
+                        <Box sx={{ px: 3, pt: 1, pb: 1 }}>
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    gap: 1,
+                                    p: 1,
+                                    borderRadius: '12px',
+                                    backgroundColor: isDark
+                                        ? 'rgba(255, 255, 255, 0.04)'
+                                        : '#ffffff',
+                                    width: 'fit-content',
+                                }}
+                            >
+                                {/* Barchasi tab */}
+                                <Button
+                                    onClick={() => handleSpecialityFilter('all')}
+                                    sx={{
+                                        textTransform: 'none',
+                                        fontWeight: selectedSpeciality === 'all' ? 600 : 500,
+                                        fontSize: '0.8rem',
+                                        minHeight: '32px',
+                                        px: 1.75,
+                                        py: 0.5,
+                                        borderRadius: '10px',
+                                        whiteSpace: 'nowrap',
+                                        color: selectedSpeciality === 'all'
+                                            ? theme.colors.primary
+                                            : 'text.primary',
+                                        backgroundColor: selectedSpeciality === 'all'
+                                            ? `${theme.colors.primary}15`
+                                            : 'transparent',
+                                    }}
+                                >
+                                    {t('all')}
+                                    <Box
+                                        sx={{
+                                            ml: 1,
+                                            minWidth: 22,
+                                            height: 22,
+                                            borderRadius: '999px',
                                             display: 'flex',
                                             alignItems: 'center',
-                                            justifyContent: 'center'
-                                        }}>
-                                            <PersonIcon sx={{ color: 'white', fontSize: 24 }} />
-                                        </Box>
-                                        <Box>
-                                            <Typography variant="h5" fontWeight="bold" color="primary.main">
-                                                {t('specialization_statistics')}
-                                            </Typography>
-                                            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                                                {t('total_doctors_in_list', { count: doctors.length })}
-                                            </Typography>
-                                        </Box>
+                                            justifyContent: 'center',
+                                            fontSize: '0.7rem',
+                                            fontWeight: 700,
+                                            backgroundColor: selectedSpeciality === 'all'
+                                                ? theme.colors.primary
+                                                : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)'),
+                                            color: selectedSpeciality === 'all' ? '#ffffff' : 'text.secondary',
+                                        }}
+                                    >
+                                        {doctors.length}
                                     </Box>
-                                    
-                                    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                                        {/* "Barchasi" chip - always first */}
-                                        <Chip
-                                            label={`${t('all')}: ${doctors.length}`}
-                                            variant={selectedSpeciality === 'all' ? 'filled' : 'outlined'}
-                                            color={selectedSpeciality === 'all' ? 'primary' : 'default'}
-                                            onClick={() => handleSpecialityFilter('all')}
-                                            sx={{ 
-                                                fontSize: '14px',
-                                                height: '40px',
-                                                px: 2,
-                                                cursor: 'pointer',
-                                                fontWeight: selectedSpeciality === 'all' ? 'bold' : 'normal',
-                                                boxShadow: selectedSpeciality === 'all' ? `0 4px 12px ${theme.colors.primary}4D` : 'none',
-                                                '&:hover': {
-                                                    backgroundColor: selectedSpeciality === 'all' ? theme.colors.primaryDark : 'action.hover',
-                                                    transform: 'translateY(-2px)',
-                                                    boxShadow: `0 6px 16px ${theme.colors.primary}33`
-                                                },
-                                                transition: 'all 0.3s ease'
+                                </Button>
+
+                                {/* Specialization tabs */}
+                                {doctorStats.length > 0 && doctorStats.map((stat) => {
+                                    const isActive = String(selectedSpeciality) === String(stat.specialityId);
+                                    return (
+                                        <Button
+                                            key={stat.specialityId}
+                                            onClick={() => handleSpecialityFilter(stat.specialityId)}
+                                            sx={{
+                                                textTransform: 'none',
+                                                fontWeight: isActive ? 600 : 500,
+                                                fontSize: '0.8rem',
+                                                minHeight: '32px',
+                                                px: 1.75,
+                                                py: 0.5,
+                                                borderRadius: '10px',
+                                                whiteSpace: 'nowrap',
+                                                color: isActive
+                                                    ? theme.colors.primary
+                                                    : 'text.primary',
+                                                backgroundColor: isActive
+                                                    ? `${theme.colors.primary}15`
+                                                    : 'transparent',
                                             }}
-                                        />
-                                        
-                                        {/* Specialty chips */}
-                                        {doctorStats.length > 0 ? (
-                                            doctorStats.map((stat) => (
-                                                <Chip
-                                                    key={stat.specialityId}
-                                                    label={`${stat.specialityName}: ${stat.count}`}
-                                                    variant={String(selectedSpeciality) === String(stat.specialityId) ? 'filled' : 'outlined'}
-                                                    color={String(selectedSpeciality) === String(stat.specialityId) ? 'primary' : 'default'}
-                                                    onClick={() => handleSpecialityFilter(stat.specialityId)}
-                                                    sx={{ 
-                                                        fontSize: '14px',
-                                                        height: '40px',
-                                                        px: 2,
-                                                        cursor: 'pointer',
-                                                        fontWeight: String(selectedSpeciality) === String(stat.specialityId) ? 'bold' : 'normal',
-                                                        boxShadow: String(selectedSpeciality) === String(stat.specialityId) ? `0 4px 12px ${theme.colors.primary}4D` : 'none',
-                                                        '&:hover': {
-                                                            backgroundColor: String(selectedSpeciality) === String(stat.specialityId) ? theme.colors.primaryDark : 'action.hover',
-                                                            transform: 'translateY(-2px)',
-                                                            boxShadow: `0 6px 16px ${theme.colors.primary}33`
-                                                        },
-                                                        transition: 'all 0.3s ease'
-                                                    }}
-                                                />
-                                            ))
-                                        ) : (
-                                            <Typography variant="body2" color="text.secondary" sx={{ ml: 2, py: 1 }}>
-                                                {t('no_specialization_data')}
-                                            </Typography>
-                                        )}
-                                    </Box>
-                                </Paper>
-                            </Grid>
-                        </Grid>
-
-                        {/* Search and DataGrid */}
-                        <Paper elevation={0} sx={{ 
-                            borderRadius: 3, 
-                            overflow: 'visible',
-                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
-                            background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
-                            backdropFilter: 'blur(20px) saturate(180%)',
-                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                            boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : '0px 4px 16px rgba(76, 91, 167, 0.06)',
-                        }}>
-                            <Box sx={{ 
-                                px: 3, 
-                                py: 2,
-                                borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between'
-                            }}>
-                                <Typography variant="h6" fontWeight="600" color="text.primary">
-                                    {t('doctors_list')}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    {selectedSpeciality === 'all' 
-                                        ? t('total_doctors_count', { count: filteredDoctorsWithSearch.length })
-                                        : t('doctors_found', { count: filteredDoctorsWithSearch.length })
-                                    }
-                                </Typography>
+                                        >
+                                            {stat.specialityName}
+                                            <Box
+                                                sx={{
+                                                    ml: 1,
+                                                    minWidth: 22,
+                                                    height: 22,
+                                                    borderRadius: '999px',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    fontSize: '0.7rem',
+                                                    fontWeight: 700,
+                                                    backgroundColor: isActive
+                                                        ? theme.colors.primary
+                                                        : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)'),
+                                                    color: isActive ? '#ffffff' : 'text.secondary',
+                                                }}
+                                            >
+                                                {stat.count}
+                                            </Box>
+                                        </Button>
+                                    );
+                                })}
                             </Box>
+                        </Box>
 
-                            {/* Search Field */}
-                            <Box sx={{ px: 3, py: 2, borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0,0,0,0.06)' }}>
+                    )}
+
+                    {/* Search and DataGrid */}
+                    <Paper elevation={0} sx={{
+                        borderRadius: 3,
+                        overflow: 'visible',
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
+                        background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : '0px 4px 16px rgba(76, 91, 167, 0.06)',
+                    }}>
+                        {/* Header + Search in one row */}
+                        <Box sx={{
+                            px: 3,
+                            py: 2,
+                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 2,
+                        }}>
+                            <Typography variant="h6" fontWeight="600" color="text.primary">
+                                {activeTab === 'doctors' ? (t('doctors_list') || 'Shifokorlar ro\'yxati') : (t('registrars_list') || 'Registratorlar ro\'yxati')}
+                            </Typography>
+                            <Box sx={{ width: { xs: '45%', md: '35%', lg: '30%' } }}>
                                 <TextField
                                     fullWidth
+                                    size="small"
                                     variant="outlined"
-                                    placeholder={t('search_doctors')}
+                                    placeholder={activeTab === 'doctors' ? t('search_doctors') : (t('search_registrars') || 'Registrator qidirish...')}
                                     value={searchText}
                                     onChange={(e) => setSearchText(e.target.value)}
                                     InputProps={{
@@ -1919,103 +2155,104 @@ export default function Doctors() {
                                     }}
                                 />
                             </Box>
-                            
-                            {/* DataGrid */}
-                            <Box sx={{ 
-                                width: '100%',
-                                minHeight: 400,
-                            }}>
-                                <DataGrid
-                                    rows={filteredDoctorsWithSearch}
-                                    columns={columns}
-                                    paginationModel={paginationModel}
-                                    onPaginationModelChange={setPaginationModel}
-                                    pageSizeOptions={[5, 10, 25, 50]}
-                                    checkboxSelection={false}
-                                    disableRowSelectionOnClick
-                                    autoHeight
-                                    sx={{
-                                        border: 'none',
-                                        '& .MuiDataGrid-main': {
-                                            borderRadius: 0,
-                                        },
-                                        '& .MuiDataGrid-cell': {
-                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.05)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
-                                            py: 1.5,
+                        </Box>
+
+                        {/* DataGrid */}
+                        <Box sx={{
+                            width: '100%',
+                            minHeight: 400,
+                        }}>
+                            <DataGrid
+                                rows={activeTab === 'doctors' ? filteredDoctorsWithSearch : filteredRegistrarsWithSearch}
+                                columns={activeTab === 'doctors' ? columns : registrarColumns}
+                                paginationModel={paginationModel}
+                                onPaginationModelChange={setPaginationModel}
+                                pageSizeOptions={[5, 10, 25, 50]}
+                                checkboxSelection={false}
+                                disableRowSelectionOnClick
+                                autoHeight
+                                sx={{
+                                    border: 'none',
+                                    '& .MuiDataGrid-main': {
+                                        borderRadius: 0,
+                                    },
+                                    '& .MuiDataGrid-cell': {
+                                        borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.05)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                        py: 1.5,
+                                        px: 2,
+                                    },
+                                    '& .MuiDataGrid-columnHeaders': {
+                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        fontWeight: 'bold',
+                                        fontSize: '14px',
+                                        color: 'text.primary',
+                                        '& .MuiDataGrid-columnHeader': {
                                             px: 2,
                                         },
-                                        '& .MuiDataGrid-columnHeaders': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
-                                            borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                            fontWeight: 'bold',
-                                            fontSize: '14px',
-                                            color: 'text.primary',
-                                            '& .MuiDataGrid-columnHeader': {
-                                                px: 2,
-                                            },
+                                    },
+                                    '& .MuiDataGrid-row': {
+                                        '&:hover': {
+                                            backgroundColor: isDark ? `${theme.colors.primary}1A` : `${theme.colors.primary}0A`,
+                                            transform: 'scale(1.001)',
+                                            boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.08)',
                                         },
-                                        '& .MuiDataGrid-row': {
+                                        '&:nth-of-type(even)': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
+                                        },
+                                        transition: 'all 0.2s ease',
+                                    },
+                                    '& .MuiDataGrid-footerContainer': {
+                                        borderTop: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                                        minHeight: '52px',
+                                        px: 2,
+                                        '& .MuiTablePagination-root': {
+                                            overflow: 'visible',
+                                        },
+                                        '& .MuiTablePagination-toolbar': {
+                                            minHeight: '48px',
+                                        },
+                                    },
+                                    '& .MuiDataGrid-virtualScroller': {
+                                        '&::-webkit-scrollbar': {
+                                            width: '8px',
+                                            height: '8px',
+                                        },
+                                        '&::-webkit-scrollbar-track': {
+                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : hexToRgba(theme.colors.primary, 0.05),
+                                            borderRadius: '4px',
+                                        },
+                                        '&::-webkit-scrollbar-thumb': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.3) : hexToRgba(theme.colors.primary, 0.2),
+                                            borderRadius: '4px',
                                             '&:hover': {
-                                                backgroundColor: isDark ? `${theme.colors.primary}1A` : `${theme.colors.primary}0A`,
-                                                transform: 'scale(1.001)',
-                                                boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.08)',
-                                            },
-                                            '&:nth-of-type(even)': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
-                                            },
-                                            transition: 'all 0.2s ease',
-                                        },
-                                        '& .MuiDataGrid-footerContainer': {
-                                            borderTop: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
-                                            minHeight: '52px',
-                                            px: 2,
-                                            '& .MuiTablePagination-root': {
-                                                overflow: 'visible',
-                                            },
-                                            '& .MuiTablePagination-toolbar': {
-                                                minHeight: '48px',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.5) : hexToRgba(theme.colors.primary, 0.4),
                                             },
                                         },
-                                        '& .MuiDataGrid-virtualScroller': {
-                                            '&::-webkit-scrollbar': {
-                                                width: '8px',
-                                                height: '8px',
-                                            },
-                                            '&::-webkit-scrollbar-track': {
-                                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : hexToRgba(theme.colors.primary, 0.05),
-                                                borderRadius: '4px',
-                                            },
-                                            '&::-webkit-scrollbar-thumb': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.3) : hexToRgba(theme.colors.primary, 0.2),
-                                                borderRadius: '4px',
-                                                '&:hover': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.5) : hexToRgba(theme.colors.primary, 0.4),
-                                                },
-                                            },
-                                        },
-                                    }}
-                                    localeText={{
-                                        // Pagination
-                                        footerRowSelected: (count) => `${count} ta tanlangan`,
-                                        footerTotalRows: 'Jami qatorlar:',
-                                        // No results
-                                        noRowsLabel: selectedSpeciality === 'all' 
-                                            ? t('no_doctors_empty')
-                                            : t('no_doctors_filtered'),
-                                        // Error
-                                        errorOverlayDefaultLabel: 'Xatolik yuz berdi',
-                                        // Pagination
-                                        MuiTablePagination: {
-                                            labelRowsPerPage: 'Sahifada:',
-                                            labelDisplayedRows: ({ from, to, count }) => 
-                                                `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
-                                        },
-                                    }}
-                                />
-                            </Box>
-                        </Paper>
-                    </Box>
+                                    },
+                                }}
+                                localeText={{
+                                    // Pagination
+                                    footerRowSelected: (count) => `${count} ta tanlangan`,
+                                    footerTotalRows: 'Jami qatorlar:',
+                                    // No results
+                                    noRowsLabel: activeTab === 'doctors'
+                                        ? (selectedSpeciality === 'all' ? t('no_doctors_empty') : t('no_doctors_filtered'))
+                                        : t('no_registrars_empty') || 'Registratorlar topilmadi',
+                                    // Error
+                                    errorOverlayDefaultLabel: 'Xatolik yuz berdi',
+                                    // Pagination
+                                    MuiTablePagination: {
+                                        labelRowsPerPage: 'Sahifada:',
+                                        labelDisplayedRows: ({ from, to, count }) =>
+                                            `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
+                                    },
+                                }}
+                            />
+                        </Box>
+                    </Paper>
+                </Box>
 
                 {/* Floating Action Button */}
                 <DraggableFab
@@ -2031,28 +2268,37 @@ export default function Doctors() {
                         },
                         transition: 'all 0.3s ease'
                     }}
-                    onClick={() => handleOpenDialog('create')}
+                    onClick={() => {
+                        if (activeTab === 'registrars') {
+                            setFormData(prev => ({ ...prev, userType: 'admin' }));
+                            handleOpenDialog('create');
+                        } else {
+                            handleOpenDialog('create');
+                        }
+                    }}
                 >
                     <AddIcon sx={{ fontSize: 20 }} />
                 </DraggableFab>
-            </ModernLayout>
+            </ModernLayout >
 
             {/* Dialog */}
-            <Dialog
+            < Dialog
                 open={openDialog}
                 onClose={handleCloseDialog}
-                maxWidth="xl"
+                maxWidth={formData.userType === 'admin' ? 'lg' : 'xl'}
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: 3,
-                        maxWidth: '90vw',
+                        maxWidth: formData.userType === 'admin' ? '1200px' : '90vw',
+                        width: formData.userType === 'admin' ? '1200px' : 'auto',
                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
                         background: isDark ? theme.colors.surface : '#ffffff',
                         backgroundImage: 'none',
                         boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
                     }
-                }}
+                }
+                }
             >
                 <DialogTitle sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
@@ -2063,7 +2309,7 @@ export default function Doctors() {
                     {dialogMode === 'edit' && t('edit_doctor')}
                     {dialogMode === 'view' && t('view_doctor')}
                 </DialogTitle>
-                
+
                 <DialogContent sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
@@ -2075,1011 +2321,1068 @@ export default function Doctors() {
                         </Box>
                     ) : (
                         <Grid container spacing={2} sx={{ mt: 1 }}>
-                        {/* Left Column - Form Fields */}
-                        <Grid item xs={12} md={8}>
-                        <Grid container spacing={2}>
-                        {/* Photo Upload Section */}
-                        <Grid item xs={12}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
-                                <Avatar
-                                    src={photoPreview}
-                                    sx={{ width: 80, height: 80 }}
-                                >
-                                    {formData.firstname?.[0]?.toUpperCase() || 'D'}
-                                </Avatar>
-                                <Box>
-                                    <input
-                                        accept="image/*"
-                                        style={{ display: 'none' }}
-                                        id="photo-upload"
-                                        type="file"
-                                        onChange={handlePhotoChange}
-                                        disabled={dialogMode === 'view'}
-                                    />
-                                    <label htmlFor="photo-upload">
-                                        <Button
-                                            variant="outlined"
-                                            component="span"
-                                            disabled={dialogMode === 'view'}
-                                            size="small"
-                                        >
-                                            {t('select_photo')}
-                                        </Button>
-                                    </label>
-                                    <Typography variant="caption" display="block" sx={{ mt: 1, color: 'text.secondary' }}>
-                                        {t('photo_formats')}
-                                    </Typography>
-                                </Box>
-                            </Box>
-                        </Grid>
-                        
-                        <Grid item xs={12} sm={6}>
-                            <TextField
-                                fullWidth
-                                label={`${t('login_label')} *`}
-                                name="login"
-                                value={formData.login}
-                                onChange={handleInputChange}
-                                disabled={dialogMode === 'view' || dialogMode === 'edit'}
-                                required
-                                error={!!validationErrors.login}
-                                helperText={validationErrors.login || (dialogMode === 'edit' ? t('login_cannot_change') : '')}
-                                placeholder={dialogMode === 'view' && !formData.login ? t('data_not_entered') : ''}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                        '&.Mui-disabled': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}
-                            />
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            {dialogMode === 'view' ? (
-                                <TextField
-                                    fullWidth
-                                    label={`${t('specialization_label')} *`}
-                                    value={(() => {
-                                        const specialityId = formData.speciality || selectedDoctor?.speciality;
-                                        const description = selectedDoctor?.description || formData.description;
-                                        return getDoctorTypeName(specialityId, description);
-                                    })()}
-                                    disabled={true}
-                                    placeholder={!formData.speciality && !selectedDoctor?.speciality ? t('data_not_entered') : ''}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
-                                            borderRadius: '12px',
-                                            '&.Mui-disabled': {
-                                                backgroundColor: '#fafafa',
-                                            },
-                                        },
-                                    }}
-                                />
-                            ) : (
-                                <FormControl fullWidth error={!!validationErrors.speciality}                                 sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}>
-                                    <InputLabel>{t('specialization_label')} *</InputLabel>
-                                    <Select
-                                        name="speciality"
-                                        value={formData.speciality != null && formData.speciality !== '' ? String(formData.speciality).trim() : ''}
-                                        onChange={handleInputChange}
-                                        label={`${t('specialization_label')} *`}
-                                        required
-                                        displayEmpty
-                                    >
-                                        {doctorTypes.length === 0 ? (
-                                            <MenuItem value="" disabled>
-                                                <em>{t('specializations_loading')}</em>
-                                            </MenuItem>
-                                        ) : (
-                                            doctorTypes.map((type) => {
-                                                const typeIdStr = String(type.id).trim();
-                                                return (
-                                                    <MenuItem key={type.id} value={typeIdStr}>
-                                                        {i18n.language === 'ru' ? (type.nameRu || type.nameUz) : (type.nameUz || type.nameRu)}
-                                                    </MenuItem>
-                                                );
-                                            })
-                                        )}
-                                    </Select>
-                                    {validationErrors.speciality && (
-                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                            {validationErrors.speciality}
-                                        </Typography>
-                                    )}
-                                </FormControl>
-                            )}
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            {dialogMode === 'view' ? (
-                                <TextField
-                                    fullWidth
-                                    size="small"
-                                    label={t('work_experience')}
-                                    value={(() => {
-                                        const experience = formData.experience;
-                                        if (!experience || experience.trim() === '') return t('data_not_entered');
-                                        
-                                        // Agar yil kiritilgan bo'lsa, hozirgi yildan ayirib hisoblash
-                                        const yearStarted = parseInt(experience);
-                                        if (!isNaN(yearStarted) && yearStarted > 1900 && yearStarted <= new Date().getFullYear()) {
-                                            const currentYear = new Date().getFullYear();
-                                            const yearsOfExperience = currentYear - yearStarted;
-                                            return `${yearsOfExperience} yil (${yearStarted} yildan boshlab)`;
-                                        }
-                                        
-                                        return experience;
-                                    })()}
-                                    disabled={true}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: '#f5f5f5',
-                                            borderRadius: '12px',
-                                            '&.Mui-disabled': {
-                                                backgroundColor: '#fafafa',
-                                            },
-                                        },
-                                    }}
-                                />
-                            ) : (
-                                <TextField
-                                    fullWidth
-                                    label={t('work_start_year')}
-                                    name="experience"
-                                    value={formData.experience}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    placeholder="Masalan: 2010"
-                                    type="number"
-                                    inputProps={{ min: 1950, max: new Date().getFullYear() }}
-                                    helperText={formData.experience && !isNaN(parseInt(formData.experience)) && parseInt(formData.experience) > 1900 && parseInt(formData.experience) <= new Date().getFullYear() 
-                                        ? t('work_experience_years', { years: new Date().getFullYear() - parseInt(formData.experience) })
-                                        : ''}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                            '&.Mui-disabled': {
-                                                backgroundColor: '#fafafa',
-                                            },
-                                        },
-                                        '& .MuiInputLabel-root': {
-                                            '&.Mui-focused': {
-                                                color: theme.colors.primary,
-                                            },
-                                        },
-                                    }}
-                                />
-                            )}
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <FormControl fullWidth                                 sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}>
-                                <InputLabel>{t('shift')}</InputLabel>
-                                <Select
-                                    name="smena"
-                                    value={formData.smena || 'day'}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    label={t('shift')}
-                                >
-                                    <MenuItem value="day">{t('smena_day')}</MenuItem>
-                                    <MenuItem value="night">{t('smena_night')}</MenuItem>
-                                </Select>
-                            </FormControl>
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <FormControl fullWidth sx={{
-                                '& .MuiOutlinedInput-root': {
-                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                    borderRadius: '12px',
-                                    transition: 'all 0.3s ease',
-                                    '&:hover': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                        '& .MuiOutlinedInput-notchedOutline': {
-                                            borderColor: theme.colors.primary,
-                                        },
-                                    },
-                                    '&.Mui-focused': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                        '& .MuiOutlinedInput-notchedOutline': {
-                                            borderColor: theme.colors.primary,
-                                            borderWidth: '2px',
-                                        },
-                                    },
-                                    '&.Mui-disabled': {
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
-                                    },
-                                },
-                                '& .MuiInputLabel-root': {
-                                    '&.Mui-focused': {
-                                        color: theme.colors.primary,
-                                    },
-                                },
-                            }}>
-                                <InputLabel>{t('select_room') || 'Ҳонани танланг'}</InputLabel>
-                                <Select
-                                    name="room"
-                                    value={formData.room || ''}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    label={t('select_room') || 'Ҳонани танланг'}
-                                    displayEmpty
-                                >
-                                    <MenuItem value="">
-                                        <em>{t('select_room') || 'Ҳонани танланг'}</em>
-                                    </MenuItem>
-                                    {rooms.map((room) => (
-                                        <MenuItem key={room.id} value={room.roomNumber}>
-                                            {room.roomNumber} - {room.description || ''}
-                                        </MenuItem>
-                                    ))}
-                                </Select>
-                            </FormControl>
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <TextField
-                                fullWidth
-                                label={`${t('lastname_label')} *`}
-                                name="lastname"
-                                value={formData.lastname}
-                                onChange={(e) => {
-                                    let value = e.target.value;
-                                    // Birinchi harfni katta, qolganlarini kichik qilish
-                                    if (value.length > 0) {
-                                        value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
-                                    }
-                                    setFormData({ ...formData, lastname: value });
-                                    if (validationErrors.lastname) {
-                                        setValidationErrors({ ...validationErrors, lastname: '' });
-                                    }
-                                }}
-                                disabled={dialogMode === 'view'}
-                                required
-                                error={!!validationErrors.lastname}
-                                helperText={validationErrors.lastname}
-                                placeholder={dialogMode === 'view' && !formData.lastname ? t('data_not_entered') : ''}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                        '&.Mui-disabled': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}
-                            />
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <TextField
-                                fullWidth
-                                label={`${t('firstname_label')} *`}
-                                name="firstname"
-                                value={formData.firstname}
-                                onChange={(e) => {
-                                    let value = e.target.value;
-                                    // Birinchi harfni katta, qolganlarini kichik qilish
-                                    if (value.length > 0) {
-                                        value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
-                                    }
-                                    setFormData({ ...formData, firstname: value });
-                                    if (validationErrors.firstname) {
-                                        setValidationErrors({ ...validationErrors, firstname: '' });
-                                    }
-                                }}
-                                disabled={dialogMode === 'view'}
-                                required
-                                error={!!validationErrors.firstname}
-                                helperText={validationErrors.firstname}
-                                placeholder={dialogMode === 'view' && !formData.firstname ? t('data_not_entered') : ''}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                        '&.Mui-disabled': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}
-                            />
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <TextField
-                                fullWidth
-                                label={t('middlename_label')}
-                                name="middlename"
-                                value={formData.middlename}
-                                onChange={(e) => {
-                                    let value = e.target.value;
-                                    // Birinchi harfni katta, qolganlarini kichik qilish
-                                    if (value.length > 0) {
-                                        value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
-                                    }
-                                    setFormData({ ...formData, middlename: value });
-                                }}
-                                disabled={dialogMode === 'view'}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                        '&.Mui-disabled': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}
-                            />
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <TextField
-                                fullWidth
-                                label={t('email_label')}
-                                name="email"
-                                type="email"
-                                value={formData.email}
-                                onChange={handleInputChange}
-                                disabled={dialogMode === 'view'}
-                                error={!!validationErrors.email}
-                                helperText={validationErrors.email}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                        '&.Mui-disabled': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}
-                            />
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <TextField
-                                fullWidth
-                                label={`${t('phone_label')} *`}
-                                name="phone"
-                                value={formData.phone}
-                                onChange={(e) => {
-                                    let value = e.target.value;
-                                    // Faqat +, raqam qoldirish (bo'shliqlarni olib tashlash)
-                                    value = value.replace(/[^\d+]/g, '');
-                                    
-                                    // Agar bo'sh bo'lsa, +998 qo'yish
-                                    if (value === '') {
-                                        value = '+998';
-                                    }
-                                    // Agar + bilan boshlanmasa, avtomatik qo'shish
-                                    else if (!value.startsWith('+')) {
-                                        value = '+' + value;
-                                    }
-                                    
-                                    // +998 dan keyin faqat 9 ta raqam (jami 13 ta belgi)
-                                    if (value.startsWith('+998')) {
-                                        const numbers = value.substring(4).replace(/\D/g, '');
-                                        if (numbers.length <= 9) {
-                                            value = '+998' + numbers;
-                                        } else {
-                                            value = '+998' + numbers.substring(0, 9);
-                                        }
-                                    } else if (value.startsWith('+') && !value.startsWith('+998')) {
-                                        // Agar + dan keyin 998 bo'lmasa, avtomatik +998 qo'yish
-                                        const allNumbers = value.substring(1).replace(/\D/g, '');
-                                        if (allNumbers.startsWith('998')) {
-                                            const phoneNumbers = allNumbers.substring(3, 12); // 9 ta raqam
-                                            value = '+998' + phoneNumbers;
-                                        } else {
-                                            value = '+998' + allNumbers.substring(0, 9);
-                                        }
-                                    }
-                                    
-                                    // Maksimal uzunlik: 13 ta belgi (+998XXXXXXXXX)
-                                    if (value.length > 13) {
-                                        value = value.substring(0, 13);
-                                    }
-                                    
-                                    setFormData({ ...formData, phone: value });
-                                    if (validationErrors.phone) {
-                                        setValidationErrors({ ...validationErrors, phone: '' });
-                                    }
-                                }}
-                                disabled={dialogMode === 'view'}
-                                required
-                                error={!!validationErrors.phone}
-                                helperText={validationErrors.phone || ''}
-                                placeholder="+998XXXXXXXXX"
-                                inputProps={{ maxLength: 13 }}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                        '&.Mui-disabled': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}
-                            />
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <FormControl fullWidth error={!!validationErrors.gender}                                 sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}>
-                                <InputLabel>{t('gender_label')} *</InputLabel>
-                                <Select
-                                    name="gender"
-                                    value={formData.gender}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    label={`${t('gender_label')} *`}
-                                    required
-                                    displayEmpty
-                                    renderValue={(selected) => {
-                                        if (!selected && dialogMode === 'view') {
-                                            return <em style={{ color: '#999' }}>{t('data_not_entered')}</em>;
-                                        }
-                                        if (selected === 'M') return t('male');
-                                        if (selected === 'F') return t('female');
-                                        return selected;
-                                    }}
-                                >
-                                    <MenuItem value="M">{t('male')}</MenuItem>
-                                    <MenuItem value="F">{t('female')}</MenuItem>
-                                </Select>
-                                {validationErrors.gender && (
-                                    <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                        {validationErrors.gender}
-                                    </Typography>
-                                )}
-                            </FormControl>
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <TextField
-                                fullWidth
-                                label={t('passport_label')}
-                                name="passport_no"
-                                value={formData.passport_no}
-                                onChange={(e) => {
-                                    let value = e.target.value.toUpperCase();
-                                    // Faqat harflar va raqamlarni qoldirish
-                                    value = value.replace(/[^A-Z0-9]/g, '');
-                                    
-                                    // 2 ta harf + 7 ta raqam (jami 9 ta belgi)
-                                    if (value.length <= 2) {
-                                        // Faqat harflar
-                                        value = value.replace(/[^A-Z]/g, '');
-                                    } else {
-                                        // 2 ta harf + faqat raqamlar
-                                        const letters = value.substring(0, 2).replace(/[^A-Z]/g, '');
-                                        const numbers = value.substring(2).replace(/\D/g, '').substring(0, 7);
-                                        value = letters + numbers;
-                                    }
-                                    
-                                    setFormData({ ...formData, passport_no: value });
-                                    if (validationErrors.passport_no) {
-                                        setValidationErrors({ ...validationErrors, passport_no: '' });
-                                    }
-                                }}
-                                disabled={dialogMode === 'view'}
-                                error={!!validationErrors.passport_no}
-                                helperText={validationErrors.passport_no || ''}
-                                placeholder="AA1234567"
-                                inputProps={{ maxLength: 9 }}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                        '&.Mui-disabled': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}
-                            />
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <TextField
-                                fullWidth
-                                label={t('pinfl_label')}
-                                name="pinfl"
-                                value={formData.pinfl}
-                                onChange={(e) => {
-                                    let value = e.target.value;
-                                    // Faqat raqamlar
-                                    value = value.replace(/\D/g, '');
-                                    // Maksimal 14 ta raqam
-                                    if (value.length > 14) {
-                                        value = value.substring(0, 14);
-                                    }
-                                    
-                                    setFormData({ ...formData, pinfl: value });
-                                    if (validationErrors.pinfl) {
-                                        setValidationErrors({ ...validationErrors, pinfl: '' });
-                                    }
-                                }}
-                                disabled={dialogMode === 'view'}
-                                error={!!validationErrors.pinfl}
-                                helperText={validationErrors.pinfl || ''}
-                                placeholder="12345678901234"
-                                inputProps={{ maxLength: 14 }}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                        '&.Mui-disabled': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}
-                            />
-                        </Grid>
-                        {(dialogMode === 'create' || dialogMode === 'edit') && (
-                            <Grid item xs={12} sm={6}>
-                                <TextField
-                                    fullWidth
-                                    label={dialogMode === 'create' ? `${t('password_label')} *` : t('password_optional')}
-                                    name="passwordOpen"
-                                    type="password"
-                                    value={formData.passwordOpen}
-                                    onChange={handleInputChange}
-                                    required={dialogMode === 'create'}
-                                    error={!!validationErrors.passwordOpen}
-                                    helperText={validationErrors.passwordOpen || (dialogMode === 'edit' ? t('password_change_hint') : '')}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                            '&.Mui-disabled': {
-                                                backgroundColor: '#fafafa',
-                                            },
-                                        },
-                                        '& .MuiInputLabel-root': {
-                                            '&.Mui-focused': {
-                                                color: theme.colors.primary,
-                                            },
-                                        },
-                                    }}
-                                />
-                            </Grid>
-                        )}
-                        <Grid item xs={12}>
-                            <TextField
-                                fullWidth
-                                label={t('address_label')}
-                                name="address"
-                                value={formData.address}
-                                onChange={handleInputChange}
-                                disabled={dialogMode === 'view'}
-                                multiline
-                                rows={2}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                        '&.Mui-disabled': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}
-                            />
-                        </Grid>
-                        <Grid item xs={12}>
-                            <TextField
-                                fullWidth
-                                label={t('description_label')}
-                                name="description"
-                                value={formData.description && formData.description.includes('||SPECIALITY:') 
-                                    ? formData.description.split('||SPECIALITY:')[0] 
-                                    : formData.description}
-                                onChange={handleInputChange}
-                                disabled={dialogMode === 'view'}
-                                multiline
-                                rows={3}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        borderRadius: '12px',
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                            },
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                borderColor: theme.colors.primary,
-                                                borderWidth: '2px',
-                                            },
-                                        },
-                                        '&.Mui-disabled': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
-                                        },
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        '&.Mui-focused': {
-                                            color: theme.colors.primary,
-                                        },
-                                    },
-                                }}
-                            />
-                        </Grid>
-                        </Grid>
-                        </Grid>
-                        {/* Right Column - Services Button */}
-                        <Grid item xs={12} md={4}>
-                            <Box sx={{ 
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'flex-start',
-                                gap: 2,
-                                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
-                                borderRadius: 2,
-                                p: 2,
-                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#fafafa',
-                                height: '100%',
-                                boxSizing: 'border-box',
-                                overflow: 'hidden'
-                            }}>
-                                <Button
-                                    variant="contained"
-                                    onClick={handleOpenServicesDialog}
-                                    disabled={dialogMode === 'view'}
-                                    sx={{
-                                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                                        px: 4,
-                                        py: 1.5,
-                                        fontSize: '16px',
-                                        fontWeight: 'bold',
-                                        width: '100%',
-                                        '&:hover': {
-                                            background: 'linear-gradient(135deg, #3A4480 0%, #2D3566 100%)',
-                                        },
-                                    }}
-                                >
-                                    {t('services')}
-                                </Button>
-                                {selectedServices.length > 0 && (
-                                    <Box sx={{ 
-                                        width: '100%',
-                                        p: 2,
-                                        maxHeight: 'calc(100vh - 400px)',
-                                        overflowY: 'auto',
-                                        overflowX: 'hidden',
-                                        boxSizing: 'border-box',
-                                        flex: 1,
-                                        minHeight: 0
-                                    }}>
-                                        <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
-                                            {t('selected_services')} ({selectedServices.length}):
-                                        </Typography>
-                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                            {selectedServices.map((serviceId) => {
-                                                const service = availableServices.find(s => s.id.toString() === serviceId);
-                                                if (!service) return null;
-                                                return (
-                                                    <Box
-                                                        key={serviceId}
-                                                        sx={{
-                                                            p: 1,
-                                                            border: '1px solid #667eea',
-                                                            borderRadius: '6px',
-                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : `${theme.colors.primary}08`,
-                                                            wordBreak: 'break-word',
-                                                            overflow: 'hidden',
-                                                            display: 'flex',
-                                                            alignItems: 'flex-start',
-                                                            justifyContent: 'space-between',
-                                                            gap: 1,
-                                                            position: 'relative'
-                                                        }}
+                            {/* Left Column - Form Fields */}
+                            <Grid item xs={12} md={formData.userType === 'admin' ? 12 : 8}>
+                                <Grid container spacing={2}>
+                                    {/* Photo Upload and User Role Section - Same Row */}
+                                    <Grid item xs={12}>
+                                        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, mb: 2 }}>
+                                            {/* Left: Photo Upload */}
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                                                <Avatar
+                                                    src={photoPreview}
+                                                    sx={{ width: 80, height: 80 }}
+                                                >
+                                                    {formData.firstname?.[0]?.toUpperCase() || 'D'}
+                                                </Avatar>
+                                                <Box>
+                                                    <input
+                                                        accept="image/*"
+                                                        style={{ display: 'none' }}
+                                                        id="photo-upload"
+                                                        type="file"
+                                                        onChange={handlePhotoChange}
+                                                        disabled={dialogMode === 'view'}
+                                                    />
+                                                    <label htmlFor="photo-upload">
+                                                        <Button
+                                                            variant="outlined"
+                                                            component="span"
+                                                            disabled={dialogMode === 'view'}
+                                                            size="small"
+                                                        >
+                                                            {t('select_photo')}
+                                                        </Button>
+                                                    </label>
+                                                    <Typography variant="caption" display="block" sx={{ mt: 1, color: 'text.secondary' }}>
+                                                        {t('photo_formats')}
+                                                    </Typography>
+                                                </Box>
+                                            </Box>
+
+                                            {/* Right: User Role Select */}
+                                            <Box sx={{ minWidth: 250, flexShrink: 0 }}>
+                                                <FormControl
+                                                    fullWidth
+                                                    disabled={dialogMode === 'view' || dialogMode === 'edit'}
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                            borderRadius: '12px',
+                                                            transition: 'all 0.3s ease',
+                                                            '&:hover': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                },
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                    borderWidth: '2px',
+                                                                },
+                                                            },
+                                                        },
+                                                        '& .MuiInputLabel-root': {
+                                                            '&.Mui-focused': {
+                                                                color: theme.colors.primary,
+                                                            },
+                                                        },
+                                                    }}
+                                                >
+                                                    <InputLabel>{t('user_role') || 'Foydalanuvchi ro‘lini tanlang'}</InputLabel>
+                                                    <Select
+                                                        name="userType"
+                                                        value={formData.userType}
+                                                        onChange={handleInputChange}
+                                                        label={t('user_role') || 'Foydalanuvchi ro‘lini tanlang'}
                                                     >
-                                                        <Box sx={{ flex: 1, minWidth: 0 }}>
-                                                            <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', display: 'block', mb: 0.3 }}>
-                                                                {getFullServicePath(service)}
-                                                            </Typography>
-                                                            <Typography variant="body2" sx={{ fontSize: '0.8rem', fontWeight: 500 }}>
-                                                                {getServiceName(service)}
-                                                            </Typography>
-                                                        </Box>
-                                                        {dialogMode !== 'view' && (
-                                                            <IconButton
-                                                                size="small"
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    handleServiceClick(service.id, true);
-                                                                }}
+                                                        <MenuItem value="doctor">{t('role_doctor') || 'Доктор'}</MenuItem>
+                                                        <MenuItem value="admin">{t('role_registrar') || 'Регистратор'}</MenuItem>
+                                                    </Select>
+                                                </FormControl>
+                                            </Box>
+                                        </Box>
+                                    </Grid>
+
+                                    {/* Login */}
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            label={`${t('login_label')} *`}
+                                            name="login"
+                                            value={formData.login}
+                                            onChange={handleInputChange}
+                                            disabled={dialogMode === 'view' || dialogMode === 'edit'}
+                                            required
+                                            error={!!validationErrors.login}
+                                            helperText={validationErrors.login || (dialogMode === 'edit' ? t('login_cannot_change') : '')}
+                                            placeholder={dialogMode === 'view' && !formData.login ? t('data_not_entered') : ''}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+
+                                    {/* Mutaxassislik - фақат шифокорлар учун */}
+                                    {formData.userType === 'doctor' && (
+                                        <Grid item xs={12} sm={6}>
+                                            {dialogMode === 'view' ? (
+                                                <TextField
+                                                    fullWidth
+                                                    label={`${t('specialization_label')} *`}
+                                                    value={(() => {
+                                                        const specialityId = formData.speciality || selectedDoctor?.speciality;
+                                                        const description = selectedDoctor?.description || formData.description;
+                                                        return getDoctorTypeName(specialityId, description);
+                                                    })()}
+                                                    disabled={true}
+                                                    placeholder={!formData.speciality && !selectedDoctor?.speciality ? t('data_not_entered') : ''}
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            backgroundColor: '#f5f5f5',
+                                                            borderRadius: '12px',
+                                                            '&.Mui-disabled': {
+                                                                backgroundColor: '#fafafa',
+                                                            },
+                                                        },
+                                                    }}
+                                                />
+                                            ) : (
+                                                <FormControl fullWidth error={!!validationErrors.speciality} sx={{
+                                                    '& .MuiOutlinedInput-root': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                        borderRadius: '12px',
+                                                        transition: 'all 0.3s ease',
+                                                        '&:hover': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                                borderColor: theme.colors.primary,
+                                                            },
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                                borderColor: theme.colors.primary,
+                                                                borderWidth: '2px',
+                                                            },
+                                                        },
+                                                    },
+                                                    '& .MuiInputLabel-root': {
+                                                        '&.Mui-focused': {
+                                                            color: theme.colors.primary,
+                                                        },
+                                                    },
+                                                }}>
+                                                    <InputLabel>{t('specialization_label')} *</InputLabel>
+                                                    <Select
+                                                        name="speciality"
+                                                        value={formData.speciality != null && formData.speciality !== '' ? String(formData.speciality).trim() : ''}
+                                                        onChange={handleInputChange}
+                                                        label={`${t('specialization_label')} *`}
+                                                        required
+                                                        displayEmpty
+                                                    >
+                                                        {doctorTypes.length === 0 ? (
+                                                            <MenuItem value="" disabled>
+                                                                <em>{t('specializations_loading')}</em>
+                                                            </MenuItem>
+                                                        ) : (
+                                                            doctorTypes.map((type) => {
+                                                                const typeIdStr = String(type.id).trim();
+                                                                return (
+                                                                    <MenuItem key={type.id} value={typeIdStr}>
+                                                                        {i18n.language === 'ru' ? (type.nameRu || type.nameUz) : (type.nameUz || type.nameRu)}
+                                                                    </MenuItem>
+                                                                );
+                                                            })
+                                                        )}
+                                                    </Select>
+                                                    {validationErrors.speciality && (
+                                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                                                            {validationErrors.speciality}
+                                                        </Typography>
+                                                    )}
+                                                </FormControl>
+                                            )}
+                                        </Grid>
+                                    )}
+                                    {/* Ish boshlangan yil - faqat shifokorlar uchun */}
+                                    {formData.userType === 'doctor' && (
+                                        <Grid item xs={12} sm={6}>
+                                            {dialogMode === 'view' ? (
+                                                <TextField
+                                                    fullWidth
+                                                    size="small"
+                                                    label={t('work_experience')}
+                                                    value={(() => {
+                                                        const experience = formData.experience;
+                                                        if (!experience || experience.trim() === '') return t('data_not_entered');
+
+                                                        // Agar yil kiritilgan bo'lsa, hozirgi yildan ayirib hisoblash
+                                                        const yearStarted = parseInt(experience);
+                                                        if (!isNaN(yearStarted) && yearStarted > 1900 && yearStarted <= new Date().getFullYear()) {
+                                                            const currentYear = new Date().getFullYear();
+                                                            const yearsOfExperience = currentYear - yearStarted;
+                                                            return `${yearsOfExperience} yil (${yearStarted} yildan boshlab)`;
+                                                        }
+
+                                                        return experience;
+                                                    })()}
+                                                    disabled={true}
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            backgroundColor: '#f5f5f5',
+                                                            borderRadius: '12px',
+                                                            '&.Mui-disabled': {
+                                                                backgroundColor: '#fafafa',
+                                                            },
+                                                        },
+                                                    }}
+                                                />
+                                            ) : (
+                                                <TextField
+                                                    fullWidth
+                                                    label={t('work_start_year')}
+                                                    name="experience"
+                                                    value={formData.experience}
+                                                    onChange={handleInputChange}
+                                                    disabled={dialogMode === 'view'}
+                                                    placeholder="Masalan: 2010"
+                                                    type="number"
+                                                    inputProps={{ min: 1950, max: new Date().getFullYear() }}
+                                                    helperText={formData.experience && !isNaN(parseInt(formData.experience)) && parseInt(formData.experience) > 1900 && parseInt(formData.experience) <= new Date().getFullYear()
+                                                        ? t('work_experience_years', { years: new Date().getFullYear() - parseInt(formData.experience) })
+                                                        : ''}
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                            borderRadius: '12px',
+                                                            transition: 'all 0.3s ease',
+                                                            '&:hover': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                },
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                    borderWidth: '2px',
+                                                                },
+                                                            },
+                                                            '&.Mui-disabled': {
+                                                                backgroundColor: '#fafafa',
+                                                            },
+                                                        },
+                                                        '& .MuiInputLabel-root': {
+                                                            '&.Mui-focused': {
+                                                                color: theme.colors.primary,
+                                                            },
+                                                        },
+                                                    }}
+                                                />
+                                            )}
+                                        </Grid>
+                                    )}
+                                    <Grid item xs={12} sm={6}>
+                                        <FormControl fullWidth sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                borderRadius: '12px',
+                                                transition: 'all 0.3s ease',
+                                                '&:hover': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                    },
+                                                },
+                                                '&.Mui-focused': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                        borderWidth: '2px',
+                                                    },
+                                                },
+                                            },
+                                            '& .MuiInputLabel-root': {
+                                                '&.Mui-focused': {
+                                                    color: theme.colors.primary,
+                                                },
+                                            },
+                                        }}>
+                                            <InputLabel>{t('shift')}</InputLabel>
+                                            <Select
+                                                name="smena"
+                                                value={formData.smena || 'day'}
+                                                onChange={handleInputChange}
+                                                disabled={dialogMode === 'view'}
+                                                label={t('shift')}
+                                            >
+                                                <MenuItem value="day">{t('smena_day')}</MenuItem>
+                                                <MenuItem value="night">{t('smena_night')}</MenuItem>
+                                            </Select>
+                                        </FormControl>
+                                    </Grid>
+
+                                    {/* Xonani tanlang - faqat shifokorlar uchun */}
+                                    {formData.userType === 'doctor' && (
+                                        <Grid item xs={12} sm={6}>
+                                            <FormControl fullWidth sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}>
+                                                <InputLabel>{t('select_room') || 'Ҳонани танланг'}</InputLabel>
+                                                <Select
+                                                    name="room"
+                                                    value={formData.room || ''}
+                                                    onChange={handleInputChange}
+                                                    disabled={dialogMode === 'view'}
+                                                    label={t('select_room') || 'Ҳонани танланг'}
+                                                >
+                                                    {rooms.map((room) => (
+                                                        <MenuItem key={room.id} value={room.roomNumber}>
+                                                            {room.roomNumber} - {room.description || ''}
+                                                        </MenuItem>
+                                                    ))}
+                                                </Select>
+                                            </FormControl>
+                                        </Grid>
+                                    )}
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            label={`${t('lastname_label')} *`}
+                                            name="lastname"
+                                            value={formData.lastname}
+                                            onChange={(e) => {
+                                                let value = e.target.value;
+                                                // Birinchi harfni katta, qolganlarini kichik qilish
+                                                if (value.length > 0) {
+                                                    value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+                                                }
+                                                setFormData({ ...formData, lastname: value });
+                                                if (validationErrors.lastname) {
+                                                    setValidationErrors({ ...validationErrors, lastname: '' });
+                                                }
+                                            }}
+                                            disabled={dialogMode === 'view'}
+                                            required
+                                            error={!!validationErrors.lastname}
+                                            helperText={validationErrors.lastname}
+                                            placeholder={dialogMode === 'view' && !formData.lastname ? t('data_not_entered') : ''}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            label={`${t('firstname_label')} *`}
+                                            name="firstname"
+                                            value={formData.firstname}
+                                            onChange={(e) => {
+                                                let value = e.target.value;
+                                                // Birinchi harfni katta, qolganlarini kichik qilish
+                                                if (value.length > 0) {
+                                                    value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+                                                }
+                                                setFormData({ ...formData, firstname: value });
+                                                if (validationErrors.firstname) {
+                                                    setValidationErrors({ ...validationErrors, firstname: '' });
+                                                }
+                                            }}
+                                            disabled={dialogMode === 'view'}
+                                            required
+                                            error={!!validationErrors.firstname}
+                                            helperText={validationErrors.firstname}
+                                            placeholder={dialogMode === 'view' && !formData.firstname ? t('data_not_entered') : ''}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            label={t('middlename_label')}
+                                            name="middlename"
+                                            value={formData.middlename}
+                                            onChange={(e) => {
+                                                let value = e.target.value;
+                                                // Birinchi harfni katta, qolganlarini kichik qilish
+                                                if (value.length > 0) {
+                                                    value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+                                                }
+                                                setFormData({ ...formData, middlename: value });
+                                            }}
+                                            disabled={dialogMode === 'view'}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            label={t('email_label')}
+                                            name="email"
+                                            type="email"
+                                            value={formData.email}
+                                            onChange={handleInputChange}
+                                            disabled={dialogMode === 'view'}
+                                            error={!!validationErrors.email}
+                                            helperText={validationErrors.email}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            label={`${t('phone_label')} *`}
+                                            name="phone"
+                                            value={formData.phone}
+                                            onChange={(e) => {
+                                                let value = e.target.value;
+                                                // Faqat +, raqam qoldirish (bo'shliqlarni olib tashlash)
+                                                value = value.replace(/[^\d+]/g, '');
+
+                                                // Agar bo'sh bo'lsa, +998 qo'yish
+                                                if (value === '') {
+                                                    value = '+998';
+                                                }
+                                                // Agar + bilan boshlanmasa, avtomatik qo'shish
+                                                else if (!value.startsWith('+')) {
+                                                    value = '+' + value;
+                                                }
+
+                                                // +998 dan keyin faqat 9 ta raqam (jami 13 ta belgi)
+                                                if (value.startsWith('+998')) {
+                                                    const numbers = value.substring(4).replace(/\D/g, '');
+                                                    if (numbers.length <= 9) {
+                                                        value = '+998' + numbers;
+                                                    } else {
+                                                        value = '+998' + numbers.substring(0, 9);
+                                                    }
+                                                } else if (value.startsWith('+') && !value.startsWith('+998')) {
+                                                    // Agar + dan keyin 998 bo'lmasa, avtomatik +998 qo'yish
+                                                    const allNumbers = value.substring(1).replace(/\D/g, '');
+                                                    if (allNumbers.startsWith('998')) {
+                                                        const phoneNumbers = allNumbers.substring(3, 12); // 9 ta raqam
+                                                        value = '+998' + phoneNumbers;
+                                                    } else {
+                                                        value = '+998' + allNumbers.substring(0, 9);
+                                                    }
+                                                }
+
+                                                // Maksimal uzunlik: 13 ta belgi (+998XXXXXXXXX)
+                                                if (value.length > 13) {
+                                                    value = value.substring(0, 13);
+                                                }
+
+                                                setFormData({ ...formData, phone: value });
+                                                if (validationErrors.phone) {
+                                                    setValidationErrors({ ...validationErrors, phone: '' });
+                                                }
+                                            }}
+                                            disabled={dialogMode === 'view'}
+                                            required
+                                            error={!!validationErrors.phone}
+                                            helperText={validationErrors.phone || ''}
+                                            placeholder="+998XXXXXXXXX"
+                                            inputProps={{ maxLength: 13 }}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <FormControl fullWidth error={!!validationErrors.gender} sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                borderRadius: '12px',
+                                                transition: 'all 0.3s ease',
+                                                '&:hover': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                    },
+                                                },
+                                                '&.Mui-focused': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                        borderWidth: '2px',
+                                                    },
+                                                },
+                                            },
+                                            '& .MuiInputLabel-root': {
+                                                '&.Mui-focused': {
+                                                    color: theme.colors.primary,
+                                                },
+                                            },
+                                        }}>
+                                            <InputLabel>{t('gender_label')} *</InputLabel>
+                                            <Select
+                                                name="gender"
+                                                value={formData.gender}
+                                                onChange={handleInputChange}
+                                                disabled={dialogMode === 'view'}
+                                                label={`${t('gender_label')} *`}
+                                                required
+                                                displayEmpty
+                                                renderValue={(selected) => {
+                                                    if (!selected && dialogMode === 'view') {
+                                                        return <em style={{ color: '#999' }}>{t('data_not_entered')}</em>;
+                                                    }
+                                                    if (selected === 'M') return t('male');
+                                                    if (selected === 'F') return t('female');
+                                                    return selected;
+                                                }}
+                                            >
+                                                <MenuItem value="M">{t('male')}</MenuItem>
+                                                <MenuItem value="F">{t('female')}</MenuItem>
+                                            </Select>
+                                            {validationErrors.gender && (
+                                                <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                                                    {validationErrors.gender}
+                                                </Typography>
+                                            )}
+                                        </FormControl>
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            label={t('passport_label')}
+                                            name="passport_no"
+                                            value={formData.passport_no}
+                                            onChange={(e) => {
+                                                let value = e.target.value.toUpperCase();
+                                                // Faqat harflar va raqamlarni qoldirish
+                                                value = value.replace(/[^A-Z0-9]/g, '');
+
+                                                // 2 ta harf + 7 ta raqam (jami 9 ta belgi)
+                                                if (value.length <= 2) {
+                                                    // Faqat harflar
+                                                    value = value.replace(/[^A-Z]/g, '');
+                                                } else {
+                                                    // 2 ta harf + faqat raqamlar
+                                                    const letters = value.substring(0, 2).replace(/[^A-Z]/g, '');
+                                                    const numbers = value.substring(2).replace(/\D/g, '').substring(0, 7);
+                                                    value = letters + numbers;
+                                                }
+
+                                                setFormData({ ...formData, passport_no: value });
+                                                if (validationErrors.passport_no) {
+                                                    setValidationErrors({ ...validationErrors, passport_no: '' });
+                                                }
+                                            }}
+                                            disabled={dialogMode === 'view'}
+                                            error={!!validationErrors.passport_no}
+                                            helperText={validationErrors.passport_no || ''}
+                                            placeholder="AA1234567"
+                                            inputProps={{ maxLength: 9 }}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            label={t('pinfl_label')}
+                                            name="pinfl"
+                                            value={formData.pinfl}
+                                            onChange={(e) => {
+                                                let value = e.target.value;
+                                                // Faqat raqamlar
+                                                value = value.replace(/\D/g, '');
+                                                // Maksimal 14 ta raqam
+                                                if (value.length > 14) {
+                                                    value = value.substring(0, 14);
+                                                }
+
+                                                setFormData({ ...formData, pinfl: value });
+                                                if (validationErrors.pinfl) {
+                                                    setValidationErrors({ ...validationErrors, pinfl: '' });
+                                                }
+                                            }}
+                                            disabled={dialogMode === 'view'}
+                                            error={!!validationErrors.pinfl}
+                                            helperText={validationErrors.pinfl || ''}
+                                            placeholder="12345678901234"
+                                            inputProps={{ maxLength: 14 }}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                    {(dialogMode === 'create' || dialogMode === 'edit') && (
+                                        <Grid item xs={12} sm={6}>
+                                            <TextField
+                                                fullWidth
+                                                label={dialogMode === 'create' ? `${t('password_label')} *` : t('password_optional')}
+                                                name="passwordOpen"
+                                                type="password"
+                                                value={formData.passwordOpen}
+                                                onChange={handleInputChange}
+                                                required={dialogMode === 'create'}
+                                                error={!!validationErrors.passwordOpen}
+                                                helperText={validationErrors.passwordOpen || (dialogMode === 'edit' ? t('password_change_hint') : '')}
+                                                sx={{
+                                                    '& .MuiOutlinedInput-root': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                        borderRadius: '12px',
+                                                        transition: 'all 0.3s ease',
+                                                        '&:hover': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                                borderColor: theme.colors.primary,
+                                                            },
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                                borderColor: theme.colors.primary,
+                                                                borderWidth: '2px',
+                                                            },
+                                                        },
+                                                        '&.Mui-disabled': {
+                                                            backgroundColor: '#fafafa',
+                                                        },
+                                                    },
+                                                    '& .MuiInputLabel-root': {
+                                                        '&.Mui-focused': {
+                                                            color: theme.colors.primary,
+                                                        },
+                                                    },
+                                                }}
+                                            />
+                                        </Grid>
+                                    )}
+                                    <Grid item xs={12}>
+                                        <TextField
+                                            fullWidth
+                                            label={t('address_label')}
+                                            name="address"
+                                            value={formData.address}
+                                            onChange={handleInputChange}
+                                            disabled={dialogMode === 'view'}
+                                            multiline
+                                            rows={2}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12}>
+                                        <TextField
+                                            fullWidth
+                                            label={t('description_label')}
+                                            name="description"
+                                            value={formData.description && formData.description.includes('||SPECIALITY:')
+                                                ? formData.description.split('||SPECIALITY:')[0]
+                                                : formData.description}
+                                            onChange={handleInputChange}
+                                            disabled={dialogMode === 'view'}
+                                            multiline
+                                            rows={3}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                </Grid>
+                            </Grid>
+                            {/* Right Column - Services Button (faqat shifokorlar uchun) */}
+                            {formData.userType === 'doctor' && (
+                                <Grid item xs={12} md={4}>
+                                    <Box sx={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'flex-start',
+                                        gap: 2,
+                                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                                        borderRadius: 2,
+                                        p: 2,
+                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#fafafa',
+                                        height: '100%',
+                                        boxSizing: 'border-box',
+                                        overflow: 'hidden'
+                                    }}>
+                                        <Button
+                                            variant="contained"
+                                            onClick={handleOpenServicesDialog}
+                                            disabled={dialogMode === 'view'}
+                                            sx={{
+                                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                                px: 4,
+                                                py: 1.5,
+                                                fontSize: '16px',
+                                                fontWeight: 'bold',
+                                                width: '100%',
+                                                '&:hover': {
+                                                    background: 'linear-gradient(135deg, #3A4480 0%, #2D3566 100%)',
+                                                },
+                                            }}
+                                        >
+                                            {t('services')}
+                                        </Button>
+                                        {selectedServices.length > 0 && (
+                                            <Box sx={{
+                                                width: '100%',
+                                                p: 2,
+                                                maxHeight: 'calc(100vh - 400px)',
+                                                overflowY: 'auto',
+                                                overflowX: 'hidden',
+                                                boxSizing: 'border-box',
+                                                flex: 1,
+                                                minHeight: 0
+                                            }}>
+                                                <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
+                                                    {t('selected_services')} ({selectedServices.length}):
+                                                </Typography>
+                                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                                    {selectedServices.map((serviceId) => {
+                                                        const service = availableServices.find(s => s.id.toString() === serviceId);
+                                                        if (!service) return null;
+                                                        return (
+                                                            <Box
+                                                                key={serviceId}
                                                                 sx={{
-                                                                    flexShrink: 0,
-                                                                    color: 'error.main',
-                                                                    '&:hover': {
-                                                                        backgroundColor: 'error.light',
-                                                                        color: 'error.dark'
-                                                                    }
+                                                                    p: 1,
+                                                                    border: '1px solid #667eea',
+                                                                    borderRadius: '6px',
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : `${theme.colors.primary}08`,
+                                                                    wordBreak: 'break-word',
+                                                                    overflow: 'hidden',
+                                                                    display: 'flex',
+                                                                    alignItems: 'flex-start',
+                                                                    justifyContent: 'space-between',
+                                                                    gap: 1,
+                                                                    position: 'relative'
                                                                 }}
                                                             >
-                                                                <CloseIcon fontSize="small" />
-                                                            </IconButton>
-                                                        )}
-                                                    </Box>
-                                                );
-                                            })}
-                                        </Box>
+                                                                <Box sx={{ flex: 1, minWidth: 0 }}>
+                                                                    <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', display: 'block', mb: 0.3 }}>
+                                                                        {getFullServicePath(service)}
+                                                                    </Typography>
+                                                                    <Typography variant="body2" sx={{ fontSize: '0.8rem', fontWeight: 500 }}>
+                                                                        {getServiceName(service)}
+                                                                    </Typography>
+                                                                </Box>
+                                                                {dialogMode !== 'view' && (
+                                                                    <IconButton
+                                                                        size="small"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleServiceClick(service.id, true);
+                                                                        }}
+                                                                        sx={{
+                                                                            flexShrink: 0,
+                                                                            color: 'error.main',
+                                                                            '&:hover': {
+                                                                                backgroundColor: 'error.light',
+                                                                                color: 'error.dark'
+                                                                            }
+                                                                        }}
+                                                                    >
+                                                                        <CloseIcon fontSize="small" />
+                                                                    </IconButton>
+                                                                )}
+                                                            </Box>
+                                                        );
+                                                    })}
+                                                </Box>
+                                            </Box>
+                                        )}
                                     </Box>
-                                )}
-                            </Box>
-                        </Grid>
+                                </Grid>
+                            )}
                         </Grid>
                     )}
                 </DialogContent>
-                
-                <DialogActions sx={{ 
+
+                <DialogActions sx={{
                     p: 3,
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
@@ -3102,16 +3405,16 @@ export default function Doctors() {
                         </Button>
                     )}
                 </DialogActions>
-            </Dialog>
+            </Dialog >
 
             {/* Delete Confirmation Dialog */}
-            <Dialog
+            < Dialog
                 open={deleteDialogOpen}
                 onClose={handleDeleteCancel}
                 maxWidth="sm"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: 3,
                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
                         background: isDark ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.95)',
@@ -3121,16 +3424,16 @@ export default function Doctors() {
                     }
                 }}
             >
-                <DialogTitle sx={{ 
+                <DialogTitle sx={{
                     pb: 1,
                     background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
                     color: 'white',
                     borderRadius: '16px 16px 0 0'
                 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Box sx={{ 
-                            bgcolor: 'rgba(255,255,255,0.2)', 
-                            borderRadius: '50%', 
+                        <Box sx={{
+                            bgcolor: 'rgba(255,255,255,0.2)',
+                            borderRadius: '50%',
                             p: 1,
                             display: 'flex',
                             alignItems: 'center',
@@ -3143,23 +3446,25 @@ export default function Doctors() {
                         </Typography>
                     </Box>
                 </DialogTitle>
-                
+
                 <DialogContent sx={{ pt: 3, pb: 2 }}>
                     <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
-                        {i18n.language === 'ru' 
-                            ? 'Вы уверены, что хотите удалить врача?'
-                            : 'Shifokorni o\'chirishni xohlaysizmi?'
+                        {i18n.language === 'ru'
+                            ? (activeTab === 'registrars' ? 'Вы уверены, что хотите удалить регистратора?' : 'Вы уверены, что хотите удалить врача?')
+                            : (activeTab === 'registrars' ? 'Registratorni o\'chirishni xohlaysizmi?' : 'Shifokorni o\'chirishni xohlaysizmi?')
                         }
                     </Typography>
                     {doctorToDelete && (
-                        <Box sx={{ 
-                            bgcolor: 'rgba(255, 107, 107, 0.1)', 
-                            borderRadius: '8px', 
+                        <Box sx={{
+                            bgcolor: 'rgba(255, 107, 107, 0.1)',
+                            borderRadius: '8px',
                             p: 2,
                             border: '1px solid rgba(255, 107, 107, 0.2)'
                         }}>
                             <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1, color: 'error.main' }}>
-                                {i18n.language === 'ru' ? 'Врач:' : 'Shifokor:'}
+                                {i18n.language === 'ru'
+                                    ? (activeTab === 'registrars' ? 'Регистратор:' : 'Врач:')
+                                    : (activeTab === 'registrars' ? 'Registrator:' : 'Shifokor:')}
                             </Typography>
                             <Typography variant="body1" sx={{ color: 'text.primary' }}>
                                 {[doctorToDelete.lastname, doctorToDelete.firstname, doctorToDelete.middlename]
@@ -3174,13 +3479,13 @@ export default function Doctors() {
                         </Box>
                     )}
                     <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary', fontStyle: 'italic' }}>
-                        {i18n.language === 'ru' 
+                        {i18n.language === 'ru'
                             ? 'Это действие нельзя отменить.'
                             : 'Bu amalni bekor qilib bo\'lmaydi.'
                         }
                     </Typography>
                 </DialogContent>
-                
+
                 <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
                     <Button
                         onClick={handleDeleteCancel}
@@ -3219,16 +3524,16 @@ export default function Doctors() {
                         {i18n.language === 'ru' ? 'Удалить' : 'O\'chirish'}
                     </Button>
                 </DialogActions>
-            </Dialog>
+            </Dialog >
 
             {/* Services Selection Dialog */}
-            <Dialog
+            < Dialog
                 open={servicesDialogOpen}
                 onClose={handleCloseServicesDialog}
                 maxWidth="xl"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: 3,
                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
                         background: isDark ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.95)',
@@ -3273,7 +3578,7 @@ export default function Doctors() {
                         />
                     </Box>
                 </DialogTitle>
-                <DialogContent sx={{ 
+                <DialogContent sx={{
                     minHeight: 'calc(100vh - 220px)',
                     maxHeight: 'calc(100vh - 180px)',
                     display: 'flex',
@@ -3388,7 +3693,7 @@ export default function Doctors() {
                             <Typography variant="subtitle2" sx={{ mb: 1 }}>
                                 {t('low_categories')}
                             </Typography>
-                            <Box sx={{ 
+                            <Box sx={{
                                 flex: 1,
                                 minHeight: 0,
                                 overflowY: 'auto',
@@ -3470,16 +3775,16 @@ export default function Doctors() {
                         {t('ok')}
                     </Button>
                 </DialogActions>
-            </Dialog>
+            </Dialog >
 
             {/* Image Lightbox Dialog */}
-            <Dialog
+            < Dialog
                 open={imageLightboxOpen}
                 onClose={handleCloseLightbox}
                 maxWidth="lg"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: '16px',
                         backgroundColor: 'rgba(0, 0, 0, 0.9)',
                         boxShadow: 'none'
@@ -3491,10 +3796,10 @@ export default function Doctors() {
                     }
                 }}
             >
-                <DialogContent sx={{ 
-                    p: 0, 
-                    display: 'flex', 
-                    justifyContent: 'center', 
+                <DialogContent sx={{
+                    p: 0,
+                    display: 'flex',
+                    justifyContent: 'center',
                     alignItems: 'center',
                     minHeight: '80vh',
                     position: 'relative'
@@ -3530,16 +3835,16 @@ export default function Doctors() {
                         />
                     )}
                 </DialogContent>
-            </Dialog>
+            </Dialog >
 
             {/* Statistics Dialog */}
-            <Dialog 
-                open={statisticsDialogOpen} 
+            < Dialog
+                open={statisticsDialogOpen}
                 onClose={handleCloseStatisticsDialog}
                 maxWidth="lg"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: 3,
                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
                         background: isDark ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.95)',
@@ -3559,8 +3864,8 @@ export default function Doctors() {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <StatisticsIcon />
                         <Typography variant="h6">
-                            {selectedDoctorForStats ? 
-                                `${selectedDoctorForStats.firstname} ${selectedDoctorForStats.lastname} - ${t('hisobot')}` 
+                            {selectedDoctorForStats ?
+                                `${selectedDoctorForStats.firstname} ${selectedDoctorForStats.lastname} - ${t('hisobot')}`
                                 : t('hisobotlar')
                             }
                         </Typography>
@@ -3612,15 +3917,15 @@ export default function Doctors() {
                                     onChange={handleReportFormChange}
                                     sx={{ mt: 1 }}
                                 >
-                                    <FormControlLabel 
-                                        value="naqd" 
-                                        control={<Radio size="small" />} 
+                                    <FormControlLabel
+                                        value="naqd"
+                                        control={<Radio size="small" />}
                                         label={t('naqd')}
                                         disabled={reportDialogLoading}
                                     />
-                                    <FormControlLabel 
-                                        value="electron" 
-                                        control={<Radio size="small" />} 
+                                    <FormControlLabel
+                                        value="electron"
+                                        control={<Radio size="small" />}
                                         label={t('elektron')}
                                         disabled={reportDialogLoading}
                                     />
@@ -3633,7 +3938,7 @@ export default function Doctors() {
                                     variant="outlined"
                                     onClick={handleAddReport}
                                     disabled={reportDialogLoading || !reportFormData.summa}
-                                    sx={{ 
+                                    sx={{
                                         height: '40px',
                                         borderColor: '#1976d2',
                                         color: '#1976d2',
@@ -3650,7 +3955,7 @@ export default function Doctors() {
                     </Box>
 
                     {/* Hisobotlar Table */}
-                    <Paper sx={{ 
+                    <Paper sx={{
                         p: 2,
                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
                         background: isDark ? 'rgba(45, 45, 45, 0.4)' : 'rgba(255, 255, 255, 0.6)',
@@ -3693,7 +3998,7 @@ export default function Doctors() {
                                             const startDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
                                             const endDate = new Date().toISOString().split('T')[0];
                                             setDateFilter({ startDate, endDate });
-                                            
+
                                             if (selectedDoctorForStats) {
                                                 setReportDialogLoading(true);
                                                 try {
@@ -3722,121 +4027,121 @@ export default function Doctors() {
                                 <Box sx={{ height: 400, width: '100%' }}>
                                     <DataGrid
                                         rows={filteredReports}
-                                    columns={[
-                                        {
-                                            field: 'summa',
-                                            headerName: t('summa'),
-                                            width: 150,
-                                            renderCell: (params) => (
-                                                <Typography>
-                                                    {params.value ? `${params.value.toLocaleString('uz-UZ')} so'm` : '0 so\'m'}
-                                                </Typography>
-                                            ),
-                                        },
-                                        {
-                                            field: 'paidType',
-                                            headerName: t('tolov_turi'),
-                                            width: 120,
-                                            renderCell: (params) => (
-                                                <Chip
-                                                    label={params.value === 'naqd' ? t('naqd') : t('elektron')}
-                                                    color={params.value === 'naqd' ? 'success' : 'primary'}
-                                                    size="small"
-                                                />
-                                            ),
-                                        },
-                                        {
-                                            field: 'insTime',
-                                            headerName: t('yaratilgan_sana'),
-                                            width: 200,
-                                            renderCell: (params) => {
-                                                if (!params.value) return '-';
-                                                const date = new Date(params.value);
-                                                const day = date.getDate().toString().padStart(2, '0');
-                                                const month = (date.getMonth() + 1).toString().padStart(2, '0');
-                                                const year = date.getFullYear();
-                                                const hours = date.getHours().toString().padStart(2, '0');
-                                                const minutes = date.getMinutes().toString().padStart(2, '0');
-                                                const seconds = date.getSeconds().toString().padStart(2, '0');
-                                                return `${day}.${month}.${year} ${hours}:${minutes}:${seconds}`;
+                                        columns={[
+                                            {
+                                                field: 'summa',
+                                                headerName: t('summa'),
+                                                width: 150,
+                                                renderCell: (params) => (
+                                                    <Typography>
+                                                        {params.value ? `${params.value.toLocaleString('uz-UZ')} so'm` : '0 so\'m'}
+                                                    </Typography>
+                                                ),
                                             },
-                                        },
-                                        {
-                                            field: 'description',
-                                            headerName: t('tavsif'),
-                                            width: 250,
-                                            renderCell: (params) => (
-                                                <Typography sx={{ 
-                                                    overflow: 'hidden', 
-                                                    textOverflow: 'ellipsis',
-                                                    whiteSpace: 'nowrap'
-                                                }}>
-                                                    {params.value || '-'}
-                                                </Typography>
-                                            ),
-                                        },
-                                    ]}
-                                    pageSize={5}
-                                    rowsPerPageOptions={[5, 10, 20]}
-                                    disableSelectionOnClick
-                                    localeText={{
-                                        noRowsLabel: t('no_rows'),
-                                        footerRowSelected: (count) => `${count} та қатор танланди`,
-                                        footerTotalRows: 'Жами қаторлар:',
-                                        footerPaginationRowsPerPage: t('rows_per_page'),
-                                        columnMenuLabel: 'Меню',
-                                        columnMenuShowColumns: 'Устунларни кўрсатиш',
-                                        columnMenuFilter: 'Филтр',
-                                        columnMenuHideColumn: 'Яшириш',
-                                        columnMenuUnsort: 'Сортни бекор қилиш',
-                                        columnMenuSortAsc: 'Ўсиш бўйича сортлаш',
-                                        columnMenuSortDesc: 'Камайиш бўйича сортлаш',
-                                        filterPanelAddFilter: 'Филтр қўшиш',
-                                        filterPanelDeleteIconLabel: 'Ўчириш',
-                                        filterPanelOperators: 'Операторлар',
-                                        filterOperatorContains: 'ўз ичига олади',
-                                        filterOperatorEquals: 'тенг',
-                                        filterOperatorStartsWith: 'билан бошланади',
-                                        filterOperatorEndsWith: 'билан тугайди',
-                                        filterOperatorIsEmpty: 'бўш',
-                                        filterOperatorIsNotEmpty: 'бўш эмас',
-                                        filterValuePlaceholder: 'Қиймат',
-                                        toolbarDensity: 'Зичлик',
-                                        toolbarDensityLabel: 'Зичлик',
-                                        toolbarDensityCompact: 'Ихчам',
-                                        toolbarDensityStandard: 'Стандарт',
-                                        toolbarDensityComfortable: 'Қулай',
-                                        toolbarColumns: 'Устунлар',
-                                        toolbarColumnsLabel: 'Устунларни танлаш',
-                                        toolbarFilters: 'Филтрлар',
-                                        toolbarFiltersLabel: 'Филтрларни кўрсатиш',
-                                        toolbarFiltersTooltipHide: 'Филтрларни яшириш',
-                                        toolbarFiltersTooltipShow: 'Филтрларни кўрсатиш',
-                                        toolbarExport: 'Экспорт',
-                                        toolbarExportLabel: 'Экспорт',
-                                        toolbarExportCSV: 'CSV юклаб олиш',
-                                        toolbarExportPrint: 'Босиб чиқариш'
-                                    }}
-                                    sx={{
-                                        '& .MuiDataGrid-cell': {
-                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
-                                        },
-                                        '& .MuiDataGrid-columnHeaders': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
-                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
-                                        },
-                                    }}
-                                />
+                                            {
+                                                field: 'paidType',
+                                                headerName: t('tolov_turi'),
+                                                width: 120,
+                                                renderCell: (params) => (
+                                                    <Chip
+                                                        label={params.value === 'naqd' ? t('naqd') : t('elektron')}
+                                                        color={params.value === 'naqd' ? 'success' : 'primary'}
+                                                        size="small"
+                                                    />
+                                                ),
+                                            },
+                                            {
+                                                field: 'insTime',
+                                                headerName: t('yaratilgan_sana'),
+                                                width: 200,
+                                                renderCell: (params) => {
+                                                    if (!params.value) return '-';
+                                                    const date = new Date(params.value);
+                                                    const day = date.getDate().toString().padStart(2, '0');
+                                                    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                                                    const year = date.getFullYear();
+                                                    const hours = date.getHours().toString().padStart(2, '0');
+                                                    const minutes = date.getMinutes().toString().padStart(2, '0');
+                                                    const seconds = date.getSeconds().toString().padStart(2, '0');
+                                                    return `${day}.${month}.${year} ${hours}:${minutes}:${seconds}`;
+                                                },
+                                            },
+                                            {
+                                                field: 'description',
+                                                headerName: t('tavsif'),
+                                                width: 250,
+                                                renderCell: (params) => (
+                                                    <Typography sx={{
+                                                        overflow: 'hidden',
+                                                        textOverflow: 'ellipsis',
+                                                        whiteSpace: 'nowrap'
+                                                    }}>
+                                                        {params.value || '-'}
+                                                    </Typography>
+                                                ),
+                                            },
+                                        ]}
+                                        pageSize={5}
+                                        rowsPerPageOptions={[5, 10, 20]}
+                                        disableSelectionOnClick
+                                        localeText={{
+                                            noRowsLabel: t('no_rows'),
+                                            footerRowSelected: (count) => `${count} та қатор танланди`,
+                                            footerTotalRows: 'Жами қаторлар:',
+                                            footerPaginationRowsPerPage: t('rows_per_page'),
+                                            columnMenuLabel: 'Меню',
+                                            columnMenuShowColumns: 'Устунларни кўрсатиш',
+                                            columnMenuFilter: 'Филтр',
+                                            columnMenuHideColumn: 'Яшириш',
+                                            columnMenuUnsort: 'Сортни бекор қилиш',
+                                            columnMenuSortAsc: 'Ўсиш бўйича сортлаш',
+                                            columnMenuSortDesc: 'Камайиш бўйича сортлаш',
+                                            filterPanelAddFilter: 'Филтр қўшиш',
+                                            filterPanelDeleteIconLabel: 'Ўчириш',
+                                            filterPanelOperators: 'Операторлар',
+                                            filterOperatorContains: 'ўз ичига олади',
+                                            filterOperatorEquals: 'тенг',
+                                            filterOperatorStartsWith: 'билан бошланади',
+                                            filterOperatorEndsWith: 'билан тугайди',
+                                            filterOperatorIsEmpty: 'бўш',
+                                            filterOperatorIsNotEmpty: 'бўш эмас',
+                                            filterValuePlaceholder: 'Қиймат',
+                                            toolbarDensity: 'Зичлик',
+                                            toolbarDensityLabel: 'Зичлик',
+                                            toolbarDensityCompact: 'Ихчам',
+                                            toolbarDensityStandard: 'Стандарт',
+                                            toolbarDensityComfortable: 'Қулай',
+                                            toolbarColumns: 'Устунлар',
+                                            toolbarColumnsLabel: 'Устунларни танлаш',
+                                            toolbarFilters: 'Филтрлар',
+                                            toolbarFiltersLabel: 'Филтрларни кўрсатиш',
+                                            toolbarFiltersTooltipHide: 'Филтрларни яшириш',
+                                            toolbarFiltersTooltipShow: 'Филтрларни кўрсатиш',
+                                            toolbarExport: 'Экспорт',
+                                            toolbarExportLabel: 'Экспорт',
+                                            toolbarExportCSV: 'CSV юклаб олиш',
+                                            toolbarExportPrint: 'Босиб чиқариш'
+                                        }}
+                                        sx={{
+                                            '& .MuiDataGrid-cell': {
+                                                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                            },
+                                            '& .MuiDataGrid-columnHeaders': {
+                                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f5f5f5',
+                                                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                            },
+                                        }}
+                                    />
                                 </Box>
                             </>
                         )}
-                        
+
                         {/* Statistics Summary */}
                         {filteredReports.length > 0 && (
-                            <Box sx={{ 
-                                mt: 2, 
-                                p: 2, 
-                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f8f9fa', 
+                            <Box sx={{
+                                mt: 2,
+                                p: 2,
+                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#f8f9fa',
                                 borderRadius: 1,
                                 border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : 'none',
                             }}>
@@ -3873,7 +4178,7 @@ export default function Doctors() {
                         )}
                     </Paper>
                 </DialogContent>
-            </Dialog>
+            </Dialog >
 
             <ToastContainer position="top-right" autoClose={3000} />
         </>

@@ -1716,8 +1716,8 @@ export default function DoctorPatients() {
                     onClose={handleCloseReport}
                     sx={{
                         '& .MuiDrawer-paper': {
-                            width: { xs: '100vw', md: '80vw' },
-                            maxWidth: '100vw',
+                            width: '90vw',
+                            maxWidth: '90vw',
                             background: isDark 
                                 ? theme.colors.surface 
                                 : '#ffffff',

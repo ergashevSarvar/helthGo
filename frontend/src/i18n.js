@@ -72,7 +72,7 @@ const resources = {
             "notification_settings_description": "Билдиришнома созламалари тез орада қўшилади",
             "preview": "Намуна",
             "sample": "Мисол",
-            
+
             // Interface Settings
             "interface_settings": "Интерфейс бошқаруви",
             "menu_color": "Меню ранги",
@@ -92,8 +92,9 @@ const resources = {
             "no_doctors_found": "Шифокорлар топилмади",
             "patients": "Беморлар",
             "queues": "Навбатлар",
+            "users": "Фойдаланувчилар",
             "top_categories": "Юқори категориялар",
-            "categories": "Категориялар", 
+            "categories": "Категориялар",
             "low_categories": "Қуйи категориялар",
             "specializations": "Мутахассисликлар",
             "classifier": "Таснифлагич",
@@ -104,7 +105,7 @@ const resources = {
             "add_room": "Янги хона қўшиш",
             "edit_room": "Хонани таҳрирлаш",
             "confirm_delete_room": "хонани ўчиришни хоҳлайсизми?",
-            
+
             // Doctors page translations
             "add_doctor": "Янги шифокор қўшиш",
             "edit_doctor": "Шифокор маълумотларини таҳрирлаш",
@@ -206,7 +207,7 @@ const resources = {
             "qr_scanner_instruction": "Камерани QR кодга қаратинг",
             "qr_scanner_last_value": "Охирги ўқилган қиймат",
             "qr_scanner_tg_hint": "Telegram иловасида камера очилди, QR кодни сканерланг.",
-            
+
             // Menu Section Titles
             "menu_main": "АСОСИЙ",
             "menu_categories": "КАТЕГОРИЯЛАР",
@@ -236,7 +237,7 @@ const resources = {
 
             // Footer
             "medical_center": "Тиббий марказ",
-            
+
             // Dashboard Welcome
             "dashboard_welcome_message": "Hadicha Medical тиббий марказига хуш келибсиз. Барча хизматлар ва маълумотлар бу ерда.",
 
@@ -691,6 +692,17 @@ const resources = {
             "saturday": "Шанба",
             "sunday": "Якшанба",
 
+            // Users page (Foydalanuvchilar)
+            "registrars": "Регистраторлар",
+            "total_users_count": "Жами {{count}} та фойдаланувчи",
+            "no_registrars": "Регистраторлар топилмади",
+            "user_role": "Фойдаланувчи роли",
+            "role_doctor": "Доктор",
+            "role_registrar": "Регистратор",
+            "registrars_list": "Регистраторлар рўйхати",
+            "search_registrars": "Регистратор қидириш...",
+            "no_registrars_empty": "Регистраторлар топилмади",
+
         }
     },
     ru: {
@@ -733,7 +745,7 @@ const resources = {
             "notification_settings_description": "Настройки уведомлений скоро будут добавлены",
             "preview": "Предпросмотр",
             "sample": "Образец",
-            
+
             // Interface Settings
             "interface_settings": "Управление интерфейсом",
             "menu_color": "Цвет меню",
@@ -744,7 +756,7 @@ const resources = {
             "light_mode": "Светлый",
             "dark_mode": "Темный",
             "system_mode": "Системный",
-            
+
             // Interface Settings
             "interface_settings": "Управление интерфейсом",
             "menu_color": "Цвет меню",
@@ -761,6 +773,7 @@ const resources = {
             "patients": "Пациенты",
             "patient": "Пациент",
             "queues": "Очереди",
+            "users": "Пользователи",
             "top_categories": "Верхние категории",
             "categories": "Категории",
             "low_categories": "Подкатегории",
@@ -773,7 +786,7 @@ const resources = {
             "add_room": "Добавить новую комнату",
             "edit_room": "Редактировать комнату",
             "confirm_delete_room": "Вы хотите удалить комнату?",
-            
+
             // Doctors page translations
             "add_doctor": "Добавить нового врача",
             "edit_doctor": "Редактировать данные врача",
@@ -875,7 +888,7 @@ const resources = {
             "qr_scanner_instruction": "Наведите камеру на QR-код",
             "qr_scanner_last_value": "Последнее считанное значение",
             "qr_scanner_tg_hint": "В Telegram открыт сканер, наведите камеру на QR-код.",
-            
+
             // Menu Section Titles
             "menu_main": "ОСНОВНОЕ",
             "menu_categories": "КАТЕГОРИИ",
@@ -905,7 +918,7 @@ const resources = {
 
             // Footer
             "medical_center": "Медицинский центр",
-            
+
             // Dashboard Welcome
             "dashboard_welcome_message": "Добро пожаловать в медицинский центр Hadicha Medical. Все услуги и информация здесь.",
 
@@ -1061,6 +1074,16 @@ const resources = {
             "smena": "Смена",
             "smena_day": "Дневная",
             "smena_night": "Ночная",
+
+            // Users page (Foydalanuvchilar)
+            "registrars": "Регистраторы",
+            "registrars_list": "Список регистраторов",
+            "search_registrars": "Поиск регистраторов...",
+            "no_registrars_empty": "Регистраторы не найдены",
+            "no_registrars": "Регистраторы не найдены",
+            "user_role": "Роль пользователя",
+            "role_doctor": "Врач",
+            "role_registrar": "Регистратор",
 
             // Bookings
             "bookings": "Бронирования",
@@ -1373,6 +1396,14 @@ const resources = {
             "friday": "Пятница",
             "saturday": "Суббота",
             "sunday": "Воскресенье",
+
+            // Users page (Пользователи)
+            "registrars": "Регистраторы",
+            "total_users_count": "Всего {{count}} пользователей",
+            "no_registrars": "Регистраторы не найдены",
+            "user_role": "Роль пользователя",
+            "role_doctor": "Врач",
+            "role_registrar": "Регистратор",
 
         }
     }

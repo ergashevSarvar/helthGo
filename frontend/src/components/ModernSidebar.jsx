@@ -37,6 +37,7 @@ import {
     Handshake as PartnerIcon,
     Description as DescriptionIcon,
     Category as CategoryIcon,
+    Group as UsersIcon,
 } from '@mui/icons-material';
 
 const SIDEBAR_WIDTH_EXPANDED = 240;
@@ -53,7 +54,7 @@ const getMenuItems = (userType, t) => {
 
     const adminItems = [
         { text: t('dashboard'), icon: <DashboardIcon />, id: 'dashboard' },
-        { text: t('doctors'), icon: <DoctorIcon />, id: 'doctors' },
+        { text: t('users') || 'Foydalanuvchilar', icon: <UsersIcon />, id: 'doctors' },
         { text: t('doctor_schedules'), icon: <ScheduleIcon />, id: 'doctor_schedules' },
         { text: t('holidays'), icon: <HolidayIcon />, id: 'holidays' },
         { text: t('bookings'), icon: <BookingIcon />, id: 'bookings' },
