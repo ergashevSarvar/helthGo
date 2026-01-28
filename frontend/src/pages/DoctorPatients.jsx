@@ -48,6 +48,7 @@ import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import ModernLayout from '../components/ModernLayout';
 import api from '../api/axios';
+import { companyDetailsAPI } from '../api/companyDetails';
 import { setFavicon } from '../utils/favicon';
 import { useTheme } from '../context/ThemeContext';
 
@@ -102,6 +103,7 @@ export default function DoctorPatients() {
     const [templatePreviewLoadingId, setTemplatePreviewLoadingId] = useState(null);
     const [templatePreviewCache, setTemplatePreviewCache] = useState({});
     const [qrLogoData, setQrLogoData] = useState('');
+    const [companyDetails, setCompanyDetails] = useState(null);
     const { t, i18n } = useTranslation();
     const wordInputRef = useRef(null);
     const previewPageRefs = useRef([]);
@@ -109,7 +111,7 @@ export default function DoctorPatients() {
 
     useEffect(() => {
         setFavicon('/logo_main.png');
-        
+
         // Get user data from localStorage
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
@@ -120,7 +122,19 @@ export default function DoctorPatients() {
                 console.error('Error parsing user data:', e);
             }
         }
+        fetchCompanyDetails();
     }, []);
+
+    const fetchCompanyDetails = async () => {
+        try {
+            const response = await companyDetailsAPI.get();
+            if (response.data.resultCode === 0) {
+                setCompanyDetails(response.data.data);
+            }
+        } catch (error) {
+            console.error('Error fetching company details:', error);
+        }
+    };
 
     useEffect(() => {
         if (userData?.id) {
@@ -259,10 +273,10 @@ export default function DoctorPatients() {
                     ].filter(Boolean).join(' ').toLowerCase();
                     const patientPhone = (patient.phone || patient.phone1 || '').toLowerCase();
                     const patientId = (booking.patientId || '').toLowerCase();
-                    
+
                     return patientName.includes(searchLower) ||
-                           patientPhone.includes(searchLower) ||
-                           patientId.includes(searchLower);
+                        patientPhone.includes(searchLower) ||
+                        patientId.includes(searchLower);
                 });
             }
 
@@ -361,7 +375,7 @@ export default function DoctorPatients() {
             '9': 'Офтальмолог',
             '10': 'Дерматолог'
         };
-        
+
         if (!specialityId) return 'Shifokor';
         const id = String(specialityId);
         return specialityMap[id] || 'Shifokor';
@@ -552,17 +566,17 @@ export default function DoctorPatients() {
                 const canEdit = params.row.status === 0 || params.row.status === 3;
                 const userType = userData?.userType || userData?.user_type;
                 const isAdmin = userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin';
-                
+
                 // Admin va superadmin uchun faqat xulosa icon
                 if (isAdmin) {
                     return (
                         <IconButton
                             size="small"
                             onClick={() => handleOpenReport(params.row)}
-                            sx={{ 
+                            sx={{
                                 color: theme.colors.primary,
                                 padding: '4px',
-                                '&:hover': { 
+                                '&:hover': {
                                     backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
                                     color: theme.colors.primary,
                                 }
@@ -572,17 +586,17 @@ export default function DoctorPatients() {
                         </IconButton>
                     );
                 }
-                
+
                 // Doctor uchun xulosa icon va switch
                 return (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <IconButton
                             size="small"
                             onClick={() => handleOpenReport(params.row)}
-                            sx={{ 
+                            sx={{
                                 color: theme.colors.primary,
                                 padding: '4px',
-                                '&:hover': { 
+                                '&:hover': {
                                     backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
                                     color: theme.colors.primary,
                                 }
@@ -681,7 +695,7 @@ export default function DoctorPatients() {
             if (response.data.resultCode === 0) {
                 // Refresh bookings list
                 await fetchBookings();
-                
+
                 if (showSuccessMessage) {
                     toast.success(t('patient_arrival_confirmed') || 'Bemor yetib kelganligi tasdiqlandi', {
                         position: 'top-right',
@@ -753,7 +767,7 @@ export default function DoctorPatients() {
 
     const handleDateFromChange = (e) => {
         const newDateFrom = e.target.value;
-        
+
         // If dateTo is set, validate the range
         if (dateTo && newDateFrom) {
             if (!validateDateRange(newDateFrom, dateTo)) {
@@ -761,13 +775,13 @@ export default function DoctorPatients() {
                 return;
             }
         }
-        
+
         setDateFrom(newDateFrom);
     };
 
     const handleDateToChange = (e) => {
         const newDateTo = e.target.value;
-        
+
         // If dateFrom is set, validate the range
         if (dateFrom && newDateTo) {
             if (!validateDateRange(dateFrom, newDateTo)) {
@@ -775,7 +789,7 @@ export default function DoctorPatients() {
                 return;
             }
         }
-        
+
         setDateTo(newDateTo);
     };
 
@@ -783,10 +797,10 @@ export default function DoctorPatients() {
         console.log('=== OPENING REPORT ===');
         console.log('Booking:', booking);
         console.log('Booking Status:', booking.status);
-        
+
         const userType = userData?.userType || userData?.user_type;
         const isAdmin = userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin';
-        
+
         // Admin va superadmin uchun status tekshiruvini o'tkazib yuborish (faqat ko'rish uchun)
         // Doctor uchun status = 3 bo'lishi kerak
         if (!isAdmin && booking.status !== 3) {
@@ -798,22 +812,22 @@ export default function DoctorPatients() {
             });
             return;
         }
-        
+
         // Admin va superadmin uchun faqat ko'rish rejimi
         setIsReadOnly(isAdmin);
-        
+
         // Status is 3 (arrived) yoki admin/superadmin, open the report drawer
         setReportBooking(booking);
         setMedicalReportId(null);
         setReportContent('');
-        
+
         // Mavjud xulosa ni tekshirish
         try {
             console.log('Checking for existing report for booking:', booking.id);
             const response = await api.get(`/api/medical-report/by-booking/${booking.id}`);
             console.log('Existing report API response:', response);
             console.log('Response data:', response.data);
-            
+
             if (response.data.resultCode === 0 && response.data.data) {
                 const existingReport = response.data.data;
                 console.log('Found existing report:', existingReport);
@@ -831,7 +845,7 @@ export default function DoctorPatients() {
             console.error('Error response data:', error.response?.data);
             console.error('Error response status:', error.response?.status);
             console.error('Error message:', error.message);
-            
+
             // 500 error bo'lsa, foydalanuvchiga xabar berish
             if (error.response?.status === 500) {
                 toast.error('Server xatosi. Iltimos qaytadan urinib ko\'ring.', {
@@ -841,10 +855,10 @@ export default function DoctorPatients() {
                 // 500 error bo'lganda oynani ochmaslik
                 return;
             }
-            
+
             console.log('No existing medical report found, starting fresh');
         }
-        
+
         setReportDrawerOpen(true);
     };
 
@@ -1188,7 +1202,7 @@ export default function DoctorPatients() {
         printContainer.style.left = '-9999px';
         printContainer.style.top = '-9999px';
         printContainer.style.width = '210mm';
-        
+
         // Clone all preview pages
         pages.forEach((page) => {
             const clonedPage = page.cloneNode(true);
@@ -1249,7 +1263,7 @@ export default function DoctorPatients() {
 
         // Clean up after a delay (in case print dialog is cancelled)
         setTimeout(cleanup, 1000);
-        
+
         // Also clean up when print dialog closes (works in most browsers)
         window.addEventListener('afterprint', cleanup, { once: true });
     };
@@ -1265,16 +1279,16 @@ export default function DoctorPatients() {
                 elevation={0}
                 sx={{
                     borderRadius: 3,
-                    border: isDark 
-                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                    border: isDark
+                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
                         : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-                    background: isDark 
-                        ? hexToRgba(theme.colors.primary, 0.05) 
+                    background: isDark
+                        ? hexToRgba(theme.colors.primary, 0.05)
                         : 'rgba(255, 255, 255, 0.8)',
                     backdropFilter: 'blur(20px) saturate(180%)',
                     WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                    boxShadow: isDark 
-                        ? `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.1)}` 
+                    boxShadow: isDark
+                        ? `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.1)}`
                         : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.08)}`,
                     p: 3,
                     width: '100%',
@@ -1285,95 +1299,95 @@ export default function DoctorPatients() {
                 }}
             >
 
-                    {/* Filters */}
-                    <Box sx={{ display: 'flex', gap: 2.5, mb: 3, flexWrap: 'wrap', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
-                        {/* Left side - 3 Select inputs and date filters */}
-                        <Box sx={{ display: 'flex', gap: 2, flex: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <FormControl size="small" sx={{ minWidth: 180, flexShrink: 0 }}>
-                                <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
-                                    {t('status') || 'Holat'}
-                                </InputLabel>
-                                <Select
-                                    value={statusFilter}
-                                    label={t('status') || 'Holat'}
-                                    onChange={(e) => setStatusFilter(e.target.value)}
-                                    sx={{
-                                        backgroundColor: isDark 
-                                            ? hexToRgba(theme.colors.primary, 0.05) 
-                                            : 'rgba(255, 255, 255, 0.9)',
-                                        border: isDark 
-                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
-                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                        color: isDark ? '#ffffff' : '#1a1a1a',
-                                        '&:hover': {
-                                            borderColor: theme.colors.primary,
-                                        },
-                                        '&.Mui-focused': {
-                                            borderColor: theme.colors.primary,
-                                        },
-                                        '& .MuiOutlinedInput-notchedOutline': {
-                                            borderColor: isDark 
-                                                ? hexToRgba(theme.colors.primary, 0.2) 
-                                                : hexToRgba(theme.colors.primary, 0.15),
-                                        },
-                                        '&:hover .MuiOutlinedInput-notchedOutline': {
-                                            borderColor: theme.colors.primary,
-                                        },
-                                        '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                                            borderColor: theme.colors.primary,
-                                        },
-                                    }}
-                                >
-                                    <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
-                                    <MenuItem value="0">{t('booking_status_created')}</MenuItem>
-                                    <MenuItem value="1">{t('booking_status_completed')}</MenuItem>
-                                    <MenuItem value="2">{t('booking_status_cancelled')}</MenuItem>
-                                    <MenuItem value="3">{t('booking_status_arrived')}</MenuItem>
-                                </Select>
-                            </FormControl>
-                            <FormControl size="small" sx={{ minWidth: 180, flexShrink: 0 }}>
-                                <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
-                                    {t('payment_status') || 'To\'lov holati'}
-                                </InputLabel>
-                                <Select
-                                    value={paymentFilter}
-                                    label={t('payment_status') || 'To\'lov holati'}
-                                    onChange={(e) => setPaymentFilter(e.target.value)}
-                                    sx={{
-                                        backgroundColor: isDark 
-                                            ? hexToRgba(theme.colors.primary, 0.05) 
-                                            : 'rgba(255, 255, 255, 0.9)',
-                                        border: isDark 
-                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
-                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                        color: isDark ? '#ffffff' : '#1a1a1a',
-                                        '&:hover': {
-                                            borderColor: theme.colors.primary,
-                                        },
-                                        '&.Mui-focused': {
-                                            borderColor: theme.colors.primary,
-                                        },
-                                        '& .MuiOutlinedInput-notchedOutline': {
-                                            borderColor: isDark 
-                                                ? hexToRgba(theme.colors.primary, 0.2) 
-                                                : hexToRgba(theme.colors.primary, 0.15),
-                                        },
-                                        '&:hover .MuiOutlinedInput-notchedOutline': {
-                                            borderColor: theme.colors.primary,
-                                        },
-                                        '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                                            borderColor: theme.colors.primary,
-                                        },
-                                    }}
-                                >
-                                    <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
-                                    <MenuItem value="0">{t('booking_payment_pending')}</MenuItem>
-                                    <MenuItem value="1">{t('booking_payment_paid')}</MenuItem>
-                                </Select>
-                            </FormControl>
-                            {/* Doctor Filter - Only for admin and superadmin */}
-                            {(userData?.userType?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'admin' ||
-                              userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
+                {/* Filters */}
+                <Box sx={{ display: 'flex', gap: 2.5, mb: 3, flexWrap: 'wrap', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
+                    {/* Left side - 3 Select inputs and date filters */}
+                    <Box sx={{ display: 'flex', gap: 2, flex: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <FormControl size="small" sx={{ minWidth: 180, flexShrink: 0 }}>
+                            <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
+                                {t('status') || 'Holat'}
+                            </InputLabel>
+                            <Select
+                                value={statusFilter}
+                                label={t('status') || 'Holat'}
+                                onChange={(e) => setStatusFilter(e.target.value)}
+                                sx={{
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.primary, 0.05)
+                                        : 'rgba(255, 255, 255, 0.9)',
+                                    border: isDark
+                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                    '&:hover': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '& .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: isDark
+                                            ? hexToRgba(theme.colors.primary, 0.2)
+                                            : hexToRgba(theme.colors.primary, 0.15),
+                                    },
+                                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                }}
+                            >
+                                <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
+                                <MenuItem value="0">{t('booking_status_created')}</MenuItem>
+                                <MenuItem value="1">{t('booking_status_completed')}</MenuItem>
+                                <MenuItem value="2">{t('booking_status_cancelled')}</MenuItem>
+                                <MenuItem value="3">{t('booking_status_arrived')}</MenuItem>
+                            </Select>
+                        </FormControl>
+                        <FormControl size="small" sx={{ minWidth: 180, flexShrink: 0 }}>
+                            <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
+                                {t('payment_status') || 'To\'lov holati'}
+                            </InputLabel>
+                            <Select
+                                value={paymentFilter}
+                                label={t('payment_status') || 'To\'lov holati'}
+                                onChange={(e) => setPaymentFilter(e.target.value)}
+                                sx={{
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.primary, 0.05)
+                                        : 'rgba(255, 255, 255, 0.9)',
+                                    border: isDark
+                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                    '&:hover': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '& .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: isDark
+                                            ? hexToRgba(theme.colors.primary, 0.2)
+                                            : hexToRgba(theme.colors.primary, 0.15),
+                                    },
+                                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                }}
+                            >
+                                <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
+                                <MenuItem value="0">{t('booking_payment_pending')}</MenuItem>
+                                <MenuItem value="1">{t('booking_payment_paid')}</MenuItem>
+                            </Select>
+                        </FormControl>
+                        {/* Doctor Filter - Only for admin and superadmin */}
+                        {(userData?.userType?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'admin' ||
+                            userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
                                 <Autocomplete
                                     options={doctors}
                                     getOptionLabel={(option) => {
@@ -1389,11 +1403,11 @@ export default function DoctorPatients() {
                                         minWidth: 220,
                                         flexShrink: 0,
                                         '& .MuiOutlinedInput-root': {
-                                            backgroundColor: isDark 
-                                                ? hexToRgba(theme.colors.primary, 0.05) 
+                                            backgroundColor: isDark
+                                                ? hexToRgba(theme.colors.primary, 0.05)
                                                 : 'rgba(255, 255, 255, 0.9)',
-                                            border: isDark 
-                                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                            border: isDark
+                                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
                                                 : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                             '&:hover': {
                                                 borderColor: theme.colors.primary,
@@ -1427,9 +1441,9 @@ export default function DoctorPatients() {
                                     noOptionsText={t('no_doctors_found') || 'Shifokorlar topilmadi'}
                                 />
                             )}
-                            {/* Date Filters - Only for admin and superadmin */}
-                            {(userData?.userType?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'admin' ||
-                              userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
+                        {/* Date Filters - Only for admin and superadmin */}
+                        {(userData?.userType?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'admin' ||
+                            userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
                                 <>
                                     <TextField
                                         type="date"
@@ -1444,11 +1458,11 @@ export default function DoctorPatients() {
                                             minWidth: 160,
                                             flexShrink: 0,
                                             '& .MuiOutlinedInput-root': {
-                                                backgroundColor: isDark 
-                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                backgroundColor: isDark
+                                                    ? hexToRgba(theme.colors.primary, 0.05)
                                                     : 'rgba(255, 255, 255, 0.9)',
-                                                border: isDark 
-                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                border: isDark
+                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
                                                     : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                                 '&:hover': {
                                                     borderColor: theme.colors.primary,
@@ -1481,11 +1495,11 @@ export default function DoctorPatients() {
                                             minWidth: 160,
                                             flexShrink: 0,
                                             '& .MuiOutlinedInput-root': {
-                                                backgroundColor: isDark 
-                                                    ? hexToRgba(theme.colors.primary, 0.05) 
+                                                backgroundColor: isDark
+                                                    ? hexToRgba(theme.colors.primary, 0.05)
                                                     : 'rgba(255, 255, 255, 0.9)',
-                                                border: isDark 
-                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                                                border: isDark
+                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
                                                     : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                                 '&:hover': {
                                                     borderColor: theme.colors.primary,
@@ -1504,678 +1518,674 @@ export default function DoctorPatients() {
                                     />
                                 </>
                             )}
-                        </Box>
-                        
-                        {/* Right side - Search */}
-                        <TextField
-                            placeholder={t('search') || 'Qidirish...'}
-                            variant="outlined"
-                            size="small"
-                            value={searchText}
-                            onChange={(e) => setSearchText(e.target.value)}
-                            sx={{ 
-                                minWidth: 250,
-                                flexShrink: 0,
-                                '& .MuiOutlinedInput-root': {
-                                    backgroundColor: isDark 
-                                        ? hexToRgba(theme.colors.primary, 0.05) 
-                                        : 'rgba(255, 255, 255, 0.9)',
-                                    border: isDark 
-                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
-                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                    '&:hover': {
-                                        borderColor: theme.colors.primary,
-                                    },
-                                    '&.Mui-focused': {
-                                        borderColor: theme.colors.primary,
-                                    },
+                    </Box>
+
+                    {/* Right side - Search */}
+                    <TextField
+                        placeholder={t('search') || 'Qidirish...'}
+                        variant="outlined"
+                        size="small"
+                        value={searchText}
+                        onChange={(e) => setSearchText(e.target.value)}
+                        sx={{
+                            minWidth: 250,
+                            flexShrink: 0,
+                            '& .MuiOutlinedInput-root': {
+                                backgroundColor: isDark
+                                    ? hexToRgba(theme.colors.primary, 0.05)
+                                    : 'rgba(255, 255, 255, 0.9)',
+                                border: isDark
+                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                '&:hover': {
+                                    borderColor: theme.colors.primary,
                                 },
-                                '& .MuiInputBase-input': {
+                                '&.Mui-focused': {
+                                    borderColor: theme.colors.primary,
+                                },
+                            },
+                            '& .MuiInputBase-input': {
+                                color: isDark ? '#ffffff' : '#1a1a1a',
+                            },
+                        }}
+                        InputProps={{
+                            startAdornment: (
+                                <InputAdornment position="start">
+                                    <SearchIcon sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }} />
+                                </InputAdornment>
+                            ),
+                        }}
+                    />
+                </Box>
+
+                {/* Data Grid */}
+                {loading ? (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+                        <CircularProgress size={40} sx={{ color: theme.colors.primary }} />
+                    </Box>
+                ) : filteredBookings.length === 0 ? (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+                        <Typography
+                            variant="body2"
+                            sx={{
+                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                            }}
+                        >
+                            {t('booking_no_data') || 'Ma\'lumot topilmadi'}
+                        </Typography>
+                    </Box>
+                ) : (
+                    <Box sx={{
+                        height: 600,
+                        width: '100%',
+                        maxWidth: '100%',
+                        boxSizing: 'border-box',
+                        overflow: 'hidden',
+                    }}>
+                        <DataGrid
+                            rows={filteredBookings}
+                            columns={columns.filter(col => {
+                                // Hide column if hide function returns true
+                                if (col.hide && typeof col.hide === 'function') {
+                                    return !col.hide();
+                                }
+                                return true;
+                            })}
+                            pageSize={10}
+                            rowsPerPageOptions={[10, 25, 50]}
+                            disableSelectionOnClick
+                            autoHeight={false}
+                            sx={{
+                                border: 'none',
+                                width: '100%',
+                                maxWidth: '100%',
+                                boxSizing: 'border-box',
+                                overflowX: 'auto',
+                                '& .MuiDataGrid-root': {
+                                    width: '100%',
+                                    maxWidth: '100%',
+                                },
+                                '& .MuiDataGrid-main': {
+                                    width: '100%',
+                                    maxWidth: '100%',
+                                    overflowX: 'auto',
+                                },
+                                '& .MuiDataGrid-virtualScroller': {
+                                    width: '100% !important',
+                                    maxWidth: '100% !important',
+                                },
+                                '& .MuiDataGrid-cell': {
+                                    borderBottom: isDark
+                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`
+                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                    fontSize: '0.875rem',
+                                },
+                                '& .MuiDataGrid-columnHeaders': {
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.primary, 0.1)
+                                        : hexToRgba(theme.colors.primary, 0.05),
+                                    fontWeight: 700,
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                    borderBottom: isDark
+                                        ? `2px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                                        : `2px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                    fontSize: '0.875rem',
+                                },
+                                '& .MuiDataGrid-row:hover': {
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.primary, 0.08)
+                                        : hexToRgba(theme.colors.primary, 0.04),
+                                },
+                                '& .MuiDataGrid-footerContainer': {
+                                    borderTop: isDark
+                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`
+                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                                     color: isDark ? '#ffffff' : '#1a1a1a',
                                 },
                             }}
-                            InputProps={{
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <SearchIcon sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }} />
-                                    </InputAdornment>
-                                ),
-                            }}
                         />
                     </Box>
+                )}
+            </Paper>
 
-                    {/* Data Grid */}
-                    {loading ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-                            <CircularProgress size={40} sx={{ color: theme.colors.primary }} />
-                        </Box>
-                    ) : filteredBookings.length === 0 ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-                            <Typography 
-                                variant="body2" 
-                                sx={{ 
-                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                }}
-                            >
-                                {t('booking_no_data') || 'Ma\'lumot topilmadi'}
-                            </Typography>
-                        </Box>
-                    ) : (
-                        <Box sx={{ 
-                            height: 600, 
-                            width: '100%', 
-                            maxWidth: '100%', 
-                            boxSizing: 'border-box',
-                            overflow: 'hidden',
-                        }}>
-                            <DataGrid
-                                rows={filteredBookings}
-                                columns={columns.filter(col => {
-                                    // Hide column if hide function returns true
-                                    if (col.hide && typeof col.hide === 'function') {
-                                        return !col.hide();
-                                    }
-                                    return true;
-                                })}
-                                pageSize={10}
-                                rowsPerPageOptions={[10, 25, 50]}
-                                disableSelectionOnClick
-                                autoHeight={false}
-                                sx={{
-                                    border: 'none',
-                                    width: '100%',
-                                    maxWidth: '100%',
-                                    boxSizing: 'border-box',
-                                    overflowX: 'auto',
-                                    '& .MuiDataGrid-root': {
-                                        width: '100%',
-                                        maxWidth: '100%',
-                                    },
-                                    '& .MuiDataGrid-main': {
-                                        width: '100%',
-                                        maxWidth: '100%',
-                                        overflowX: 'auto',
-                                    },
-                                    '& .MuiDataGrid-virtualScroller': {
-                                        width: '100% !important',
-                                        maxWidth: '100% !important',
-                                    },
-                                    '& .MuiDataGrid-cell': {
-                                        borderBottom: isDark 
-                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}` 
-                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
-                                        color: isDark ? '#ffffff' : '#1a1a1a',
-                                        fontSize: '0.875rem',
-                                    },
-                                    '& .MuiDataGrid-columnHeaders': {
-                                        backgroundColor: isDark 
-                                            ? hexToRgba(theme.colors.primary, 0.1) 
-                                            : hexToRgba(theme.colors.primary, 0.05),
-                                        fontWeight: 700,
-                                        color: isDark ? '#ffffff' : '#1a1a1a',
-                                        borderBottom: isDark 
-                                            ? `2px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
-                                            : `2px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                        fontSize: '0.875rem',
-                                    },
-                                    '& .MuiDataGrid-row:hover': {
-                                        backgroundColor: isDark 
-                                            ? hexToRgba(theme.colors.primary, 0.08) 
-                                            : hexToRgba(theme.colors.primary, 0.04),
-                                    },
-                                    '& .MuiDataGrid-footerContainer': {
-                                        borderTop: isDark 
-                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.1)}` 
-                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
-                                        color: isDark ? '#ffffff' : '#1a1a1a',
-                                    },
-                                }}
-                            />
-                        </Box>
-                    )}
-                </Paper>
-
-                {/* Confirmation Dialog */}
-                <Dialog
-                    open={confirmDialogOpen}
-                    onClose={handleCancelConfirm}
-                    PaperProps={{
-                        sx: { 
-                            borderRadius: '12px',
-                            background: isDark 
-                                ? theme.colors.surface 
-                                : '#ffffff',
-                            border: isDark 
-                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
-                                : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-                        }
-                    }}
-                >
-                    <DialogTitle sx={{ 
-                        fontWeight: 700,
-                        color: isDark ? '#ffffff' : '#1a1a1a',
+            {/* Confirmation Dialog */}
+            <Dialog
+                open={confirmDialogOpen}
+                onClose={handleCancelConfirm}
+                PaperProps={{
+                    sx: {
+                        borderRadius: '12px',
+                        background: isDark
+                            ? theme.colors.surface
+                            : '#ffffff',
+                        border: isDark
+                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                            : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                    }
+                }}
+            >
+                <DialogTitle sx={{
+                    fontWeight: 700,
+                    color: isDark ? '#ffffff' : '#1a1a1a',
+                }}>
+                    {t('confirm_arrival') || 'Tasdiqlash'}
+                </DialogTitle>
+                <DialogContent>
+                    <DialogContentText sx={{
+                        color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
                     }}>
-                        {t('confirm_arrival') || 'Tasdiqlash'}
-                    </DialogTitle>
-                    <DialogContent>
-                        <DialogContentText sx={{ 
-                            color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                        }}>
-                            {selectedBooking && (
-                                <>
-                                    <strong>{getPatientFullNameForDialog(selectedBooking)}</strong> {t('patient_arrival_confirm_text') || 'bemor yetib kelganligini tasdiqlaysizmi?'}
-                                </>
-                            )}
-                        </DialogContentText>
-                    </DialogContent>
-                    <DialogActions sx={{ p: 3, gap: 2 }}>
-                        <Button
-                            onClick={handleCancelConfirm}
-                            variant="outlined"
-                            sx={{
-                                borderRadius: '8px',
-                                textTransform: 'none',
-                                fontWeight: 600,
-                                px: 3,
-                                borderColor: isDark 
-                                    ? hexToRgba(theme.colors.primary, 0.3) 
-                                    : hexToRgba(theme.colors.primary, 0.2),
-                                color: isDark ? '#ffffff' : theme.colors.primary,
-                                '&:hover': {
-                                    borderColor: theme.colors.primary,
-                                    backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.1 : 0.05),
-                                },
-                            }}
-                        >
-                            {t('cancel') || 'Bekor qilish'}
-                        </Button>
-                        <Button
-                            onClick={handleConfirmArrival}
-                            variant="contained"
-                            disabled={updatingStatus}
-                            sx={{
-                                borderRadius: '8px',
-                                textTransform: 'none',
-                                fontWeight: 600,
-                                px: 3,
-                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                                '&:hover': {
-                                    background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primaryDark} 100%)`,
-                                },
-                            }}
-                        >
-                            {t('yes') || 'Ha'}
-                        </Button>
-                    </DialogActions>
-                </Dialog>
+                        {selectedBooking && (
+                            <>
+                                <strong>{getPatientFullNameForDialog(selectedBooking)}</strong> {t('patient_arrival_confirm_text') || 'bemor yetib kelganligini tasdiqlaysizmi?'}
+                            </>
+                        )}
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions sx={{ p: 3, gap: 2 }}>
+                    <Button
+                        onClick={handleCancelConfirm}
+                        variant="outlined"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            fontWeight: 600,
+                            px: 3,
+                            borderColor: isDark
+                                ? hexToRgba(theme.colors.primary, 0.3)
+                                : hexToRgba(theme.colors.primary, 0.2),
+                            color: isDark ? '#ffffff' : theme.colors.primary,
+                            '&:hover': {
+                                borderColor: theme.colors.primary,
+                                backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.1 : 0.05),
+                            },
+                        }}
+                    >
+                        {t('cancel') || 'Bekor qilish'}
+                    </Button>
+                    <Button
+                        onClick={handleConfirmArrival}
+                        variant="contained"
+                        disabled={updatingStatus}
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            fontWeight: 600,
+                            px: 3,
+                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primaryDark} 100%)`,
+                            },
+                        }}
+                    >
+                        {t('yes') || 'Ha'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
 
-                {/* Report OffCanvas Drawer */}
-                <Drawer
-                    anchor="right"
-                    open={reportDrawerOpen}
-                    onClose={handleCloseReport}
-                    sx={{
-                        '& .MuiDrawer-paper': {
-                            width: '90vw',
-                            maxWidth: '90vw',
-                            background: isDark 
-                                ? theme.colors.surface 
-                                : '#ffffff',
-                            borderLeft: isDark 
-                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+            {/* Report OffCanvas Drawer */}
+            <Drawer
+                anchor="right"
+                open={reportDrawerOpen}
+                onClose={handleCloseReport}
+                sx={{
+                    '& .MuiDrawer-paper': {
+                        width: '90vw',
+                        maxWidth: '90vw',
+                        background: isDark
+                            ? theme.colors.surface
+                            : '#ffffff',
+                        borderLeft: isDark
+                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                            : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                    },
+                }}
+            >
+                <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                    {/* Header */}
+                    <Box
+                        sx={{
+                            p: 2,
+                            borderBottom: isDark
+                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
                                 : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-                        },
-                    }}
-                >
-                    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-                        {/* Header */}
-                        <Box
-                            sx={{
-                                p: 2,
-                                borderBottom: isDark 
-                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
-                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                backgroundColor: isDark 
-                                    ? hexToRgba(theme.colors.primary, 0.05) 
-                                    : hexToRgba(theme.colors.primary, 0.03),
-                            }}
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            backgroundColor: isDark
+                                ? hexToRgba(theme.colors.primary, 0.05)
+                                : hexToRgba(theme.colors.primary, 0.03),
+                        }}
+                    >
+                        <Typography
+                            variant="h6"
+                            fontWeight={700}
+                            sx={{ color: isDark ? '#ffffff' : '#1a1a1a' }}
                         >
-                            <Typography 
-                                variant="h6" 
-                                fontWeight={700}
-                                sx={{ color: isDark ? '#ffffff' : '#1a1a1a' }}
-                            >
-                                {reportBooking ? getPatientFullNameForDialog(reportBooking) : t('patient') || 'Bemor'}
-                            </Typography>
-                            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
-                                <Autocomplete
-                                    value={selectedTemplate}
-                                    onChange={(event, newValue) => {
-                                        setSelectedTemplate(newValue);
-                                        if (newValue?.content) {
-                                            setReportContent(newValue.content);
-                                        }
-                                    }}
-                                    options={templates}
-                                    loading={templatesLoading}
-                                    getOptionLabel={(option) => option?.templateName || ''}
-                                    isOptionEqualToValue={(option, value) => option?.id === value?.id}
-                                    sx={{
-                                        minWidth: 440,
-                                        '& .MuiInputBase-root': {
-                                            backgroundColor: '#ffffff',
-                                        },
-                                    }}
-                                    renderOption={(props, option) => (
-                                        <li
-                                            {...props}
-                                            key={option.id}
-                                            onMouseEnter={() => {
-                                                setTemplatePreviewOpenId(option.id);
-                                                fetchTemplatePreview(option.id);
-                                            }}
-                                            onMouseLeave={() => {
-                                                setTemplatePreviewOpenId((prev) => (prev === option.id ? null : prev));
-                                            }}
-                                        >
-                                            <Tooltip
-                                                placement="right"
-                                                open={templatePreviewOpenId === option.id}
-                                                disableHoverListener
-                                                disableFocusListener
-                                                disableTouchListener
-                                                title={
-                                                    <Paper
-                                                        sx={{
-                                                            p: 2,
-                                                            maxHeight: 640,
-                                                            width: 720,
-                                                            overflowY: 'auto',
-                                                            backgroundColor: '#ffffff',
-                                                            color: '#1a1a1a',
-                                                            boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-                                                            borderRadius: 2,
-                                                        }}
+                            {reportBooking ? getPatientFullNameForDialog(reportBooking) : t('patient') || 'Bemor'}
+                        </Typography>
+                        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+                            <Autocomplete
+                                value={selectedTemplate}
+                                onChange={(event, newValue) => {
+                                    setSelectedTemplate(newValue);
+                                    if (newValue?.content) {
+                                        setReportContent(newValue.content);
+                                    }
+                                }}
+                                options={templates}
+                                loading={templatesLoading}
+                                getOptionLabel={(option) => option?.templateName || ''}
+                                isOptionEqualToValue={(option, value) => option?.id === value?.id}
+                                sx={{
+                                    minWidth: 440,
+                                    '& .MuiInputBase-root': {
+                                        backgroundColor: '#ffffff',
+                                    },
+                                }}
+                                renderOption={(props, option) => (
+                                    <li
+                                        {...props}
+                                        key={option.id}
+                                        onMouseEnter={() => {
+                                            setTemplatePreviewOpenId(option.id);
+                                            fetchTemplatePreview(option.id);
+                                        }}
+                                        onMouseLeave={() => {
+                                            setTemplatePreviewOpenId((prev) => (prev === option.id ? null : prev));
+                                        }}
+                                    >
+                                        <Tooltip
+                                            placement="right"
+                                            open={templatePreviewOpenId === option.id}
+                                            disableHoverListener
+                                            disableFocusListener
+                                            disableTouchListener
+                                            title={
+                                                <Paper
+                                                    sx={{
+                                                        p: 2,
+                                                        maxHeight: 640,
+                                                        width: 720,
+                                                        overflowY: 'auto',
+                                                        backgroundColor: '#ffffff',
+                                                        color: '#1a1a1a',
+                                                        boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                                                        borderRadius: 2,
+                                                    }}
+                                                >
+                                                    <Typography
+                                                        variant="subtitle2"
+                                                        sx={{ mb: 1, fontWeight: 600 }}
                                                     >
-                                                        <Typography
-                                                            variant="subtitle2"
-                                                            sx={{ mb: 1, fontWeight: 600 }}
-                                                        >
-                                                            {option.templateName}
-                                                        </Typography>
-                                                        {templatePreviewLoadingId === option.id && !templatePreviewCache[option.id] ? (
-                                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                                                <Skeleton variant="text" height={28} width="80%" />
-                                                                <Skeleton variant="text" height={20} width="100%" />
-                                                                <Skeleton variant="text" height={20} width="92%" />
-                                                                <Skeleton variant="text" height={20} width="95%" />
-                                                                <Skeleton variant="text" height={20} width="90%" />
-                                                                <Skeleton variant="text" height={20} width="85%" />
-                                                                <Skeleton variant="text" height={20} width="88%" />
-                                                                <Skeleton variant="text" height={20} width="75%" />
-                                                            </Box>
-                                                        ) : (
-                                                            <Box
-                                                                sx={{
-                                                                    fontSize: '0.875rem',
-                                                                    lineHeight: 1.5,
-                                                                }}
-                                                                dangerouslySetInnerHTML={{
-                                                                    __html: templatePreviewCache[option.id]
-                                                                        || option.content
-                                                                        || (t('template_no_content') || 'Matn yo‘q'),
-                                                                }}
-                                                            />
-                                                        )}
-                                                    </Paper>
-                                                }
-                                                componentsProps={{
-                                                    tooltip: {
-                                                        sx: {
-                                                            backgroundColor: 'transparent',
-                                                            padding: 0,
-                                                            maxWidth: 'none',
-                                                        },
-                                                    },
-                                                }}
-                                            >
-                                                <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                                                    <Typography variant="body2">
                                                         {option.templateName}
                                                     </Typography>
-                                                </Box>
-                                            </Tooltip>
-                                        </li>
-                                    )}
-                                    renderInput={(params) => (
-                                        <TextField
-                                            {...params}
-                                            label={t('template_examples') || 'Namunalar'}
-                                            placeholder={t('template_examples_placeholder') || 'Namunalar ro‘yxati'}
-                                            size="small"
-                                        />
-                                    )}
+                                                    {templatePreviewLoadingId === option.id && !templatePreviewCache[option.id] ? (
+                                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                                            <Skeleton variant="text" height={28} width="80%" />
+                                                            <Skeleton variant="text" height={20} width="100%" />
+                                                            <Skeleton variant="text" height={20} width="92%" />
+                                                            <Skeleton variant="text" height={20} width="95%" />
+                                                            <Skeleton variant="text" height={20} width="90%" />
+                                                            <Skeleton variant="text" height={20} width="85%" />
+                                                            <Skeleton variant="text" height={20} width="88%" />
+                                                            <Skeleton variant="text" height={20} width="75%" />
+                                                        </Box>
+                                                    ) : (
+                                                        <Box
+                                                            sx={{
+                                                                fontSize: '0.875rem',
+                                                                lineHeight: 1.5,
+                                                            }}
+                                                            dangerouslySetInnerHTML={{
+                                                                __html: templatePreviewCache[option.id]
+                                                                    || option.content
+                                                                    || (t('template_no_content') || 'Matn yo‘q'),
+                                                            }}
+                                                        />
+                                                    )}
+                                                </Paper>
+                                            }
+                                            componentsProps={{
+                                                tooltip: {
+                                                    sx: {
+                                                        backgroundColor: 'transparent',
+                                                        padding: 0,
+                                                        maxWidth: 'none',
+                                                    },
+                                                },
+                                            }}
+                                        >
+                                            <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                                                <Typography variant="body2">
+                                                    {option.templateName}
+                                                </Typography>
+                                            </Box>
+                                        </Tooltip>
+                                    </li>
+                                )}
+                                renderInput={(params) => (
+                                    <TextField
+                                        {...params}
+                                        label={t('template_examples') || 'Namunalar'}
+                                        placeholder={t('template_examples_placeholder') || 'Namunalar ro‘yxati'}
+                                        size="small"
+                                    />
+                                )}
+                            />
+                            <Button
+                                variant="outlined"
+                                onClick={handleOpenTemplateDialog}
+                                disabled={isReadOnly || savingReport}
+                                sx={{
+                                    borderRadius: '8px',
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    px: 2,
+                                }}
+                            >
+                                {t('save_as_template') || 'Shablon sifatida saqlash'}
+                            </Button>
+                            <Button
+                                variant="contained"
+                                startIcon={<SaveIcon />}
+                                onClick={handleSaveReport}
+                                disabled={savingReport || isReadOnly}
+                                sx={{
+                                    borderRadius: '8px',
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    px: 2,
+                                    background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                    '&:hover': {
+                                        background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primaryDark} 100%)`,
+                                    },
+                                }}
+                            >
+                                {savingReport ? '...' : (t('save') || 'Saqlash')}
+                            </Button>
+                            <Button
+                                variant="outlined"
+                                onClick={handleExportPdf}
+                                sx={{
+                                    borderRadius: '8px',
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    px: 2,
+                                }}
+                            >
+                                {t('report_pdf_download') || 'PDF yuklab olish'}
+                            </Button>
+                            <Button
+                                variant="outlined"
+                                onClick={handlePrint}
+                                startIcon={<PrintIcon />}
+                                sx={{
+                                    borderRadius: '8px',
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    px: 2,
+                                }}
+                            >
+                                {t('print') || 'Chop etish'}
+                            </Button>
+                            <IconButton
+                                onClick={handleCloseReport}
+                                size="small"
+                                sx={{
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                    '&:hover': {
+                                        backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
+                                    },
+                                }}
+                            >
+                                <CloseIcon />
+                            </IconButton>
+                        </Box>
+                    </Box>
+
+                    {/* Editor + Preview */}
+                    <Box
+                        sx={{
+                            flex: 1,
+                            display: 'flex',
+                            gap: 2,
+                            p: 2,
+                            overflow: 'hidden',
+                        }}
+                    >
+                        {/* Left - Rich Text Editor */}
+                        <Box sx={{ flex: '0 0 45%', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                                <input
+                                    ref={wordInputRef}
+                                    type="file"
+                                    accept=".docx"
+                                    style={{ display: 'none' }}
+                                    onChange={handleWordFileChange}
                                 />
                                 <Button
                                     variant="outlined"
-                                    onClick={handleOpenTemplateDialog}
-                                    disabled={isReadOnly || savingReport}
-                                    sx={{
-                                        borderRadius: '8px',
-                                        textTransform: 'none',
-                                        fontWeight: 600,
-                                        px: 2,
-                                    }}
+                                    onClick={handleWordUploadClick}
+                                    disabled={isReadOnly}
+                                    sx={{ textTransform: 'none', borderRadius: 2 }}
                                 >
-                                    {t('save_as_template') || 'Shablon sifatida saqlash'}
+                                    {t('report_word_upload') || 'Word yuklash (.docx)'}
                                 </Button>
-                                <Button
-                                    variant="contained"
-                                    startIcon={<SaveIcon />}
-                                    onClick={handleSaveReport}
-                                    disabled={savingReport || isReadOnly}
-                                    sx={{
-                                        borderRadius: '8px',
-                                        textTransform: 'none',
-                                        fontWeight: 600,
-                                        px: 2,
-                                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                                        '&:hover': {
-                                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primaryDark} 100%)`,
-                                        },
-                                    }}
-                                >
-                                    {savingReport ? '...' : (t('save') || 'Saqlash')}
-                                </Button>
-                                <Button
-                                    variant="outlined"
-                                    onClick={handleExportPdf}
-                                    sx={{
-                                        borderRadius: '8px',
-                                        textTransform: 'none',
-                                        fontWeight: 600,
-                                        px: 2,
-                                    }}
-                                >
-                                    {t('report_pdf_download') || 'PDF yuklab olish'}
-                                </Button>
-                                <Button
-                                    variant="outlined"
-                                    onClick={handlePrint}
-                                    startIcon={<PrintIcon />}
-                                    sx={{
-                                        borderRadius: '8px',
-                                        textTransform: 'none',
-                                        fontWeight: 600,
-                                        px: 2,
-                                    }}
-                                >
-                                    {t('print') || 'Chop etish'}
-                                </Button>
-                                <IconButton 
-                                    onClick={handleCloseReport} 
-                                    size="small"
-                                    sx={{
-                                        color: isDark ? '#ffffff' : '#1a1a1a',
-                                        '&:hover': {
-                                            backgroundColor: hexToRgba(theme.colors.primary, isDark ? 0.15 : 0.1),
-                                        },
-                                    }}
-                                >
-                                    <CloseIcon />
-                                </IconButton>
                             </Box>
+                            <Paper
+                                sx={{
+                                    p: 2,
+                                    borderRadius: 2,
+                                    border: isDark
+                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.04) : '#ffffff',
+                                    height: '720px',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    overflow: 'hidden',
+                                    '& .ql-toolbar': {
+                                        flex: '0 0 auto',
+                                    },
+                                    '& .ql-container': {
+                                        flex: '1 1 auto',
+                                        overflowY: 'auto',
+                                    },
+                                }}
+                                onDragOver={(event) => {
+                                    event.preventDefault();
+                                }}
+                                onDrop={(event) => {
+                                    event.preventDefault();
+                                    const file = event.dataTransfer?.files?.[0];
+                                    if (!file) return;
+                                    handleWordFileChange({ target: { files: [file] } });
+                                }}
+                            >
+                                <ReactQuill
+                                    theme="snow"
+                                    value={reportContent}
+                                    onChange={setReportContent}
+                                    readOnly={isReadOnly}
+                                    modules={quillModules}
+                                    formats={quillFormats}
+                                    style={{ height: '100%' }}
+                                />
+                            </Paper>
                         </Box>
 
-                        {/* Editor + Preview */}
-                        <Box
-                            sx={{
-                                flex: 1,
-                                display: 'flex',
-                                gap: 2,
-                                p: 2,
-                                overflow: 'hidden',
-                            }}
-                        >
-                            {/* Left - Rich Text Editor */}
-                            <Box sx={{ flex: '0 0 45%', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                                    <input
-                                        ref={wordInputRef}
-                                        type="file"
-                                        accept=".docx"
-                                        style={{ display: 'none' }}
-                                        onChange={handleWordFileChange}
-                                    />
-                                    <Button
-                                        variant="outlined"
-                                        onClick={handleWordUploadClick}
-                                        disabled={isReadOnly}
-                                        sx={{ textTransform: 'none', borderRadius: 2 }}
-                                    >
-                                        {t('report_word_upload') || 'Word yuklash (.docx)'}
-                                    </Button>
-                                </Box>
+                        {/* Right - A4 Preview */}
+                        <Box sx={{ flex: '1 1 55%', overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, pb: 2 }}>
+                            {previewPages.map((pageContent, index) => (
                                 <Paper
+                                    key={`report-page-${index}`}
+                                    elevation={2}
                                     sx={{
-                                        p: 2,
-                                        borderRadius: 2,
-                                        border: isDark
-                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
-                                            : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.04) : '#ffffff',
-                                        height: '720px',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        overflow: 'hidden',
-                                        '& .ql-toolbar': {
-                                            flex: '0 0 auto',
-                                        },
-                                        '& .ql-container': {
-                                            flex: '1 1 auto',
-                                            overflowY: 'auto',
-                                        },
+                                        pt: '20mm',
+                                        pr: '20mm',
+                                        pl: '20mm',
+                                        pb: '45mm',
+                                        backgroundColor: '#fff',
+                                        width: '210mm',
+                                        minHeight: '297mm',
+                                        fontFamily: 'Times New Roman, serif',
+                                        boxSizing: 'border-box',
                                     }}
-                                    onDragOver={(event) => {
-                                        event.preventDefault();
-                                    }}
-                                    onDrop={(event) => {
-                                        event.preventDefault();
-                                        const file = event.dataTransfer?.files?.[0];
-                                        if (!file) return;
-                                        handleWordFileChange({ target: { files: [file] } });
-                                    }}
+                                    ref={(el) => { previewPageRefs.current[index] = el; }}
                                 >
-                                    <ReactQuill
-                                        theme="snow"
-                                        value={reportContent}
-                                        onChange={setReportContent}
-                                        readOnly={isReadOnly}
-                                        modules={quillModules}
-                                        formats={quillFormats}
-                                        style={{ height: '100%' }}
-                                    />
-                                </Paper>
-                            </Box>
-
-                            {/* Right - A4 Preview */}
-                            <Box sx={{ flex: '1 1 55%', overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, pb: 2 }}>
-                                {previewPages.map((pageContent, index) => (
-                                    <Paper
-                                        key={`report-page-${index}`}
-                                        elevation={2}
-                                        sx={{
-                                            pt: '20mm',
-                                            pr: '20mm',
-                                            pl: '20mm',
-                                            pb: '45mm',
-                                            backgroundColor: '#fff',
-                                            width: '210mm',
-                                            minHeight: '297mm',
-                                            fontFamily: 'Times New Roman, serif',
-                                            boxSizing: 'border-box',
-                                        }}
-                                        ref={(el) => { previewPageRefs.current[index] = el; }}
-                                    >
-                                        {index === 0 && (
-                                            <>
-                                                {/* Header */}
-                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
-                                                    {/* Left - Address */}
-                                                    <Box sx={{ flex: 1 }}>
-                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
-                                                            Тошкент шахри, Яшнобод т.
-                                                        </Typography>
-                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
-                                                            Алимкент 1 тор 33/2
-                                                        </Typography>
+                                    {index === 0 && (
+                                        <>
+                                            {/* Header */}
+                                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
+                                                {/* Left - Address */}
+                                                <Box sx={{ flex: 1 }}>
+                                                    <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
+                                                        {companyDetails?.address || 'Тошкент шахri'}
+                                                    </Typography>
+                                                    {(companyDetails?.phone1 || companyDetails?.phone2) && (
                                                         <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>
-                                                            Телефоны : (55)506 03 03
+                                                            Телефоны : {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}
                                                         </Typography>
-                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
-                                                            (99)050 03 03 (55)510 03 03
-                                                        </Typography>
-                                                    </Box>
-
-                                                    {/* Center - Logo */}
-                                                    <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
-                                                        <Box component="img" src={logoImage} alt="Hadicha Medical Logo" sx={{ width: 140, height: 140, objectFit: 'contain' }} />
-                                                    </Box>
-
-                                                    {/* Right - QR Code */}
-                                                    <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-                                                        <Box sx={{
-                                                            p: 1.5,
-                                                            borderRadius: '16px',
-                                                            background: 'linear-gradient(145deg, #e6f4f7 0%, #d0eef3 50%, #b8e8ef 100%)',
-                                                            boxShadow: '0 4px 16px rgba(25, 85, 105, 0.2)',
-                                                            border: '2px solid #5ec5d4',
-                                                        }}>
-                                                            <QRCodeSVG
-                                                                value={medicalReportId ? `${window.location.origin}/xulosa/${medicalReportId}` : window.location.origin}
-                                                                size={100}
-                                                                bgColor="transparent"
-                                                                fgColor="#195569"
-                                                                level="H"
-                                                                imageSettings={{
-                                                                    src: qrLogoData || logoImage,
-                                                                    height: 30,
-                                                                    width: 30,
-                                                                    excavate: true,
-                                                                }}
-                                                            />
-                                                        </Box>
-                                                    </Box>
+                                                    )}
                                                 </Box>
 
-                                                {/* Patient Info */}
-                                                <Box
-                                                    sx={{
-                                                        mb: 2,
-                                                        display: 'flex',
-                                                        justifyContent: 'space-between',
-                                                        gap: 4,
-                                                        maxWidth: '520px',
-                                                        mx: 'auto',
-                                                    }}
-                                                >
-                                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                                        <Typography sx={{ fontSize: '12px' }}>
-                                                            <strong>{t('report_patient') || 'Бемор'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}
-                                                        </Typography>
-                                                        <Typography sx={{ fontSize: '12px' }}>
-                                                            <strong>{t('report_service') || 'Хизмат'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}
-                                                        </Typography>
-                                                    </Box>
-                                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                                        <Typography sx={{ fontSize: '12px' }}>
-                                                            <strong>{t('report_phone') || 'Телефон'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}
-                                                        </Typography>
-                                                        <Typography sx={{ fontSize: '12px' }}>
-                                                            <strong>{t('report_visit_date') || 'Ташриф санаси'}:</strong> {reportBooking?.startTime ? formatDate(reportBooking.startTime) : '—'}
-                                                        </Typography>
-                                                    </Box>
+                                                {/* Center - Logo */}
+                                                <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
+                                                    <Box component="img" src={logoImage} alt="Hadicha Medical Logo" sx={{ width: 140, height: 140, objectFit: 'contain' }} />
                                                 </Box>
 
-                                                <Divider sx={{ mb: 2 }} />
-                                            </>
-                                        )}
-
-                                        {/* Body Content */}
-                                        <Box
-                                            sx={{
-                                                fontSize: '12px',
-                                                lineHeight: 1.8,
-                                                minHeight: index === 0 ? '145mm' : '190mm',
-                                                textAlign: 'justify',
-                                                '& .ql-align-center': { textAlign: 'center' },
-                                                '& .ql-align-right': { textAlign: 'right' },
-                                                '& .ql-align-justify': { textAlign: 'justify' },
-                                                '& p': { margin: '0 0 6mm 0' },
-                                            }}
-                                            dangerouslySetInnerHTML={{ __html: pageContent }}
-                                        />
-
-                                        {index === previewPages.length - 1 && (
-                                            <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0' }}>
-                                                <Typography sx={{ fontSize: '12px' }}>
-                                                    <strong>{t('report_time') || 'Вақт'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}
-                                                </Typography>
-                                                <Typography sx={{ fontSize: '12px' }}>
-                                                    <strong>{t('report_doctor') || 'Доктор'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '—')}
-                                                </Typography>
+                                                {/* Right - QR Code */}
+                                                <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+                                                    <Box sx={{
+                                                        p: 1.5,
+                                                        borderRadius: '16px',
+                                                        background: 'linear-gradient(145deg, #e6f4f7 0%, #d0eef3 50%, #b8e8ef 100%)',
+                                                        boxShadow: '0 4px 16px rgba(25, 85, 105, 0.2)',
+                                                        border: '2px solid #5ec5d4',
+                                                    }}>
+                                                        <QRCodeSVG
+                                                            value={medicalReportId ? `${window.location.origin}/xulosa/${medicalReportId}` : window.location.origin}
+                                                            size={100}
+                                                            bgColor="transparent"
+                                                            fgColor="#195569"
+                                                            level="H"
+                                                            imageSettings={{
+                                                                src: qrLogoData || logoImage,
+                                                                height: 30,
+                                                                width: 30,
+                                                                excavate: true,
+                                                            }}
+                                                        />
+                                                    </Box>
+                                                </Box>
                                             </Box>
-                                        )}
-                                    </Paper>
-                                ))}
-                            </Box>
+
+                                            {/* Patient Info */}
+                                            <Box
+                                                sx={{
+                                                    mb: 2,
+                                                    display: 'flex',
+                                                    justifyContent: 'space-between',
+                                                    gap: 4,
+                                                    maxWidth: '520px',
+                                                    mx: 'auto',
+                                                }}
+                                            >
+                                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                    <Typography sx={{ fontSize: '12px' }}>
+                                                        <strong>{t('report_patient') || 'Бемор'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}
+                                                    </Typography>
+                                                    <Typography sx={{ fontSize: '12px' }}>
+                                                        <strong>{t('report_service') || 'Хизмат'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}
+                                                    </Typography>
+                                                </Box>
+                                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                    <Typography sx={{ fontSize: '12px' }}>
+                                                        <strong>{t('report_phone') || 'Телефон'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}
+                                                    </Typography>
+                                                    <Typography sx={{ fontSize: '12px' }}>
+                                                        <strong>{t('report_visit_date') || 'Ташриф санаси'}:</strong> {reportBooking?.startTime ? formatDate(reportBooking.startTime) : '—'}
+                                                    </Typography>
+                                                </Box>
+                                            </Box>
+
+                                            <Divider sx={{ mb: 2 }} />
+                                        </>
+                                    )}
+
+                                    {/* Body Content */}
+                                    <Box
+                                        sx={{
+                                            fontSize: '12px',
+                                            lineHeight: 1.8,
+                                            minHeight: index === 0 ? '145mm' : '190mm',
+                                            textAlign: 'justify',
+                                            '& .ql-align-center': { textAlign: 'center' },
+                                            '& .ql-align-right': { textAlign: 'right' },
+                                            '& .ql-align-justify': { textAlign: 'justify' },
+                                            '& p': { margin: '0 0 6mm 0' },
+                                        }}
+                                        dangerouslySetInnerHTML={{ __html: pageContent }}
+                                    />
+
+                                    {index === previewPages.length - 1 && (
+                                        <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0' }}>
+                                            <Typography sx={{ fontSize: '12px' }}>
+                                                <strong>{t('report_time') || 'Вақт'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}
+                                            </Typography>
+                                            <Typography sx={{ fontSize: '12px' }}>
+                                                <strong>{t('report_doctor') || 'Доктор'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '—')}
+                                            </Typography>
+                                        </Box>
+                                    )}
+                                </Paper>
+                            ))}
                         </Box>
                     </Box>
-                </Drawer>
+                </Box>
+            </Drawer>
 
-                <Dialog
-                    open={templateDialogOpen}
-                    onClose={handleCloseTemplateDialog}
-                    maxWidth="xs"
-                    fullWidth
-                >
-                    <DialogTitle>
-                        {t('save_as_template') || 'Shablon sifatida saqlash'}
-                    </DialogTitle>
-                    <DialogContent>
-                        <TextField
-                            autoFocus
-                            fullWidth
-                            label={t('template_name') || 'Template nomi'}
-                            placeholder={t('template_name_placeholder') || 'Masalan: Standart xulosa'}
-                            value={templateName}
-                            onChange={(e) => {
-                                setTemplateName(e.target.value);
-                                if (templateNameError) {
-                                    setTemplateNameError('');
-                                }
-                            }}
-                            error={!!templateNameError}
-                            helperText={templateNameError}
-                            sx={{ mt: 1 }}
-                        />
-                    </DialogContent>
-                    <DialogActions>
-                        <Button onClick={handleCloseTemplateDialog} disabled={savingTemplate}>
-                            {t('cancel') || 'Bekor qilish'}
-                        </Button>
-                        <Button
-                            onClick={handleSaveTemplate}
-                            variant="contained"
-                            disabled={savingTemplate}
-                        >
-                            {savingTemplate ? '...' : (t('save') || 'Saqlash')}
-                        </Button>
-                    </DialogActions>
-                </Dialog>
-            </ModernLayout>
+            <Dialog
+                open={templateDialogOpen}
+                onClose={handleCloseTemplateDialog}
+                maxWidth="xs"
+                fullWidth
+            >
+                <DialogTitle>
+                    {t('save_as_template') || 'Shablon sifatida saqlash'}
+                </DialogTitle>
+                <DialogContent>
+                    <TextField
+                        autoFocus
+                        fullWidth
+                        label={t('template_name') || 'Template nomi'}
+                        placeholder={t('template_name_placeholder') || 'Masalan: Standart xulosa'}
+                        value={templateName}
+                        onChange={(e) => {
+                            setTemplateName(e.target.value);
+                            if (templateNameError) {
+                                setTemplateNameError('');
+                            }
+                        }}
+                        error={!!templateNameError}
+                        helperText={templateNameError}
+                        sx={{ mt: 1 }}
+                    />
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={handleCloseTemplateDialog} disabled={savingTemplate}>
+                        {t('cancel') || 'Bekor qilish'}
+                    </Button>
+                    <Button
+                        onClick={handleSaveTemplate}
+                        variant="contained"
+                        disabled={savingTemplate}
+                    >
+                        {savingTemplate ? '...' : (t('save') || 'Saqlash')}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </ModernLayout>
     );
 }

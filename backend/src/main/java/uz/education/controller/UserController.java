@@ -91,7 +91,7 @@ public class UserController {
         }
     }
 
-
+    
     @PutMapping("/profile")
     public ResponseEntity<?> updateProfile(@Valid @RequestBody UserUpdateRequest request, 
                                             Authentication authentication) {

@@ -43,14 +43,15 @@ export default function ThemeSelector() {
     };
 
     return (
-        <Paper 
+        <Paper
             elevation={0}
             sx={{
                 p: 3,
                 borderRadius: '12px',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${theme.colors.primary}40`,
                 backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                 backgroundImage: 'none',
+                boxShadow: isDark ? 'none' : `0 4px 20px ${theme.colors.primary}10`,
             }}
         >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
@@ -81,8 +82,8 @@ export default function ThemeSelector() {
                                     cursor: 'pointer',
                                     transition: 'all 0.3s',
                                     position: 'relative',
-                                    backgroundColor: themeId === themeItem.id 
-                                        ? `${themeItem.colors.primary}08` 
+                                    backgroundColor: themeId === themeItem.id
+                                        ? `${themeItem.colors.primary}08`
                                         : (isDark ? 'rgba(255, 255, 255, 0.05)' : '#fff'),
                                     '&:hover': {
                                         borderColor: themeItem.colors.primary,
@@ -108,25 +109,25 @@ export default function ThemeSelector() {
                                 <FormControlLabel
                                     value={themeItem.id}
                                     control={
-                                        <Radio 
-                                            sx={{ 
+                                        <Radio
+                                            sx={{
                                                 display: 'none',
-                                            }} 
+                                            }}
                                         />
                                     }
                                     label={
                                         <Box sx={{ width: '100%' }}>
-                                            <Typography 
-                                                variant="subtitle1" 
+                                            <Typography
+                                                variant="subtitle1"
                                                 fontWeight="bold"
-                                                sx={{ 
+                                                sx={{
                                                     mb: 1,
                                                     color: 'text.primary',
                                                 }}
                                             >
                                                 {getThemeName(themeItem)}
                                             </Typography>
-                                            
+
                                             {/* Color Palette Preview */}
                                             <Box sx={{ display: 'flex', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
                                                 <Box
@@ -194,7 +195,7 @@ export default function ThemeSelector() {
                                             </Box>
                                         </Box>
                                     }
-                                    sx={{ 
+                                    sx={{
                                         m: 0,
                                         width: '100%',
                                         '& .MuiFormControlLabel-label': {

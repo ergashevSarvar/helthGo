@@ -1,11 +1,15 @@
 // src/pages/Settings.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Box,
     Paper,
     Typography,
     Tabs,
     Tab,
+    TextField,
+    Button,
+    Grid,
+    CircularProgress
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
@@ -13,11 +17,14 @@ import ModernLayout from '../components/ModernLayout';
 import ThemeSelector from '../components/ThemeSelector';
 import {
     Palette as ThemeIcon,
-    Language as LanguageIcon,
-    Notifications as NotificationIcon,
+    Business as BusinessIcon,
+    Edit as EditIcon,
+    Save as SaveIcon
 } from '@mui/icons-material';
 import { setFavicon } from '../utils/favicon';
 import { useTheme as useMuiTheme } from '@mui/material';
+import { companyDetailsAPI } from '../api/companyDetails';
+import { toast } from 'react-toastify';
 
 function TabPanel({ children, value, index, ...other }) {
     return (
@@ -39,12 +46,26 @@ export default function Settings() {
     const [userData, setUserData] = useState(null);
     const { t } = useTranslation();
     const { theme, actualMode } = useTheme();
-    const muiTheme = useMuiTheme();
     const isDark = actualMode === 'dark';
 
-    React.useEffect(() => {
+    // Company Details State
+    const [companyDetails, setCompanyDetails] = useState({
+        companyName: '',
+        inn: '',
+        phone1: '',
+        phone2: '',
+        mfo: '',
+        bankName: '',
+        accountNumber: '',
+        oked: '',
+        address: ''
+    });
+    const [isEditing, setIsEditing] = useState(false);
+    const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
         setFavicon('/logo_main.png');
-        
+
         // Get user data from localStorage
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
@@ -55,7 +76,27 @@ export default function Settings() {
                 console.error('Error parsing user data:', e);
             }
         }
+
+        fetchCompanyDetails();
     }, []);
+
+    const fetchCompanyDetails = async () => {
+        try {
+            setLoading(true);
+            const response = await companyDetailsAPI.get();
+            if (response.data && response.data.resultCode === 0) {
+                // If data is null/empty, we keep the default empty state
+                if (response.data.data) {
+                    setCompanyDetails(response.data.data);
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching company details:', error);
+            toast.error('Ma\'lumotlarni yuklashda xatolik yuz berdi');
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleMenuItemClick = (itemId) => {
         setActiveItem(itemId);
@@ -63,6 +104,35 @@ export default function Settings() {
 
     const handleTabChange = (event, newValue) => {
         setTabValue(newValue);
+    };
+
+    const handleInputChange = (e) => {
+        const { name, value } = e.target;
+        setCompanyDetails(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handleSave = async () => {
+        try {
+            setLoading(true);
+            const response = await companyDetailsAPI.save(companyDetails);
+            if (response.data && response.data.resultCode === 0) {
+                toast.success('Ma\'lumotlar muvaffaqiyatli saqlandi');
+                setIsEditing(false);
+                if (response.data.data) {
+                    setCompanyDetails(response.data.data);
+                }
+            } else {
+                toast.error('Saqlashda xatolik yuz berdi');
+            }
+        } catch (error) {
+            console.error('Error saving company details:', error);
+            toast.error('Saqlashda xatolik yuz berdi');
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -75,10 +145,11 @@ export default function Settings() {
                 elevation={0}
                 sx={{
                     borderRadius: '12px',
-                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
-                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${theme.colors.primary}33`,
+                    backgroundColor: isDark ? theme.colors.surface : `${theme.colors.primary}05`,
                     backgroundImage: 'none',
                     overflow: 'hidden',
+                    boxShadow: isDark ? 'none' : `0 4px 20px ${theme.colors.primary}15`,
                 }}
             >
                 <Tabs
@@ -86,7 +157,7 @@ export default function Settings() {
                     onChange={handleTabChange}
                     sx={{
                         borderBottom: 1,
-                        borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                        borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0,0,0,0.1)',
                         backgroundColor: 'transparent',
                         '& .MuiTab-root': {
                             textTransform: 'none',
@@ -111,14 +182,9 @@ export default function Settings() {
                         label={t('theme') || 'Mavzu'}
                     />
                     <Tab
-                        icon={<LanguageIcon />}
+                        icon={<BusinessIcon />}
                         iconPosition="start"
-                        label={t('language') || 'Til'}
-                    />
-                    <Tab
-                        icon={<NotificationIcon />}
-                        iconPosition="start"
-                        label={t('notifications') || 'Bildirishnomalar'}
+                        label={t('legal_entity_info') || "Yuridik shaxs ma'lumotlari"}
                     />
                 </Tabs>
 
@@ -127,53 +193,217 @@ export default function Settings() {
                         <ThemeSelector />
                     </TabPanel>
                     <TabPanel value={tabValue} index={1}>
-                        <Paper 
-                            elevation={0} 
-                            sx={{ 
-                                p: 3, 
-                                borderRadius: '12px', 
-                                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
-                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f5f5f5',
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                p: 3,
+                                borderRadius: '12px',
+                                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${theme.colors.primary}20`,
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : `${theme.colors.primary}08`,
+                                boxShadow: isDark ? 'none' : `0 2px 12px ${theme.colors.primary}10`,
                             }}
                         >
-                            <Typography 
-                                variant="h6" 
-                                gutterBottom
-                                sx={{ color: 'text.primary' }}
-                            >
-                                {t('language_settings') || 'Til sozlamalari'}
-                            </Typography>
-                            <Typography 
-                                variant="body2" 
-                                sx={{ color: 'text.secondary' }}
-                            >
-                                {t('language_change_description') || 'Tilni o\'zgartirish uchun yuqoridagi tilni tanlang'}
-                            </Typography>
-                        </Paper>
-                    </TabPanel>
-                    <TabPanel value={tabValue} index={2}>
-                        <Paper 
-                            elevation={0} 
-                            sx={{ 
-                                p: 3, 
-                                borderRadius: '12px', 
-                                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
-                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f5f5f5',
-                            }}
-                        >
-                            <Typography 
-                                variant="h6" 
-                                gutterBottom
-                                sx={{ color: 'text.primary' }}
-                            >
-                                {t('notification_settings') || 'Bildirishnoma sozlamalari'}
-                            </Typography>
-                            <Typography 
-                                variant="body2" 
-                                sx={{ color: 'text.secondary' }}
-                            >
-                                {t('notification_settings_description') || 'Bildirishnoma sozlamalari tez orada qo\'shiladi'}
-                            </Typography>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                                <Typography variant="h6" sx={{ color: 'text.primary' }}>
+                                    {t('legal_entity_info') || "Yuridik shaxs ma'lumotlari"}
+                                </Typography>
+                                <Button
+                                    variant="contained"
+                                    onClick={isEditing ? handleSave : () => setIsEditing(true)}
+                                    startIcon={loading ? <CircularProgress size={20} color="inherit" /> : (isEditing ? <SaveIcon /> : <EditIcon />)}
+                                    disabled={loading}
+                                    sx={{
+                                        background: isEditing
+                                            ? 'linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%)'
+                                            : `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                    }}
+                                >
+                                    {isEditing ? (t('save') || 'Saqlash') : (t('edit') || 'Tahrirlash')}
+                                </Button>
+                            </Box>
+
+                            <Grid container spacing={3}>
+                                <Grid item xs={12}>
+                                    <TextField
+                                        fullWidth
+                                        label={t('company_name') || "Yuridik shaxs nomi"}
+                                        name="companyName"
+                                        value={companyDetails.companyName || ''}
+                                        onChange={handleInputChange}
+                                        disabled={!isEditing}
+                                        variant="outlined"
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.8)',
+                                                borderRadius: '12px',
+                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            }
+                                        }}
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        label={t('inn') || "INN"}
+                                        name="inn"
+                                        value={companyDetails.inn || ''}
+                                        onChange={handleInputChange}
+                                        disabled={!isEditing}
+                                        variant="outlined"
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.8)',
+                                                borderRadius: '12px',
+                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            }
+                                        }}
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        label={t('oked') || "OKED"}
+                                        name="oked"
+                                        value={companyDetails.oked || ''}
+                                        onChange={handleInputChange}
+                                        disabled={!isEditing}
+                                        variant="outlined"
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.8)',
+                                                borderRadius: '12px',
+                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            }
+                                        }}
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        label={t('phone1') || "Telefon-1"}
+                                        name="phone1"
+                                        value={companyDetails.phone1 || ''}
+                                        onChange={handleInputChange}
+                                        disabled={!isEditing}
+                                        variant="outlined"
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.8)',
+                                                borderRadius: '12px',
+                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            }
+                                        }}
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        label={t('phone2') || "Telefon-2"}
+                                        name="phone2"
+                                        value={companyDetails.phone2 || ''}
+                                        onChange={handleInputChange}
+                                        disabled={!isEditing}
+                                        variant="outlined"
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.8)',
+                                                borderRadius: '12px',
+                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            }
+                                        }}
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        label={t('mfo') || "MFO"}
+                                        name="mfo"
+                                        value={companyDetails.mfo || ''}
+                                        onChange={handleInputChange}
+                                        disabled={!isEditing}
+                                        variant="outlined"
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.8)',
+                                                borderRadius: '12px',
+                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            }
+                                        }}
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        label={t('account_number') || "P/C (Hisob raqam)"}
+                                        name="accountNumber"
+                                        value={companyDetails.accountNumber || ''}
+                                        onChange={handleInputChange}
+                                        disabled={!isEditing}
+                                        variant="outlined"
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.8)',
+                                                borderRadius: '12px',
+                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            }
+                                        }}
+                                    />
+                                </Grid>
+                                <Grid item xs={12}>
+                                    <TextField
+                                        fullWidth
+                                        label={t('bank_name') || "Bank nomi"}
+                                        name="bankName"
+                                        value={companyDetails.bankName || ''}
+                                        onChange={handleInputChange}
+                                        disabled={!isEditing}
+                                        variant="outlined"
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.8)',
+                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            }
+                                        }}
+                                    />
+                                </Grid>
+                                <Grid item xs={12}>
+                                    <TextField
+                                        fullWidth
+                                        label={t('address') || "Manzil"}
+                                        name="address"
+                                        value={companyDetails.address || ''}
+                                        onChange={handleInputChange}
+                                        disabled={!isEditing}
+                                        multiline
+                                        rows={3}
+                                        variant="outlined"
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.8)',
+                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            }
+                                        }}
+                                    />
+                                </Grid>
+                            </Grid>
                         </Paper>
                     </TabPanel>
                 </Box>

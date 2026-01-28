@@ -703,6 +703,21 @@ const resources = {
             "search_registrars": "Регистратор қидириш...",
             "no_registrars_empty": "Регистраторлар топилмади",
 
+            // Legal Entity Info
+            "legal_entity_info": "Yuridik shaxs ma'lumotlari",
+            "company_name": "Yuridik shaxs nomi",
+            "inn": "INN",
+            "oked": "OKED",
+            "phone1": "Telefon-1",
+            "phone2": "Telefon-2",
+            "mfo": "MFO",
+            "bank_name": "Bank nomi",
+            "account_number": "P/C (Hisob raqam)",
+            "address": "Manzil",
+            "save_success": "Ma'lumotlar muvaffaqiyatli saqlandi",
+            "save_error": "Saqlashda xatolik yuz berdi",
+            "load_error": "Ma'lumotlarni yuklashda xatolik yuz berdi",
+
         }
     },
     ru: {
@@ -1404,6 +1419,21 @@ const resources = {
             "user_role": "Роль пользователя",
             "role_doctor": "Врач",
             "role_registrar": "Регистратор",
+
+            // Legal Entity Info
+            "legal_entity_info": "Информация о юридическом лице",
+            "company_name": "Наименование юридического лица",
+            "inn": "ИНН",
+            "oked": "ОКЭД",
+            "phone1": "Телефон-1",
+            "phone2": "Телефон-2",
+            "mfo": "МФО",
+            "bank_name": "Наименование банка",
+            "account_number": "Р/С (Расчетный счет)",
+            "address": "Адрес",
+            "save_success": "Данные успешно сохранены",
+            "save_error": "Ошибка при сохранении",
+            "load_error": "Ошибка при загрузке данных",
 
         }
     }
