@@ -1,4 +1,4 @@
-﻿// src/telegram/pages/TelegramBooking.jsx
+// src/telegram/pages/TelegramBooking.jsx
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   Box,
@@ -1180,6 +1180,35 @@ export default function TelegramBooking() {
               selectedDoctor?.treatTime != null ? selectedDoctor.treatTime : 20;
             const price = selectedDoctor?.price1 != null ? selectedDoctor.price1 : 0;
 
+            // Kategoriya ID larini ishonchli shakllantirish
+            let effectiveLowId = lowId;
+            let effectiveTopId = topId;
+            let effectiveCatId = catId;
+
+            // Agar lowId bo'sh bo'lsa, doktordan olishga harakat qilamiz
+            if (!effectiveLowId && selectedDoctor.lowCategoryId) {
+              effectiveLowId = selectedDoctor.lowCategoryId;
+            }
+
+            // Agar lowId bor, lekin top/category yo'q bo'lsa, lowCategories dan to'ldiramiz
+            if (effectiveLowId && (!effectiveTopId || !effectiveCatId)) {
+              const low = lowCategories.find(
+                (l) => String(l.id) === String(effectiveLowId)
+              );
+              if (low) {
+                if (!effectiveTopId) effectiveTopId = low.topCategoryId ?? null;
+                if (!effectiveCatId) effectiveCatId = low.categoryId ?? null;
+              }
+            }
+
+            // Hali ham kerakli ID lar yo'q bo'lsa, foydalanuvchiga xabar beramiz
+            if (!effectiveLowId || !effectiveTopId || !effectiveCatId) {
+              alert(
+                "Xizmat kategoriyasi aniqlanmadi. Iltimos yuqori/katеgoriya/қуйи kategoriya ni to'liq tanlang."
+              );
+              return;
+            }
+
             // "2025-11-26T14:00:00" format qilish
             const formatTime = (d, t) => {
               const [h, m] = t.split(":");
@@ -1198,9 +1227,9 @@ export default function TelegramBooking() {
             const payload = {
               patientId: realPatientId,
               doctorId: selectedDoctor.id,
-              lowCategoryId: lowId,
-              topCategoryId: topId,
-              categoryId: catId,
+              lowCategoryId: Number(effectiveLowId),
+              topCategoryId: Number(effectiveTopId),
+              categoryId: Number(effectiveCatId),
               bookType: "TG",
 
               status: 0,

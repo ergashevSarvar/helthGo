@@ -2290,25 +2290,25 @@ export default function Bookings() {
                         <QrCodeIcon fontSize="small" />
                     </IconButton>
                     {isSuperAdmin && (
-                        <IconButton
-                            size="small"
-                            onClick={() => handleDeleteClick(params.row)}
-                            disabled={params.row.statusPayment === 1}
-                            sx={{ 
-                                color: params.row.statusPayment === 1 ? 'grey.500' : 'error.main',
-                                bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
-                                '&:hover': {
-                                    bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
-                                },
-                                '&.Mui-disabled': {
-                                    color: 'grey.500',
-                                    bgcolor: 'rgba(158, 158, 158, 0.1)',
-                                },
-                            }}
-                            title={params.row.statusPayment === 1 ? 'To\'lov to\'langan, bronni ochirib bo\'lmaydi' : 'Bronni ochirish'}
-                        >
-                            <DeleteIcon fontSize="small" />
-                        </IconButton>
+                    <IconButton
+                        size="small"
+                        onClick={() => handleDeleteClick(params.row)}
+                        disabled={params.row.statusPayment === 1}
+                        sx={{ 
+                            color: params.row.statusPayment === 1 ? 'grey.500' : 'error.main',
+                            bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
+                            '&:hover': {
+                                bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
+                            },
+                            '&.Mui-disabled': {
+                                color: 'grey.500',
+                                bgcolor: 'rgba(158, 158, 158, 0.1)',
+                            },
+                        }}
+                        title={params.row.statusPayment === 1 ? 'To\'lov to\'langan, bronni ochirib bo\'lmaydi' : 'Bronni ochirish'}
+                    >
+                        <DeleteIcon fontSize="small" />
+                    </IconButton>
                     )}
                 </Box>
             ),
@@ -2729,13 +2729,13 @@ export default function Bookings() {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
-                        color: 'text.primary',
-                    }}>
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                }}>
                         <Typography variant="h6" fontWeight={600}>
-                            {dialogMode === 'create' && t('booking_create_title')}
-                            {dialogMode === 'edit' && t('booking_edit_title')}
-                            {dialogMode === 'view' && t('booking_view_title')}
+                    {dialogMode === 'create' && t('booking_create_title')}
+                    {dialogMode === 'edit' && t('booking_edit_title')}
+                    {dialogMode === 'view' && t('booking_view_title')}
                         </Typography>
                         <IconButton onClick={handleCloseDialog} size="small">
                             <CloseIcon />
@@ -2743,13 +2743,13 @@ export default function Bookings() {
                     </Box>
                     <Divider />
                     <Box ref={servicePanelRef} sx={{ flex: 1, overflowY: 'auto', px: 3, py: 2 }}>
-                        {dialogLoading ? (
-                            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-                                <CircularProgress />
-                                <Typography sx={{ ml: 2 }}>{t('loading')}</Typography>
-                            </Box>
-                        ) : (
-                            <Grid container spacing={2} sx={{ mt: 1 }}>
+                    {dialogLoading ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+                            <CircularProgress />
+                            <Typography sx={{ ml: 2 }}>{t('loading')}</Typography>
+                        </Box>
+                    ) : (
+                        <Grid container spacing={2} sx={{ mt: 1 }}>
                             <Grid item xs={12}>
                                 <Paper sx={{
                                     p: 2,
@@ -2767,7 +2767,7 @@ export default function Bookings() {
                                     <Grid container spacing={2}>
                                         {/* Row 1: Bemor FISH, Telefon, Bemor jinsi, Tug'ilgan kun */}
                                         <Grid item xs={12} sm={3}>
-                                            <Autocomplete
+                                <Autocomplete
                                     freeSolo
                                     options={patients}
                                     getOptionLabel={(option) => {
@@ -2870,7 +2870,7 @@ export default function Bookings() {
                                         }
                                     }}
                                         disabled={dialogMode === 'view'}
-                                            renderInput={(params) => (
+                                    renderInput={(params) => (
                                         <TextField
                                             {...params}
                                             label="Bemor FISH *"
@@ -2915,10 +2915,10 @@ export default function Bookings() {
                                             </li>
                                         );
                                     }}
-                                            />
-                                        </Grid>
+                                />
+                            </Grid>
                                         <Grid item xs={12} sm={3}>
-                                            <TextField
+                                <TextField
                                     size="small"
                                     fullWidth
                                     label="Telefon *"
@@ -3007,8 +3007,8 @@ export default function Bookings() {
                                             },
                                         },
                                     }}
-                                            />
-                                        </Grid>
+                                />
+                            </Grid>
                                         <Grid item xs={12} sm={3}>
                                             <FormControl
                                                 fullWidth
@@ -3025,30 +3025,30 @@ export default function Bookings() {
                                                     },
                                                 }}
                                             >
-                                                <InputLabel>Bemor jinsi</InputLabel>
-                                                <Select
+                                    <InputLabel>Bemor jinsi</InputLabel>
+                                    <Select
                                                     size="small"
-                                                    name="patientGender"
-                                                    value={formData.patientGender}
-                                                    onChange={handleInputChange}
-                                                    disabled={dialogMode === 'view'}
-                                                    label="Bemor jinsi"
-                                                    sx={{
+                                        name="patientGender"
+                                        value={formData.patientGender}
+                                        onChange={handleInputChange}
+                                        disabled={dialogMode === 'view'}
+                                        label="Bemor jinsi"
+                                        sx={{
                                                         '& .MuiSelect-select': {
                                                             textAlign: 'center',
                                                             display: 'flex',
                                                             alignItems: 'center',
                                                             minHeight: 36,
-                                                        },
-                                                    }}
-                                                >
-                                                    <MenuItem value="Erkak">Erkak</MenuItem>
-                                                    <MenuItem value="Ayol">Ayol</MenuItem>
-                                                </Select>
-                                            </FormControl>
-                                        </Grid>
+                                            },
+                                        }}
+                                    >
+                                        <MenuItem value="Erkak">Erkak</MenuItem>
+                                        <MenuItem value="Ayol">Ayol</MenuItem>
+                                    </Select>
+                                </FormControl>
+                            </Grid>
                                         <Grid item xs={12} sm={3}>
-                                            <TextField
+                                <TextField
                                     size="small"
                                     fullWidth
                                     label="Tug'ilgan kuni"
@@ -3077,32 +3077,32 @@ export default function Bookings() {
                                             },
                                         },
                                     }}
-                                            />
-                                        </Grid>
+                                />
+                            </Grid>
                                         {/* Row 2: Payment method */}
                                         <Grid item xs={12} sm={9}>
-                                            <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
-                                                <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
-                                                    To'lov usuli *
-                                                </FormLabel>
-                                                <RadioGroup
-                                                    row
-                                                    name="paymentMethod"
-                                                    value={formData.paymentMethod}
-                                                    onChange={handlePaymentMethodChange}
-                                                >
-                                                    <FormControlLabel value="cash" control={<Radio />} label="Naqd" />
-                                                    <FormControlLabel value="card" control={<Radio />} label="Bank kartasi" />
-                                                    <FormControlLabel value="electronic" control={<Radio />} label="Elektron" />
-                                                    <FormControlLabel value="mixed" control={<Radio />} label="Aralash" />
-                                                </RadioGroup>
-                                                {validationErrors.paymentMethod && (
-                                                    <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                                        {validationErrors.paymentMethod}
-                                                    </Typography>
-                                                )}
-                                            </FormControl>
-                                        </Grid>
+                                <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
+                                    <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
+                                        To'lov usuli *
+                                    </FormLabel>
+                                    <RadioGroup
+                                        row
+                                        name="paymentMethod"
+                                        value={formData.paymentMethod}
+                                        onChange={handlePaymentMethodChange}
+                                    >
+                                        <FormControlLabel value="cash" control={<Radio />} label="Naqd" />
+                                        <FormControlLabel value="card" control={<Radio />} label="Bank kartasi" />
+                                        <FormControlLabel value="electronic" control={<Radio />} label="Elektron" />
+                                        <FormControlLabel value="mixed" control={<Radio />} label="Aralash" />
+                                    </RadioGroup>
+                                    {validationErrors.paymentMethod && (
+                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                                            {validationErrors.paymentMethod}
+                                        </Typography>
+                                    )}
+                                </FormControl>
+                            </Grid>
                                         <Grid item xs={12} sm={3}>
                                             <Autocomplete
                                                 size="small"
@@ -3135,160 +3135,160 @@ export default function Bookings() {
                                             />
                                         </Grid>
                                         {/* Row 3: Mixed Payment - Show price inputs */}
-                                        {formData.paymentMethod === 'mixed' && (
-                                            <>
-                                                <Grid item xs={12} sm={4}>
-                                                    <TextField
+                            {formData.paymentMethod === 'mixed' && (
+                                <>
+                            <Grid item xs={12} sm={4}>
+                                        <TextField
                                                         size="small"
-                                                        fullWidth
-                                                        label="Naqd narx"
-                                                        type="number"
-                                                        name="priceCash"
-                                                        value={formData.priceCash}
-                                                        onChange={handleInputChange}
-                                                        disabled={dialogMode === 'view'}
-                                                        sx={{
-                                                            '& .MuiOutlinedInput-root': {
-                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            fullWidth
+                                            label="Naqd narx"
+                                            type="number"
+                                            name="priceCash"
+                                            value={formData.priceCash}
+                                        onChange={handleInputChange}
+                                        disabled={dialogMode === 'view'}
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                                                 borderRadius: '10px',
-                                                                transition: 'all 0.3s ease',
-                                                                '&:hover': {
-                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                                        borderColor: theme.colors.primary,
-                                                                    },
-                                                                },
-                                                                '&.Mui-focused': {
-                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                                        borderColor: theme.colors.primary,
-                                                                        borderWidth: '2px',
-                                                                    },
-                                                                },
-                                                            },
-                                                            '& .MuiInputLabel-root': {
-                                                                '&.Mui-focused': {
-                                                                    color: theme.colors.primary,
-                                                                },
-                                                            },
-                                                        }}
-                                                    />
-                                                </Grid>
-                                                <Grid item xs={12} sm={4}>
-                                                    <TextField
+                                                transition: 'all 0.3s ease',
+                                                '&:hover': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                    },
+                                                },
+                                                '&.Mui-focused': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                    '& .MuiOutlinedInput-notchedOutline': {
+                                                        borderColor: theme.colors.primary,
+                                                        borderWidth: '2px',
+                                                    },
+                                                },
+                                            },
+                                            '& .MuiInputLabel-root': {
+                                                '&.Mui-focused': {
+                                                    color: theme.colors.primary,
+                                                },
+                                            },
+                                        }}
+                                        />
+                            </Grid>
+                            <Grid item xs={12} sm={4}>
+                                <TextField
                                                         size="small"
-                                                        fullWidth
-                                                        label="Bank kartasi narx"
-                                                        type="number"
-                                                        name="priceCard"
-                                                        value={formData.priceCard}
-                                                        onChange={handleInputChange}
-                                                        disabled={dialogMode === 'view'}
-                                                        sx={{
-                                                            '& .MuiOutlinedInput-root': {
-                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                    fullWidth
+                                            label="Bank kartasi narx"
+                                    type="number"
+                                            name="priceCard"
+                                            value={formData.priceCard}
+                                    onChange={handleInputChange}
+                                    disabled={dialogMode === 'view'}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                                                 borderRadius: '10px',
-                                                                transition: 'all 0.3s ease',
-                                                                '&:hover': {
-                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                                        borderColor: theme.colors.primary,
-                                                                    },
-                                                                },
-                                                                '&.Mui-focused': {
-                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                                        borderColor: theme.colors.primary,
-                                                                        borderWidth: '2px',
-                                                                    },
-                                                                },
-                                                            },
-                                                            '& .MuiInputLabel-root': {
-                                                                '&.Mui-focused': {
-                                                                    color: theme.colors.primary,
-                                                                },
-                                                            },
-                                                        }}
-                                                    />
-                                                </Grid>
-                                                <Grid item xs={12} sm={4}>
-                                                    <TextField
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
+                                />
+                            </Grid>
+                                    <Grid item xs={12} sm={4}>
+                                <TextField
                                                         size="small"
-                                                        fullWidth
-                                                        label="Elektron narx"
-                                                        type="number"
-                                                        name="priceElectronic"
-                                                        value={formData.priceElectronic}
-                                                        onChange={handleInputChange}
-                                                        disabled={dialogMode === 'view'}
-                                                        sx={{
-                                                            '& .MuiOutlinedInput-root': {
-                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                    fullWidth
+                                            label="Elektron narx"
+                                            type="number"
+                                            name="priceElectronic"
+                                            value={formData.priceElectronic}
+                                    onChange={handleInputChange}
+                                    disabled={dialogMode === 'view'}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                                                 borderRadius: '10px',
-                                                                transition: 'all 0.3s ease',
-                                                                '&:hover': {
-                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                                        borderColor: theme.colors.primary,
-                                                                    },
-                                                                },
-                                                                '&.Mui-focused': {
-                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                                        borderColor: theme.colors.primary,
-                                                                        borderWidth: '2px',
-                                                                    },
-                                                                },
-                                                            },
-                                                            '& .MuiInputLabel-root': {
-                                                                '&.Mui-focused': {
-                                                                    color: theme.colors.primary,
-                                                                },
-                                                            },
-                                                        }}
-                                                    />
-                                                </Grid>
-                                            </>
-                                        )}
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
+                                />
+                            </Grid>
+                                </>
+                            )}
                                         {/* Row 4: Tavsif */}
-                                        <Grid item xs={12}>
-                                            <TextField
-                                                fullWidth
-                                                label={t('booking_description')}
-                                                name="description"
-                                                value={formData.description}
-                                                onChange={handleInputChange}
-                                                disabled={dialogMode === 'view'}
-                                                multiline
-                                                rows={3}
-                                                sx={{
-                                                    '& .MuiOutlinedInput-root': {
-                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                        borderRadius: '12px',
-                                                        transition: 'all 0.3s ease',
-                                                        '&:hover': {
-                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                                borderColor: theme.colors.primary,
-                                                            },
-                                                        },
-                                                        '&.Mui-focused': {
-                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                                borderColor: theme.colors.primary,
-                                                                borderWidth: '2px',
-                                                            },
-                                                        },
-                                                    },
-                                                    '& .MuiInputLabel-root': {
-                                                        '&.Mui-focused': {
-                                                            color: theme.colors.primary,
-                                                        },
-                                                    },
-                                                }}
-                                            />
-                                        </Grid>
-                                    </Grid>
+                            <Grid item xs={12}>
+                                <TextField
+                                    fullWidth
+                                    label={t('booking_description')}
+                                    name="description"
+                                    value={formData.description}
+                                    onChange={handleInputChange}
+                                    disabled={dialogMode === 'view'}
+                                    multiline
+                                    rows={3}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
+                                />
+                            </Grid>
+                        </Grid>
                                 </Paper>
                             </Grid>
                             <Popover
@@ -3515,25 +3515,25 @@ export default function Bookings() {
                         display: 'flex',
                         justifyContent: 'flex-end',
                         gap: 2,
-                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
-                    }}>
-                        <Button onClick={handleCloseDialog}>
-                            {dialogMode === 'view' ? t('close') : t('cancel')}
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                }}>
+                    <Button onClick={handleCloseDialog}>
+                        {dialogMode === 'view' ? t('close') : t('cancel')}
+                    </Button>
+                    {dialogMode !== 'view' && (
+                        <Button
+                            variant="contained"
+                            onClick={handleSave}
+                            sx={{
+                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                '&:hover': {
+                                    background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                },
+                            }}
+                        >
+                            {t('save')}
                         </Button>
-                        {dialogMode !== 'view' && (
-                            <Button
-                                variant="contained"
-                                onClick={handleSave}
-                                sx={{
-                                    background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                                    '&:hover': {
-                                        background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
-                                    },
-                                }}
-                            >
-                                {t('save')}
-                            </Button>
-                        )}
+                    )}
                     </Box>
                 </Box>
             </Drawer>
@@ -4029,113 +4029,113 @@ export default function Bookings() {
                                     <Box
                                         key={`${item.id || item.lowCategoryId || index}`}
                                         className="check-content"
-                                        sx={{
-                                            width: '100%',
-                                            maxWidth: '400px',
-                                            margin: '0 auto',
-                                            fontFamily: 'monospace',
-                                            fontSize: '14px',
-                                            lineHeight: '1.4',
+                            sx={{
+                                width: '100%',
+                                maxWidth: '400px',
+                                margin: '0 auto',
+                                fontFamily: 'monospace',
+                                fontSize: '14px',
+                                lineHeight: '1.4',
                                             pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
-                                            '@media print': {
-                                                maxWidth: '100%',
-                                                margin: 0,
-                                                fontSize: '11px !important',
-                                                lineHeight: '1.3 !important',
+                                '@media print': {
+                                    maxWidth: '100%',
+                                    margin: 0,
+                                    fontSize: '11px !important',
+                                    lineHeight: '1.3 !important',
                                                 pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
                                             },
-                                        }}
-                                    >
-                                        {/* Header with Date/Time */}
-                                        <Box sx={{ textAlign: 'left', mb: 2, fontSize: '12px' }}>
-                                            {(() => {
-                                                const now = new Date();
+                            }}
+                        >
+                            {/* Header with Date/Time */}
+                            <Box sx={{ textAlign: 'left', mb: 2, fontSize: '12px' }}>
+                                {(() => {
+                                    const now = new Date();
                                                 const date = now.toLocaleDateString(checkLocale, {
-                                                    day: '2-digit',
-                                                    month: '2-digit',
+                                        day: '2-digit', 
+                                        month: '2-digit', 
                                                     year: 'numeric',
-                                                });
+                                    });
                                                 const time = now.toLocaleTimeString(checkLocale, {
-                                                    hour: '2-digit',
+                                        hour: '2-digit', 
                                                     minute: '2-digit',
-                                                });
-                                                return `${date}, ${time}`;
-                                            })()}
-                                        </Box>
+                                    });
+                                    return `${date}, ${time}`;
+                                })()}
+                            </Box>
 
-                                        {/* Logo */}
-                                        <Box sx={{ textAlign: 'center', mb: 2 }}>
-                                            <Box
-                                                component="img"
-                                                src={logoImage}
-                                                alt="Logo"
-                                                sx={{
-                                                    maxWidth: '120px',
-                                                    height: 'auto',
-                                                    '@media print': {
-                                                        maxWidth: '35mm !important',
-                                                        width: '35mm !important',
-                                                        height: 'auto !important',
+                            {/* Logo */}
+                            <Box sx={{ textAlign: 'center', mb: 2 }}>
+                                <Box
+                                    component="img"
+                                    src={logoImage}
+                                    alt="Logo"
+                                    sx={{
+                                        maxWidth: '120px',
+                                        height: 'auto',
+                                        '@media print': {
+                                            maxWidth: '35mm !important',
+                                            width: '35mm !important',
+                                            height: 'auto !important',
                                                     },
-                                                }}
-                                            />
-                                        </Box>
+                                    }}
+                                />
+                            </Box>
 
-                                        {/* Clinic Information */}
-                                        <Box sx={{ textAlign: 'center', mb: 2, fontSize: '13px' }}>
-                                            <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
+                            {/* Clinic Information */}
+                            <Box sx={{ textAlign: 'center', mb: 2, fontSize: '13px' }}>
+                                <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
                                                 {t('check_address_line1')}
-                                            </Typography>
-                                            <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
+                                </Typography>
+                                <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
                                                 {t('check_address_line2')}
-                                            </Typography>
-                                            <Typography variant="body2">
+                                </Typography>
+                                <Typography variant="body2">
                                                 {t('check_phone')}: (90) 973 44 43
-                                            </Typography>
-                                        </Box>
+                                </Typography>
+                            </Box>
 
-                                        {/* Separator */}
-                                        <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+                            {/* Separator */}
+                            <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
 
-                                        {/* Receipt Title */}
-                                        <Typography
-                                            variant="h6"
-                                            sx={{
-                                                textAlign: 'center',
-                                                fontWeight: 'bold',
-                                                mb: 2,
+                            {/* Receipt Title */}
+                            <Typography 
+                                variant="h6" 
+                                sx={{ 
+                                    textAlign: 'center', 
+                                    fontWeight: 'bold', 
+                                    mb: 2,
                                                 fontSize: '16px',
-                                            }}
-                                        >
+                                }}
+                            >
                                             {t('check_title')}
-                                        </Typography>
+                            </Typography>
 
-                                        {/* Patient Information */}
-                                        <Box sx={{ mb: 2 }}>
-                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
+                            {/* Patient Information */}
+                            <Box sx={{ mb: 2 }}>
+                                <Typography variant="body2" sx={{ mb: 0.5 }}>
                                                 {t('check_patient')}: {getPatientFullName(checkBooking.patientId)}
-                                            </Typography>
-                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                </Typography>
+                                <Typography variant="body2" sx={{ mb: 0.5 }}>
                                                 {t('check_visit_time')}: {visitTime}
-                                            </Typography>
-                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                </Typography>
+                                <Typography variant="body2" sx={{ mb: 0.5 }}>
                                                 {t('check_room')}: {roomText}
-                                            </Typography>
-                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                </Typography>
+                                <Typography variant="body2" sx={{ mb: 0.5 }}>
                                                 {t('check_doctor')}: {getDoctorFullName(item.doctorId)}
-                                            </Typography>
-                                        </Box>
+                                </Typography>
+                            </Box>
 
-                                        {/* Separator */}
-                                        <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+                            {/* Separator */}
+                            <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
 
-                                        {/* Service Table Header */}
+                            {/* Service Table Header */}
                                         <Box
                                             sx={{
-                                                display: 'flex',
-                                                justifyContent: 'space-between',
-                                                mb: 1,
-                                                fontWeight: 'bold',
+                                display: 'flex', 
+                                justifyContent: 'space-between',
+                                mb: 1,
+                                fontWeight: 'bold',
                                                 fontSize: '13px',
                                             }}
                                         >
@@ -4143,42 +4143,42 @@ export default function Bookings() {
                                             <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>{t('check_service')}</Typography>
                                             <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>{t('check_room_col')}</Typography>
                                             <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>{t('check_price')}</Typography>
-                                        </Box>
+                            </Box>
 
                                         <Box
                                             sx={{
-                                                display: 'flex',
-                                                justifyContent: 'space-between',
-                                                mb: 1,
-                                                fontSize: '13px',
-                                                '@media print': {
-                                                    display: 'flex !important',
-                                                    visibility: 'visible !important',
+                                display: 'flex', 
+                                justifyContent: 'space-between',
+                                mb: 1,
+                                fontSize: '13px',
+                                '@media print': {
+                                    display: 'flex !important',
+                                    visibility: 'visible !important',
                                                 },
                                             }}
                                         >
                                             <Typography variant="body2" sx={{ width: '30px' }}>1</Typography>
                                             <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>
                                                 {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
-                                            </Typography>
+                                </Typography>
                                             <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>
                                                 {roomText}
                                             </Typography>
                                             <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>
                                                 {item.price ? item.price.toLocaleString() : '0'}
-                                            </Typography>
-                                        </Box>
+                                </Typography>
+                            </Box>
 
-                                        {/* Separator */}
-                                        <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+                            {/* Separator */}
+                            <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
 
-                                        {/* Total */}
+                            {/* Total */}
                                         <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '14px' }}>
                                             <Typography variant="body2">{t('check_total')}:</Typography>
-                                            <Typography variant="body2">
+                                <Typography variant="body2">
                                                 {item.price ? item.price.toLocaleString() : '0'} {t('sum')}
-                                            </Typography>
-                                        </Box>
+                                </Typography>
+                            </Box>
                                     </Box>
                                 );
                             })}
