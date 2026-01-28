@@ -590,8 +590,8 @@ export default function Doctors() {
             setSelectedPhoto(null);
             setPhotoPreview(null);
             setSelectedServices([]); // Clear selected services for create mode
-        } else if ((mode === 'edit' || mode === 'view') && doctor) {
-            // For edit and view modes, fetch detailed doctor information using the API
+        } else if (mode === 'edit' && doctor) {
+            // For edit mode, fetch detailed doctor information using the API
             setDialogLoading(true);
             try {
                 const response = await api.post('/api/user/userById', {
@@ -657,11 +657,11 @@ export default function Doctors() {
                     setSelectedDoctor(doctor);
                 }
 
-                // Load doctor services for both edit and view modes
+                // Load doctor services for edit mode
                 const doctorId = (response.data.resultCode === 0 && response.data.data)
                     ? response.data.data.id
                     : (doctor?.id || selectedDoctor?.id);
-                if ((mode === 'edit' || mode === 'view') && doctorId) {
+                if (mode === 'edit' && doctorId) {
                     try {
                         await loadDoctorServices(doctorId);
                     } catch (serviceError) {
@@ -718,8 +718,8 @@ export default function Doctors() {
                 setPhotoPreview(getPhotoUrl(doctor.photo));
                 setSelectedDoctor(doctor);
 
-                // Load doctor services even in catch block for edit/view modes
-                if ((mode === 'edit' || mode === 'view') && doctor?.id) {
+                // Load doctor services even in catch block for edit mode
+                if (mode === 'edit' && doctor?.id) {
                     try {
                         await loadDoctorServices(doctor.id);
                     } catch (serviceError) {
@@ -1752,13 +1752,6 @@ export default function Doctors() {
                     )}
                     <IconButton
                         size="small"
-                        onClick={() => handleOpenDialog('view', params.row)}
-                        sx={{ color: 'info.main' }}
-                    >
-                        <ViewIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                        size="small"
                         onClick={() => handleOpenDialog('edit', params.row)}
                         sx={{ color: 'warning.main' }}
                     >
@@ -2305,9 +2298,7 @@ export default function Doctors() {
                     color: 'text.primary',
                     borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
-                    {dialogMode === 'create' && t('add_doctor')}
-                    {dialogMode === 'edit' && t('edit_doctor')}
-                    {dialogMode === 'view' && t('view_doctor')}
+                    {dialogMode === 'create' ? (activeTab === 'registrars' ? t('add_registrar') || 'Registrator qo\'shish' : t('add_doctor')) : (activeTab === 'registrars' ? t('edit_registrar') || 'Registrator tahrirlash' : t('edit_doctor'))}
                 </DialogTitle>
 
                 <DialogContent sx={{
@@ -2342,13 +2333,13 @@ export default function Doctors() {
                                                         id="photo-upload"
                                                         type="file"
                                                         onChange={handlePhotoChange}
-                                                        disabled={dialogMode === 'view'}
+
                                                     />
                                                     <label htmlFor="photo-upload">
                                                         <Button
                                                             variant="outlined"
                                                             component="span"
-                                                            disabled={dialogMode === 'view'}
+
                                                             size="small"
                                                         >
                                                             {t('select_photo')}
@@ -2573,7 +2564,7 @@ export default function Doctors() {
                                                     name="experience"
                                                     value={formData.experience}
                                                     onChange={handleInputChange}
-                                                    disabled={dialogMode === 'view'}
+
                                                     placeholder="Masalan: 2010"
                                                     type="number"
                                                     inputProps={{ min: 1950, max: new Date().getFullYear() }}
@@ -2643,7 +2634,7 @@ export default function Doctors() {
                                                 name="smena"
                                                 value={formData.smena || 'day'}
                                                 onChange={handleInputChange}
-                                                disabled={dialogMode === 'view'}
+
                                                 label={t('shift')}
                                             >
                                                 <MenuItem value="day">{t('smena_day')}</MenuItem>
@@ -2688,7 +2679,7 @@ export default function Doctors() {
                                                     name="room"
                                                     value={formData.room || ''}
                                                     onChange={handleInputChange}
-                                                    disabled={dialogMode === 'view'}
+
                                                     label={t('select_room') || 'Ҳонани танланг'}
                                                 >
                                                     {rooms.map((room) => (
@@ -2717,7 +2708,7 @@ export default function Doctors() {
                                                     setValidationErrors({ ...validationErrors, lastname: '' });
                                                 }
                                             }}
-                                            disabled={dialogMode === 'view'}
+
                                             required
                                             error={!!validationErrors.lastname}
                                             helperText={validationErrors.lastname}
@@ -2769,7 +2760,7 @@ export default function Doctors() {
                                                     setValidationErrors({ ...validationErrors, firstname: '' });
                                                 }
                                             }}
-                                            disabled={dialogMode === 'view'}
+
                                             required
                                             error={!!validationErrors.firstname}
                                             helperText={validationErrors.firstname}
@@ -2818,7 +2809,7 @@ export default function Doctors() {
                                                 }
                                                 setFormData({ ...formData, middlename: value });
                                             }}
-                                            disabled={dialogMode === 'view'}
+
                                             sx={{
                                                 '& .MuiOutlinedInput-root': {
                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -2857,7 +2848,7 @@ export default function Doctors() {
                                             type="email"
                                             value={formData.email}
                                             onChange={handleInputChange}
-                                            disabled={dialogMode === 'view'}
+
                                             error={!!validationErrors.email}
                                             helperText={validationErrors.email}
                                             sx={{
@@ -2939,7 +2930,7 @@ export default function Doctors() {
                                                     setValidationErrors({ ...validationErrors, phone: '' });
                                                 }
                                             }}
-                                            disabled={dialogMode === 'view'}
+
                                             required
                                             error={!!validationErrors.phone}
                                             helperText={validationErrors.phone || ''}
@@ -3006,14 +2997,11 @@ export default function Doctors() {
                                                 name="gender"
                                                 value={formData.gender}
                                                 onChange={handleInputChange}
-                                                disabled={dialogMode === 'view'}
+
                                                 label={`${t('gender_label')} *`}
                                                 required
                                                 displayEmpty
                                                 renderValue={(selected) => {
-                                                    if (!selected && dialogMode === 'view') {
-                                                        return <em style={{ color: '#999' }}>{t('data_not_entered')}</em>;
-                                                    }
                                                     if (selected === 'M') return t('male');
                                                     if (selected === 'F') return t('female');
                                                     return selected;
@@ -3056,7 +3044,7 @@ export default function Doctors() {
                                                     setValidationErrors({ ...validationErrors, passport_no: '' });
                                                 }
                                             }}
-                                            disabled={dialogMode === 'view'}
+
                                             error={!!validationErrors.passport_no}
                                             helperText={validationErrors.passport_no || ''}
                                             placeholder="AA1234567"
@@ -3111,7 +3099,7 @@ export default function Doctors() {
                                                     setValidationErrors({ ...validationErrors, pinfl: '' });
                                                 }
                                             }}
-                                            disabled={dialogMode === 'view'}
+
                                             error={!!validationErrors.pinfl}
                                             helperText={validationErrors.pinfl || ''}
                                             placeholder="12345678901234"
@@ -3196,7 +3184,7 @@ export default function Doctors() {
                                             name="address"
                                             value={formData.address}
                                             onChange={handleInputChange}
-                                            disabled={dialogMode === 'view'}
+
                                             multiline
                                             rows={2}
                                             sx={{
@@ -3238,7 +3226,7 @@ export default function Doctors() {
                                                 ? formData.description.split('||SPECIALITY:')[0]
                                                 : formData.description}
                                             onChange={handleInputChange}
-                                            disabled={dialogMode === 'view'}
+
                                             multiline
                                             rows={3}
                                             sx={{
@@ -3292,7 +3280,7 @@ export default function Doctors() {
                                         <Button
                                             variant="contained"
                                             onClick={handleOpenServicesDialog}
-                                            disabled={dialogMode === 'view'}
+
                                             sx={{
                                                 background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                                                 px: 4,
@@ -3388,22 +3376,20 @@ export default function Doctors() {
                     borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
                     <Button onClick={handleCloseDialog}>
-                        {dialogMode === 'view' ? t('close') : t('cancel')}
+                        {t('cancel')}
                     </Button>
-                    {dialogMode !== 'view' && (
-                        <Button
-                            variant="contained"
-                            onClick={handleSave}
-                            sx={{
-                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                                '&:hover': {
-                                    background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
-                                },
-                            }}
-                        >
-                            {t('save')}
-                        </Button>
-                    )}
+                    <Button
+                        variant="contained"
+                        onClick={handleSave}
+                        sx={{
+                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                            },
+                        }}
+                    >
+                        {t('save')}
+                    </Button>
                 </DialogActions>
             </Dialog >
 
@@ -3422,7 +3408,8 @@ export default function Doctors() {
                         WebkitBackdropFilter: 'blur(20px) saturate(180%)',
                         boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
                     }
-                }}
+                }
+                }
             >
                 <DialogTitle sx={{
                     pb: 1,

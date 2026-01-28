@@ -1765,145 +1765,150 @@ export default function DoctorPatients() {
                             {reportBooking ? getPatientFullNameForDialog(reportBooking) : t('patient') || 'Bemor'}
                         </Typography>
                         <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
-                            <Autocomplete
-                                value={selectedTemplate}
-                                onChange={(event, newValue) => {
-                                    setSelectedTemplate(newValue);
-                                    if (newValue?.content) {
-                                        setReportContent(newValue.content);
-                                    }
-                                }}
-                                options={templates}
-                                loading={templatesLoading}
-                                getOptionLabel={(option) => option?.templateName || ''}
-                                isOptionEqualToValue={(option, value) => option?.id === value?.id}
-                                sx={{
-                                    minWidth: 440,
-                                    '& .MuiInputBase-root': {
-                                        backgroundColor: '#ffffff',
-                                    },
-                                }}
-                                renderOption={(props, option) => (
-                                    <li
-                                        {...props}
-                                        key={option.id}
-                                        onMouseEnter={() => {
-                                            setTemplatePreviewOpenId(option.id);
-                                            fetchTemplatePreview(option.id);
+                            {((userData?.userType || userData?.user_type)?.toLowerCase() === 'doctor') && (
+                                <>
+                                    <Autocomplete
+                                        value={selectedTemplate}
+                                        onChange={(event, newValue) => {
+                                            setSelectedTemplate(newValue);
+                                            if (newValue?.content) {
+                                                setReportContent(newValue.content);
+                                            }
                                         }}
-                                        onMouseLeave={() => {
-                                            setTemplatePreviewOpenId((prev) => (prev === option.id ? null : prev));
+                                        options={templates}
+                                        loading={templatesLoading}
+                                        getOptionLabel={(option) => option?.templateName || ''}
+                                        isOptionEqualToValue={(option, value) => option?.id === value?.id}
+                                        sx={{
+                                            minWidth: 440,
+                                            '& .MuiInputBase-root': {
+                                                backgroundColor: '#ffffff',
+                                            },
                                         }}
-                                    >
-                                        <Tooltip
-                                            placement="right"
-                                            open={templatePreviewOpenId === option.id}
-                                            disableHoverListener
-                                            disableFocusListener
-                                            disableTouchListener
-                                            title={
-                                                <Paper
-                                                    sx={{
-                                                        p: 2,
-                                                        maxHeight: 640,
-                                                        width: 720,
-                                                        overflowY: 'auto',
-                                                        backgroundColor: '#ffffff',
-                                                        color: '#1a1a1a',
-                                                        boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-                                                        borderRadius: 2,
+                                        renderOption={(props, option) => (
+                                            <li
+                                                {...props}
+                                                key={option.id}
+                                                onMouseEnter={() => {
+                                                    setTemplatePreviewOpenId(option.id);
+                                                    fetchTemplatePreview(option.id);
+                                                }}
+                                                onMouseLeave={() => {
+                                                    setTemplatePreviewOpenId((prev) => (prev === option.id ? null : prev));
+                                                }}
+                                            >
+                                                <Tooltip
+                                                    placement="right"
+                                                    open={templatePreviewOpenId === option.id}
+                                                    disableHoverListener
+                                                    disableFocusListener
+                                                    disableTouchListener
+                                                    title={
+                                                        <Paper
+                                                            sx={{
+                                                                p: 2,
+                                                                maxHeight: 640,
+                                                                width: 720,
+                                                                overflowY: 'auto',
+                                                                backgroundColor: '#ffffff',
+                                                                color: '#1a1a1a',
+                                                                boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                                                                borderRadius: 2,
+                                                            }}
+                                                        >
+                                                            <Typography
+                                                                variant="subtitle2"
+                                                                sx={{ mb: 1, fontWeight: 600 }}
+                                                            >
+                                                                {option.templateName}
+                                                            </Typography>
+                                                            {templatePreviewLoadingId === option.id && !templatePreviewCache[option.id] ? (
+                                                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                                                    <Skeleton variant="text" height={28} width="80%" />
+                                                                    <Skeleton variant="text" height={20} width="100%" />
+                                                                    <Skeleton variant="text" height={20} width="92%" />
+                                                                    <Skeleton variant="text" height={20} width="95%" />
+                                                                    <Skeleton variant="text" height={20} width="90%" />
+                                                                    <Skeleton variant="text" height={20} width="85%" />
+                                                                    <Skeleton variant="text" height={20} width="88%" />
+                                                                    <Skeleton variant="text" height={20} width="75%" />
+                                                                </Box>
+                                                            ) : (
+                                                                <Box
+                                                                    sx={{
+                                                                        fontSize: '0.875rem',
+                                                                        lineHeight: 1.5,
+                                                                    }}
+                                                                    dangerouslySetInnerHTML={{
+                                                                        __html: templatePreviewCache[option.id]
+                                                                            || option.content
+                                                                            || (t('template_no_content') || 'Matn yo‘q'),
+                                                                    }}
+                                                                />
+                                                            )}
+                                                        </Paper>
+                                                    }
+                                                    componentsProps={{
+                                                        tooltip: {
+                                                            sx: {
+                                                                backgroundColor: 'transparent',
+                                                                padding: 0,
+                                                                maxWidth: 'none',
+                                                            },
+                                                        },
                                                     }}
                                                 >
-                                                    <Typography
-                                                        variant="subtitle2"
-                                                        sx={{ mb: 1, fontWeight: 600 }}
-                                                    >
-                                                        {option.templateName}
-                                                    </Typography>
-                                                    {templatePreviewLoadingId === option.id && !templatePreviewCache[option.id] ? (
-                                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                                            <Skeleton variant="text" height={28} width="80%" />
-                                                            <Skeleton variant="text" height={20} width="100%" />
-                                                            <Skeleton variant="text" height={20} width="92%" />
-                                                            <Skeleton variant="text" height={20} width="95%" />
-                                                            <Skeleton variant="text" height={20} width="90%" />
-                                                            <Skeleton variant="text" height={20} width="85%" />
-                                                            <Skeleton variant="text" height={20} width="88%" />
-                                                            <Skeleton variant="text" height={20} width="75%" />
-                                                        </Box>
-                                                    ) : (
-                                                        <Box
-                                                            sx={{
-                                                                fontSize: '0.875rem',
-                                                                lineHeight: 1.5,
-                                                            }}
-                                                            dangerouslySetInnerHTML={{
-                                                                __html: templatePreviewCache[option.id]
-                                                                    || option.content
-                                                                    || (t('template_no_content') || 'Matn yo‘q'),
-                                                            }}
-                                                        />
-                                                    )}
-                                                </Paper>
-                                            }
-                                            componentsProps={{
-                                                tooltip: {
-                                                    sx: {
-                                                        backgroundColor: 'transparent',
-                                                        padding: 0,
-                                                        maxWidth: 'none',
-                                                    },
-                                                },
-                                            }}
-                                        >
-                                            <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                                                <Typography variant="body2">
-                                                    {option.templateName}
-                                                </Typography>
-                                            </Box>
-                                        </Tooltip>
-                                    </li>
-                                )}
-                                renderInput={(params) => (
-                                    <TextField
-                                        {...params}
-                                        label={t('template_examples') || 'Namunalar'}
-                                        placeholder={t('template_examples_placeholder') || 'Namunalar ro‘yxati'}
-                                        size="small"
+                                                    <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                                                        <Typography variant="body2">
+                                                            {option.templateName}
+                                                        </Typography>
+                                                    </Box>
+                                                </Tooltip>
+                                            </li>
+                                        )}
+                                        renderInput={(params) => (
+                                            <TextField
+                                                {...params}
+                                                label={t('template_examples') || 'Namunalar'}
+                                                placeholder={t('template_examples_placeholder') || 'Namunalar ro‘yxati'}
+                                                size="small"
+                                            />
+                                        )}
                                     />
-                                )}
-                            />
-                            <Button
-                                variant="outlined"
-                                onClick={handleOpenTemplateDialog}
-                                disabled={isReadOnly || savingReport}
-                                sx={{
-                                    borderRadius: '8px',
-                                    textTransform: 'none',
-                                    fontWeight: 600,
-                                    px: 2,
-                                }}
-                            >
-                                {t('save_as_template') || 'Shablon sifatida saqlash'}
-                            </Button>
-                            <Button
-                                variant="contained"
-                                startIcon={<SaveIcon />}
-                                onClick={handleSaveReport}
-                                disabled={savingReport || isReadOnly}
-                                sx={{
-                                    borderRadius: '8px',
-                                    textTransform: 'none',
-                                    fontWeight: 600,
-                                    px: 2,
-                                    background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                                    '&:hover': {
-                                        background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primaryDark} 100%)`,
-                                    },
-                                }}
-                            >
-                                {savingReport ? '...' : (t('save') || 'Saqlash')}
-                            </Button>
+                                    <Button
+                                        variant="outlined"
+                                        onClick={handleOpenTemplateDialog}
+                                        disabled={isReadOnly || savingReport}
+                                        sx={{
+                                            borderRadius: '8px',
+                                            textTransform: 'none',
+                                            fontWeight: 600,
+                                            px: 2,
+                                        }}
+                                    >
+                                        {t('save_as_template') || 'Shablon sifatida saqlash'}
+                                    </Button>
+                                    <Button
+                                        variant="contained"
+                                        startIcon={<SaveIcon />}
+                                        onClick={handleSaveReport}
+                                        disabled={savingReport || isReadOnly}
+                                        sx={{
+                                            borderRadius: '8px',
+                                            textTransform: 'none',
+                                            fontWeight: 600,
+                                            px: 2,
+                                            color: '#ffffff',
+                                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                            '&:hover': {
+                                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primaryDark} 100%)`,
+                                            },
+                                        }}
+                                    >
+                                        {savingReport ? '...' : (t('save') || 'Saqlash')}
+                                    </Button>
+                                </>
+                            )}
                             <Button
                                 variant="outlined"
                                 onClick={handleExportPdf}
@@ -1927,7 +1932,7 @@ export default function DoctorPatients() {
                                     px: 2,
                                 }}
                             >
-                                {t('print') || 'Chop etish'}
+                                {t('print')}
                             </Button>
                             <IconButton
                                 onClick={handleCloseReport}
