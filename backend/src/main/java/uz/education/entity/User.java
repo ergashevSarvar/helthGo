@@ -13,7 +13,7 @@ import java.util.Collection;
 import java.util.List;
 
 @Entity
-@Table(name = "USERS", indexes = {@Index(columnList = "id", unique = true)})
+@Table(name = "USERS", indexes = { @Index(columnList = "id", unique = true) })
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -147,6 +147,18 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Builder.Default
     private Integer room = null;
 
+    @Column(name = "doctor_type", length = 50)
+    @Builder.Default
+    private String doctorType = "hybrid";
+
+    public String getDoctorType() {
+        return doctorType;
+    }
+
+    public void setDoctorType(String doctorType) {
+        this.doctorType = doctorType;
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of();
@@ -157,11 +169,30 @@ public class User extends AbstractAuditingEntity implements UserDetails {
         return password;
     }
 
-    @Override public String getUsername() { return login; }
-    @Override public boolean isAccountNonExpired() { return true; }
-    @Override public boolean isAccountNonLocked() { return true; }
-    @Override public boolean isCredentialsNonExpired() { return true; }
-    @Override public boolean isEnabled() { return true; }
+    @Override
+    public String getUsername() {
+        return login;
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return true;
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return true;
+    }
 
     public String getSmena() {
         return smena;
@@ -415,4 +446,3 @@ public class User extends AbstractAuditingEntity implements UserDetails {
         this.room = room;
     }
 }
-

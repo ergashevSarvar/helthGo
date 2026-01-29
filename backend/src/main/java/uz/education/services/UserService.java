@@ -142,6 +142,7 @@ public class UserService implements UserDetailsService {
                     enrichedDoctor.setTelegramId(doctor.getTelegramId());
                     enrichedDoctor.setTgUserId(doctor.getTgUserId());
                     enrichedDoctor.setTgUsername(doctor.getTgUsername());
+                    enrichedDoctor.setDoctorType(doctor.getDoctorType());
 
                     // Add speciality names to description
                     enrichedDoctor.setDescription(originalDescription + "||SPECIALITY:" + specialityInfo);
@@ -488,10 +489,9 @@ public class UserService implements UserDetailsService {
             existing.setPinfl(user.getPinfl() != null ? user.getPinfl() : existing.getPinfl());
             existing.setDescription(user.getDescription() != null ? user.getDescription() : existing.getDescription());
             existing.setLang(user.getLang() != null ? user.getLang() : existing.getLang());
-            existing.setSpeciality(user.getSpeciality() != null ? user.getSpeciality() : existing.getSpeciality());
-            existing.setSmena(user.getSmena() != null ? user.getSmena() : existing.getSmena());
             existing.setExperience(user.getExperience() != null ? user.getExperience() : existing.getExperience());
             existing.setRoom(user.getRoom() != null ? user.getRoom() : existing.getRoom());
+            existing.setDoctorType(user.getDoctorType() != null ? user.getDoctorType() : existing.getDoctorType());
 
             // Update updTime to current timestamp
             existing.setUpdTime(new java.util.Date());
@@ -547,6 +547,7 @@ public class UserService implements UserDetailsService {
             user.setUserType(user.getUserType() != null ? user.getUserType() : "user");
             user.setGender(user.getGender() != null ? convertGenderToDatabase(user.getGender()) : "");
             user.setSmena(user.getSmena() != null ? user.getSmena() : "day");
+            user.setDoctorType(user.getDoctorType() != null ? user.getDoctorType() : "hybrid");
             user.setState(0);
             user.setEmailConfirmed(0);
             user.setLang(user.getLang() != null ? user.getLang() : "");
@@ -883,6 +884,7 @@ public class UserService implements UserDetailsService {
         responseUser.setThemeMode(savedUser.getThemeMode());
         responseUser.setThemeId(savedUser.getThemeId());
         responseUser.setSidebarExpanded(savedUser.getSidebarExpanded());
+        responseUser.setDoctorType(savedUser.getDoctorType());
 
         // Convert photo to base64 for frontend display (only for response)
         if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {

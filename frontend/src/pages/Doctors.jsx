@@ -107,6 +107,7 @@ export default function Doctors() {
         passwordOpen: '',
         experience: '',
         room: '',
+        doctorType: 'hybrid',
     });
     const [selectedPhoto, setSelectedPhoto] = useState(null);
     const [photoPreview, setPhotoPreview] = useState(null);
@@ -625,6 +626,7 @@ export default function Doctors() {
                         passwordOpen: '',
                         experience: doctorDetails.experience || '',
                         room: doctorDetails.room ? String(doctorDetails.room) : '',
+                        doctorType: doctorDetails.doctorType || 'hybrid',
                     });
                     setSelectedPhoto(null);
                     setPhotoPreview(getPhotoUrl(doctorDetails.photo));
@@ -654,6 +656,7 @@ export default function Doctors() {
                         passwordOpen: '',
                         experience: doctor.experience || '',
                         room: doctor.room ? String(doctor.room) : '',
+                        doctorType: doctor.doctorType || 'hybrid',
                     });
                     setSelectedPhoto(null);
                     setPhotoPreview(getPhotoUrl(doctor.photo));
@@ -716,6 +719,7 @@ export default function Doctors() {
                     passwordOpen: '',
                     experience: doctor.experience || '',
                     room: doctor.room ? String(doctor.room) : '',
+                    doctorType: doctor.doctorType || 'hybrid',
                 });
                 setSelectedPhoto(null);
                 setPhotoPreview(getPhotoUrl(doctor.photo));
@@ -802,7 +806,8 @@ export default function Doctors() {
                 // If passwordOpen is provided, also set it as password for backend processing
                 password: formData.passwordOpen || formData.password || '',
                 // Convert room to integer if provided
-                room: formData.room ? parseInt(formData.room) : null
+                room: formData.room ? parseInt(formData.room) : null,
+                doctorType: formData.doctorType
             };
 
             const formDataToSend = new FormData();
@@ -1725,6 +1730,33 @@ export default function Doctors() {
     // Umumiy qolgan ustunlar (Mutaxassislik, Tajriba, Amallar)
     const commonEndColumns = [
         {
+            field: 'doctorType',
+            headerName: t('doctor_type_label') || 'Doktor turi',
+            flex: 0.8,
+            minWidth: 120,
+            renderCell: (params) => {
+                const type = params.value || 'hybrid';
+                const colors = {
+                    online: { bg: hexToRgba('#00bcd4', 0.1), color: '#00bcd4', label: 'Online' },
+                    offline: { bg: hexToRgba('#ff9800', 0.1), color: '#ff9800', label: 'Offline' },
+                    hybrid: { bg: hexToRgba('#4caf50', 0.1), color: '#4caf50', label: i18n.language === 'ru' ? 'Смешанный' : 'Aralash' }
+                };
+                const config = colors[type] || colors.hybrid;
+                return (
+                    <Chip
+                        label={config.label}
+                        size="small"
+                        sx={{
+                            backgroundColor: config.bg,
+                            color: config.color,
+                            fontWeight: 600,
+                            borderRadius: '6px',
+                        }}
+                    />
+                );
+            }
+        },
+        {
             field: 'speciality',
             headerName: t('specialization_label_short'),
             flex: 1,
@@ -2467,88 +2499,149 @@ export default function Doctors() {
                                         />
                                     </Grid>
 
-                                    {/* Mutaxassislik - фақат шифокорлар учун */}
+                                    {/* Mutaxassislik va Doktor turi - faqat shifokorlar uchun */}
                                     {formData.userType === 'doctor' && (
-                                        <Grid item xs={12} sm={6}>
-                                            {dialogMode === 'view' ? (
-                                                <TextField
-                                                    fullWidth
-                                                    label={`${t('specialization_label')} *`}
-                                                    value={(() => {
-                                                        const specialityId = formData.speciality || selectedDoctor?.speciality;
-                                                        const description = selectedDoctor?.description || formData.description;
-                                                        return getDoctorTypeName(specialityId, description);
-                                                    })()}
-                                                    disabled={true}
-                                                    placeholder={!formData.speciality && !selectedDoctor?.speciality ? t('data_not_entered') : ''}
-                                                    sx={{
-                                                        '& .MuiOutlinedInput-root': {
-                                                            backgroundColor: '#f5f5f5',
-                                                            borderRadius: '12px',
-                                                            '&.Mui-disabled': {
-                                                                backgroundColor: '#fafafa',
-                                                            },
-                                                        },
-                                                    }}
-                                                />
-                                            ) : (
-                                                <FormControl fullWidth error={!!validationErrors.speciality} sx={{
-                                                    '& .MuiOutlinedInput-root': {
-                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                        borderRadius: '12px',
-                                                        transition: 'all 0.3s ease',
-                                                        '&:hover': {
-                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                                borderColor: theme.colors.primary,
-                                                            },
-                                                        },
-                                                        '&.Mui-focused': {
-                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                            '& .MuiOutlinedInput-notchedOutline': {
-                                                                borderColor: theme.colors.primary,
-                                                                borderWidth: '2px',
-                                                            },
-                                                        },
-                                                    },
-                                                    '& .MuiInputLabel-root': {
-                                                        '&.Mui-focused': {
-                                                            color: theme.colors.primary,
-                                                        },
-                                                    },
-                                                }}>
-                                                    <InputLabel>{t('specialization_label')} *</InputLabel>
-                                                    <Select
-                                                        name="speciality"
-                                                        value={formData.speciality != null && formData.speciality !== '' ? String(formData.speciality).trim() : ''}
-                                                        onChange={handleInputChange}
+                                        <>
+                                            <Grid item xs={12} sm={6}>
+                                                {dialogMode === 'view' ? (
+                                                    <TextField
+                                                        fullWidth
                                                         label={`${t('specialization_label')} *`}
-                                                        required
-                                                        displayEmpty
-                                                    >
-                                                        {doctorTypes.length === 0 ? (
-                                                            <MenuItem value="" disabled>
-                                                                <em>{t('specializations_loading')}</em>
-                                                            </MenuItem>
-                                                        ) : (
-                                                            doctorTypes.map((type) => {
-                                                                const typeIdStr = String(type.id).trim();
-                                                                return (
-                                                                    <MenuItem key={type.id} value={typeIdStr}>
-                                                                        {i18n.language === 'ru' ? (type.nameRu || type.nameUz) : (type.nameUz || type.nameRu)}
-                                                                    </MenuItem>
-                                                                );
-                                                            })
+                                                        value={(() => {
+                                                            const specialityId = formData.speciality || selectedDoctor?.speciality;
+                                                            const description = selectedDoctor?.description || formData.description;
+                                                            return getDoctorTypeName(specialityId, description);
+                                                        })()}
+                                                        disabled={true}
+                                                        placeholder={!formData.speciality && !selectedDoctor?.speciality ? t('data_not_entered') : ''}
+                                                        sx={{
+                                                            '& .MuiOutlinedInput-root': {
+                                                                backgroundColor: '#f5f5f5',
+                                                                borderRadius: '12px',
+                                                                '&.Mui-disabled': {
+                                                                    backgroundColor: '#fafafa',
+                                                                },
+                                                            },
+                                                        }}
+                                                    />
+                                                ) : (
+                                                    <FormControl fullWidth error={!!validationErrors.speciality} sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                            borderRadius: '12px',
+                                                            transition: 'all 0.3s ease',
+                                                            '&:hover': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                },
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                    borderWidth: '2px',
+                                                                },
+                                                            },
+                                                        },
+                                                        '& .MuiInputLabel-root': {
+                                                            '&.Mui-focused': {
+                                                                color: theme.colors.primary,
+                                                            },
+                                                        },
+                                                    }}>
+                                                        <InputLabel>{t('specialization_label')} *</InputLabel>
+                                                        <Select
+                                                            name="speciality"
+                                                            value={formData.speciality != null && formData.speciality !== '' ? String(formData.speciality).trim() : ''}
+                                                            onChange={handleInputChange}
+                                                            label={`${t('specialization_label')} *`}
+                                                            required
+                                                            displayEmpty
+                                                        >
+                                                            {doctorTypes.length === 0 ? (
+                                                                <MenuItem value="" disabled>
+                                                                    <em>{t('specializations_loading')}</em>
+                                                                </MenuItem>
+                                                            ) : (
+                                                                doctorTypes.map((type) => {
+                                                                    const typeIdStr = String(type.id).trim();
+                                                                    return (
+                                                                        <MenuItem key={type.id} value={typeIdStr}>
+                                                                            {i18n.language === 'ru' ? (type.nameRu || type.nameUz) : (type.nameUz || type.nameRu)}
+                                                                        </MenuItem>
+                                                                    );
+                                                                })
+                                                            )}
+                                                        </Select>
+                                                        {validationErrors.speciality && (
+                                                            <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                                                                {validationErrors.speciality}
+                                                            </Typography>
                                                         )}
-                                                    </Select>
-                                                    {validationErrors.speciality && (
-                                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                                            {validationErrors.speciality}
-                                                        </Typography>
-                                                    )}
-                                                </FormControl>
-                                            )}
-                                        </Grid>
+                                                    </FormControl>
+                                                )}
+                                            </Grid>
+
+                                            {/* Doktor turi */}
+                                            <Grid item xs={12} sm={6}>
+                                                {dialogMode === 'view' ? (
+                                                    <TextField
+                                                        fullWidth
+                                                        label={t('doctor_type_label') || 'Doktor turi'}
+                                                        value={formData.doctorType === 'online' ? 'Online' : (formData.doctorType === 'offline' ? 'Offline' : (i18n.language === 'ru' ? 'Смешанный' : 'Aralash'))}
+                                                        disabled={true}
+                                                        sx={{
+                                                            '& .MuiOutlinedInput-root': {
+                                                                backgroundColor: '#f5f5f5',
+                                                                borderRadius: '12px',
+                                                                '&.Mui-disabled': {
+                                                                    backgroundColor: '#fafafa',
+                                                                },
+                                                            },
+                                                        }}
+                                                    />
+                                                ) : (
+                                                    <FormControl fullWidth sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                            borderRadius: '12px',
+                                                            transition: 'all 0.3s ease',
+                                                            '&:hover': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                },
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                    borderWidth: '2px',
+                                                                },
+                                                            },
+                                                        },
+                                                        '& .MuiInputLabel-root': {
+                                                            '&.Mui-focused': {
+                                                                color: theme.colors.primary,
+                                                            },
+                                                        },
+                                                    }}>
+                                                        <InputLabel>{t('doctor_type_label') || 'Doktor turi'}</InputLabel>
+                                                        <Select
+                                                            name="doctorType"
+                                                            value={formData.doctorType || 'hybrid'}
+                                                            onChange={handleInputChange}
+                                                            label={t('doctor_type_label') || 'Doktor turi'}
+                                                        >
+                                                            <MenuItem value="online">Online</MenuItem>
+                                                            <MenuItem value="offline">Offline</MenuItem>
+                                                            <MenuItem value="hybrid">{i18n.language === 'ru' ? 'Смешанный' : 'Aralash'}</MenuItem>
+                                                        </Select>
+                                                    </FormControl>
+                                                )}
+                                            </Grid>
+                                        </>
                                     )}
                                     {/* Ish boshlangan yil - faqat shifokorlar uchun */}
                                     {formData.userType === 'doctor' && (
