@@ -43,31 +43,31 @@ public class BookingService {
     private BookingRepository bookingRepository;
     @Autowired
     private BookingServiceItemRepository bookingServiceItemRepository;
-    
+
     @Autowired
     private DoctorsWHRepository doctorsWHRepository;
-    
+
     @Autowired
     private HolidayService holidayService;
-    
+
     @Autowired
     private HolidayRepository holidayRepository;
-    
+
     @Autowired
     private DoctorServicesRepository doctorServicesRepository;
-    
+
     @Autowired
     private UserRepository userRepository;
-    
+
     @Autowired
     private DoctorTypeService doctorTypeService;
-    
+
     @Autowired
     private LowCategoryService lowCategoryService;
-    
+
     @Autowired
     private CategoryService categoryService;
-    
+
     @Autowired
     private TopCategoryService topCategoryService;
 
@@ -76,7 +76,6 @@ public class BookingService {
 
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
-    
 
     public List<Booking> getAllBookings() {
         return bookingRepository.findAllActive();
@@ -90,14 +89,14 @@ public class BookingService {
                         // Booking is included if it overlaps with the date range
                         LocalDate bookingStartDate = null;
                         LocalDate bookingFinishedDate = null;
-                        
+
                         if (booking.getStartTime() != null) {
                             bookingStartDate = booking.getStartTime().toLocalDate();
                         }
                         if (booking.getFinishedTime() != null) {
                             bookingFinishedDate = booking.getFinishedTime().toLocalDate();
                         }
-                        
+
                         // If both dates are available, check if booking overlaps with range
                         if (bookingStartDate != null && bookingFinishedDate != null) {
                             return !bookingFinishedDate.isBefore(startDate) && !bookingStartDate.isAfter(endDate);
@@ -106,15 +105,15 @@ public class BookingService {
                         } else if (bookingFinishedDate != null) {
                             return !bookingFinishedDate.isBefore(startDate) && !bookingFinishedDate.isAfter(endDate);
                         }
-                        
+
                         // Fallback to insTime if start_time and finished_time are not available
                         if (booking.getInsTime() != null) {
                             LocalDate insDate = booking.getInsTime().toInstant()
-                                .atZone(java.time.ZoneId.systemDefault())
-                                .toLocalDate();
+                                    .atZone(java.time.ZoneId.systemDefault())
+                                    .toLocalDate();
                             return !insDate.isBefore(startDate) && !insDate.isAfter(endDate);
                         }
-                        
+
                         return false;
                     })
                     .toList();
@@ -132,8 +131,8 @@ public class BookingService {
                         // Filter by insTime (created date) only
                         if (booking.getInsTime() != null) {
                             LocalDate insDate = booking.getInsTime().toInstant()
-                                .atZone(java.time.ZoneId.systemDefault())
-                                .toLocalDate();
+                                    .atZone(java.time.ZoneId.systemDefault())
+                                    .toLocalDate();
                             return !insDate.isBefore(startDate) && !insDate.isAfter(endDate);
                         }
                         return false;
@@ -144,13 +143,15 @@ public class BookingService {
     }
 
     /**
-     * Get all bookings with multiple filters (doctorId, status, statusPayment, dateFrom, dateTo, searchText)
+     * Get all bookings with multiple filters (doctorId, status, statusPayment,
+     * dateFrom, dateTo, searchText)
      * dateFrom and dateTo filter by insTime (created date)
-     * Returns enhanced booking data with patient, doctor, categories, and partner information
+     * Returns enhanced booking data with patient, doctor, categories, and partner
+     * information
      */
-    public List<Map<String, Object>> getAllBookingsWithFilters(String doctorId, Integer status, Integer statusPayment, 
-                                                    LocalDate dateFrom, LocalDate dateTo, String searchText,
-                                                    Long topCategoryId, Long categoryId, Long lowCategoryId, String partnerId, String patientId) {
+    public List<Map<String, Object>> getAllBookingsWithFilters(String doctorId, Integer status, Integer statusPayment,
+            LocalDate dateFrom, LocalDate dateTo, String searchText,
+            Long topCategoryId, Long categoryId, Long lowCategoryId, String partnerId, String patientId) {
         return bookingRepository.findAllActive().stream()
                 .filter(booking -> {
                     // Filter by doctorId
@@ -176,7 +177,7 @@ public class BookingService {
                             return false;
                         }
                     }
-                    
+
                     // Filter by topCategoryId
                     if (topCategoryId != null) {
                         Long bookingTopCategoryId = booking.getTopCategoryId();
@@ -184,7 +185,7 @@ public class BookingService {
                             return false;
                         }
                     }
-                    
+
                     // Filter by categoryId
                     if (categoryId != null) {
                         Long bookingCategoryId = booking.getCategoryId();
@@ -192,7 +193,7 @@ public class BookingService {
                             return false;
                         }
                     }
-                    
+
                     // Filter by lowCategoryId
                     if (lowCategoryId != null) {
                         Long bookingLowCategoryId = booking.getLowCategoryId();
@@ -223,8 +224,8 @@ public class BookingService {
                             // Convert java.util.Date to LocalDate
                             java.util.Date insTime = booking.getInsTime();
                             LocalDate insDate = insTime.toInstant()
-                                .atZone(java.time.ZoneId.systemDefault())
-                                .toLocalDate();
+                                    .atZone(java.time.ZoneId.systemDefault())
+                                    .toLocalDate();
                             // Include dates that are on or after dateFrom AND on or before dateTo
                             // isBefore returns true if insDate < dateFrom
                             // isAfter returns true if insDate > dateTo
@@ -247,18 +248,18 @@ public class BookingService {
                             Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
                             if (patientOpt.isPresent()) {
                                 User patient = patientOpt.get();
-                                String patientName = (patient.getLastname() + " " + 
-                                                    patient.getFirstname() + " " + 
-                                                    (patient.getMiddlename() != null ? patient.getMiddlename() : ""))
-                                                    .toLowerCase();
-                                String patientPhone = (patient.getPhone() != null ? patient.getPhone() : 
-                                                      (patient.getPhone1() != null ? patient.getPhone1() : ""))
-                                                      .toLowerCase();
+                                String patientName = (patient.getLastname() + " " +
+                                        patient.getFirstname() + " " +
+                                        (patient.getMiddlename() != null ? patient.getMiddlename() : ""))
+                                        .toLowerCase();
+                                String patientPhone = (patient.getPhone() != null ? patient.getPhone()
+                                        : (patient.getPhone1() != null ? patient.getPhone1() : ""))
+                                        .toLowerCase();
                                 String bookingPatientIdLower = booking.getPatientId().toLowerCase();
 
-                                matches = patientName.contains(searchLower) || 
-                                         patientPhone.contains(searchLower) || 
-                                         bookingPatientIdLower.contains(searchLower);
+                                matches = patientName.contains(searchLower) ||
+                                        patientPhone.contains(searchLower) ||
+                                        bookingPatientIdLower.contains(searchLower);
                             }
                         }
 
@@ -311,7 +312,8 @@ public class BookingService {
 
             // Low Category information
             if (booking.getLowCategoryId() != null) {
-                Optional<LowCategory> lowCategoryOpt = lowCategoryService.getLowCategoryById(booking.getLowCategoryId());
+                Optional<LowCategory> lowCategoryOpt = lowCategoryService
+                        .getLowCategoryById(booking.getLowCategoryId());
                 if (lowCategoryOpt.isPresent()) {
                     LowCategory lowCategory = lowCategoryOpt.get();
                     Map<String, Object> lowCategoryData = new HashMap<>();
@@ -341,7 +343,8 @@ public class BookingService {
 
             // Top Category information
             if (booking.getTopCategoryId() != null) {
-                Optional<TopCategory> topCategoryOpt = topCategoryService.getTopCategoryById(booking.getTopCategoryId());
+                Optional<TopCategory> topCategoryOpt = topCategoryService
+                        .getTopCategoryById(booking.getTopCategoryId());
                 if (topCategoryOpt.isPresent()) {
                     TopCategory topCategory = topCategoryOpt.get();
                     Map<String, Object> topCategoryData = new HashMap<>();
@@ -423,8 +426,9 @@ public class BookingService {
         if (id.isEmpty()) {
             return null;
         }
-        
-        // Find booking by ID (including deleted ones for QR code scanning and general access)
+
+        // Find booking by ID (including deleted ones for QR code scanning and general
+        // access)
         Optional<Booking> bookingOpt = bookingRepository.findById(id);
         if (bookingOpt.isPresent()) {
             return createEnhancedBookingResponse(bookingOpt.get());
@@ -434,13 +438,15 @@ public class BookingService {
 
     /**
      * Mark booking as used (status = 3) and return enhanced booking data
+     * 
      * @param bookingId The booking ID
-     * @return Enhanced booking data with doctor, patient, and category information, or null if booking not found
+     * @return Enhanced booking data with doctor, patient, and category information,
+     *         or null if booking not found
      * @throws IllegalStateException with specific error codes:
-     *         "PAYMENT_NOT_PAID" - if statusPayment = 0
-     *         "ALREADY_COMPLETED" - if status = 1
-     *         "ALREADY_CANCELLED" - if status = 2
-     *         "ALREADY_USED" - if status = 3
+     *                               "PAYMENT_NOT_PAID" - if statusPayment = 0
+     *                               "ALREADY_COMPLETED" - if status = 1
+     *                               "ALREADY_CANCELLED" - if status = 2
+     *                               "ALREADY_USED" - if status = 3
      */
     public Map<String, Object> markBookingAsUsed(String bookingId) {
         // Trim and validate booking ID
@@ -453,9 +459,10 @@ public class BookingService {
             System.out.println("markBookingAsUsed: bookingId is empty after trim");
             return null;
         }
-        
-        System.out.println("markBookingAsUsed: Searching for booking with ID: [" + bookingId + "] (length: " + bookingId.length() + ")");
-        
+
+        System.out.println("markBookingAsUsed: Searching for booking with ID: [" + bookingId + "] (length: "
+                + bookingId.length() + ")");
+
         // Find booking by ID (including deleted ones for QR code scanning)
         Optional<Booking> bookingOpt = bookingRepository.findById(bookingId);
         if (!bookingOpt.isPresent()) {
@@ -473,20 +480,20 @@ public class BookingService {
                 return null; // Booking not found
             }
         }
-        
+
         Booking booking = bookingOpt.get();
-        
+
         // 1. Check payment status
         if (booking.getStatusPayment() == null || booking.getStatusPayment() == 0) {
             throw new IllegalStateException("PAYMENT_NOT_PAID"); // Payment not paid
         }
-        
+
         // 2. Check booking status
         Integer status = booking.getStatus();
         if (status == null) {
             status = 0; // Default to created if null
         }
-        
+
         if (status == 1) {
             throw new IllegalStateException("ALREADY_COMPLETED"); // Already completed
         }
@@ -496,7 +503,7 @@ public class BookingService {
         if (status == 3) {
             throw new IllegalStateException("ALREADY_USED"); // Already used
         }
-        
+
         // 3. Only proceed if status = 0 and statusPayment = 1
         if (status == 0 && booking.getStatusPayment() == 1) {
             // Update status to 3 (arrived/used)
@@ -505,15 +512,17 @@ public class BookingService {
             publishBookingChange("BOOKING_UPDATED", updated.getId());
             return createEnhancedBookingResponse(updated);
         }
-        
+
         // Should not reach here, but return null as fallback
         return null;
     }
 
     /**
      * Toggle booking arrival status (status = 3 <-> status = 0)
+     * 
      * @param bookingId The booking ID
-     * @return Enhanced booking data with updated status, or null if booking not found
+     * @return Enhanced booking data with updated status, or null if booking not
+     *         found
      */
     public Map<String, Object> toggleBookingArrivalStatus(String bookingId) {
         // Trim and validate booking ID
@@ -524,21 +533,21 @@ public class BookingService {
         if (bookingId.isEmpty()) {
             return null;
         }
-        
+
         // Find booking by ID
         Optional<Booking> bookingOpt = bookingRepository.findById(bookingId);
         if (!bookingOpt.isPresent()) {
             return null;
         }
-        
+
         Booking booking = bookingOpt.get();
-        
+
         // Toggle status: if status = 3, set to 0; if status = 0, set to 3
         Integer currentStatus = booking.getStatus();
         if (currentStatus == null) {
             currentStatus = 0;
         }
-        
+
         if (currentStatus == 3) {
             // Change from arrived (3) to created (0)
             booking.setStatus(0);
@@ -553,7 +562,7 @@ public class BookingService {
             // Other statuses cannot be toggled
             throw new IllegalStateException("INVALID_STATUS_FOR_TOGGLE");
         }
-        
+
         Booking updated = bookingRepository.save(booking);
         publishBookingChange("BOOKING_UPDATED", updated.getId());
         return createEnhancedBookingResponse(updated);
@@ -561,6 +570,7 @@ public class BookingService {
 
     /**
      * Check if patient already has a booking on the same day and time
+     * 
      * @param patientId The patient ID
      * @param startTime The booking start time
      * @return true if duplicate exists, false otherwise
@@ -575,18 +585,16 @@ public class BookingService {
 
         // Find all bookings for this patient on this date
         List<Booking> patientBookings = bookingRepository.findByPatientIdAndDateRange(
-            patientId,
-            bookingDate.atStartOfDay(),
-            bookingDate.atTime(23, 59, 59)
-        );
+                patientId,
+                bookingDate.atStartOfDay(),
+                bookingDate.atTime(23, 59, 59));
 
         // Check if any booking has the same start time (within 1 minute tolerance)
         for (Booking existingBooking : patientBookings) {
             if (existingBooking.getStartTime() != null) {
                 // Check if times are within 1 minute of each other
                 long minutesDiff = Math.abs(
-                    java.time.Duration.between(existingBooking.getStartTime(), startTime).toMinutes()
-                );
+                        java.time.Duration.between(existingBooking.getStartTime(), startTime).toMinutes());
                 if (minutesDiff < 1) { // Same time slot
                     return true;
                 }
@@ -602,7 +610,7 @@ public class BookingService {
         }
         Booking saved = bookingRepository.save(booking);
         saveBookingServiceItems(saved, booking.getServiceItems());
-        
+
         // If booking is paid (statusPayment = 1), cancel conflicting unpaid bookings
         if (saved.getStatusPayment() != null && saved.getStatusPayment() == 1) {
             cancelConflictingUnpaidBookings(saved.getDoctorId(), saved.getStartTime(), saved.getId());
@@ -662,41 +670,42 @@ public class BookingService {
         }
         saveBookingServiceItems(booking, items);
     }
-    
+
     /**
      * Cancel conflicting unpaid bookings for the same doctor and start time
-     * This is a helper method used by both saveBooking and markBookingAsPaidAndCancelConflicts
+     * This is a helper method used by both saveBooking and
+     * markBookingAsPaidAndCancelConflicts
      * 
-     * @param doctorId The doctor ID
-     * @param startTime The start time
+     * @param doctorId         The doctor ID
+     * @param startTime        The start time
      * @param excludeBookingId The booking ID to exclude (current booking)
      */
     private void cancelConflictingUnpaidBookings(String doctorId, LocalDateTime startTime, String excludeBookingId) {
         if (doctorId == null || startTime == null || excludeBookingId == null) {
             return;
         }
-        
+
         List<Booking> conflictingBookings = bookingRepository.findConflictingUnpaidBookings(
-            doctorId,
-            startTime,
-            excludeBookingId
-        );
-        
+                doctorId,
+                startTime,
+                excludeBookingId);
+
         // Soft delete all conflicting unpaid bookings
         for (Booking conflictingBooking : conflictingBookings) {
             conflictingBooking.setDeleted(1);
             bookingRepository.save(conflictingBooking);
         }
-        
+
         if (!conflictingBookings.isEmpty()) {
-            System.out.println("Cancelled " + conflictingBookings.size() + 
-                " conflicting unpaid bookings for doctor " + doctorId + 
-                " at time " + startTime);
+            System.out.println("Cancelled " + conflictingBookings.size() +
+                    " conflicting unpaid bookings for doctor " + doctorId +
+                    " at time " + startTime);
         }
     }
 
     /**
      * Create enhanced booking response with doctor and category information
+     * 
      * @param booking The booking entity
      * @return Map containing booking data with doctor and category information
      */
@@ -839,14 +848,14 @@ public class BookingService {
                 partnerData.put("middlename", partner.getMiddlename());
                 partnerData.put("bonusPercent", partner.getBonusPercent()); // Add bonusPercent
                 partnerData.put("doctorType", partner.getDoctorType());
-                
+
                 // Full name (FISH)
                 String fullName = (partner.getFirstname() + " " + partner.getLastname()).trim();
                 if (partner.getMiddlename() != null && !partner.getMiddlename().trim().isEmpty()) {
                     fullName += " " + partner.getMiddlename();
                 }
                 partnerData.put("fullName", fullName);
-                
+
                 bookingData.put("partner", partnerData);
             }
         }
@@ -892,12 +901,12 @@ public class BookingService {
         Optional<Booking> optionalBooking = bookingRepository.findActiveById(id);
         if (optionalBooking.isPresent()) {
             Booking booking = optionalBooking.get();
-            
+
             // Store old values to check if they changed
             String oldDoctorId = booking.getDoctorId();
             LocalDateTime oldStartTime = booking.getStartTime();
             Integer oldStatusPayment = booking.getStatusPayment();
-            
+
             booking.setPatientId(bookingDetails.getPatientId());
             booking.setDoctorId(bookingDetails.getDoctorId());
             booking.setLowCategoryId(bookingDetails.getLowCategoryId());
@@ -917,18 +926,19 @@ public class BookingService {
             booking.setNotes(bookingDetails.getNotes());
             booking.setPartnerId(bookingDetails.getPartnerId());
             Booking updated = bookingRepository.save(booking);
-            
-            // If booking payment status is updated to paid (statusPayment = 1), 
+
+            // If booking payment status is updated to paid (statusPayment = 1),
             // cancel conflicting unpaid bookings for the new doctor and start time
             if (updated.getStatusPayment() != null && updated.getStatusPayment() == 1) {
                 // Only cancel conflicts if:
                 // 1. Payment status changed from unpaid (0) to paid (1), OR
                 // 2. Doctor or start time changed (and booking is now paid)
-                boolean paymentStatusChanged = (oldStatusPayment == null || oldStatusPayment == 0) && updated.getStatusPayment() == 1;
-                boolean doctorOrTimeChanged = (oldDoctorId != null && !oldDoctorId.equals(updated.getDoctorId())) || 
-                                             (oldStartTime != null && updated.getStartTime() != null && 
-                                              !oldStartTime.equals(updated.getStartTime()));
-                
+                boolean paymentStatusChanged = (oldStatusPayment == null || oldStatusPayment == 0)
+                        && updated.getStatusPayment() == 1;
+                boolean doctorOrTimeChanged = (oldDoctorId != null && !oldDoctorId.equals(updated.getDoctorId())) ||
+                        (oldStartTime != null && updated.getStartTime() != null &&
+                                !oldStartTime.equals(updated.getStartTime()));
+
                 if (paymentStatusChanged || doctorOrTimeChanged) {
                     cancelConflictingUnpaidBookings(updated.getDoctorId(), updated.getStartTime(), updated.getId());
                 }
@@ -957,7 +967,7 @@ public class BookingService {
         }
         return false;
     }
-    
+
     /**
      * Update booking payment status to paid and cancel conflicting unpaid bookings
      * Called when payment is successfully completed (PerformTransaction)
@@ -971,17 +981,17 @@ public class BookingService {
         if (bookingOpt.isEmpty()) {
             return false;
         }
-        
+
         Booking booking = bookingOpt.get();
-        
+
         // Update booking payment status to paid
         booking.setStatusPayment(1);
         bookingRepository.save(booking);
-        
+
         // Cancel conflicting unpaid bookings using helper method
         cancelConflictingUnpaidBookings(booking.getDoctorId(), booking.getStartTime(), bookingId);
         publishBookingChange("BOOKING_PAID", booking.getId());
-        
+
         return true;
     }
 
@@ -1003,27 +1013,29 @@ public class BookingService {
      * - Check bookings (start_time to finished_time intervals are blocked)
      * 
      * @param doctorId Doctor's user ID
-     * @param date Date to check availability
-     * @param time Optional time filter (24 hourly format, e.g., "9:30", "15:25")
-     * @return List of available time slots in 24 hourly format (e.g., "9:00", "9:25", "15:30")
+     * @param date     Date to check availability
+     * @param time     Optional time filter (24 hourly format, e.g., "9:30",
+     *                 "15:25")
+     * @return List of available time slots in 24 hourly format (e.g., "9:00",
+     *         "9:25", "15:30")
      */
     public List<String> getAvailableTimeSlots(String doctorId, LocalDate date, String time) {
         List<String> availableSlots = new ArrayList<>();
-        
+
         // 1. Check if doctor has working hours configured
         Optional<DoctorsWH> doctorsWHOpt = doctorsWHRepository.findByUserId(doctorId);
         if (doctorsWHOpt.isEmpty()) {
             return availableSlots; // No working hours configured
         }
-        
+
         DoctorsWH doctorsWH = doctorsWHOpt.get();
-        
+
         // 2. Check if the date is a working day
         DayOfWeek dayOfWeek = date.getDayOfWeek();
         boolean isWorkingDay = false;
         LocalTime startTime = null;
         LocalTime endTime = null;
-        
+
         switch (dayOfWeek) {
             case MONDAY:
                 isWorkingDay = doctorsWH.getMonday() != null && doctorsWH.getMonday() > 0;
@@ -1061,47 +1073,47 @@ public class BookingService {
                 endTime = doctorsWH.getSundayEndTime();
                 break;
         }
-        
+
         if (!isWorkingDay || startTime == null || endTime == null) {
             return availableSlots; // Not a working day
         }
-        
+
         // 3. Check if doctor is on holiday on this date (can be partial day)
         List<Holiday> holidays = holidayService.getHolidaysByUserId(doctorId);
         LocalDateTime dateStart = date.atStartOfDay();
         LocalDateTime dateEnd = date.atTime(23, 59, 59);
-        
+
         // Check for full day holidays
         for (Holiday holiday : holidays) {
             if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
                 // Check if the entire date is within holiday
-                if (!dateStart.isBefore(holiday.getStartDateTime()) && 
-                    !dateEnd.isAfter(holiday.getEndDateTime())) {
+                if (!dateStart.isBefore(holiday.getStartDateTime()) &&
+                        !dateEnd.isAfter(holiday.getEndDateTime())) {
                     return availableSlots; // Full day holiday
                 }
             }
         }
-        
+
         // 4. Get all paid booking items for this doctor on this date
         LocalDateTime startOfDay = date.atStartOfDay();
         LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
         List<BookingServiceItem> allBookings = bookingServiceItemRepository
-            .findPaidByDoctorIdAndDate(doctorId, startOfDay, startOfNextDay);
-        
+                .findPaidByDoctorIdAndDate(doctorId, startOfDay, startOfNextDay);
+
         // 5. Check for partial day holidays and adjust working hours
         LocalTime adjustedStartTime = startTime;
         LocalTime adjustedEndTime = endTime;
-        
+
         for (Holiday holiday : holidays) {
             if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
                 LocalDate holidayStartDate = holiday.getStartDateTime().toLocalDate();
                 LocalDate holidayEndDate = holiday.getEndDateTime().toLocalDate();
-                
+
                 // If date is within holiday range, check if it's a partial day
                 if (!date.isBefore(holidayStartDate) && !date.isAfter(holidayEndDate)) {
                     LocalTime holidayStartTime = holiday.getStartDateTime().toLocalTime();
                     LocalTime holidayEndTime = holiday.getEndDateTime().toLocalTime();
-                    
+
                     // If holiday starts on this date and is after work start
                     if (date.equals(holidayStartDate) && holidayStartTime.isAfter(startTime)) {
                         adjustedEndTime = holidayStartTime.isBefore(endTime) ? holidayStartTime : endTime;
@@ -1113,7 +1125,7 @@ public class BookingService {
                 }
             }
         }
-        
+
         // 6. Parse optional time filter
         LocalTime timeFilter = null;
         if (time != null && !time.trim().isEmpty()) {
@@ -1129,21 +1141,21 @@ public class BookingService {
                 // Invalid time format, ignore filter
             }
         }
-        
+
         // 7. Generate time slots (every 25 minutes: 20 min appointment + 5 min break)
         LocalTime currentTime = adjustedStartTime;
         LocalTime lunchStart = LocalTime.of(13, 0);
         LocalTime lunchEnd = LocalTime.of(14, 0);
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm"); // 24 hourly format
-        
+
         while (currentTime.isBefore(adjustedEndTime)) {
             // Skip lunch break (13:00-14:00) - no appointments during this time
-            if ((currentTime.equals(lunchStart) || currentTime.isAfter(lunchStart)) && 
-                currentTime.isBefore(lunchEnd)) {
+            if ((currentTime.equals(lunchStart) || currentTime.isAfter(lunchStart)) &&
+                    currentTime.isBefore(lunchEnd)) {
                 currentTime = lunchEnd;
                 continue;
             }
-            
+
             // Apply time filter if provided
             if (timeFilter != null) {
                 // Check if current time matches the filter (within 25 minute window)
@@ -1154,54 +1166,60 @@ public class BookingService {
                     continue;
                 }
             }
-            
+
             LocalDateTime slotDateTime = date.atTime(currentTime);
 
             // Check if this slot conflicts with any booking
             boolean isBooked = false;
-            
+
             for (BookingServiceItem booking : allBookings) {
+                // Skip laboratory services (topCategoryId = 2) from conflict check
+                if (booking.getTopCategoryId() != null && booking.getTopCategoryId().equals(2L)) {
+                    continue;
+                }
                 if (booking.getStartTime() != null && booking.getFinishTime() != null) {
                     LocalDateTime bookingStart = booking.getStartTime();
                     LocalDateTime bookingEnd = booking.getFinishTime();
                     LocalDateTime slotEnd = slotDateTime.plusMinutes(20);
-                    
+
                     // Check if slot overlaps with booking in any way:
                     // 1. Slot starts within booking: slotStart in [bookingStart, bookingEnd)
                     // 2. Slot ends within booking: slotEnd in (bookingStart, bookingEnd]
-                    // 3. Slot completely contains booking: slotStart <= bookingStart && slotEnd >= bookingEnd
-                    // 4. Booking completely contains slot: bookingStart <= slotStart && bookingEnd >= slotEnd
-                    
+                    // 3. Slot completely contains booking: slotStart <= bookingStart && slotEnd >=
+                    // bookingEnd
+                    // 4. Booking completely contains slot: bookingStart <= slotStart && bookingEnd
+                    // >= slotEnd
+
                     boolean overlaps = (!slotDateTime.isBefore(bookingStart) && slotDateTime.isBefore(bookingEnd)) ||
-                                      (slotEnd.isAfter(bookingStart) && !slotEnd.isAfter(bookingEnd)) ||
-                                      (!slotDateTime.isAfter(bookingStart) && !slotEnd.isBefore(bookingEnd)) ||
-                                      (!bookingStart.isAfter(slotDateTime) && !bookingEnd.isBefore(slotEnd));
-                    
+                            (slotEnd.isAfter(bookingStart) && !slotEnd.isAfter(bookingEnd)) ||
+                            (!slotDateTime.isAfter(bookingStart) && !slotEnd.isBefore(bookingEnd)) ||
+                            (!bookingStart.isAfter(slotDateTime) && !bookingEnd.isBefore(slotEnd));
+
                     if (overlaps) {
                         isBooked = true;
                         break;
                     }
                 }
             }
-            
+
             if (!isBooked) {
                 // Format as 24 hourly format (e.g., "9:00", "9:25", "15:30")
                 String formattedTime = currentTime.format(formatter);
                 availableSlots.add(formattedTime);
             }
-            
+
             // Move to next slot (25 minutes later)
             currentTime = currentTime.plusMinutes(25);
-            
+
             // If we're about to enter lunch break, skip it
             if (currentTime.isAfter(lunchStart) && currentTime.isBefore(lunchEnd)) {
                 currentTime = lunchEnd;
             }
         }
-        
+
         return availableSlots;
     }
-    
+
     /**
      * Optimized version of getAvailableTimeSlots that accepts pre-loaded data
      * to avoid multiple database queries
@@ -1209,29 +1227,32 @@ public class BookingService {
     private List<String> getAvailableTimeSlotsOptimized(
             String doctorId, LocalDate date, String time,
             DoctorsWH doctorsWH, List<Holiday> holidays, List<BookingServiceItem> allBookings) {
-        
+
         List<String> availableSlots = new ArrayList<>();
-        
+
         // OPTIMIZATION: Sort bookings by start time for faster lookup
         List<BookingServiceItem> sortedBookings = new ArrayList<>(allBookings);
         sortedBookings.sort((b1, b2) -> {
-            if (b1.getStartTime() == null && b2.getStartTime() == null) return 0;
-            if (b1.getStartTime() == null) return 1;
-            if (b2.getStartTime() == null) return -1;
+            if (b1.getStartTime() == null && b2.getStartTime() == null)
+                return 0;
+            if (b1.getStartTime() == null)
+                return 1;
+            if (b2.getStartTime() == null)
+                return -1;
             return b1.getStartTime().compareTo(b2.getStartTime());
         });
-        
+
         // 1. Check if doctor has working hours configured
         if (doctorsWH == null) {
             return availableSlots; // No working hours configured
         }
-        
+
         // 2. Check if the date is a working day
         DayOfWeek dayOfWeek = date.getDayOfWeek();
         boolean isWorkingDay = false;
         LocalTime startTime = null;
         LocalTime endTime = null;
-        
+
         switch (dayOfWeek) {
             case MONDAY:
                 isWorkingDay = doctorsWH.getMonday() != null && doctorsWH.getMonday() > 0;
@@ -1269,40 +1290,40 @@ public class BookingService {
                 endTime = doctorsWH.getSundayEndTime();
                 break;
         }
-        
+
         if (!isWorkingDay || startTime == null || endTime == null) {
             return availableSlots; // Not a working day
         }
-        
+
         // 3. Check if doctor is on holiday on this date (can be partial day)
         LocalDateTime dateStart = date.atStartOfDay();
         LocalDateTime dateEnd = date.atTime(23, 59, 59);
-        
+
         // Check for full day holidays
         for (Holiday holiday : holidays) {
             if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
                 // Check if the entire date is within holiday
-                if (!dateStart.isBefore(holiday.getStartDateTime()) && 
-                    !dateEnd.isAfter(holiday.getEndDateTime())) {
+                if (!dateStart.isBefore(holiday.getStartDateTime()) &&
+                        !dateEnd.isAfter(holiday.getEndDateTime())) {
                     return availableSlots; // Full day holiday
                 }
             }
         }
-        
+
         // 4. Check for partial day holidays and adjust working hours
         LocalTime adjustedStartTime = startTime;
         LocalTime adjustedEndTime = endTime;
-        
+
         for (Holiday holiday : holidays) {
             if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
                 LocalDate holidayStartDate = holiday.getStartDateTime().toLocalDate();
                 LocalDate holidayEndDate = holiday.getEndDateTime().toLocalDate();
-                
+
                 // If date is within holiday range, check if it's a partial day
                 if (!date.isBefore(holidayStartDate) && !date.isAfter(holidayEndDate)) {
                     LocalTime holidayStartTime = holiday.getStartDateTime().toLocalTime();
                     LocalTime holidayEndTime = holiday.getEndDateTime().toLocalTime();
-                    
+
                     // If holiday starts on this date and is after work start
                     if (date.equals(holidayStartDate) && holidayStartTime.isAfter(startTime)) {
                         adjustedEndTime = holidayStartTime.isBefore(endTime) ? holidayStartTime : endTime;
@@ -1314,7 +1335,7 @@ public class BookingService {
                 }
             }
         }
-        
+
         // 5. Parse optional time filter
         LocalTime timeFilter = null;
         if (time != null && !time.trim().isEmpty()) {
@@ -1330,21 +1351,21 @@ public class BookingService {
                 // Invalid time format, ignore filter
             }
         }
-        
+
         // 6. Generate time slots (every 25 minutes: 20 min appointment + 5 min break)
         LocalTime currentTime = adjustedStartTime;
         LocalTime lunchStart = LocalTime.of(13, 0);
         LocalTime lunchEnd = LocalTime.of(14, 0);
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm"); // 24 hourly format
-        
+
         while (currentTime.isBefore(adjustedEndTime)) {
             // Skip lunch break (13:00-14:00) - no appointments during this time
-            if ((currentTime.equals(lunchStart) || currentTime.isAfter(lunchStart)) && 
-                currentTime.isBefore(lunchEnd)) {
+            if ((currentTime.equals(lunchStart) || currentTime.isAfter(lunchStart)) &&
+                    currentTime.isBefore(lunchEnd)) {
                 currentTime = lunchEnd;
                 continue;
             }
-            
+
             // Apply time filter if provided
             if (timeFilter != null) {
                 // Check if current time matches the filter (within 25 minute window)
@@ -1355,64 +1376,71 @@ public class BookingService {
                     continue;
                 }
             }
-            
+
             // Check if this time slot is booked
             boolean isBooked = false;
             LocalDateTime slotDateTime = date.atTime(currentTime);
             LocalDateTime slotEnd = slotDateTime.plusMinutes(20);
-            
+
             // OPTIMIZATION: Use sorted bookings for faster lookup with early exit
             for (BookingServiceItem booking : sortedBookings) {
+                // Skip laboratory services (topCategoryId = 2) from conflict check
+                if (booking.getTopCategoryId() != null && booking.getTopCategoryId().equals(2L)) {
+                    continue;
+                }
                 if (booking.getStartTime() == null || booking.getFinishTime() == null) {
                     continue;
                 }
-                
+
                 LocalDateTime bookingStart = booking.getStartTime();
                 LocalDateTime bookingEnd = booking.getFinishTime();
-                
-                // Early exit: if booking starts after slot ends, no need to check further bookings
+
+                // Early exit: if booking starts after slot ends, no need to check further
+                // bookings
                 // (bookings are sorted by start time, so we can break here)
                 if (bookingStart.isAfter(slotEnd)) {
                     break; // All remaining bookings start after this slot, no overlap possible
                 }
-                
+
                 // Skip bookings that end before slot starts
                 if (bookingEnd.isBefore(slotDateTime)) {
                     continue;
                 }
-                
+
                 // Check if slot overlaps with booking (simplified overlap check)
                 if ((slotDateTime.isBefore(bookingEnd) && slotEnd.isAfter(bookingStart))) {
                     isBooked = true;
                     break;
                 }
             }
-            
+
             if (!isBooked) {
                 String formattedTime = currentTime.format(formatter);
                 availableSlots.add(formattedTime);
             }
-            
+
             // Move to next slot (25 minutes later)
             currentTime = currentTime.plusMinutes(25);
-            
+
             // If we're about to enter lunch break, skip it
             if (currentTime.isAfter(lunchStart) && currentTime.isBefore(lunchEnd)) {
                 currentTime = lunchEnd;
             }
         }
-        
+
         return availableSlots;
     }
-    
+
     /**
      * Get available time slots for multiple doctors by categories
-     * @param date Date to check availability
-     * @param time Optional time filter (24 hourly format)
+     * 
+     * @param date          Date to check availability
+     * @param time          Optional time filter (24 hourly format)
      * @param topCategoryId Top category ID (optional)
-     * @param categoryId Category ID (optional)
+     * @param categoryId    Category ID (optional)
      * @param lowCategoryId Low category ID (optional)
-     * @return Map with "dates" list, "times" list, and date keys containing list of doctors with available times
+     * @return Map with "dates" list, "times" list, and date keys containing list of
+     *         doctors with available times
      */
     public Map<String, Object> getAvailableTimeSlotsByCategories(
             LocalDate date, String time, Long topCategoryId, Long categoryId, Long lowCategoryId) {
@@ -1429,27 +1457,27 @@ public class BookingService {
             dates.add(currentDate.toString());
         }
         result.put("dates", dates);
-        
+
         // Find doctors by categories
         String topCatStr = topCategoryId != null ? String.valueOf(topCategoryId) : null;
         String catStr = categoryId != null ? String.valueOf(categoryId) : null;
         String lowCatStr = lowCategoryId != null ? String.valueOf(lowCategoryId) : null;
-        
+
         List<String> doctorIds = doctorServicesRepository.findDistinctUserIdsByCategories(
-            topCatStr, catStr, lowCatStr);
-        
+                topCatStr, catStr, lowCatStr);
+
         // Get available times for each doctor
         for (String doctorId : doctorIds) {
             List<String> availableTimes = getAvailableTimeSlots(doctorId, date, time);
-            
+
             // Add all times to distinct set
             allTimesSet.addAll(availableTimes);
-            
+
             // Get doctor name
             Optional<User> userOpt = userRepository.findById(doctorId);
-            String doctorName = userOpt.map(u -> 
-                (u.getFirstname() + " " + u.getLastname()).trim()).orElse("Unknown Doctor");
-            
+            String doctorName = userOpt.map(u -> (u.getFirstname() + " " + u.getLastname()).trim())
+                    .orElse("Unknown Doctor");
+
             // Get doctor speciality
             String doctorSpeciality = "";
             if (userOpt.isPresent()) {
@@ -1466,7 +1494,7 @@ public class BookingService {
                     }
                 }
             }
-            
+
             // Get doctor working hours for this date
             String doctorWorkingHours = "";
             Optional<DoctorsWH> doctorsWHOpt = doctorsWHRepository.findByUserId(doctorId);
@@ -1475,7 +1503,7 @@ public class BookingService {
                 DayOfWeek dayOfWeek = date.getDayOfWeek();
                 LocalTime startTime = null;
                 LocalTime endTime = null;
-                
+
                 switch (dayOfWeek) {
                     case MONDAY:
                         startTime = doctorsWH.getMondayStartTime();
@@ -1506,14 +1534,15 @@ public class BookingService {
                         endTime = doctorsWH.getSundayEndTime();
                         break;
                 }
-                
+
                 if (startTime != null && endTime != null) {
                     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm");
                     doctorWorkingHours = startTime.format(formatter) + "-" + endTime.format(formatter);
                 }
             }
-            
-            // Get treatTime and price1 from LowCategory (use first matching lowCategoryId if available)
+
+            // Get treatTime and price1 from LowCategory (use first matching lowCategoryId
+            // if available)
             Integer treatTime = null;
             Integer price1 = null;
             if (lowCategoryId != null) {
@@ -1524,14 +1553,14 @@ public class BookingService {
                     price1 = lowCategory.getPrice1();
                 }
             }
-            
+
             if (!availableTimes.isEmpty()) {
                 doctorsList.add(new DoctorAvailableTimesResponse(
-                    doctorId, doctorName, availableTimes, 
-                    doctorSpeciality, doctorWorkingHours, treatTime, price1));
+                        doctorId, doctorName, availableTimes,
+                        doctorSpeciality, doctorWorkingHours, treatTime, price1));
             }
         }
-        
+
         // Convert distinct times set to sorted list
         List<String> allTimes = new ArrayList<>(allTimesSet);
         allTimes.sort((a, b) -> {
@@ -1550,19 +1579,20 @@ public class BookingService {
             }
         });
         result.put("times", allTimes);
-        
+
         // Format date as string key
         String dateKey = date.toString();
         result.put(dateKey, doctorsList);
-        
+
         return result;
     }
-    
+
     /**
      * Get available time slots for a specific doctor with their services
+     * 
      * @param doctorId Doctor's user ID
-     * @param date Date to check availability
-     * @param time Optional time filter (24 hourly format)
+     * @param date     Date to check availability
+     * @param time     Optional time filter (24 hourly format)
      * @return Map with dates, times, doctor info, and services by category
      */
     public Map<String, Object> getAvailableTimeSlotsByDoctorId(String doctorId, LocalDate date, String time) {
@@ -1576,16 +1606,16 @@ public class BookingService {
             dates.add(currentDate.toString());
         }
         result.put("dates", dates);
-        
+
         // Get available times
         List<String> availableTimes = getAvailableTimeSlots(doctorId, date, time);
         result.put("times", availableTimes);
-        
+
         // Get doctor info
         Optional<User> userOpt = userRepository.findById(doctorId);
         if (userOpt.isPresent()) {
             User doctor = userOpt.get();
-            
+
             // Get doctor speciality
             String doctorSpeciality = "";
             String specialityId = doctor.getSpeciality();
@@ -1600,7 +1630,7 @@ public class BookingService {
                     // Invalid speciality ID
                 }
             }
-            
+
             // Get doctor working hours for this date
             String doctorWorkingHours = "";
             Optional<DoctorsWH> doctorsWHOpt = doctorsWHRepository.findByUserId(doctorId);
@@ -1609,7 +1639,7 @@ public class BookingService {
                 DayOfWeek dayOfWeek = date.getDayOfWeek();
                 LocalTime startTime = null;
                 LocalTime endTime = null;
-                
+
                 switch (dayOfWeek) {
                     case MONDAY:
                         startTime = doctorsWH.getMondayStartTime();
@@ -1640,28 +1670,28 @@ public class BookingService {
                         endTime = doctorsWH.getSundayEndTime();
                         break;
                 }
-                
+
                 if (startTime != null && endTime != null) {
                     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm");
                     doctorWorkingHours = startTime.format(formatter) + "-" + endTime.format(formatter);
                 }
             }
-            
+
             Map<String, Object> doctorInfo = new HashMap<>();
             doctorInfo.put("doctorId", doctorId);
             doctorInfo.put("doctorName", (doctor.getFirstname() + " " + doctor.getLastname()).trim());
             doctorInfo.put("doctorSpeciality", doctorSpeciality);
             doctorInfo.put("doctorWorkingHours", doctorWorkingHours);
             result.put("doctorInfo", doctorInfo);
-            
+
             // Get doctor services
             List<DoctorServices> doctorServices = doctorServicesRepository.findByUserId(doctorId);
-            
+
             // Group services by category
             Set<Long> lowCategoryIds = new HashSet<>();
             Set<Long> categoryIds = new HashSet<>();
             Set<Long> topCategoryIds = new HashSet<>();
-            
+
             for (DoctorServices service : doctorServices) {
                 if (service.getLowCategoryId() != null && !service.getLowCategoryId().trim().isEmpty()) {
                     try {
@@ -1685,28 +1715,28 @@ public class BookingService {
                     }
                 }
             }
-            
+
             // OPTIMIZATION: Load all categories at once to avoid N+1 query problem
             List<LowCategory> allLowCategories = lowCategoryService.getAllLowCategories();
             List<Category> allCategories = categoryService.getAllCategories();
             List<TopCategory> allTopCategories = topCategoryService.getAllTopCategories();
-            
+
             // Create maps for fast lookup
             Map<Long, LowCategory> lowCategoryMap = new HashMap<>();
             for (LowCategory lowCat : allLowCategories) {
                 lowCategoryMap.put(lowCat.getId(), lowCat);
             }
-            
+
             Map<Long, Category> categoryMap = new HashMap<>();
             for (Category cat : allCategories) {
                 categoryMap.put(cat.getId(), cat);
             }
-            
+
             Map<Long, TopCategory> topCategoryMap = new HashMap<>();
             for (TopCategory topCat : allTopCategories) {
                 topCategoryMap.put(topCat.getId(), topCat);
             }
-            
+
             // Get LowCategories (using pre-loaded data)
             List<Map<String, Object>> lowCategoriesList = new ArrayList<>();
             for (Long lowCatId : lowCategoryIds) {
@@ -1719,7 +1749,7 @@ public class BookingService {
                 }
             }
             result.put("lowCategories", lowCategoriesList);
-            
+
             // Get Categories (using pre-loaded data)
             List<Map<String, Object>> categoriesList = new ArrayList<>();
             for (Long catId : categoryIds) {
@@ -1732,7 +1762,7 @@ public class BookingService {
                 }
             }
             result.put("categories", categoriesList);
-            
+
             // Get TopCategories (using pre-loaded data)
             List<Map<String, Object>> topCategoriesList = new ArrayList<>();
             for (Long topCatId : topCategoryIds) {
@@ -1751,13 +1781,15 @@ public class BookingService {
     }
 
     /**
-     * Get available time slots by categories with enhanced response including categories data
-     * @param date Date to check availability
-     * @param time Optional time filter (24 hourly format)
+     * Get available time slots by categories with enhanced response including
+     * categories data
+     * 
+     * @param date          Date to check availability
+     * @param time          Optional time filter (24 hourly format)
      * @param topCategoryId Top category ID filter
-     * @param categoryId Category ID filter
+     * @param categoryId    Category ID filter
      * @param lowCategoryId Low category ID filter
-     * @param lang Language parameter for category names (uz/ru)
+     * @param lang          Language parameter for category names (uz/ru)
      * @return Map with dates, times, doctor info, and categories data
      */
     public Map<String, Object> getAvailableTimeSlotsByCategoriesV2(
@@ -1783,17 +1815,18 @@ public class BookingService {
 
         long queryStartTime = System.currentTimeMillis();
         List<String> doctorIds = doctorServicesRepository.findDistinctUserIdsByCategories(
-            topCatStr, catStr, lowCatStr);
+                topCatStr, catStr, lowCatStr);
         long queryEndTime = System.currentTimeMillis();
-        
-        System.out.println("Found " + doctorIds.size() + " doctors for categories: top=" + topCategoryId + ", cat=" + categoryId + ", low=" + lowCategoryId + " (query took " + (queryEndTime - queryStartTime) + "ms)");
+
+        System.out.println("Found " + doctorIds.size() + " doctors for categories: top=" + topCategoryId + ", cat="
+                + categoryId + ", low=" + lowCategoryId + " (query took " + (queryEndTime - queryStartTime) + "ms)");
 
         // Limit doctor count to prevent timeout (max 20 doctors for better performance)
         if (doctorIds.size() > 20) {
             System.out.println("Limiting doctors from " + doctorIds.size() + " to 20 to prevent timeout");
             doctorIds = doctorIds.subList(0, 20);
         }
-        
+
         // Early return if no doctors found
         if (doctorIds.isEmpty()) {
             result.put("doctors", new ArrayList<>());
@@ -1865,7 +1898,8 @@ public class BookingService {
             LocalDateTime startOfDay = date.atStartOfDay();
             LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
             try {
-                allBookings = bookingServiceItemRepository.findPaidByDoctorIdInAndDate(doctorIds, startOfDay, startOfNextDay);
+                allBookings = bookingServiceItemRepository.findPaidByDoctorIdInAndDate(doctorIds, startOfDay,
+                        startOfNextDay);
             } catch (Exception e) {
                 System.err.println("Error loading booking items: " + e.getMessage());
                 allBookings = new ArrayList<>();
@@ -1886,7 +1920,7 @@ public class BookingService {
         // Limit processing time by processing only first 20 doctors
         int maxDoctorsToProcess = Math.min(doctorIds.size(), 20);
         System.out.println("Processing " + maxDoctorsToProcess + " doctors for date: " + date);
-        
+
         long processingStartTime = System.currentTimeMillis();
         for (int i = 0; i < maxDoctorsToProcess; i++) {
             String doctorId = doctorIds.get(i);
@@ -1894,93 +1928,93 @@ public class BookingService {
                 // Use optimized version with pre-loaded data
                 // Get bookings for this specific doctor (already filtered by date)
                 List<BookingServiceItem> doctorBookings = bookingsMap.getOrDefault(doctorId, new ArrayList<>());
-                
+
                 long doctorStartTime = System.currentTimeMillis();
                 List<String> availableTimes = getAvailableTimeSlotsOptimized(
-                    doctorId, date, time, 
-                    workingHoursMap.get(doctorId),
-                    holidaysMap.getOrDefault(doctorId, new ArrayList<>()),
-                    doctorBookings
-                );
+                        doctorId, date, time,
+                        workingHoursMap.get(doctorId),
+                        holidaysMap.getOrDefault(doctorId, new ArrayList<>()),
+                        doctorBookings);
                 long doctorEndTime = System.currentTimeMillis();
-                
+
                 if (doctorEndTime - doctorStartTime > 1000) {
-                    System.out.println("Warning: Doctor " + doctorId + " processing took " + (doctorEndTime - doctorStartTime) + "ms");
+                    System.out.println("Warning: Doctor " + doctorId + " processing took "
+                            + (doctorEndTime - doctorStartTime) + "ms");
                 }
 
-            // Add all times to distinct set
-            allTimesSet.addAll(availableTimes);
+                // Add all times to distinct set
+                allTimesSet.addAll(availableTimes);
 
                 // Get doctor name from map
                 User doctor = doctorMap.get(doctorId);
-                String doctorName = doctor != null 
-                    ? (doctor.getFirstname() + " " + doctor.getLastname()).trim() 
-                    : "Unknown Doctor";
+                String doctorName = doctor != null
+                        ? (doctor.getFirstname() + " " + doctor.getLastname()).trim()
+                        : "Unknown Doctor";
 
                 // Get doctor speciality from map
-            String doctorSpeciality = "";
+                String doctorSpeciality = "";
                 if (doctor != null) {
                     String specialityId = doctor.getSpeciality();
-                if (specialityId != null && !specialityId.trim().isEmpty()) {
-                    try {
-                        Long specId = Long.parseLong(specialityId.trim());
+                    if (specialityId != null && !specialityId.trim().isEmpty()) {
+                        try {
+                            Long specId = Long.parseLong(specialityId.trim());
                             DoctorType doctorType = doctorTypeMap.get(specId);
                             if (doctorType != null) {
                                 doctorSpeciality = doctorType.getNameUz();
+                            }
+                        } catch (NumberFormatException e) {
+                            // Invalid speciality ID
                         }
-                    } catch (NumberFormatException e) {
-                        // Invalid speciality ID
                     }
                 }
-            }
 
                 // Get doctor working hours for this date from map
-            String doctorWorkingHours = "";
+                String doctorWorkingHours = "";
                 DoctorsWH doctorsWH = workingHoursMap.get(doctorId);
                 if (doctorsWH != null) {
                     LocalTime workStartTime = null;
                     LocalTime workEndTime = null;
 
-                switch (dayOfWeek) {
-                    case MONDAY:
+                    switch (dayOfWeek) {
+                        case MONDAY:
                             workStartTime = doctorsWH.getMondayStartTime();
                             workEndTime = doctorsWH.getMondayEndTime();
-                        break;
-                    case TUESDAY:
+                            break;
+                        case TUESDAY:
                             workStartTime = doctorsWH.getTuesdayStartTime();
                             workEndTime = doctorsWH.getTuesdayEndTime();
-                        break;
-                    case WEDNESDAY:
+                            break;
+                        case WEDNESDAY:
                             workStartTime = doctorsWH.getWednesdayStartTime();
                             workEndTime = doctorsWH.getWednesdayEndTime();
-                        break;
-                    case THURSDAY:
+                            break;
+                        case THURSDAY:
                             workStartTime = doctorsWH.getThursdayStartTime();
                             workEndTime = doctorsWH.getThursdayEndTime();
-                        break;
-                    case FRIDAY:
+                            break;
+                        case FRIDAY:
                             workStartTime = doctorsWH.getFridayStartTime();
                             workEndTime = doctorsWH.getFridayEndTime();
-                        break;
-                    case SATURDAY:
+                            break;
+                        case SATURDAY:
                             workStartTime = doctorsWH.getSaturdayStartTime();
                             workEndTime = doctorsWH.getSaturdayEndTime();
-                        break;
-                    case SUNDAY:
+                            break;
+                        case SUNDAY:
                             workStartTime = doctorsWH.getSundayStartTime();
                             workEndTime = doctorsWH.getSundayEndTime();
-                        break;
-                }
+                            break;
+                    }
 
                     if (workStartTime != null && workEndTime != null) {
                         doctorWorkingHours = workStartTime.format(formatter) + "-" + workEndTime.format(formatter);
+                    }
                 }
-            }
 
-            if (!availableTimes.isEmpty()) {
-                doctorsList.add(new DoctorAvailableTimesResponse(
-                    doctorId, doctorName, availableTimes,
-                    doctorSpeciality, doctorWorkingHours, treatTime, price1));
+                if (!availableTimes.isEmpty()) {
+                    doctorsList.add(new DoctorAvailableTimesResponse(
+                            doctorId, doctorName, availableTimes,
+                            doctorSpeciality, doctorWorkingHours, treatTime, price1));
                 }
             } catch (Exception e) {
                 // Log error but continue with other doctors
@@ -1988,9 +2022,10 @@ public class BookingService {
                 e.printStackTrace();
             }
         }
-        
+
         long processingEndTime = System.currentTimeMillis();
-        System.out.println("Total time to process " + maxDoctorsToProcess + " doctors: " + (processingEndTime - processingStartTime) + "ms");
+        System.out.println("Total time to process " + maxDoctorsToProcess + " doctors: "
+                + (processingEndTime - processingStartTime) + "ms");
 
         // Convert distinct times set to sorted list
         List<String> allTimes = new ArrayList<>(allTimesSet);
@@ -2023,8 +2058,9 @@ public class BookingService {
 
     /**
      * Add categories, topCategories, and lowCategories data to the result
+     * 
      * @param result The result map to add categories data to
-     * @param lang Language parameter (uz/ru)
+     * @param lang   Language parameter (uz/ru)
      */
     private void addCategoriesData(Map<String, Object> result, String lang) {
         // Set default language if not provided
@@ -2117,8 +2153,10 @@ public class BookingService {
 
     /**
      * Get distinct categories for booking when no category filters are provided
+     * 
      * @param lang Language parameter for category names (uz/ru)
-     * @return Map with dates and 3 separate category objects (topCategories, categories, lowCategories)
+     * @return Map with dates and 3 separate category objects (topCategories,
+     *         categories, lowCategories)
      */
     public Map<String, Object> getDistinctCategoriesForBooking(String lang) {
         Map<String, Object> result = new HashMap<>();
@@ -2192,16 +2230,17 @@ public class BookingService {
             }
         }
 
-        // OPTIMIZATION: Load all categories and topCategories at once to avoid N+1 query problem
+        // OPTIMIZATION: Load all categories and topCategories at once to avoid N+1
+        // query problem
         List<Category> allCategories = categoryService.getAllCategories();
         List<TopCategory> allTopCategories = topCategoryService.getAllTopCategories();
-        
+
         // Create maps for fast lookup
         Map<Long, Category> categoryMap = new HashMap<>();
         for (Category cat : allCategories) {
             categoryMap.put(cat.getId(), cat);
         }
-        
+
         Map<Long, TopCategory> topCategoryMap = new HashMap<>();
         for (TopCategory topCat : allTopCategories) {
             topCategoryMap.put(topCat.getId(), topCat);
@@ -2245,4 +2284,3 @@ public class BookingService {
         return result;
     }
 }
-

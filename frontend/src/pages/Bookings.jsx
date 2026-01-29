@@ -917,14 +917,25 @@ export default function Bookings() {
         }
         const alreadySelected = selectedServiceRows.some((row) => row.id === rowId);
         shouldAutoScrollRef.current = true;
+
+        const isLab = String(lowCat.topCategoryId) === '2';
+
         setSelectedServiceRows((prev) => {
             if (alreadySelected) {
                 return prev.filter((row) => row.id !== rowId);
             }
-            return [...prev, buildServiceRow(lowCat, { partnerId: formData.partnerId || '' })];
+
+            const overrides = { partnerId: formData.partnerId || '' };
+            if (isLab) {
+                overrides.doctorId = 'f75082e3-eebf-458e-b005-b6bb945f03c0';
+                const now = new Date();
+                overrides.timeSlot = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            }
+
+            return [...prev, buildServiceRow(lowCat, overrides)];
         });
 
-        if (!alreadySelected) {
+        if (!alreadySelected && !isLab) {
             setServicePickerAnchor(event.currentTarget);
             setServicePickerRowId(rowId);
             await ensureDoctorIdsForLowCategory(rowId);
@@ -946,9 +957,12 @@ export default function Bookings() {
         setServicePickerLoading(false);
     };
 
-    const handleSelectDoctorForService = async (rowId, doctorId) => {
-        updateServiceRow(rowId, { doctorId: doctorId || '', timeSlot: '' });
+    const handleSelectDoctorForService = async (rowId, doctorId, autoSelect = true) => {
+        if (autoSelect) {
+            updateServiceRow(rowId, { doctorId: doctorId || '', timeSlot: '' });
+        }
         if (!doctorId) {
+            if (!autoSelect) updateServiceRow(rowId, { doctorId: '', timeSlot: '' });
             setServicePickerTimes([]);
             return;
         }
@@ -958,6 +972,10 @@ export default function Bookings() {
         const filteredSlots = slots.filter((slot) => !usedSlots.has(slot));
         setServicePickerTimes(filteredSlots);
         setServicePickerLoading(false);
+
+        if (autoSelect && filteredSlots.length > 0) {
+            updateServiceRow(rowId, { timeSlot: filteredSlots[0] });
+        }
     };
 
     const handleSummaryMouseDown = (event) => {
@@ -3348,7 +3366,7 @@ export default function Bookings() {
                                                                 <Button
                                                                     key={slot}
                                                                     size="small"
-                                                                    variant="outlined"
+                                                                    variant={currentRow?.timeSlot === slot ? "contained" : "outlined"}
                                                                     onClick={() => {
                                                                         updateServiceRow(servicePickerRowId, { timeSlot: slot });
                                                                         skipServiceRemoveOnCloseRef.current = true;
@@ -3641,9 +3659,29 @@ export default function Bookings() {
                                             </Typography>
                                         </TableCell>
                                         <TableCell>
-                                            <Typography variant="body2">
+                                            <Button
+                                                size="small"
+                                                onClick={(e) => {
+                                                    setServicePickerAnchor(e.currentTarget);
+                                                    setServicePickerRowId(row.id);
+                                                    ensureDoctorIdsForLowCategory(row.id);
+                                                    if (row.doctorId) {
+                                                        handleSelectDoctorForService(row.id, row.doctorId, false);
+                                                    }
+                                                }}
+                                                sx={{
+                                                    textTransform: 'none',
+                                                    color: 'text.primary',
+                                                    fontWeight: 500,
+                                                    textAlign: 'left',
+                                                    justifyContent: 'flex-start',
+                                                    '&:hover': {
+                                                        backgroundColor: 'rgba(0, 0, 0, 0.04)'
+                                                    }
+                                                }}
+                                            >
                                                 {getDoctorDisplayName(row.doctorId)}
-                                            </Typography>
+                                            </Button>
                                         </TableCell>
                                         <TableCell sx={{ minWidth: 200 }}>
                                             <Autocomplete
@@ -3671,9 +3709,27 @@ export default function Bookings() {
                                             />
                                         </TableCell>
                                         <TableCell>
-                                            <Typography variant="body2">
+                                            <Button
+                                                size="small"
+                                                onClick={(e) => {
+                                                    setServicePickerAnchor(e.currentTarget);
+                                                    setServicePickerRowId(row.id);
+                                                    if (row.doctorId) {
+                                                        handleSelectDoctorForService(row.id, row.doctorId, false);
+                                                    }
+                                                }}
+                                                sx={{
+                                                    textTransform: 'none',
+                                                    color: 'primary.main',
+                                                    fontWeight: 600,
+                                                    '&:hover': {
+                                                        textDecoration: 'underline',
+                                                        backgroundColor: 'rgba(25, 118, 210, 0.04)'
+                                                    }
+                                                }}
+                                            >
                                                 {row.timeSlot || '--'}
-                                            </Typography>
+                                            </Button>
                                         </TableCell>
                                         <TableCell sx={{ width: 44 }}>
                                             {!isViewMode && (
