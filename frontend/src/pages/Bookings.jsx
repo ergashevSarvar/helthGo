@@ -2528,54 +2528,53 @@ export default function Bookings() {
                     }}>
                         <Box sx={{
                             px: 3,
-                            py: 2,
+                            py: 1.5,
                             borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'space-between'
+                            justifyContent: 'space-between',
+                            gap: 2
                         }}>
-                            <Typography variant="h6" fontWeight="600" color="text.primary">
+                            <Typography variant="h6" fontWeight="600" color="text.primary" sx={{ flexShrink: 0 }}>
                                 {t('booking_list')}
                             </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                                {t('booking_total', { count: filteredBookings.length })}
-                            </Typography>
+
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, justifyContent: 'flex-end' }}>
+                                <TextField
+                                    size="small"
+                                    variant="outlined"
+                                    placeholder={t('booking_search_placeholder')}
+                                    value={searchText}
+                                    onChange={(e) => setSearchText(e.target.value)}
+                                    InputProps={{
+                                        startAdornment: (
+                                            <InputAdornment position="start">
+                                                <SearchIcon fontSize="small" color="action" />
+                                            </InputAdornment>
+                                        ),
+                                    }}
+                                    sx={{
+                                        maxWidth: '250px',
+                                        width: '100%',
+                                        '& .MuiOutlinedInput-root': {
+                                            borderRadius: '10px',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : '#ffffff',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.18) : '#ffffff',
+                                            },
+                                        },
+                                    }}
+                                />
+                                <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0, fontWeight: 500 }}>
+                                    {t('booking_total', { count: filteredBookings.length })}
+                                </Typography>
+                            </Box>
                         </Box>
 
-                        {/* Search Field */}
-                        <Box sx={{ px: 3, py: 2, borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}` }}>
-                            <TextField
-                                fullWidth
-                                variant="outlined"
-                                placeholder={t('booking_search_placeholder')}
-                                value={searchText}
-                                onChange={(e) => setSearchText(e.target.value)}
-                                InputProps={{
-                                    startAdornment: (
-                                        <InputAdornment position="start">
-                                            <SearchIcon color="action" />
-                                        </InputAdornment>
-                                    ),
-                                }}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        borderRadius: 2.5,
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        border: '2px solid transparent',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.06),
-                                            border: isDark ? `2px solid ${hexToRgba(theme.colors.primary, 0.3)}` : `2px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#fff',
-                                            border: `2px solid ${theme.colors.primary}`,
-                                            boxShadow: isDark ? `0 4px 12px ${hexToRgba(theme.colors.primary, 0.3)}` : `0 4px 12px ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                        },
-                                    },
-                                }}
-                            />
-                        </Box>
 
                         {/* DataGrid */}
                         <Box sx={{
@@ -4016,7 +4015,6 @@ export default function Bookings() {
                                         className="check-content"
                                         sx={{
                                             width: '100%',
-                                            maxWidth: '400px',
                                             margin: '0 auto',
                                             fontFamily: 'monospace',
                                             fontSize: '14px',
@@ -4128,10 +4126,10 @@ export default function Bookings() {
                                                 fontSize: '13px',
                                             }}
                                         >
-                                            <Typography variant="body2" sx={{ width: '30px' }}>{t('check_service_no')}</Typography>
+                                            <Typography variant="body2" sx={{ width: '40px' }}>{t('check_service_no')}</Typography>
                                             <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>{t('check_service')}</Typography>
-                                            <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>{t('check_room_col')}</Typography>
-                                            <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>{t('check_price')}</Typography>
+                                            <Typography variant="body2" sx={{ width: '100px', textAlign: 'center' }}>{t('check_room_col')}</Typography>
+                                            <Typography variant="body2" sx={{ width: '150px', textAlign: 'right' }}>{t('check_price')}</Typography>
                                         </Box>
 
                                         <Box
@@ -4295,9 +4293,10 @@ export default function Bookings() {
                         position: relative !important;
                         left: 0 !important;
                         top: 0 !important;
-                        width: 80mm !important;
-                        margin: 0 auto !important;
-                        padding: 10mm 0 !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        margin: 0 !important;
+                        padding: 20mm 15mm !important;
                         visibility: visible !important;
                         display: block !important;
                         page-break-after: always !important;
@@ -4322,19 +4321,19 @@ export default function Bookings() {
                         display: flex !important;
                     }
                     .check-content img {
-                        max-width: 35mm !important;
-                        width: 35mm !important;
+                        max-width: 60mm !important;
+                        width: 60mm !important;
                         height: auto !important;
                     }
                     .check-content .MuiTypography-h6 {
-                        font-size: 14px !important;
+                        font-size: 24px !important;
                         font-weight: bold !important;
                     }
                     .check-content .MuiTypography-body2 {
-                        font-size: 12px !important;
+                        font-size: 18px !important;
                     }
                     .check-content .MuiBox-root[style*="fontSize"] {
-                        font-size: 11px !important;
+                        font-size: 16px !important;
                     }
                 }
             `}</style>
