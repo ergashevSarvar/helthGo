@@ -90,7 +90,7 @@ export default function Bookings() {
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();
-    
+
     // Helper function to convert hex to rgba
     const hexToRgba = (hex, alpha) => {
         if (!hex || typeof hex !== 'string') {
@@ -192,13 +192,13 @@ export default function Bookings() {
             partnerId: checkBooking.partnerId,
         }];
     }, [checkBooking]);
-    
+
     // Get current date in YYYY-MM-DD format
     const getCurrentDate = () => {
         const today = new Date();
         return today.toISOString().split('T')[0];
     };
-    
+
     const [formData, setFormData] = useState({
         patientId: '',
         patientName: '',
@@ -222,7 +222,7 @@ export default function Bookings() {
         startTime: '',
         finishedTime: '',
     });
-    
+
     const [availableTimeSlots, setAvailableTimeSlots] = useState([]);
     const [loadingTimeSlots, setLoadingTimeSlots] = useState(false);
     const [patientSearchValue, setPatientSearchValue] = useState('');
@@ -231,14 +231,14 @@ export default function Bookings() {
         categoryIds: new Set(),
         lowCategoryIds: new Set(),
     });
-    
+
     const [filters, setFilters] = useState({
         status: 'all',
         statusPayment: 'all',
         dateFrom: getCurrentDate(),
         dateTo: getCurrentDate(),
     });
-    
+
     const [validationErrors, setValidationErrors] = useState({});
     const [searchText, setSearchText] = useState('');
     const [paginationModel, setPaginationModel] = useState({
@@ -262,7 +262,7 @@ export default function Bookings() {
     useEffect(() => {
         // Set favicon
         setFavicon('/logo_main.png');
-        
+
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
             setUserData(JSON.parse(storedUserData));
@@ -301,7 +301,7 @@ export default function Bookings() {
     // Auto-select categories if only one option available
     useEffect(() => {
         if (!formData.doctorId || dialogMode === 'view' || doctorCategories.topCategoryIds.size === 0) return;
-        
+
         // Auto-select top category if only one
         const availableTopCats = topCategories.filter(cat => {
             const catIdStr = String(cat.id);
@@ -314,14 +314,14 @@ export default function Bookings() {
 
     useEffect(() => {
         if (!formData.topCategoryId || dialogMode === 'view' || doctorCategories.categoryIds.size === 0) return;
-        
+
         // Auto-select category if only one
         const availableCats = categories.filter(cat => {
             const catIdStr = String(cat.id);
             if (!doctorCategories.categoryIds.has(catIdStr)) return false;
             // Check if category belongs to selected top category by checking LowCategory
-            const hasMatchingLowCategory = lowCategories.some(lowCat => 
-                String(lowCat.categoryId) === catIdStr && 
+            const hasMatchingLowCategory = lowCategories.some(lowCat =>
+                String(lowCat.categoryId) === catIdStr &&
                 String(lowCat.topCategoryId) === String(formData.topCategoryId)
             );
             return hasMatchingLowCategory;
@@ -333,7 +333,7 @@ export default function Bookings() {
 
     useEffect(() => {
         if (!formData.categoryId || dialogMode === 'view' || doctorCategories.lowCategoryIds.size === 0) return;
-        
+
         // Auto-select low category if only one
         const availableLowCats = lowCategories.filter(lowCat => {
             const lowCatIdStr = String(lowCat.id);
@@ -366,7 +366,7 @@ export default function Bookings() {
             setLoading(true);
             const userType = userData?.userType || userData?.user_type;
             let response;
-            
+
             // If user is a doctor, fetch only their bookings
             if (userType?.toLowerCase() === 'doctor' && userData?.id) {
                 response = await api.post('/api/booking/getAllByDoctorId', {
@@ -379,22 +379,22 @@ export default function Bookings() {
                     endDate: filters.dateTo,
                 });
             }
-            
+
             if (response.data.resultCode === 0) {
                 let bookingsData = response.data.data || [];
-                
+
                 // For doctors, also filter by date range if provided
                 if (userType?.toLowerCase() === 'doctor' && filters.dateFrom && filters.dateTo) {
                     bookingsData = bookingsData.filter(booking => {
                         if (!booking.startTime && !booking.finishedTime) return false;
-                        
+
                         const startDate = safeDateToISOString(booking.startTime, 'date');
                         const finishedDate = safeDateToISOString(booking.finishedTime, 'date');
-                        
+
                         if (startDate && finishedDate) {
                             return (startDate >= filters.dateFrom && startDate <= filters.dateTo) ||
-                                   (finishedDate >= filters.dateFrom && finishedDate <= filters.dateTo) ||
-                                   (startDate <= filters.dateFrom && finishedDate >= filters.dateTo);
+                                (finishedDate >= filters.dateFrom && finishedDate <= filters.dateTo) ||
+                                (startDate <= filters.dateFrom && finishedDate >= filters.dateTo);
                         } else if (startDate) {
                             return startDate >= filters.dateFrom && startDate <= filters.dateTo;
                         } else if (finishedDate) {
@@ -403,7 +403,7 @@ export default function Bookings() {
                         return false;
                     });
                 }
-                
+
                 setBookings(bookingsData);
             } else {
                 toast.error(response.data.resultNote || t('booking_load_error'));
@@ -533,12 +533,12 @@ export default function Bookings() {
             });
             if (response.data.resultCode === 0) {
                 const services = response.data.data || [];
-                
+
                 // Extract distinct category IDs from services
                 const topCategoryIdsSet = new Set();
                 const categoryIdsSet = new Set();
                 const lowCategoryIdsSet = new Set();
-                
+
                 services.forEach(service => {
                     if (service.topCategoryId && service.topCategoryId.trim()) {
                         topCategoryIdsSet.add(String(service.topCategoryId).trim());
@@ -550,14 +550,14 @@ export default function Bookings() {
                         lowCategoryIdsSet.add(String(service.lowCategoryId).trim());
                     }
                 });
-                
+
                 console.log('Doctor services fetched:', services.length, 'services');
                 console.log('Doctor categories extracted:', {
                     topCategoryIds: Array.from(topCategoryIdsSet),
                     categoryIds: Array.from(categoryIdsSet),
                     lowCategoryIds: Array.from(lowCategoryIdsSet)
                 });
-                
+
                 setDoctorCategories({
                     topCategoryIds: topCategoryIdsSet,
                     categoryIds: categoryIdsSet,
@@ -588,7 +588,7 @@ export default function Bookings() {
             const month = String(today.getMonth() + 1).padStart(2, '0');
             const day = String(today.getDate()).padStart(2, '0');
             const currentDate = `${year}-${month}-${day}`;
-            
+
             // Find low category to get topCategoryId and categoryId
             const lowCat = lowCategories.find(lc => lc.id === lowCategoryId || String(lc.id) === String(lowCategoryId));
             if (!lowCat) {
@@ -596,7 +596,7 @@ export default function Bookings() {
                 setLoadingTimeSlots(false);
                 return;
             }
-            
+
             const response = await api.post('/api/booking/getAvailableTimeSlotsV2', {
                 doctorId: doctorId || null,
                 date: currentDate,
@@ -611,7 +611,7 @@ export default function Bookings() {
                 const data = response.data.data;
                 const times = data.times || [];
                 setAvailableTimeSlots(times);
-                
+
                 // Extract price1 from lowCategories (now includes price information)
                 const lowCategories = data.lowCategories || [];
                 if (lowCategories.length > 0) {
@@ -731,7 +731,7 @@ export default function Bookings() {
             return { firstname: '', lastname: '', middlename: '' };
         }
         const parts = fullName.trim().split(/\s+/).filter(p => p.length > 0);
-        
+
         if (parts.length === 0) {
             return { firstname: '', lastname: '', middlename: '' };
         } else if (parts.length === 1) {
@@ -1221,17 +1221,17 @@ export default function Bookings() {
                 emailConfirmed: 0,
                 lang: i18n.language || 'uz'
             };
-            
+
             // Create FormData for multipart/form-data
             const formData = new FormData();
             formData.append('user', JSON.stringify(userData));
-            
+
             const response = await api.post('/api/user/saveUser', formData, {
                 headers: {
                     'Content-Type': 'multipart/form-data'
                 }
             });
-            
+
             if (response.data.resultCode === 0) {
                 return response.data.data.id;
             }
@@ -1259,19 +1259,19 @@ export default function Bookings() {
         if (filters.dateFrom && filters.dateTo) {
             filtered = filtered.filter(booking => {
                 if (!booking.startTime && !booking.finishedTime) return false;
-                
+
                 // Check if booking overlaps with date range
                 const startDate = safeDateToISOString(booking.startTime, 'date');
                 const finishedDate = safeDateToISOString(booking.finishedTime, 'date');
-                
+
                 // Booking is included if:
                 // - start_time is within range, OR
                 // - finished_time is within range, OR
                 // - booking spans the entire range
                 if (startDate && finishedDate) {
                     return (startDate >= filters.dateFrom && startDate <= filters.dateTo) ||
-                           (finishedDate >= filters.dateFrom && finishedDate <= filters.dateTo) ||
-                           (startDate <= filters.dateFrom && finishedDate >= filters.dateTo);
+                        (finishedDate >= filters.dateFrom && finishedDate <= filters.dateTo) ||
+                        (startDate <= filters.dateFrom && finishedDate >= filters.dateTo);
                 } else if (startDate) {
                     return startDate >= filters.dateFrom && startDate <= filters.dateTo;
                 } else if (finishedDate) {
@@ -1365,7 +1365,7 @@ export default function Bookings() {
 
     const validateForm = () => {
         const errors = {};
-        
+
         // Patient validation - either patientId or patientName
         if (!formData.patientId && (!formData.patientName || !formData.patientName.trim())) {
             errors.patientId = 'Bemor tanlanishi yoki FISH kiritilishi kerak';
@@ -1397,7 +1397,7 @@ export default function Bookings() {
                 errors.paymentMethod = 'Aralash to\'lov uchun kamida bitta narx kiritilishi shart';
             }
         }
-        
+
         setValidationErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -1423,7 +1423,7 @@ export default function Bookings() {
 
         setDialogMode(mode);
         setSelectedBooking(booking);
-        
+
         if (mode === 'create') {
             setFormData({
                 patientId: '',
@@ -1462,21 +1462,21 @@ export default function Bookings() {
             setDialogLoading(true);
             try {
                 const response = await api.post('/api/booking/getById', { id: booking.id });
-                
+
                 if (response.data.resultCode === 0 && response.data.data) {
                     const bookingData = response.data.data;
                     const startTime = safeDateToISOString(bookingData.startTime);
                     const finishedTime = safeDateToISOString(bookingData.finishedTime);
-                    
+
                     // Get patient details from bookingData or patients list
                     const patient = bookingData.patient || patients.find(p => p.id === bookingData.patientId);
-                    const patientName = patient 
+                    const patientName = patient
                         ? [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ')
                         : '';
                     const patientPhone = patient ? (patient.phone || patient.phone1 || patient.login || '') : '';
                     const patientGender = patient ? normalizeGenderValue(patient.gender || '') : '';
                     const patientBirthDate = patient ? (patient.birthDate || '') : '';
-                    
+
                     setFormData({
                         patientId: bookingData.patientId || '',
                         patientName: patientName,
@@ -1530,7 +1530,7 @@ export default function Bookings() {
                     // Fallback to using the data from the table
                     const startTime = safeDateToISOString(booking.startTime);
                     const finishedTime = safeDateToISOString(booking.finishedTime);
-                    
+
                     setFormData({
                         patientId: booking.patientId || '',
                         doctorId: booking.doctorId || '',
@@ -1579,20 +1579,20 @@ export default function Bookings() {
             } catch (error) {
                 console.error('Error fetching booking details:', error);
                 toast.error(t('booking_load_error'));
-                
+
                 // Fallback to using the data from the table
                 const startTime = safeDateToISOString(booking.startTime);
                 const finishedTime = safeDateToISOString(booking.finishedTime);
-                
+
                 // Get patient details from patients list
                 const patient = patients.find(p => p.id === booking.patientId);
-                const patientName = patient 
+                const patientName = patient
                     ? [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ')
                     : '';
                 const patientPhone = patient ? (patient.phone || patient.phone1 || patient.login || '') : '';
                 const patientGender = patient ? normalizeGenderValue(patient.gender || '') : '';
                 const patientBirthDate = patient ? (patient.birthDate || '') : '';
-                
+
                 setFormData({
                     patientId: booking.patientId || '',
                     patientName: patientName,
@@ -1687,7 +1687,7 @@ export default function Bookings() {
                     ? (value === '' ? null : (isNaN(value) ? value : parseInt(value)))
                     : value
             };
-            
+
             // Reset dependent categories when parent changes
             if (name === 'topCategoryId') {
                 newData.categoryId = null;
@@ -1704,7 +1704,7 @@ export default function Bookings() {
                     newData.price = newData.priceElectronic;
                 }
             }
-            
+
             // When doctor is selected, fetch doctor's categories
             if (name === 'doctorId' && value) {
                 fetchDoctorCategories(value);
@@ -1713,7 +1713,7 @@ export default function Bookings() {
                 newData.categoryId = null;
                 newData.lowCategoryId = null;
             }
-            
+
             // When low category is selected, fetch price and time slots
             if (name === 'lowCategoryId' && value && newData.doctorId) {
                 const lowCat = lowCategories.find(lc => lc.id === value || String(lc.id) === String(value));
@@ -1723,7 +1723,7 @@ export default function Bookings() {
                 // Fetch available time slots with current date
                 fetchAvailableTimeSlots(newData.doctorId, value);
             }
-            
+
             // When payment method changes, update statusPayment
             if (name === 'paymentMethod') {
                 if (value === 'electronic') {
@@ -1735,12 +1735,12 @@ export default function Bookings() {
                     newData.statusPayment = (newData.priceElectronic || 0) > 0 ? 0 : 1;
                 }
             }
-            
+
             // When priceElectronic changes in mixed mode, update statusPayment
             if (name === 'priceElectronic' && prev.paymentMethod === 'mixed') {
                 newData.statusPayment = (newData.priceElectronic || 0) > 0 ? 0 : 1;
             }
-            
+
             return newData;
         });
     };
@@ -1760,7 +1760,7 @@ export default function Bookings() {
                 ...prev,
                 paymentMethod: value,
             };
-            
+
             // Update statusPayment based on payment method
             if (value === 'electronic') {
                 newData.statusPayment = 0; // Elektron to'lov har doim to'lanmagan
@@ -1772,7 +1772,7 @@ export default function Bookings() {
             } else {
                 newData.statusPayment = 0;
             }
-            
+
             return newData;
         });
     };
@@ -1793,7 +1793,7 @@ export default function Bookings() {
             if (!patientId && formData.patientName && formData.patientName.trim()) {
                 // Patient not found, create new one (phone is optional, will be generated if not provided)
                 const newPatientId = await createPatientIfNotExists(
-                    formData.patientName, 
+                    formData.patientName,
                     formData.patientPhone,
                     formData.patientGender,
                     formData.patientBirthDate
@@ -1929,10 +1929,10 @@ export default function Bookings() {
             }
         } catch (error) {
             console.error('Error saving booking:', error);
-            const errorMessage = error.response?.data?.resultNote || 
-                               error.response?.data?.message || 
-                               error.message || 
-                               t('booking_save_error');
+            const errorMessage = error.response?.data?.resultNote ||
+                error.response?.data?.message ||
+                error.message ||
+                t('booking_save_error');
             toast.error(errorMessage);
         }
     };
@@ -1944,12 +1944,12 @@ export default function Bookings() {
 
     const handleDeleteConfirm = async () => {
         if (!bookingToDelete) return;
-        
+
         try {
             const response = await api.post('/api/booking/delete', {
                 id: bookingToDelete.id,
             });
-            
+
             if (response.data.resultCode === 0) {
                 toast.success(t('booking_delete_success'));
                 fetchBookings();
@@ -1974,16 +1974,16 @@ export default function Bookings() {
             toast.error('Bron ID topilmadi');
             return;
         }
-        
+
         setLoadingQr(true);
         setQrDialogOpen(true);
         setQrCodeUrl('');
-        
+
         try {
             const response = await api.post('/api/payme/generatePaymentUrl', {
                 bookingId: booking.id
             });
-            
+
             if (response.data.resultCode === 0) {
                 const paymentUrl = response.data.data?.paymentUrl || response.data.data?.url || '';
                 if (paymentUrl) {
@@ -2001,10 +2001,10 @@ export default function Bookings() {
             }
         } catch (error) {
             console.error('Error generating QR code:', error);
-            const errorMessage = error.response?.data?.resultNote || 
-                               error.response?.data?.message || 
-                               error.message || 
-                               'QR code yaratishda xatolik yuz berdi';
+            const errorMessage = error.response?.data?.resultNote ||
+                error.response?.data?.message ||
+                error.message ||
+                'QR code yaratishda xatolik yuz berdi';
             toast.error(errorMessage);
             setQrDialogOpen(false);
         } finally {
@@ -2046,11 +2046,11 @@ export default function Bookings() {
                 // Find index in filteredBookings array
                 const index = filteredBookings.findIndex(row => {
                     // Compare IDs (handle both string and number types)
-                    return row.id === params.row.id || 
-                           String(row.id) === String(params.row.id) ||
-                           (row.id && params.row.id && String(row.id).trim() === String(params.row.id).trim());
+                    return row.id === params.row.id ||
+                        String(row.id) === String(params.row.id) ||
+                        (row.id && params.row.id && String(row.id).trim() === String(params.row.id).trim());
                 });
-                
+
                 if (index === -1) {
                     // If not found, try using API
                     try {
@@ -2062,7 +2062,7 @@ export default function Bookings() {
                             return (
                                 <Typography variant="body2" fontWeight="600" color="text.secondary">
                                     {rowNumber}
-                </Typography>
+                                </Typography>
                             );
                         }
                     } catch (error) {
@@ -2074,12 +2074,12 @@ export default function Bookings() {
                         </Typography>
                     );
                 }
-                
+
                 // Calculate row number with pagination
                 const page = paginationModel.page;
                 const pageSize = paginationModel.pageSize;
                 const rowNumber = page * pageSize + index + 1;
-                
+
                 return (
                     <Typography variant="body2" fontWeight="600" color="text.secondary">
                         {rowNumber}
@@ -2189,7 +2189,7 @@ export default function Bookings() {
                     <IconButton
                         size="small"
                         onClick={() => handleCheckClick(params.row)}
-                        sx={{ 
+                        sx={{
                             color: 'primary.main',
                             bgcolor: 'rgba(102, 126, 234, 0.1)',
                             '&:hover': {
@@ -2206,30 +2206,30 @@ export default function Bookings() {
                         disabled={
                             (() => {
                                 const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
-                                                     userData?.user_type?.toLowerCase() === 'superadmin';
+                                    userData?.user_type?.toLowerCase() === 'superadmin';
                                 // Superadmin can edit everything
                                 if (isSuperAdmin) return false;
                                 // Non-superadmin: can edit only PC bookings that are unpaid
                                 return params.row.bookType === 'TG' || params.row.statusPayment === 1;
                             })()
                         }
-                        sx={{ 
+                        sx={{
                             color: (() => {
                                 const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
-                                                     userData?.user_type?.toLowerCase() === 'superadmin';
+                                    userData?.user_type?.toLowerCase() === 'superadmin';
                                 if (isSuperAdmin) return 'warning.main';
                                 return (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'grey.500' : 'warning.main';
                             })(),
                             bgcolor: (() => {
                                 const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
-                                                     userData?.user_type?.toLowerCase() === 'superadmin';
+                                    userData?.user_type?.toLowerCase() === 'superadmin';
                                 if (isSuperAdmin) return 'rgba(255, 152, 0, 0.1)';
                                 return (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.1)';
                             })(),
                             '&:hover': {
                                 bgcolor: (() => {
                                     const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
-                                                         userData?.user_type?.toLowerCase() === 'superadmin';
+                                        userData?.user_type?.toLowerCase() === 'superadmin';
                                     if (isSuperAdmin) return 'rgba(255, 152, 0, 0.2)';
                                     return (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.2)';
                                 })(),
@@ -2259,7 +2259,7 @@ export default function Bookings() {
                             }
                         }}
                         disabled={params.row.statusPayment === 1}
-                        sx={{ 
+                        sx={{
                             color: params.row.statusPayment === 1 ? 'grey.500' : 'success.main',
                             bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.1)',
                             '&:hover': {
@@ -2275,25 +2275,25 @@ export default function Bookings() {
                         <QrCodeIcon fontSize="small" />
                     </IconButton>
                     {isSuperAdmin && (
-                    <IconButton
-                        size="small"
-                        onClick={() => handleDeleteClick(params.row)}
-                        disabled={params.row.statusPayment === 1}
-                        sx={{ 
-                            color: params.row.statusPayment === 1 ? 'grey.500' : 'error.main',
-                            bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
-                            '&:hover': {
-                                bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
-                            },
-                            '&.Mui-disabled': {
-                                color: 'grey.500',
-                                bgcolor: 'rgba(158, 158, 158, 0.1)',
-                            },
-                        }}
-                        title={params.row.statusPayment === 1 ? 'To\'lov to\'langan, bronni ochirib bo\'lmaydi' : 'Bronni ochirish'}
-                    >
-                        <DeleteIcon fontSize="small" />
-                    </IconButton>
+                        <IconButton
+                            size="small"
+                            onClick={() => handleDeleteClick(params.row)}
+                            disabled={params.row.statusPayment === 1}
+                            sx={{
+                                color: params.row.statusPayment === 1 ? 'grey.500' : 'error.main',
+                                bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
+                                '&:hover': {
+                                    bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
+                                },
+                                '&.Mui-disabled': {
+                                    color: 'grey.500',
+                                    bgcolor: 'rgba(158, 158, 158, 0.1)',
+                                },
+                            }}
+                            title={params.row.statusPayment === 1 ? 'To\'lov to\'langan, bronni ochirib bo\'lmaydi' : 'Bronni ochirish'}
+                        >
+                            <DeleteIcon fontSize="small" />
+                        </IconButton>
                     )}
                 </Box>
             ),
@@ -2331,14 +2331,14 @@ export default function Bookings() {
                 onMenuItemClick={handleMenuItemClick}
             >
                 {/* Content */}
-                <Box sx={{ 
+                <Box sx={{
                     flex: 1,
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 2
                 }}>
                     {/* Filters */}
-                    <Paper elevation={0} sx={{ 
+                    <Paper elevation={0} sx={{
                         p: 3,
                         borderRadius: 3,
                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
@@ -2347,178 +2347,178 @@ export default function Bookings() {
                         WebkitBackdropFilter: 'blur(20px) saturate(180%)',
                         boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
                     }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                                <FilterIcon sx={{ mr: 1, color: 'primary.main' }} />
-                                <Typography variant="h6" fontWeight="600">
-                                    {t('booking_date_range')}
-                                </Typography>
-                            </Box>
-                            <Grid container spacing={2} alignItems="center">
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <TextField
-                                        fullWidth
-                                        label={t('booking_date_from')}
-                                        type="date"
-                                        name="dateFrom"
-                                        value={filters.dateFrom}
-                                        onChange={handleFilterChange}
-                                        InputLabelProps={{ shrink: true }}
-                                        sx={{
-                                            '& .MuiOutlinedInput-root': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                borderRadius: '12px',
-                                                transition: 'all 0.3s ease',
-                                                '&:hover': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                    },
-                                                },
-                                                '&.Mui-focused': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                        borderWidth: '2px',
-                                                    },
-                                                },
-                                            },
-                                            '& .MuiInputLabel-root': {
-                                                '&.Mui-focused': {
-                                                    color: theme.colors.primary,
-                                                },
-                                            },
-                                        }}
-                                    />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <TextField
-                                        fullWidth
-                                        label={t('booking_date_to')}
-                                        type="date"
-                                        name="dateTo"
-                                        value={filters.dateTo}
-                                        onChange={handleFilterChange}
-                                        InputLabelProps={{ shrink: true }}
-                                        sx={{
-                                            '& .MuiOutlinedInput-root': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                borderRadius: '12px',
-                                                transition: 'all 0.3s ease',
-                                                '&:hover': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                    },
-                                                },
-                                                '&.Mui-focused': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                        borderWidth: '2px',
-                                                    },
-                                                },
-                                            },
-                                            '& .MuiInputLabel-root': {
-                                                '&.Mui-focused': {
-                                                    color: theme.colors.primary,
-                                                },
-                                            },
-                                        }}
-                                    />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={2}>
-                                    <FormControl fullWidth>
-                                        <InputLabel>{t('booking_filter_status')}</InputLabel>
-                                        <Select
-                                            name="status"
-                                            value={filters.status}
-                                            onChange={handleFilterChange}
-                                            label={t('booking_filter_status')}
-                                            sx={{
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                borderRadius: '12px',
-                                                transition: 'all 0.3s ease',
-                                                '&:hover': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                    },
-                                                },
-                                                '&.Mui-focused': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                        borderWidth: '2px',
-                                                    },
-                                                },
-                                            }}
-                                        >
-                                            <MenuItem value="all">{t('booking_all_status')}</MenuItem>
-                                            <MenuItem value="0">{t('booking_status_created')}</MenuItem>
-                                            <MenuItem value="1">{t('booking_status_completed')}</MenuItem>
-                                            <MenuItem value="2">{t('booking_status_cancelled')}</MenuItem>
-                                            <MenuItem value="3">{t('booking_status_arrived')}</MenuItem>
-                                        </Select>
-                                    </FormControl>
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={2}>
-                                    <FormControl fullWidth>
-                                        <InputLabel>{t('booking_filter_payment')}</InputLabel>
-                                        <Select
-                                            name="statusPayment"
-                                            value={filters.statusPayment}
-                                            onChange={handleFilterChange}
-                                            label={t('booking_filter_payment')}
-                                            sx={{
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                borderRadius: '12px',
-                                                transition: 'all 0.3s ease',
-                                                '&:hover': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                    },
-                                                },
-                                                '&.Mui-focused': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                        borderWidth: '2px',
-                                                    },
-                                                },
-                                            }}
-                                        >
-                                            <MenuItem value="all">{t('booking_all_payment')}</MenuItem>
-                                            <MenuItem value="0">{t('booking_payment_pending')}</MenuItem>
-                                            <MenuItem value="1">{t('booking_payment_paid')}</MenuItem>
-                                        </Select>
-                                    </FormControl>
-                                </Grid>
-                                <Grid item xs={12} sm={12} md={2} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                    <Button
-                                        variant="contained"
-                                        onClick={handleDateFilterChange}
-                                        sx={{
-                                            height: '56px',
-                                            minWidth: '160px',
-                                            width: '100%',
-                                            maxWidth: '200px',
-                                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                            <FilterIcon sx={{ mr: 1, color: 'primary.main' }} />
+                            <Typography variant="h6" fontWeight="600">
+                                {t('booking_date_range')}
+                            </Typography>
+                        </Box>
+                        <Grid container spacing={2} alignItems="center">
+                            <Grid item xs={12} sm={6} md={3}>
+                                <TextField
+                                    fullWidth
+                                    label={t('booking_date_from')}
+                                    type="date"
+                                    name="dateFrom"
+                                    value={filters.dateFrom}
+                                    onChange={handleFilterChange}
+                                    InputLabelProps={{ shrink: true }}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
                                             '&:hover': {
-                                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={3}>
+                                <TextField
+                                    fullWidth
+                                    label={t('booking_date_to')}
+                                    type="date"
+                                    name="dateTo"
+                                    value={filters.dateTo}
+                                    onChange={handleFilterChange}
+                                    InputLabelProps={{ shrink: true }}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
+                                />
+                            </Grid>
+                            <Grid item xs={12} sm={6} md={2}>
+                                <FormControl fullWidth>
+                                    <InputLabel>{t('booking_filter_status')}</InputLabel>
+                                    <Select
+                                        name="status"
+                                        value={filters.status}
+                                        onChange={handleFilterChange}
+                                        label={t('booking_filter_status')}
+                                        sx={{
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
                                             },
                                         }}
                                     >
-                                        {t('search')}
-                                    </Button>
-                                </Grid>
+                                        <MenuItem value="all">{t('booking_all_status')}</MenuItem>
+                                        <MenuItem value="0">{t('booking_status_created')}</MenuItem>
+                                        <MenuItem value="1">{t('booking_status_completed')}</MenuItem>
+                                        <MenuItem value="2">{t('booking_status_cancelled')}</MenuItem>
+                                        <MenuItem value="3">{t('booking_status_arrived')}</MenuItem>
+                                    </Select>
+                                </FormControl>
                             </Grid>
-                        </Paper>
+                            <Grid item xs={12} sm={6} md={2}>
+                                <FormControl fullWidth>
+                                    <InputLabel>{t('booking_filter_payment')}</InputLabel>
+                                    <Select
+                                        name="statusPayment"
+                                        value={filters.statusPayment}
+                                        onChange={handleFilterChange}
+                                        label={t('booking_filter_payment')}
+                                        sx={{
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        }}
+                                    >
+                                        <MenuItem value="all">{t('booking_all_payment')}</MenuItem>
+                                        <MenuItem value="0">{t('booking_payment_pending')}</MenuItem>
+                                        <MenuItem value="1">{t('booking_payment_paid')}</MenuItem>
+                                    </Select>
+                                </FormControl>
+                            </Grid>
+                            <Grid item xs={12} sm={12} md={2} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <Button
+                                    variant="contained"
+                                    onClick={handleDateFilterChange}
+                                    sx={{
+                                        height: '56px',
+                                        minWidth: '160px',
+                                        width: '100%',
+                                        maxWidth: '200px',
+                                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                        borderRadius: '12px',
+                                        '&:hover': {
+                                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                        },
+                                    }}
+                                >
+                                    {t('search')}
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </Paper>
 
                     {/* Bookings DataGrid */}
-                    <Paper elevation={0} sx={{ 
-                        borderRadius: 3, 
+                    <Paper elevation={0} sx={{
+                        borderRadius: 3,
                         overflow: 'hidden',
                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
                         background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
@@ -2526,8 +2526,8 @@ export default function Bookings() {
                         WebkitBackdropFilter: 'blur(20px) saturate(180%)',
                         boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
                     }}>
-                        <Box sx={{ 
-                            px: 3, 
+                        <Box sx={{
+                            px: 3,
                             py: 2,
                             borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -2535,13 +2535,13 @@ export default function Bookings() {
                             alignItems: 'center',
                             justifyContent: 'space-between'
                         }}>
-                                <Typography variant="h6" fontWeight="600" color="text.primary">
-                                    {t('booking_list')}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    {t('booking_total', { count: filteredBookings.length })}
-                                </Typography>
-                            </Box>
+                            <Typography variant="h6" fontWeight="600" color="text.primary">
+                                {t('booking_list')}
+                            </Typography>
+                            <Typography variant="body2" color="text.secondary">
+                                {t('booking_total', { count: filteredBookings.length })}
+                            </Typography>
+                        </Box>
 
                         {/* Search Field */}
                         <Box sx={{ px: 3, py: 2, borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}` }}>
@@ -2576,9 +2576,9 @@ export default function Bookings() {
                                 }}
                             />
                         </Box>
-                        
+
                         {/* DataGrid */}
-                        <Box sx={{ 
+                        <Box sx={{
                             height: 'auto',
                             minHeight: 400,
                             maxHeight: 'calc(100vh - 400px)',
@@ -2649,18 +2649,18 @@ export default function Bookings() {
                                         },
                                     },
                                 }}
-                                    localeText={{
-                                        footerRowSelected: (count) => `${count} ta tanlangan`,
-                                        footerTotalRows: 'Jami qatorlar:',
-                                        noRowsLabel: t('booking_no_data'),
-                                        errorOverlayDefaultLabel: 'Xatolik yuz berdi',
-                                        MuiTablePagination: {
-                                            labelRowsPerPage: 'Sahifada:',
-                                            labelDisplayedRows: ({ from, to, count }) => 
-                                                `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
-                                        },
-                                    }}
-                                />
+                                localeText={{
+                                    footerRowSelected: (count) => `${count} ta tanlangan`,
+                                    footerTotalRows: 'Jami qatorlar:',
+                                    noRowsLabel: t('booking_no_data'),
+                                    errorOverlayDefaultLabel: 'Xatolik yuz berdi',
+                                    MuiTablePagination: {
+                                        labelRowsPerPage: 'Sahifada:',
+                                        labelDisplayedRows: ({ from, to, count }) =>
+                                            `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
+                                    },
+                                }}
+                            />
                         </Box>
                     </Paper>
                 </Box>
@@ -2708,19 +2708,19 @@ export default function Bookings() {
                 }}
             >
                 <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-                    <Box sx={{ 
+                    <Box sx={{
                         px: 3,
                         py: 2,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
-                    color: 'text.primary',
-                }}>
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        color: 'text.primary',
+                    }}>
                         <Typography variant="h6" fontWeight={600}>
-                    {dialogMode === 'create' && t('booking_create_title')}
-                    {dialogMode === 'edit' && t('booking_edit_title')}
-                    {dialogMode === 'view' && t('booking_view_title')}
+                            {dialogMode === 'create' && t('booking_create_title')}
+                            {dialogMode === 'edit' && t('booking_edit_title')}
+                            {dialogMode === 'view' && t('booking_view_title')}
                         </Typography>
                         <IconButton onClick={handleCloseDialog} size="small">
                             <CloseIcon />
@@ -2728,797 +2728,797 @@ export default function Bookings() {
                     </Box>
                     <Divider />
                     <Box ref={servicePanelRef} sx={{ flex: 1, overflowY: 'auto', px: 3, py: 2 }}>
-                    {dialogLoading ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-                            <CircularProgress />
-                            <Typography sx={{ ml: 2 }}>{t('loading')}</Typography>
-                        </Box>
-                    ) : (
-                        <Grid container spacing={2} sx={{ mt: 1 }}>
-                            <Grid item xs={12}>
-                                <Paper sx={{
-                                    p: 2,
-                                    borderRadius: '12px',
-                                    background: isDark
-                                        ? `linear-gradient(180deg, ${theme.colors.surface} 0%, rgba(26, 26, 26, 0.9) 100%)`
-                                        : `linear-gradient(180deg, #ffffff 0%, ${theme.colors.primary}08 100%)`,
-                                    border: isDark
-                                        ? `1px solid ${theme.colors.primary}30`
-                                        : `1px solid ${theme.colors.primary}20`,
-                                    boxShadow: isDark
-                                        ? '0 10px 28px rgba(0, 0, 0, 0.35)'
-                                        : `0 10px 28px ${theme.colors.primary}20`,
-                                }}>
-                                    <Grid container spacing={2}>
-                                        {/* Row 1: Bemor FISH, Telefon, Bemor jinsi, Tug'ilgan kun */}
-                                        <Grid item xs={12} sm={3}>
-                                <Autocomplete
-                                    freeSolo
-                                    options={patients}
-                                    getOptionLabel={(option) => {
-                                        if (typeof option === 'string') return option;
-                                        const phone = option.phone || option.phone1 || option.login || '';
-                                        const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
-                                        return phone ? `${phone} - ${name}` : name;
-                                    }}
-                                    filterOptions={(options, params) => {
-                                        const { inputValue } = params;
-                                        const searchTerm = (inputValue || '').toLowerCase().trim();
-                                        
-                                        // If no search term, return all options
-                                        if (!searchTerm) {
-                                            return options;
-                                        }
-                                        
-                                        // Filter options based on search term
-                                        return options.filter(option => {
-                                            const phone = (option.phone || option.phone1 || option.login || '').toLowerCase();
-                                            const lastname = (option.lastname || '').toLowerCase();
-                                            const firstname = (option.firstname || '').toLowerCase();
-                                            const middlename = (option.middlename || '').toLowerCase();
-                                            const fullName = [option.lastname, option.firstname, option.middlename]
-                                                .filter(Boolean)
-                                                .join(' ')
-                                                .toLowerCase();
-                                            
-                                            // Search in phone, full name, or individual name parts
-                                            return phone.includes(searchTerm) || 
-                                                   fullName.includes(searchTerm) ||
-                                                   lastname.includes(searchTerm) ||
-                                                   firstname.includes(searchTerm) ||
-                                                   middlename.includes(searchTerm);
-                                        });
-                                    }}
-                                    value={formData.patientId ? patients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) : patientSearchValue}
-                                    inputValue={patientSearchValue}
-                                    onInputChange={(event, newInputValue, reason) => {
-                                        setPatientSearchValue(newInputValue);
-                                        // Always update patient name when user types, unless selecting from list
-                                        if (reason !== 'reset') {
-                                            if (newInputValue && newInputValue.trim()) {
-                                                setFormData(prev => ({
-                                                    ...prev,
-                                                    patientId: '', // Clear patient ID when typing free text
-                                                    patientName: newInputValue.trim()
-                                                }));
-                                            } else {
-                                                // If user clears the input, reset patient data
-                                                setFormData(prev => ({ ...prev, patientId: '', patientName: '', patientPhone: '' }));
-                                            }
-                                        }
-                                    }}
-                                    onChange={(event, newValue, reason) => {
-                                        if (newValue && typeof newValue === 'object' && newValue.id) {
-                                            // Patient selected from list - fill phone, gender, and birthDate automatically
-                                            let patientPhone = newValue.phone || newValue.phone1 || newValue.login || '';
-                                            // Agar + belgisi bo'lmasa, qo'shish
-                                            if (patientPhone && !patientPhone.startsWith('+')) {
-                                                patientPhone = '+' + patientPhone;
-                                            }
-                                            const patientName = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
-                                            const patientGender = normalizeGenderValue(newValue.gender || '');
-                                            const patientBirthDate = newValue.birthDate || '';
-
-                                            setFormData(prev => ({
-                                                ...prev,
-                                                patientId: newValue.id,
-                                                patientName: patientName,
-                                                patientPhone: patientPhone,
-                                                patientGender: patientGender,
-                                                patientBirthDate: patientBirthDate
-                                            }));
-                                            setPatientSearchValue(patientName || '');
-                                        } else if (typeof newValue === 'string') {
-                                            // User typed a new name - keep it for creating new patient
-                                            setFormData(prev => ({
-                                                ...prev,
-                                                patientId: '',
-                                                patientName: newValue,
-                                                // Keep phone if already entered, otherwise leave empty
-                                                patientPhone: prev.patientPhone || '',
-                                                // Clear gender and birthDate for new patient
-                                                patientGender: '',
-                                                patientBirthDate: ''
-                                            }));
-                                            setPatientSearchValue(newValue);
-                                        } else {
-                                            // User cleared selection
-                                            setFormData(prev => ({
-                                                ...prev,
-                                                patientId: '',
-                                                patientName: '',
-                                                patientPhone: '',
-                                                patientGender: '',
-                                                patientBirthDate: ''
-                                            }));
-                                            setPatientSearchValue('');
-                                        }
-                                    }}
-                                        disabled={dialogMode === 'view'}
-                                    renderInput={(params) => (
-                                        <TextField
-                                            {...params}
-                                            label="Bemor FISH *"
-                                            error={!!validationErrors.patientId}
-                                            helperText={validationErrors.patientId || 'Bemor tanlang yoki yangi bemor FISH ni kiriting'}
-                                            placeholder="Bemor qidirish yoki FISH kiriting"
-                                                    size="small"
-                                        sx={{
-                                            '& .MuiOutlinedInput-root': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                            borderRadius: '10px',
-                                                transition: 'all 0.3s ease',
-                                                '&:hover': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                    },
-                                                },
-                                                '&.Mui-focused': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                        borderWidth: '2px',
-                                                    },
-                                                },
-                                            },
-                                            '& .MuiInputLabel-root': {
-                                                '&.Mui-focused': {
-                                                    color: theme.colors.primary,
-                                                },
-                                            },
-                                        }}
-                                        />
-                                    )}
-                                    renderOption={(props, option) => {
-                                        const phone = option.phone || option.phone1 || option.login || '';
-                                        const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
-                                        const displayText = phone ? `${phone} - ${name}` : name;
-                                        return (
-                                            <li {...props} key={option.id}>
-                                                {displayText}
-                                            </li>
-                                        );
-                                    }}
-                                />
-                            </Grid>
-                                        <Grid item xs={12} sm={3}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    label="Telefon *"
-                                    name="patientPhone"
-                                    value={formData.patientPhone}
-                                    onChange={(e) => {
-                                        
-                                        let value = e.target.value;
-                                        // Remove all non-digit characters except +
-                                        value = value.replace(/[^\d+]/g, '');
-                                        
-                                        // Ensure it starts with +998
-                                        if (!value.startsWith('+998')) {
-                                            if (value.startsWith('998')) {
-                                                value = '+' + value;
-                                            } else if (value.startsWith('+')) {
-                                                // If starts with + but not +998, keep only +
-                                                value = '+998';
-                                            } else {
-                                                value = '+998' + value;
-                                            }
-                                        }
-                                        
-                                        // Limit to +998 + 9 digits = 13 characters total
-                                        if (value.length > 13) {
-                                            value = value.substring(0, 13);
-                                        }
-                                        
-                                        setFormData(prev => ({ ...prev, patientPhone: value }));
-                                    }}
-                                    onBlur={(e) => {
-                                        const value = e.target.value;
-                                        // Validate on blur
-                                        if (value) {
-                                            if (!value.startsWith('+998') || value.length !== 13) {
-                                                setValidationErrors(prev => ({
-                                                    ...prev,
-                                                    patientPhone: 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak (12 ta raqam)'
-                                                }));
-                                            } else {
-                                                // Check if all characters after +998 are digits
-                                                const digits = value.substring(4);
-                                                if (!/^\d{9}$/.test(digits)) {
-                                                    setValidationErrors(prev => ({
-                                                        ...prev,
-                                                        patientPhone: 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak (12 ta raqam)'
-                                                    }));
-                                                } else {
-                                                    setValidationErrors(prev => {
-                                                        const newErrors = { ...prev };
-                                                        delete newErrors.patientPhone;
-                                                        return newErrors;
-                                                    });
-                                                }
-                                            }
-                                        } else {
-                                            // Phone is optional for new patients, remove any phone validation error
-                                            setValidationErrors(prev => {
-                                                const newErrors = { ...prev };
-                                                delete newErrors.patientPhone;
-                                                return newErrors;
-                                            });
-                                        }
-                                    }}
-                                    disabled={dialogMode === 'view'}
-                                    required
-                                    error={!!validationErrors.patientPhone}
-                                    helperText={
-                                        validationErrors.patientPhone ||
-                                        (formData.patientId ? 'Telefon raqami avtomatik to\'ldirildi' : 'Yangi bemor uchun telefon raqami (login sifatida ishlatiladi)')
-                                    }
-                                    placeholder="+998901234567"
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: formData.patientId
-                                                ? (isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9')
-                                                : (isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5'),
-                                            borderRadius: '10px',
-                                            '&:hover': {
-                                                backgroundColor: formData.patientId
-                                                    ? (isDark ? hexToRgba(theme.colors.success, 0.2) : '#e8f5e9')
-                                                    : (isDark ? hexToRgba(theme.colors.primary, 0.12) : '#eeeeee'),
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            },
-                                        },
-                                    }}
-                                />
-                            </Grid>
-                                        <Grid item xs={12} sm={3}>
-                                            <FormControl
-                                                fullWidth
-                                                sx={{
-                                                    '& .MuiOutlinedInput-root': {
-                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5',
-                                                        borderRadius: '10px',
-                                                        '&:hover': {
-                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : '#eeeeee',
-                                                        },
-                                                        '&.Mui-focused': {
-                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                        },
-                                                    },
-                                                }}
-                                            >
-                                    <InputLabel>Bemor jinsi</InputLabel>
-                                    <Select
-                                                    size="small"
-                                        name="patientGender"
-                                        value={formData.patientGender}
-                                        onChange={handleInputChange}
-                                        disabled={dialogMode === 'view'}
-                                        label="Bemor jinsi"
-                                        sx={{
-                                                        '& .MuiSelect-select': {
-                                                            textAlign: 'center',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            minHeight: 36,
-                                            },
-                                        }}
-                                    >
-                                        <MenuItem value="Erkak">Erkak</MenuItem>
-                                        <MenuItem value="Ayol">Ayol</MenuItem>
-                                    </Select>
-                                </FormControl>
-                            </Grid>
-                                        <Grid item xs={12} sm={3}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    label="Tug'ilgan kuni"
-                                    name="patientBirthDate"
-                                    type="date"
-                                    value={formData.patientBirthDate}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    InputLabelProps={{
-                                        shrink: true,
-                                    }}
-                                    helperText={formData.patientId ? 'Tug\'ilgan kuni avtomatik to\'ldirildi' : 'Yangi bemor uchun tug\'ilgan kuni'}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: formData.patientId
-                                                ? (isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9')
-                                                : (isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5'),
-                                            borderRadius: '10px',
-                                            '&:hover': {
-                                                backgroundColor: formData.patientId
-                                                    ? (isDark ? hexToRgba(theme.colors.success, 0.2) : '#e8f5e9')
-                                                    : (isDark ? hexToRgba(theme.colors.primary, 0.12) : '#eeeeee'),
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                            },
-                                        },
-                                    }}
-                                />
-                            </Grid>
-                                        {/* Row 2: Payment method */}
-                                        <Grid item xs={12} sm={9}>
-                                <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
-                                    <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
-                                        To'lov usuli *
-                                    </FormLabel>
-                                    <RadioGroup
-                                        row
-                                        name="paymentMethod"
-                                        value={formData.paymentMethod}
-                                        onChange={handlePaymentMethodChange}
-                                    >
-                                        <FormControlLabel value="cash" control={<Radio />} label="Naqd" />
-                                        <FormControlLabel value="card" control={<Radio />} label="Bank kartasi" />
-                                        <FormControlLabel value="electronic" control={<Radio />} label="Elektron" />
-                                        <FormControlLabel value="mixed" control={<Radio />} label="Aralash" />
-                                    </RadioGroup>
-                                    {validationErrors.paymentMethod && (
-                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                            {validationErrors.paymentMethod}
-                                        </Typography>
-                                    )}
-                                </FormControl>
-                            </Grid>
-                                        <Grid item xs={12} sm={3}>
-                                            <Autocomplete
-                                                size="small"
-                                                options={partners}
-                                                getOptionLabel={(option) => {
-                                                    if (typeof option === 'string') return option;
-                                                    return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
-                                                }}
-                                                value={formData.partnerId
-                                                    ? partners.find((p) => String(p.id) === String(formData.partnerId)) || null
-                                                    : null}
-                                                onChange={(event, newValue) => {
-                                                    const nextPartnerId = newValue?.id || '';
-                                                    setFormData((prev) => ({ ...prev, partnerId: nextPartnerId }));
-                                                    setSelectedServiceRows((prev) =>
-                                                        prev.map((row) => ({
-                                                            ...row,
-                                                            partnerId: nextPartnerId || row.partnerId,
-                                                        }))
-                                                    );
-                                                }}
-                                                renderInput={(params) => (
-                                                    <TextField
-                                                        {...params}
-                                                        label="Hamkor"
-                                                        placeholder="Hamkorni tanlang"
-                                                        size="small"
-                                                    />
-                                                )}
-                                            />
-                                        </Grid>
-                                        {/* Row 3: Mixed Payment - Show price inputs */}
-                            {formData.paymentMethod === 'mixed' && (
-                                <>
-                            <Grid item xs={12} sm={4}>
-                                        <TextField
-                                                        size="small"
-                                            fullWidth
-                                            label="Naqd narx"
-                                            type="number"
-                                            name="priceCash"
-                                            value={formData.priceCash}
-                                        onChange={handleInputChange}
-                                        disabled={dialogMode === 'view'}
-                                        sx={{
-                                            '& .MuiOutlinedInput-root': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                                borderRadius: '10px',
-                                                transition: 'all 0.3s ease',
-                                                '&:hover': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                    },
-                                                },
-                                                '&.Mui-focused': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                    '& .MuiOutlinedInput-notchedOutline': {
-                                                        borderColor: theme.colors.primary,
-                                                        borderWidth: '2px',
-                                                    },
-                                                },
-                                            },
-                                            '& .MuiInputLabel-root': {
-                                                '&.Mui-focused': {
-                                                    color: theme.colors.primary,
-                                                },
-                                            },
-                                        }}
-                                        />
-                            </Grid>
-                            <Grid item xs={12} sm={4}>
-                                <TextField
-                                                        size="small"
-                                    fullWidth
-                                            label="Bank kartasi narx"
-                                    type="number"
-                                            name="priceCard"
-                                            value={formData.priceCard}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                                borderRadius: '10px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        },
-                                        '& .MuiInputLabel-root': {
-                                            '&.Mui-focused': {
-                                                color: theme.colors.primary,
-                                            },
-                                        },
-                                    }}
-                                />
-                            </Grid>
-                                    <Grid item xs={12} sm={4}>
-                                <TextField
-                                                        size="small"
-                                    fullWidth
-                                            label="Elektron narx"
-                                            type="number"
-                                            name="priceElectronic"
-                                            value={formData.priceElectronic}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                                borderRadius: '10px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        },
-                                        '& .MuiInputLabel-root': {
-                                            '&.Mui-focused': {
-                                                color: theme.colors.primary,
-                                            },
-                                        },
-                                    }}
-                                />
-                            </Grid>
-                                </>
-                            )}
-                                        {/* Row 4: Tavsif */}
-                            <Grid item xs={12}>
-                                <TextField
-                                    fullWidth
-                                    label={t('booking_description')}
-                                    name="description"
-                                    value={formData.description}
-                                    onChange={handleInputChange}
-                                    disabled={dialogMode === 'view'}
-                                    multiline
-                                    rows={3}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        },
-                                        '& .MuiInputLabel-root': {
-                                            '&.Mui-focused': {
-                                                color: theme.colors.primary,
-                                            },
-                                        },
-                                    }}
-                                />
-                            </Grid>
-                        </Grid>
-                                </Paper>
-                            </Grid>
-                            <Popover
-                                open={Boolean(servicePickerAnchor)}
-                                anchorEl={servicePickerAnchor}
-                                onClose={handleCloseServicePicker}
-                                anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-                                transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-                                marginThreshold={24}
-                                PaperProps={{
-                                    sx: {
+                        {dialogLoading ? (
+                            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+                                <CircularProgress />
+                                <Typography sx={{ ml: 2 }}>{t('loading')}</Typography>
+                            </Box>
+                        ) : (
+                            <Grid container spacing={2} sx={{ mt: 1 }}>
+                                <Grid item xs={12}>
+                                    <Paper sx={{
                                         p: 2,
-                                        borderRadius: 2,
-                                        minWidth: 420,
-                                        maxWidth: 420,
-                                    },
-                                }}
-                            >
-                                {(() => {
-                                    if (!servicePickerRowId) return null;
-                                    const allowedDoctorIds = doctorIdsByLowCategory[String(servicePickerRowId)];
-                                    const doctorOptions = allowedDoctorIds
-                                        ? doctors.filter((doc) => allowedDoctorIds.includes(String(doc.id)))
-                                        : doctors;
-                                    const currentRow = selectedServiceRows.find((row) => row.id === String(servicePickerRowId));
-                                    return (
-                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                            <Autocomplete
-                                                size="small"
-                                                options={doctorOptions}
-                                                getOptionLabel={(option) => {
-                                                    if (typeof option === 'string') return option;
-                                                    return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
-                                                }}
-                                                value={currentRow?.doctorId
-                                                    ? doctorOptions.find((d) => String(d.id) === String(currentRow.doctorId)) || null
-                                                    : null}
-                                                onChange={(event, newValue) => {
-                                                    handleSelectDoctorForService(servicePickerRowId, newValue?.id || '');
-                                                }}
-                                                renderInput={(params) => (
-                                                    <TextField
-                                                        {...params}
-                                                        placeholder="Shifokorni tanlang"
-                                                        fullWidth
-                                                    />
-                                                )}
-                                            />
-                                            {servicePickerLoading ? (
-                                                <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}>
-                                                    <CircularProgress size={18} />
-                                                </Box>
-                                            ) : (
-                                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                                    {servicePickerTimes.length === 0 ? (
-                                                        <Typography variant="body2" color="text.secondary">
-                                                            Bo'sh vaqt topilmadi
-                                                        </Typography>
-                                                    ) : (
-                                                        servicePickerTimes.map((slot) => (
-                                                            <Button
-                                                                key={slot}
-                                                                size="small"
-                                                                variant="outlined"
-                                                                onClick={() => {
-                                                                    updateServiceRow(servicePickerRowId, { timeSlot: slot });
-                                                                    skipServiceRemoveOnCloseRef.current = true;
-                                                                    handleCloseServicePicker();
-                                                                }}
-                                                                sx={{ textTransform: 'none', fontWeight: 500, minWidth: 64 }}
-                                                            >
-                                                                {slot}
-                                                            </Button>
-                                                        ))
-                                                    )}
-                                                </Box>
-                                            )}
-                                        </Box>
-                                    );
-                                })()}
-                            </Popover>
+                                        borderRadius: '12px',
+                                        background: isDark
+                                            ? `linear-gradient(180deg, ${theme.colors.surface} 0%, rgba(26, 26, 26, 0.9) 100%)`
+                                            : `linear-gradient(180deg, #ffffff 0%, ${theme.colors.primary}08 100%)`,
+                                        border: isDark
+                                            ? `1px solid ${theme.colors.primary}30`
+                                            : `1px solid ${theme.colors.primary}20`,
+                                        boxShadow: isDark
+                                            ? '0 10px 28px rgba(0, 0, 0, 0.35)'
+                                            : `0 10px 28px ${theme.colors.primary}20`,
+                                    }}>
+                                        <Grid container spacing={2}>
+                                            {/* Row 1: Bemor FISH, Telefon, Bemor jinsi, Tug'ilgan kun */}
+                                            <Grid item xs={12} sm={3}>
+                                                <Autocomplete
+                                                    freeSolo
+                                                    options={patients}
+                                                    getOptionLabel={(option) => {
+                                                        if (typeof option === 'string') return option;
+                                                        const phone = option.phone || option.phone1 || option.login || '';
+                                                        const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
+                                                        return phone ? `${phone} - ${name}` : name;
+                                                    }}
+                                                    filterOptions={(options, params) => {
+                                                        const { inputValue } = params;
+                                                        const searchTerm = (inputValue || '').toLowerCase().trim();
 
-                            <Grid item xs={12} />
-
-                            {/* Row 5: Xizmatlar tanlash UI */}
-                            <Grid item xs={12}>
-                                <Paper sx={{
-                                    p: 2,
-                                    borderRadius: '12px',
-                                    background: isDark
-                                        ? `linear-gradient(180deg, ${theme.colors.surface} 0%, rgba(26, 26, 26, 0.9) 100%)`
-                                        : `linear-gradient(180deg, #ffffff 0%, ${theme.colors.primary}08 100%)`,
-                                    border: isDark
-                                        ? `1px solid ${theme.colors.primary}30`
-                                        : `1px solid ${theme.colors.primary}20`,
-                                    boxShadow: isDark
-                                        ? '0 10px 28px rgba(0, 0, 0, 0.35)'
-                                        : `0 10px 28px ${theme.colors.primary}20`,
-                                }}>
-                                    <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>
-                                        Xizmatlar
-                                    </Typography>
-                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-                                            {filteredTopCategoriesForServices.map((topCat) => {
-                                                const isActive = String(selectedServiceTopCategory) === String(topCat.id);
-                                                return (
-                                                    <Button
-                                                        key={topCat.id}
-                                                        size="small"
-                                                        variant={isActive ? 'contained' : 'outlined'}
-                                                        onClick={() => {
-                                                            if (isViewMode) return;
-                                                            setSelectedServiceTopCategory(topCat.id);
-                                                            setSelectedServiceCategory(null);
-                                                        }}
-                                                        disabled={isViewMode}
-                                                        sx={{ textTransform: 'none', fontWeight: 500 }}
-                                                    >
-                                                        {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
-                                                    </Button>
-                                                );
-                                            })}
-                                            <TextField
-                                                size="small"
-                                                placeholder={i18n.language === 'ru' ? 'Поиск' : 'Qidiruv'}
-                                                value={serviceSearchText}
-                                                onChange={(e) => setServiceSearchText(e.target.value)}
-                                                disabled={isViewMode}
-                                                InputProps={{
-                                                    startAdornment: (
-                                                        <InputAdornment position="start">
-                                                            <SearchIcon fontSize="small" />
-                                                        </InputAdornment>
-                                                    ),
-                                                }}
-                                                sx={{ minWidth: 320, ml: 'auto' }}
-                                            />
-                                        </Box>
-                                        <Box>
-                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                                {filteredCategoriesForServices
-                                                    .filter((cat) => {
-                                                        if (selectedServiceTopCategory) {
-                                                            return lowCategories.some(
-                                                                (lowCat) =>
-                                                                    String(lowCat.topCategoryId) === String(selectedServiceTopCategory) &&
-                                                                    String(lowCat.categoryId) === String(cat.id)
-                                                            );
+                                                        // If no search term, return all options
+                                                        if (!searchTerm) {
+                                                            return options;
                                                         }
-                                                        return lowCategories.some((lowCat) => String(lowCat.categoryId) === String(cat.id));
-                                                    })
-                                                    .map((cat) => {
-                                                        const isActive = String(selectedServiceCategory) === String(cat.id);
-                                                        return (
-                                                            <Button
-                                                                key={cat.id}
-                                                                size="small"
-                                                                variant={isActive ? 'contained' : 'outlined'}
-                                                                onClick={() => !isViewMode && setSelectedServiceCategory(cat.id)}
-                                                                disabled={isViewMode}
-                                                                sx={{ textTransform: 'none', fontWeight: 500 }}
-                                                            >
-                                                                {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
-                                                            </Button>
-                                                        );
-                                                    })}
-                                            </Box>
-                                        </Box>
-                                        <Box>
-                                        <Box sx={{
-                                            display: 'grid',
-                                            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-                                            gridAutoRows: 'max-content',
-                                            alignContent: 'flex-start',
-                                            alignItems: 'start',
-                                            justifyItems: 'start',
-                                            columnGap: 1.5,
-                                            rowGap: 0.75,
-                                        }}>
-                                                {filteredLowCategoriesForServices.map((lowCat) => {
-                                                    const isActive = selectedServiceRows.some((row) => row.id === String(lowCat.id));
-                                                    return (
-                                                        <Box
-                                                            key={lowCat.id}
-                                                        onClick={(event) => handleServiceClick(lowCat, event)}
+
+                                                        // Filter options based on search term
+                                                        return options.filter(option => {
+                                                            const phone = (option.phone || option.phone1 || option.login || '').toLowerCase();
+                                                            const lastname = (option.lastname || '').toLowerCase();
+                                                            const firstname = (option.firstname || '').toLowerCase();
+                                                            const middlename = (option.middlename || '').toLowerCase();
+                                                            const fullName = [option.lastname, option.firstname, option.middlename]
+                                                                .filter(Boolean)
+                                                                .join(' ')
+                                                                .toLowerCase();
+
+                                                            // Search in phone, full name, or individual name parts
+                                                            return phone.includes(searchTerm) ||
+                                                                fullName.includes(searchTerm) ||
+                                                                lastname.includes(searchTerm) ||
+                                                                firstname.includes(searchTerm) ||
+                                                                middlename.includes(searchTerm);
+                                                        });
+                                                    }}
+                                                    value={formData.patientId ? patients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) : patientSearchValue}
+                                                    inputValue={patientSearchValue}
+                                                    onInputChange={(event, newInputValue, reason) => {
+                                                        setPatientSearchValue(newInputValue);
+                                                        // Always update patient name when user types, unless selecting from list
+                                                        if (reason !== 'reset') {
+                                                            if (newInputValue && newInputValue.trim()) {
+                                                                setFormData(prev => ({
+                                                                    ...prev,
+                                                                    patientId: '', // Clear patient ID when typing free text
+                                                                    patientName: newInputValue.trim()
+                                                                }));
+                                                            } else {
+                                                                // If user clears the input, reset patient data
+                                                                setFormData(prev => ({ ...prev, patientId: '', patientName: '', patientPhone: '' }));
+                                                            }
+                                                        }
+                                                    }}
+                                                    onChange={(event, newValue, reason) => {
+                                                        if (newValue && typeof newValue === 'object' && newValue.id) {
+                                                            // Patient selected from list - fill phone, gender, and birthDate automatically
+                                                            let patientPhone = newValue.phone || newValue.phone1 || newValue.login || '';
+                                                            // Agar + belgisi bo'lmasa, qo'shish
+                                                            if (patientPhone && !patientPhone.startsWith('+')) {
+                                                                patientPhone = '+' + patientPhone;
+                                                            }
+                                                            const patientName = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
+                                                            const patientGender = normalizeGenderValue(newValue.gender || '');
+                                                            const patientBirthDate = newValue.birthDate || '';
+
+                                                            setFormData(prev => ({
+                                                                ...prev,
+                                                                patientId: newValue.id,
+                                                                patientName: patientName,
+                                                                patientPhone: patientPhone,
+                                                                patientGender: patientGender,
+                                                                patientBirthDate: patientBirthDate
+                                                            }));
+                                                            setPatientSearchValue(patientName || '');
+                                                        } else if (typeof newValue === 'string') {
+                                                            // User typed a new name - keep it for creating new patient
+                                                            setFormData(prev => ({
+                                                                ...prev,
+                                                                patientId: '',
+                                                                patientName: newValue,
+                                                                // Keep phone if already entered, otherwise leave empty
+                                                                patientPhone: prev.patientPhone || '',
+                                                                // Clear gender and birthDate for new patient
+                                                                patientGender: '',
+                                                                patientBirthDate: ''
+                                                            }));
+                                                            setPatientSearchValue(newValue);
+                                                        } else {
+                                                            // User cleared selection
+                                                            setFormData(prev => ({
+                                                                ...prev,
+                                                                patientId: '',
+                                                                patientName: '',
+                                                                patientPhone: '',
+                                                                patientGender: '',
+                                                                patientBirthDate: ''
+                                                            }));
+                                                            setPatientSearchValue('');
+                                                        }
+                                                    }}
+                                                    disabled={dialogMode === 'view'}
+                                                    renderInput={(params) => (
+                                                        <TextField
+                                                            {...params}
+                                                            label="Bemor FISH *"
+                                                            error={!!validationErrors.patientId}
+                                                            helperText={validationErrors.patientId || 'Bemor tanlang yoki yangi bemor FISH ni kiriting'}
+                                                            placeholder="Bemor qidirish yoki FISH kiriting"
+                                                            size="small"
                                                             sx={{
+                                                                '& .MuiOutlinedInput-root': {
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                                    borderRadius: '10px',
+                                                                    transition: 'all 0.3s ease',
+                                                                    '&:hover': {
+                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                                            borderColor: theme.colors.primary,
+                                                                        },
+                                                                    },
+                                                                    '&.Mui-focused': {
+                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                                            borderColor: theme.colors.primary,
+                                                                            borderWidth: '2px',
+                                                                        },
+                                                                    },
+                                                                },
+                                                                '& .MuiInputLabel-root': {
+                                                                    '&.Mui-focused': {
+                                                                        color: theme.colors.primary,
+                                                                    },
+                                                                },
+                                                            }}
+                                                        />
+                                                    )}
+                                                    renderOption={(props, option) => {
+                                                        const phone = option.phone || option.phone1 || option.login || '';
+                                                        const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
+                                                        const displayText = phone ? `${phone} - ${name}` : name;
+                                                        return (
+                                                            <li {...props} key={option.id}>
+                                                                {displayText}
+                                                            </li>
+                                                        );
+                                                    }}
+                                                />
+                                            </Grid>
+                                            <Grid item xs={12} sm={3}>
+                                                <TextField
+                                                    size="small"
+                                                    fullWidth
+                                                    label="Telefon *"
+                                                    name="patientPhone"
+                                                    value={formData.patientPhone}
+                                                    onChange={(e) => {
+
+                                                        let value = e.target.value;
+                                                        // Remove all non-digit characters except +
+                                                        value = value.replace(/[^\d+]/g, '');
+
+                                                        // Ensure it starts with +998
+                                                        if (!value.startsWith('+998')) {
+                                                            if (value.startsWith('998')) {
+                                                                value = '+' + value;
+                                                            } else if (value.startsWith('+')) {
+                                                                // If starts with + but not +998, keep only +
+                                                                value = '+998';
+                                                            } else {
+                                                                value = '+998' + value;
+                                                            }
+                                                        }
+
+                                                        // Limit to +998 + 9 digits = 13 characters total
+                                                        if (value.length > 13) {
+                                                            value = value.substring(0, 13);
+                                                        }
+
+                                                        setFormData(prev => ({ ...prev, patientPhone: value }));
+                                                    }}
+                                                    onBlur={(e) => {
+                                                        const value = e.target.value;
+                                                        // Validate on blur
+                                                        if (value) {
+                                                            if (!value.startsWith('+998') || value.length !== 13) {
+                                                                setValidationErrors(prev => ({
+                                                                    ...prev,
+                                                                    patientPhone: 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak (12 ta raqam)'
+                                                                }));
+                                                            } else {
+                                                                // Check if all characters after +998 are digits
+                                                                const digits = value.substring(4);
+                                                                if (!/^\d{9}$/.test(digits)) {
+                                                                    setValidationErrors(prev => ({
+                                                                        ...prev,
+                                                                        patientPhone: 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak (12 ta raqam)'
+                                                                    }));
+                                                                } else {
+                                                                    setValidationErrors(prev => {
+                                                                        const newErrors = { ...prev };
+                                                                        delete newErrors.patientPhone;
+                                                                        return newErrors;
+                                                                    });
+                                                                }
+                                                            }
+                                                        } else {
+                                                            // Phone is optional for new patients, remove any phone validation error
+                                                            setValidationErrors(prev => {
+                                                                const newErrors = { ...prev };
+                                                                delete newErrors.patientPhone;
+                                                                return newErrors;
+                                                            });
+                                                        }
+                                                    }}
+                                                    disabled={dialogMode === 'view'}
+                                                    required
+                                                    error={!!validationErrors.patientPhone}
+                                                    helperText={
+                                                        validationErrors.patientPhone ||
+                                                        (formData.patientId ? 'Telefon raqami avtomatik to\'ldirildi' : 'Yangi bemor uchun telefon raqami (login sifatida ishlatiladi)')
+                                                    }
+                                                    placeholder="+998901234567"
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            backgroundColor: formData.patientId
+                                                                ? (isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9')
+                                                                : (isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5'),
+                                                            borderRadius: '10px',
+                                                            '&:hover': {
+                                                                backgroundColor: formData.patientId
+                                                                    ? (isDark ? hexToRgba(theme.colors.success, 0.2) : '#e8f5e9')
+                                                                    : (isDark ? hexToRgba(theme.colors.primary, 0.12) : '#eeeeee'),
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                            },
+                                                        },
+                                                    }}
+                                                />
+                                            </Grid>
+                                            <Grid item xs={12} sm={3}>
+                                                <FormControl
+                                                    fullWidth
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5',
+                                                            borderRadius: '10px',
+                                                            '&:hover': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : '#eeeeee',
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                            },
+                                                        },
+                                                    }}
+                                                >
+                                                    <InputLabel>Bemor jinsi</InputLabel>
+                                                    <Select
+                                                        size="small"
+                                                        name="patientGender"
+                                                        value={formData.patientGender}
+                                                        onChange={handleInputChange}
+                                                        disabled={dialogMode === 'view'}
+                                                        label="Bemor jinsi"
+                                                        sx={{
+                                                            '& .MuiSelect-select': {
+                                                                textAlign: 'center',
                                                                 display: 'flex',
                                                                 alignItems: 'center',
-                                                                gap: 0.5,
-                                                                p: 0.2,
-                                                                minHeight: 26,
-                                                                cursor: isViewMode ? 'default' : 'pointer',
+                                                                minHeight: 36,
+                                                            },
+                                                        }}
+                                                    >
+                                                        <MenuItem value="Erkak">Erkak</MenuItem>
+                                                        <MenuItem value="Ayol">Ayol</MenuItem>
+                                                    </Select>
+                                                </FormControl>
+                                            </Grid>
+                                            <Grid item xs={12} sm={3}>
+                                                <TextField
+                                                    size="small"
+                                                    fullWidth
+                                                    label="Tug'ilgan kuni"
+                                                    name="patientBirthDate"
+                                                    type="date"
+                                                    value={formData.patientBirthDate}
+                                                    onChange={handleInputChange}
+                                                    disabled={dialogMode === 'view'}
+                                                    InputLabelProps={{
+                                                        shrink: true,
+                                                    }}
+                                                    helperText={formData.patientId ? 'Tug\'ilgan kuni avtomatik to\'ldirildi' : 'Yangi bemor uchun tug\'ilgan kuni'}
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            backgroundColor: formData.patientId
+                                                                ? (isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9')
+                                                                : (isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5'),
+                                                            borderRadius: '10px',
+                                                            '&:hover': {
+                                                                backgroundColor: formData.patientId
+                                                                    ? (isDark ? hexToRgba(theme.colors.success, 0.2) : '#e8f5e9')
+                                                                    : (isDark ? hexToRgba(theme.colors.primary, 0.12) : '#eeeeee'),
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                            },
+                                                        },
+                                                    }}
+                                                />
+                                            </Grid>
+                                            {/* Row 2: Payment method */}
+                                            <Grid item xs={12} sm={9}>
+                                                <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
+                                                    <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
+                                                        To'lov usuli *
+                                                    </FormLabel>
+                                                    <RadioGroup
+                                                        row
+                                                        name="paymentMethod"
+                                                        value={formData.paymentMethod}
+                                                        onChange={handlePaymentMethodChange}
+                                                    >
+                                                        <FormControlLabel value="cash" control={<Radio />} label="Naqd" />
+                                                        <FormControlLabel value="card" control={<Radio />} label="Bank kartasi" />
+                                                        <FormControlLabel value="electronic" control={<Radio />} label="Elektron" />
+                                                        <FormControlLabel value="mixed" control={<Radio />} label="Aralash" />
+                                                    </RadioGroup>
+                                                    {validationErrors.paymentMethod && (
+                                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                                                            {validationErrors.paymentMethod}
+                                                        </Typography>
+                                                    )}
+                                                </FormControl>
+                                            </Grid>
+                                            <Grid item xs={12} sm={3}>
+                                                <Autocomplete
+                                                    size="small"
+                                                    options={partners}
+                                                    getOptionLabel={(option) => {
+                                                        if (typeof option === 'string') return option;
+                                                        return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
+                                                    }}
+                                                    value={formData.partnerId
+                                                        ? partners.find((p) => String(p.id) === String(formData.partnerId)) || null
+                                                        : null}
+                                                    onChange={(event, newValue) => {
+                                                        const nextPartnerId = newValue?.id || '';
+                                                        setFormData((prev) => ({ ...prev, partnerId: nextPartnerId }));
+                                                        setSelectedServiceRows((prev) =>
+                                                            prev.map((row) => ({
+                                                                ...row,
+                                                                partnerId: nextPartnerId || row.partnerId,
+                                                            }))
+                                                        );
+                                                    }}
+                                                    renderInput={(params) => (
+                                                        <TextField
+                                                            {...params}
+                                                            label="Hamkor"
+                                                            placeholder="Hamkorni tanlang"
+                                                            size="small"
+                                                        />
+                                                    )}
+                                                />
+                                            </Grid>
+                                            {/* Row 3: Mixed Payment - Show price inputs */}
+                                            {formData.paymentMethod === 'mixed' && (
+                                                <>
+                                                    <Grid item xs={12} sm={4}>
+                                                        <TextField
+                                                            size="small"
+                                                            fullWidth
+                                                            label="Naqd narx"
+                                                            type="number"
+                                                            name="priceCash"
+                                                            value={formData.priceCash}
+                                                            onChange={handleInputChange}
+                                                            disabled={dialogMode === 'view'}
+                                                            sx={{
+                                                                '& .MuiOutlinedInput-root': {
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                                    borderRadius: '10px',
+                                                                    transition: 'all 0.3s ease',
+                                                                    '&:hover': {
+                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                                            borderColor: theme.colors.primary,
+                                                                        },
+                                                                    },
+                                                                    '&.Mui-focused': {
+                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                                            borderColor: theme.colors.primary,
+                                                                            borderWidth: '2px',
+                                                                        },
+                                                                    },
+                                                                },
+                                                                '& .MuiInputLabel-root': {
+                                                                    '&.Mui-focused': {
+                                                                        color: theme.colors.primary,
+                                                                    },
+                                                                },
                                                             }}
+                                                        />
+                                                    </Grid>
+                                                    <Grid item xs={12} sm={4}>
+                                                        <TextField
+                                                            size="small"
+                                                            fullWidth
+                                                            label="Bank kartasi narx"
+                                                            type="number"
+                                                            name="priceCard"
+                                                            value={formData.priceCard}
+                                                            onChange={handleInputChange}
+                                                            disabled={dialogMode === 'view'}
+                                                            sx={{
+                                                                '& .MuiOutlinedInput-root': {
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                                    borderRadius: '10px',
+                                                                    transition: 'all 0.3s ease',
+                                                                    '&:hover': {
+                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                                            borderColor: theme.colors.primary,
+                                                                        },
+                                                                    },
+                                                                    '&.Mui-focused': {
+                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                                            borderColor: theme.colors.primary,
+                                                                            borderWidth: '2px',
+                                                                        },
+                                                                    },
+                                                                },
+                                                                '& .MuiInputLabel-root': {
+                                                                    '&.Mui-focused': {
+                                                                        color: theme.colors.primary,
+                                                                    },
+                                                                },
+                                                            }}
+                                                        />
+                                                    </Grid>
+                                                    <Grid item xs={12} sm={4}>
+                                                        <TextField
+                                                            size="small"
+                                                            fullWidth
+                                                            label="Elektron narx"
+                                                            type="number"
+                                                            name="priceElectronic"
+                                                            value={formData.priceElectronic}
+                                                            onChange={handleInputChange}
+                                                            disabled={dialogMode === 'view'}
+                                                            sx={{
+                                                                '& .MuiOutlinedInput-root': {
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                                    borderRadius: '10px',
+                                                                    transition: 'all 0.3s ease',
+                                                                    '&:hover': {
+                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                                            borderColor: theme.colors.primary,
+                                                                        },
+                                                                    },
+                                                                    '&.Mui-focused': {
+                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                                            borderColor: theme.colors.primary,
+                                                                            borderWidth: '2px',
+                                                                        },
+                                                                    },
+                                                                },
+                                                                '& .MuiInputLabel-root': {
+                                                                    '&.Mui-focused': {
+                                                                        color: theme.colors.primary,
+                                                                    },
+                                                                },
+                                                            }}
+                                                        />
+                                                    </Grid>
+                                                </>
+                                            )}
+                                            {/* Row 4: Tavsif */}
+                                            <Grid item xs={12}>
+                                                <TextField
+                                                    fullWidth
+                                                    label={t('booking_description')}
+                                                    name="description"
+                                                    value={formData.description}
+                                                    onChange={handleInputChange}
+                                                    disabled={dialogMode === 'view'}
+                                                    multiline
+                                                    rows={3}
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                            borderRadius: '12px',
+                                                            transition: 'all 0.3s ease',
+                                                            '&:hover': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                },
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                    borderWidth: '2px',
+                                                                },
+                                                            },
+                                                        },
+                                                        '& .MuiInputLabel-root': {
+                                                            '&.Mui-focused': {
+                                                                color: theme.colors.primary,
+                                                            },
+                                                        },
+                                                    }}
+                                                />
+                                            </Grid>
+                                        </Grid>
+                                    </Paper>
+                                </Grid>
+                                <Popover
+                                    open={Boolean(servicePickerAnchor)}
+                                    anchorEl={servicePickerAnchor}
+                                    onClose={handleCloseServicePicker}
+                                    anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+                                    transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+                                    marginThreshold={24}
+                                    PaperProps={{
+                                        sx: {
+                                            p: 2,
+                                            borderRadius: 2,
+                                            minWidth: 420,
+                                            maxWidth: 420,
+                                        },
+                                    }}
+                                >
+                                    {(() => {
+                                        if (!servicePickerRowId) return null;
+                                        const allowedDoctorIds = doctorIdsByLowCategory[String(servicePickerRowId)];
+                                        const doctorOptions = allowedDoctorIds
+                                            ? doctors.filter((doc) => allowedDoctorIds.includes(String(doc.id)))
+                                            : doctors;
+                                        const currentRow = selectedServiceRows.find((row) => row.id === String(servicePickerRowId));
+                                        return (
+                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                                <Autocomplete
+                                                    size="small"
+                                                    options={doctorOptions}
+                                                    getOptionLabel={(option) => {
+                                                        if (typeof option === 'string') return option;
+                                                        return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
+                                                    }}
+                                                    value={currentRow?.doctorId
+                                                        ? doctorOptions.find((d) => String(d.id) === String(currentRow.doctorId)) || null
+                                                        : null}
+                                                    onChange={(event, newValue) => {
+                                                        handleSelectDoctorForService(servicePickerRowId, newValue?.id || '');
+                                                    }}
+                                                    renderInput={(params) => (
+                                                        <TextField
+                                                            {...params}
+                                                            placeholder="Shifokorni tanlang"
+                                                            fullWidth
+                                                        />
+                                                    )}
+                                                />
+                                                {servicePickerLoading ? (
+                                                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}>
+                                                        <CircularProgress size={18} />
+                                                    </Box>
+                                                ) : (
+                                                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                                        {servicePickerTimes.length === 0 ? (
+                                                            <Typography variant="body2" color="text.secondary">
+                                                                Bo'sh vaqt topilmadi
+                                                            </Typography>
+                                                        ) : (
+                                                            servicePickerTimes.map((slot) => (
+                                                                <Button
+                                                                    key={slot}
+                                                                    size="small"
+                                                                    variant="outlined"
+                                                                    onClick={() => {
+                                                                        updateServiceRow(servicePickerRowId, { timeSlot: slot });
+                                                                        skipServiceRemoveOnCloseRef.current = true;
+                                                                        handleCloseServicePicker();
+                                                                    }}
+                                                                    sx={{ textTransform: 'none', fontWeight: 500, minWidth: 64 }}
+                                                                >
+                                                                    {slot}
+                                                                </Button>
+                                                            ))
+                                                        )}
+                                                    </Box>
+                                                )}
+                                            </Box>
+                                        );
+                                    })()}
+                                </Popover>
+
+                                <Grid item xs={12} />
+
+                                {/* Row 5: Xizmatlar tanlash UI */}
+                                <Grid item xs={12}>
+                                    <Paper sx={{
+                                        p: 2,
+                                        borderRadius: '12px',
+                                        background: isDark
+                                            ? `linear-gradient(180deg, ${theme.colors.surface} 0%, rgba(26, 26, 26, 0.9) 100%)`
+                                            : `linear-gradient(180deg, #ffffff 0%, ${theme.colors.primary}08 100%)`,
+                                        border: isDark
+                                            ? `1px solid ${theme.colors.primary}30`
+                                            : `1px solid ${theme.colors.primary}20`,
+                                        boxShadow: isDark
+                                            ? '0 10px 28px rgba(0, 0, 0, 0.35)'
+                                            : `0 10px 28px ${theme.colors.primary}20`,
+                                    }}>
+                                        <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>
+                                            Xizmatlar
+                                        </Typography>
+                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                                                {filteredTopCategoriesForServices.map((topCat) => {
+                                                    const isActive = String(selectedServiceTopCategory) === String(topCat.id);
+                                                    return (
+                                                        <Button
+                                                            key={topCat.id}
+                                                            size="small"
+                                                            variant={isActive ? 'contained' : 'outlined'}
+                                                            onClick={() => {
+                                                                if (isViewMode) return;
+                                                                setSelectedServiceTopCategory(topCat.id);
+                                                                setSelectedServiceCategory(null);
+                                                            }}
+                                                            disabled={isViewMode}
+                                                            sx={{ textTransform: 'none', fontWeight: 500 }}
                                                         >
-                                                            <Box
-                                                                component="input"
-                                                                type="checkbox"
-                                                                checked={isActive}
-                                                                readOnly
-                                                                disabled={isViewMode}
-                                                                sx={{ width: 12, height: 12 }}
-                                                            />
-                                                            <Typography variant="body2" sx={{ fontSize: '0.72rem', fontWeight: 400 }}>
-                                                                {getLowCategoryDisplayName(lowCat)}
-                                                            </Typography>
-                                                            <Typography variant="body2" sx={{ fontSize: '0.7rem', fontWeight: 400, color: 'text.secondary' }}>
-                                                                {Number(lowCat.price1 || 0).toLocaleString('uz-UZ')}
-                                                            </Typography>
-                                                        </Box>
+                                                            {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
+                                                        </Button>
                                                     );
                                                 })}
+                                                <TextField
+                                                    size="small"
+                                                    placeholder={i18n.language === 'ru' ? 'Поиск' : 'Qidiruv'}
+                                                    value={serviceSearchText}
+                                                    onChange={(e) => setServiceSearchText(e.target.value)}
+                                                    disabled={isViewMode}
+                                                    InputProps={{
+                                                        startAdornment: (
+                                                            <InputAdornment position="start">
+                                                                <SearchIcon fontSize="small" />
+                                                            </InputAdornment>
+                                                        ),
+                                                    }}
+                                                    sx={{ minWidth: 320, ml: 'auto' }}
+                                                />
+                                            </Box>
+                                            <Box>
+                                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                                    {filteredCategoriesForServices
+                                                        .filter((cat) => {
+                                                            if (selectedServiceTopCategory) {
+                                                                return lowCategories.some(
+                                                                    (lowCat) =>
+                                                                        String(lowCat.topCategoryId) === String(selectedServiceTopCategory) &&
+                                                                        String(lowCat.categoryId) === String(cat.id)
+                                                                );
+                                                            }
+                                                            return lowCategories.some((lowCat) => String(lowCat.categoryId) === String(cat.id));
+                                                        })
+                                                        .map((cat) => {
+                                                            const isActive = String(selectedServiceCategory) === String(cat.id);
+                                                            return (
+                                                                <Button
+                                                                    key={cat.id}
+                                                                    size="small"
+                                                                    variant={isActive ? 'contained' : 'outlined'}
+                                                                    onClick={() => !isViewMode && setSelectedServiceCategory(cat.id)}
+                                                                    disabled={isViewMode}
+                                                                    sx={{ textTransform: 'none', fontWeight: 500 }}
+                                                                >
+                                                                    {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
+                                                                </Button>
+                                                            );
+                                                        })}
+                                                </Box>
+                                            </Box>
+                                            <Box>
+                                                <Box sx={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                                                    gridAutoRows: 'max-content',
+                                                    alignContent: 'flex-start',
+                                                    alignItems: 'start',
+                                                    justifyItems: 'start',
+                                                    columnGap: 1.5,
+                                                    rowGap: 0.75,
+                                                }}>
+                                                    {filteredLowCategoriesForServices.map((lowCat) => {
+                                                        const isActive = selectedServiceRows.some((row) => row.id === String(lowCat.id));
+                                                        return (
+                                                            <Box
+                                                                key={lowCat.id}
+                                                                onClick={(event) => handleServiceClick(lowCat, event)}
+                                                                sx={{
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    gap: 0.5,
+                                                                    p: 0.2,
+                                                                    minHeight: 26,
+                                                                    cursor: isViewMode ? 'default' : 'pointer',
+                                                                }}
+                                                            >
+                                                                <Box
+                                                                    component="input"
+                                                                    type="checkbox"
+                                                                    checked={isActive}
+                                                                    readOnly
+                                                                    disabled={isViewMode}
+                                                                    sx={{ width: 12, height: 12 }}
+                                                                />
+                                                                <Typography variant="body2" sx={{ fontSize: '0.72rem', fontWeight: 400 }}>
+                                                                    {getLowCategoryDisplayName(lowCat)}
+                                                                </Typography>
+                                                                <Typography variant="body2" sx={{ fontSize: '0.7rem', fontWeight: 400, color: 'text.secondary' }}>
+                                                                    {Number(lowCat.price1 || 0).toLocaleString('uz-UZ')}
+                                                                </Typography>
+                                                            </Box>
+                                                        );
+                                                    })}
+                                                </Box>
                                             </Box>
                                         </Box>
-                                    </Box>
-                                </Paper>
-                            </Grid>
+                                    </Paper>
+                                </Grid>
                             </Grid>
                         )}
                     </Box>
                     <Divider />
-                    <Box sx={{ 
+                    <Box sx={{
                         p: 3,
                         display: 'flex',
                         justifyContent: 'flex-end',
                         gap: 2,
-                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
-                }}>
-                    <Button onClick={handleCloseDialog}>
-                        {dialogMode === 'view' ? t('close') : t('cancel')}
-                    </Button>
-                    {dialogMode !== 'view' && (
-                        <Button
-                            variant="contained"
-                            onClick={handleSave}
-                            sx={{
-                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                                '&:hover': {
-                                    background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
-                                },
-                            }}
-                        >
-                            {t('save')}
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    }}>
+                        <Button onClick={handleCloseDialog}>
+                            {dialogMode === 'view' ? t('close') : t('cancel')}
                         </Button>
-                    )}
+                        {dialogMode !== 'view' && (
+                            <Button
+                                variant="contained"
+                                onClick={handleSave}
+                                sx={{
+                                    background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                    '&:hover': {
+                                        background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                    },
+                                }}
+                            >
+                                {t('save')}
+                            </Button>
+                        )}
                     </Box>
                 </Box>
             </Drawer>
@@ -3635,7 +3635,7 @@ export default function Bookings() {
                                             </Typography>
                                         </TableCell>
                                         <TableCell sx={{ minWidth: 200 }}>
-                                                <Autocomplete
+                                            <Autocomplete
                                                 size="small"
                                                 options={partners}
                                                 getOptionLabel={(option) => {
@@ -3649,8 +3649,8 @@ export default function Bookings() {
                                                     updateServiceRow(row.id, { partnerId: newValue?.id || '' });
                                                 }}
                                                 disabled={isViewMode}
-                                                    clearOnEscape
-                                                    clearIcon={<CloseIcon fontSize="small" />}
+                                                clearOnEscape
+                                                clearIcon={<CloseIcon fontSize="small" />}
                                                 renderInput={(params) => (
                                                     <TextField
                                                         {...params}
@@ -3690,7 +3690,7 @@ export default function Bookings() {
                 maxWidth="sm"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: '16px',
                         boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
                         backgroundColor: isDark ? theme.colors.surface : '#ffffff',
@@ -3698,16 +3698,16 @@ export default function Bookings() {
                     }
                 }}
             >
-                <DialogTitle sx={{ 
+                <DialogTitle sx={{
                     pb: 1,
                     background: `linear-gradient(135deg, ${theme.colors.error} 0%, ${theme.colors.errorDark} 100%)`,
                     color: 'white',
                     borderRadius: '16px 16px 0 0'
                 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Box sx={{ 
-                            bgcolor: 'rgba(255,255,255,0.2)', 
-                            borderRadius: '50%', 
+                        <Box sx={{
+                            bgcolor: 'rgba(255,255,255,0.2)',
+                            borderRadius: '50%',
                             p: 1,
                             display: 'flex',
                             alignItems: 'center',
@@ -3720,23 +3720,23 @@ export default function Bookings() {
                         </Typography>
                     </Box>
                 </DialogTitle>
-                
-                <DialogContent sx={{ 
-                    pt: 3, 
+
+                <DialogContent sx={{
+                    pt: 3,
                     pb: 2,
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                 }}>
                     <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
-                        {i18n.language === 'ru' 
+                        {i18n.language === 'ru'
                             ? 'Вы уверены, что хотите удалить бронирование?'
                             : 'Bronni o\'chirishni xohlaysizmi?'
                         }
                     </Typography>
                     {bookingToDelete && (
-                        <Box sx={{ 
-                            bgcolor: isDark ? hexToRgba(theme.colors.error, 0.15) : hexToRgba(theme.colors.error, 0.1), 
-                            borderRadius: '8px', 
+                        <Box sx={{
+                            bgcolor: isDark ? hexToRgba(theme.colors.error, 0.15) : hexToRgba(theme.colors.error, 0.1),
+                            borderRadius: '8px',
                             p: 2,
                             border: isDark ? `1px solid ${hexToRgba(theme.colors.error, 0.3)}` : `1px solid ${hexToRgba(theme.colors.error, 0.2)}`
                         }}>
@@ -3749,10 +3749,10 @@ export default function Bookings() {
                         </Box>
                     )}
                 </DialogContent>
-                
-                <DialogActions sx={{ 
-                    p: 3, 
-                    pt: 2, 
+
+                <DialogActions sx={{
+                    p: 3,
+                    pt: 2,
                     gap: 2,
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
@@ -3803,7 +3803,7 @@ export default function Bookings() {
                 maxWidth="sm"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: '16px',
                         boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
                         backgroundColor: isDark ? theme.colors.surface : '#ffffff',
@@ -3814,7 +3814,7 @@ export default function Bookings() {
                     }
                 }}
             >
-                <DialogTitle sx={{ 
+                <DialogTitle sx={{
                     pb: 1,
                     background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                     color: 'white',
@@ -3822,9 +3822,9 @@ export default function Bookings() {
                     flexShrink: 0
                 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Box sx={{ 
-                            bgcolor: 'rgba(255,255,255,0.2)', 
-                            borderRadius: '50%', 
+                        <Box sx={{
+                            bgcolor: 'rgba(255,255,255,0.2)',
+                            borderRadius: '50%',
                             p: 1,
                             display: 'flex',
                             alignItems: 'center',
@@ -3837,15 +3837,15 @@ export default function Bookings() {
                         </Typography>
                     </Box>
                 </DialogTitle>
-                
-                <DialogContent 
-                    sx={{ 
-                        pt: 3, 
+
+                <DialogContent
+                    sx={{
+                        pt: 3,
                         pb: 2,
                         backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                         color: 'text.primary',
-                        display: 'flex', 
-                        flexDirection: 'column', 
+                        display: 'flex',
+                        flexDirection: 'column',
                         alignItems: 'center',
                         overflow: 'hidden',
                         flex: '1 1 auto',
@@ -3861,9 +3861,9 @@ export default function Bookings() {
                         </Box>
                     ) : qrCodeUrl ? (
                         <>
-                            <Box sx={{ 
-                                p: 3, 
-                                bgcolor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03), 
+                            <Box sx={{
+                                p: 3,
+                                bgcolor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                 borderRadius: '12px',
                                 mb: 2,
                                 display: 'flex',
@@ -3871,21 +3871,21 @@ export default function Bookings() {
                                 alignItems: 'center',
                                 flexShrink: 0
                             }}>
-                                <QRCodeCanvas 
-                                    value={qrCodeUrl} 
-                                    size={280} 
-                                    level="H" 
+                                <QRCodeCanvas
+                                    value={qrCodeUrl}
+                                    size={280}
+                                    level="H"
                                     includeMargin={true}
                                     style={{ borderRadius: '8px' }}
                                 />
                             </Box>
-                            <Typography 
-                                variant="body2" 
-                                color="text.secondary" 
-                                sx={{ 
-                                    mt: 1, 
+                            <Typography
+                                variant="body2"
+                                color="text.secondary"
+                                sx={{
+                                    mt: 1,
                                     mb: 2,
-                                    textAlign: 'center', 
+                                    textAlign: 'center',
                                     wordBreak: 'break-all',
                                     px: 2,
                                     maxWidth: '100%',
@@ -3923,10 +3923,10 @@ export default function Bookings() {
                         </Typography>
                     )}
                 </DialogContent>
-                
-                <DialogActions sx={{ 
-                    p: 3, 
-                    pt: 2, 
+
+                <DialogActions sx={{
+                    p: 3,
+                    pt: 2,
                     flexShrink: 0,
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
@@ -3956,7 +3956,7 @@ export default function Bookings() {
                 maxWidth="sm"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: '16px',
                         boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
                         backgroundColor: isDark ? theme.colors.surface : '#ffffff',
@@ -3967,7 +3967,7 @@ export default function Bookings() {
                     }
                 }}
             >
-                <DialogTitle sx={{ 
+                <DialogTitle sx={{
                     pb: 1,
                     background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                     color: 'white',
@@ -3975,9 +3975,9 @@ export default function Bookings() {
                     flexShrink: 0
                 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Box sx={{ 
-                            bgcolor: 'rgba(255,255,255,0.2)', 
-                            borderRadius: '50%', 
+                        <Box sx={{
+                            bgcolor: 'rgba(255,255,255,0.2)',
+                            borderRadius: '50%',
                             p: 1,
                             display: 'flex',
                             alignItems: 'center',
@@ -3990,9 +3990,9 @@ export default function Bookings() {
                         </Typography>
                     </Box>
                 </DialogTitle>
-                
-                <DialogContent sx={{ 
-                    pt: 3, 
+
+                <DialogContent sx={{
+                    pt: 3,
                     pb: 2,
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
@@ -4014,113 +4014,117 @@ export default function Bookings() {
                                     <Box
                                         key={`${item.id || item.lowCategoryId || index}`}
                                         className="check-content"
-                            sx={{
-                                width: '100%',
-                                maxWidth: '400px',
-                                margin: '0 auto',
-                                fontFamily: 'monospace',
-                                fontSize: '14px',
-                                lineHeight: '1.4',
+                                        sx={{
+                                            width: '100%',
+                                            maxWidth: '400px',
+                                            margin: '0 auto',
+                                            fontFamily: 'monospace',
+                                            fontSize: '14px',
+                                            lineHeight: '1.4',
                                             pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
-                                '@media print': {
-                                    maxWidth: '100%',
-                                    margin: 0,
-                                    fontSize: '11px !important',
-                                    lineHeight: '1.3 !important',
+                                            breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
+                                            '@media print': {
+                                                maxWidth: '100%',
+                                                margin: 0,
+                                                fontSize: '11px !important',
+                                                lineHeight: '1.3 !important',
                                                 pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
+                                                breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
+                                                display: 'block !important',
+                                                visibility: 'visible !important',
                                             },
-                            }}
-                        >
-                            {/* Header with Date/Time */}
-                            <Box sx={{ textAlign: 'left', mb: 2, fontSize: '12px' }}>
-                                {(() => {
-                                    const now = new Date();
+                                        }}
+                                    >
+                                        {/* Header with Date/Time */}
+                                        <Box sx={{ textAlign: 'left', mb: 2, fontSize: '12px' }}>
+                                            {(() => {
+                                                const now = new Date();
                                                 const date = now.toLocaleDateString(checkLocale, {
-                                        day: '2-digit', 
-                                        month: '2-digit', 
+                                                    day: '2-digit',
+                                                    month: '2-digit',
                                                     year: 'numeric',
-                                    });
+                                                });
                                                 const time = now.toLocaleTimeString(checkLocale, {
-                                        hour: '2-digit', 
+                                                    hour: '2-digit',
                                                     minute: '2-digit',
-                                    });
-                                    return `${date}, ${time}`;
-                                })()}
-                            </Box>
+                                                });
+                                                return `${date}, ${time}`;
+                                            })()}
+                                        </Box>
 
-                            {/* Logo */}
-                            <Box sx={{ textAlign: 'center', mb: 2 }}>
-                                <Box
-                                    component="img"
-                                    src={logoImage}
-                                    alt="Logo"
-                                    sx={{
-                                        maxWidth: '120px',
-                                        height: 'auto',
-                                        '@media print': {
-                                            maxWidth: '35mm !important',
-                                            width: '35mm !important',
-                                            height: 'auto !important',
+                                        {/* Logo */}
+                                        <Box sx={{ textAlign: 'center', mb: 2 }}>
+                                            <Box
+                                                component="img"
+                                                src={logoImage}
+                                                alt="Logo"
+                                                sx={{
+                                                    maxWidth: '120px',
+                                                    height: 'auto',
+                                                    '@media print': {
+                                                        maxWidth: '35mm !important',
+                                                        width: '35mm !important',
+                                                        height: 'auto !important',
                                                     },
-                                    }}
-                                />
-                            </Box>
+                                                }}
+                                            />
+                                        </Box>
 
-                            {/* Clinic Information */}
-                            <Box sx={{ textAlign: 'center', mb: 2, fontSize: '13px' }}>
-                                <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
+                                        {/* Clinic Information */}
+                                        <Box sx={{ textAlign: 'center', mb: 2, fontSize: '13px' }}>
+                                            <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
                                                 {t('check_address_line1')}
-                                </Typography>
-                                <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
                                                 {t('check_address_line2')}
-                                </Typography>
-                                <Typography variant="body2">
+                                            </Typography>
+                                            <Typography variant="body2">
                                                 {t('check_phone')}: (90) 973 44 43
-                                </Typography>
-                            </Box>
+                                            </Typography>
+                                        </Box>
 
-                            {/* Separator */}
-                            <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+                                        {/* Separator */}
+                                        <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
 
-                            {/* Receipt Title */}
-                            <Typography 
-                                variant="h6" 
-                                sx={{ 
-                                    textAlign: 'center', 
-                                    fontWeight: 'bold', 
-                                    mb: 2,
+                                        {/* Receipt Title */}
+                                        <Typography
+                                            variant="h6"
+                                            sx={{
+                                                textAlign: 'center',
+                                                fontWeight: 'bold',
+                                                mb: 2,
                                                 fontSize: '16px',
-                                }}
-                            >
+                                            }}
+                                        >
                                             {t('check_title')}
-                            </Typography>
+                                        </Typography>
 
-                            {/* Patient Information */}
-                            <Box sx={{ mb: 2 }}>
-                                <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                        {/* Patient Information */}
+                                        <Box sx={{ mb: 2 }}>
+                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
                                                 {t('check_patient')}: {getPatientFullName(checkBooking.patientId)}
-                                </Typography>
-                                <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
                                                 {t('check_visit_time')}: {visitTime}
-                                </Typography>
-                                <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
                                                 {t('check_room')}: {roomText}
-                                </Typography>
-                                <Typography variant="body2" sx={{ mb: 0.5 }}>
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
                                                 {t('check_doctor')}: {getDoctorFullName(item.doctorId)}
-                                </Typography>
-                            </Box>
+                                            </Typography>
+                                        </Box>
 
-                            {/* Separator */}
-                            <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+                                        {/* Separator */}
+                                        <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
 
-                            {/* Service Table Header */}
+                                        {/* Service Table Header */}
                                         <Box
                                             sx={{
-                                display: 'flex', 
-                                justifyContent: 'space-between',
-                                mb: 1,
-                                fontWeight: 'bold',
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                mb: 1,
+                                                fontWeight: 'bold',
                                                 fontSize: '13px',
                                             }}
                                         >
@@ -4128,53 +4132,53 @@ export default function Bookings() {
                                             <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>{t('check_service')}</Typography>
                                             <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>{t('check_room_col')}</Typography>
                                             <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>{t('check_price')}</Typography>
-                            </Box>
+                                        </Box>
 
                                         <Box
                                             sx={{
-                                display: 'flex', 
-                                justifyContent: 'space-between',
-                                mb: 1,
-                                fontSize: '13px',
-                                '@media print': {
-                                    display: 'flex !important',
-                                    visibility: 'visible !important',
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                mb: 1,
+                                                fontSize: '13px',
+                                                '@media print': {
+                                                    display: 'flex !important',
+                                                    visibility: 'visible !important',
                                                 },
                                             }}
                                         >
                                             <Typography variant="body2" sx={{ width: '30px' }}>1</Typography>
                                             <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>
                                                 {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
-                                </Typography>
+                                            </Typography>
                                             <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>
                                                 {roomText}
                                             </Typography>
                                             <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>
                                                 {item.price ? item.price.toLocaleString() : '0'}
-                                </Typography>
-                            </Box>
+                                            </Typography>
+                                        </Box>
 
-                            {/* Separator */}
-                            <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+                                        {/* Separator */}
+                                        <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
 
-                            {/* Total */}
+                                        {/* Total */}
                                         <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '14px' }}>
                                             <Typography variant="body2">{t('check_total')}:</Typography>
-                                <Typography variant="body2">
+                                            <Typography variant="body2">
                                                 {item.price ? item.price.toLocaleString() : '0'} {t('sum')}
-                                </Typography>
-                            </Box>
+                                            </Typography>
+                                        </Box>
                                     </Box>
                                 );
                             })}
                         </Box>
                     )}
                 </DialogContent>
-                
-                <DialogActions sx={{ 
-                    p: 3, 
-                    pt: 2, 
-                    flexShrink: 0, 
+
+                <DialogActions sx={{
+                    p: 3,
+                    pt: 2,
+                    flexShrink: 0,
                     gap: 2,
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
@@ -4230,11 +4234,10 @@ export default function Bookings() {
                         visibility: hidden;
                     }
                     .MuiDialog-root {
-                        position: fixed !important;
+                        position: absolute !important;
                         top: 0 !important;
                         left: 0 !important;
-                        right: 0 !important;
-                        bottom: 0 !important;
+                        width: 100% !important;
                         margin: 0 !important;
                         padding: 0 !important;
                         z-index: 999999 !important;
@@ -4246,6 +4249,7 @@ export default function Bookings() {
                         position: static !important;
                         display: block !important;
                         height: auto !important;
+                        width: 100% !important;
                         overflow: visible !important;
                         visibility: visible !important;
                         padding: 0 !important;
@@ -4258,10 +4262,10 @@ export default function Bookings() {
                     .MuiDialog-paper {
                         position: static !important;
                         box-shadow: none !important;
-                        margin: 0 0 0 0 !important;
-                        max-width: 80mm !important;
-                        width: 80mm !important;
-                        min-width: 80mm !important;
+                        margin: 0 auto !important;
+                        max-width: none !important;
+                        width: 210mm !important;
+                        min-width: 210mm !important;
                         height: auto !important;
                         max-height: none !important;
                         border: none !important;
@@ -4270,6 +4274,7 @@ export default function Bookings() {
                         display: block !important;
                         transform: none !important;
                         padding: 0 !important;
+                        overflow: visible !important;
                     }
                     .MuiDialogTitle-root,
                     .MuiDialogActions-root {
@@ -4277,7 +4282,7 @@ export default function Bookings() {
                         visibility: hidden !important;
                     }
                     .MuiDialogContent-root {
-                        padding: 8mm 5mm !important;
+                        padding: 0 !important;
                         overflow: visible !important;
                         height: auto !important;
                         max-height: none !important;
@@ -4290,15 +4295,18 @@ export default function Bookings() {
                         position: relative !important;
                         left: 0 !important;
                         top: 0 !important;
-                        width: 100% !important;
-                        max-width: 100% !important;
-                        margin: 0 !important;
-                        padding: 0 !important;
-                        page-break-inside: avoid;
+                        width: 80mm !important;
+                        margin: 0 auto !important;
+                        padding: 10mm 0 !important;
                         visibility: visible !important;
                         display: block !important;
-                        font-size: 10px !important;
-                        line-height: 1.2 !important;
+                        page-break-after: always !important;
+                        break-after: page !important;
+                        page-break-inside: avoid !important;
+                    }
+                    .check-content:last-child {
+                        page-break-after: auto !important;
+                        break-after: auto !important;
                     }
                     .check-content * {
                         visibility: visible !important;
@@ -4319,14 +4327,14 @@ export default function Bookings() {
                         height: auto !important;
                     }
                     .check-content .MuiTypography-h6 {
-                        font-size: 12px !important;
+                        font-size: 14px !important;
                         font-weight: bold !important;
                     }
                     .check-content .MuiTypography-body2 {
-                        font-size: 10px !important;
+                        font-size: 12px !important;
                     }
                     .check-content .MuiBox-root[style*="fontSize"] {
-                        font-size: 10px !important;
+                        font-size: 11px !important;
                     }
                 }
             `}</style>
