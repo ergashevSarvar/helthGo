@@ -65,7 +65,8 @@ public class MedicalReportController {
      * GET /api/medical-report/by-patient/{patientId}
      */
     @GetMapping("/by-patient/{patientId}")
-    public ResponseEntity<ApiResponse<List<MedicalReport>>> getByPatientId(@PathVariable("patientId") String patientId) {
+    public ResponseEntity<ApiResponse<List<MedicalReport>>> getByPatientId(
+            @PathVariable("patientId") String patientId) {
         ApiResponse<List<MedicalReport>> response = medicalReportService.getByPatientId(patientId);
         return ResponseEntity.ok(response);
     }
@@ -109,28 +110,17 @@ public class MedicalReportController {
         try {
             System.out.println("=== PDF DATA REQUEST ===");
             System.out.println("Medical Report ID: " + id);
-            
-            ApiResponse<MedicalReport> response = medicalReportService.getPublicById(id);
-            
+
+            ApiResponse<Map<String, Object>> response = medicalReportService.getEnrichedPdfData(id);
+
             if (response.getResultCode() == 0 && response.getData() != null) {
-                MedicalReport report = response.getData();
-                
-                // PDF uchun barcha ma'lumotlarni tayyorlash
-                Map<String, Object> pdfData = new HashMap<>();
-                pdfData.put("id", report.getId());
-                pdfData.put("patientId", report.getPatientId());
-                pdfData.put("doctorId", report.getDoctorId());
-                pdfData.put("bookingId", report.getBookingId());
-                pdfData.put("content", report.getContent());
-                pdfData.put("isCompleted", report.getIsCompleted());
-                pdfData.put("createdAt", report.getInsTime());
-                
-                System.out.println("PDF data prepared successfully");
-                return ResponseEntity.ok(pdfData);
+                System.out.println("PDF data (enriched) prepared successfully");
+                return ResponseEntity.ok(response.getData());
             } else {
-                System.out.println("Medical report not found or not completed");
+                System.out.println("Medical report not found or not completed: " + response.getResultNote());
                 Map<String, Object> errorData = new HashMap<>();
-                errorData.put("error", "Xulosa topilmadi yoki hali yakunlanmagan");
+                errorData.put("error", response.getResultNote() != null ? response.getResultNote()
+                        : "Xulosa topilmadi yoki hali yakunlanmagan");
                 return ResponseEntity.status(404).body(errorData);
             }
         } catch (Exception e) {
@@ -143,4 +133,3 @@ public class MedicalReportController {
         }
     }
 }
-

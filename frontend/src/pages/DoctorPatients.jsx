@@ -1162,18 +1162,28 @@ export default function DoctorPatients() {
             }
             const safeFileBase = fileBase.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_');
 
-            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdf = new jsPDF({
+                orientation: 'p',
+                unit: 'mm',
+                format: 'a4',
+                compress: true
+            });
+
             for (let i = 0; i < pages.length; i += 1) {
                 const canvas = await html2canvas(pages[i], {
-                    scale: 2,
+                    scale: 1.5,
                     useCORS: true,
                     backgroundColor: '#ffffff',
+                    logging: false,
                 });
-                const imgData = canvas.toDataURL('image/png');
+
+                const imgData = canvas.toDataURL('image/jpeg', 0.8);
+
                 if (i > 0) {
                     pdf.addPage();
                 }
-                pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
+
+                pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
             }
             pdf.save(`${safeFileBase}.pdf`);
         } catch (error) {
@@ -2050,7 +2060,7 @@ export default function DoctorPatients() {
                                                     </Typography>
                                                     {(companyDetails?.phone1 || companyDetails?.phone2) && (
                                                         <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>
-                                                            Телефоны : {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}
+                                                            тел: {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}
                                                         </Typography>
                                                     )}
                                                 </Box>

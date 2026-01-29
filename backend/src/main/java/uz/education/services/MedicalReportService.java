@@ -6,7 +6,13 @@ import org.springframework.transaction.annotation.Transactional;
 import uz.education.dto.MedicalReportRequest;
 import uz.education.dto.ApiResponse;
 import uz.education.entity.MedicalReport;
+import uz.education.entity.Booking;
+import uz.education.entity.User;
+import uz.education.entity.LowCategory;
 import uz.education.repository.MedicalReportRepository;
+import uz.education.repository.BookingRepository;
+import uz.education.repository.UserRepository;
+import uz.education.repository.LowCategoryRepository;
 
 import java.util.Date;
 import java.util.HashMap;
@@ -20,6 +26,15 @@ public class MedicalReportService {
     @Autowired
     private MedicalReportRepository medicalReportRepository;
 
+    @Autowired
+    private BookingRepository bookingRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private LowCategoryRepository lowCategoryRepository;
+
     /**
      * Yangi xulosa yaratish yoki mavjudini yangilash
      */
@@ -29,8 +44,10 @@ public class MedicalReportService {
             System.out.println("=== MEDICAL REPORT SERVICE - CREATE OR UPDATE ===");
             System.out.println("Request ID: " + request.getId());
             System.out.println("Booking ID: " + request.getBookingId());
-            System.out.println("Content: [" + (request.getContent() != null ? request.getContent().substring(0, Math.min(50, request.getContent().length())) + "..." : "null") + "]");
-            
+            System.out.println("Content: [" + (request.getContent() != null
+                    ? request.getContent().substring(0, Math.min(50, request.getContent().length())) + "..."
+                    : "null") + "]");
+
             MedicalReport report;
             boolean isNew = false;
 
@@ -45,7 +62,7 @@ public class MedicalReportService {
                     System.out.println("Report not found by ID");
                     return ApiResponse.error(-1, "Xulosa topilmadi");
                 }
-            } 
+            }
             // Booking ID bo'yicha mavjud xulosa ni tekshirish
             else if (request.getBookingId() != null && !request.getBookingId().isEmpty()) {
                 System.out.println("Finding existing report by Booking ID: " + request.getBookingId());
@@ -130,12 +147,12 @@ public class MedicalReportService {
         try {
             System.out.println("=== GET BY BOOKING ID ===");
             System.out.println("Booking ID: " + bookingId);
-            
+
             Optional<MedicalReport> reportOpt = medicalReportRepository
                     .findByBookingIdAndIsDeletedEquals(bookingId, 0);
-            
+
             System.out.println("Report found: " + reportOpt.isPresent());
-            
+
             if (reportOpt.isPresent()) {
                 MedicalReport report = reportOpt.get();
                 System.out.println("Report ID: " + report.getId());
@@ -218,5 +235,64 @@ public class MedicalReportService {
             return ApiResponse.error(-1, "Xatolik yuz berdi: " + e.getMessage());
         }
     }
-}
 
+    /**
+     * PDF uchun boyitilgan ma'lumotlarni olish
+     */
+    public ApiResponse<Map<String, Object>> getEnrichedPdfData(String id) {
+        try {
+            Optional<MedicalReport> reportOpt = medicalReportRepository.findCompletedById(id);
+            if (reportOpt.isPresent()) {
+                MedicalReport report = reportOpt.get();
+                Map<String, Object> data = new HashMap<>();
+                data.put("id", report.getId());
+                data.put("content", report.getContent());
+                data.put("createdAt", report.getInsTime());
+                data.put("isCompleted", report.getIsCompleted());
+
+                // Booking ma'lumotlarini olish
+                if (report.getBookingId() != null) {
+                    Optional<Booking> bookingOpt = bookingRepository.findById(report.getBookingId());
+                    if (bookingOpt.isPresent()) {
+                        Booking booking = bookingOpt.get();
+                        data.put("visitDate", booking.getStartTime());
+
+                        // Patient ma'lumotlarini olish
+                        Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
+                        if (patientOpt.isPresent()) {
+                            User patient = patientOpt.get();
+                            data.put("patientFullName", String.format("%s %s %s",
+                                    patient.getLastname(), patient.getFirstname(), patient.getMiddlename()).trim());
+                            data.put("patientPhone", patient.getPhone());
+                        }
+
+                        // Doctor ma'lumotlarini olish
+                        Optional<User> doctorOpt = userRepository.findById(booking.getDoctorId());
+                        if (doctorOpt.isPresent()) {
+                            User doctor = doctorOpt.get();
+                            data.put("doctorFullName", String.format("%s %s %s",
+                                    doctor.getLastname(), doctor.getFirstname(), doctor.getMiddlename()).trim());
+                        }
+
+                        // Xizmat ma'lumotlarini olish
+                        if (booking.getLowCategoryId() != null) {
+                            Optional<LowCategory> serviceOpt = lowCategoryRepository
+                                    .findById(booking.getLowCategoryId());
+                            if (serviceOpt.isPresent()) {
+                                LowCategory service = serviceOpt.get();
+                                data.put("serviceNameUz", service.getNameUz());
+                                data.put("serviceNameRu", service.getNameRu());
+                            }
+                        }
+                    }
+                }
+
+                return ApiResponse.success(data, "Xulosa ma'lumotlari muvaffaqiyatli yuklandi");
+            }
+            return ApiResponse.error(-1, "Xulosa topilmadi yoki hali yakunlanmagan");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ApiResponse.error(-1, "Xatolik yuz berdi: " + e.getMessage());
+        }
+    }
+}
