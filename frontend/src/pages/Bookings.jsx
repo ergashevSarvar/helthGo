@@ -148,13 +148,37 @@ export default function Bookings() {
     const summaryDragging = useRef(false);
     const summaryDragOffset = useRef({ x: 0, y: 0 });
     const skipServiceRemoveOnCloseRef = useRef(false);
-    const [summaryPosition, setSummaryPosition] = useState(() => {
-        if (typeof window === 'undefined') return { x: 24, y: 24 };
-        return {
-            x: window.innerWidth - 260,
-            y: window.innerHeight - 140,
+    const [summaryPosition, setSummaryPosition] = useState({ x: 0, y: 0 });
+
+    const resetSummaryPosition = useCallback(() => {
+        if (typeof window !== 'undefined') {
+            setSummaryPosition({
+                x: window.innerWidth - 260,
+                y: window.innerHeight - 140,
+            });
+        }
+    }, []);
+
+    // Initial position
+    useEffect(() => {
+        resetSummaryPosition();
+    }, [resetSummaryPosition]);
+
+    // Handle window resize
+    useEffect(() => {
+        const handleResize = () => {
+            setSummaryPosition(prev => {
+                const maxX = window.innerWidth - 220;
+                const maxY = window.innerHeight - 80;
+                return {
+                    x: Math.min(prev.x, maxX),
+                    y: Math.min(prev.y, maxY),
+                };
+            });
         };
-    });
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedBooking, setSelectedBooking] = useState(null);
@@ -1440,6 +1464,7 @@ export default function Bookings() {
     };
 
     const handleOpenDialog = async (mode, booking = null) => {
+        resetSummaryPosition();
         // Prevent edit dialog based on permissions
         if (mode === 'edit' && booking) {
             const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin';
