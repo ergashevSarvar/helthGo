@@ -167,15 +167,15 @@ export default function Login() {
     useEffect(() => {
         // Set favicon
         setFavicon('/logo_main.png');
-        
+
         // Check if mobile device (screen width < 960px)
         const isMobile = window.innerWidth < 960;
-        
+
         document.body.style.margin = '0';
         document.body.style.padding = '0';
         document.documentElement.style.margin = '0';
         document.documentElement.style.padding = '0';
-        
+
         // Only hide overflow on desktop (large screens)
         // On mobile, allow scrolling
         if (!isMobile) {
@@ -185,7 +185,7 @@ export default function Login() {
             document.body.style.overflow = 'auto';
             document.documentElement.style.overflow = 'auto';
         }
-        
+
         // Handle window resize
         const handleResize = () => {
             const isMobileNow = window.innerWidth < 960;
@@ -197,9 +197,9 @@ export default function Login() {
                 document.documentElement.style.overflow = 'auto';
             }
         };
-        
+
         window.addEventListener('resize', handleResize);
-        
+
         // Cleanup on unmount
         return () => {
             document.body.style.margin = '';
@@ -221,7 +221,7 @@ export default function Login() {
             navigate(`/telegram/login${searchQuery}`, { replace: true });
             return;
         }
-        
+
         // For regular web users, only handle Telegram auto-login if they came from Telegram bot
         if (isTelegramBotUser()) {
             const urlParams = getUrlParams();
@@ -239,21 +239,21 @@ export default function Login() {
                 firstName: '',
                 lastName: ''
             });
-            
+
             // Store token and user data
             localStorage.setItem('token', res.data.token);
             localStorage.setItem('user', res.data.fullName || 'User');
             localStorage.setItem('telegramUser', 'true');
-            
+
             if (res.data.user) {
                 localStorage.setItem('userData', JSON.stringify(res.data.user));
                 // Custom event yuborish - ThemeContext'ga signal
                 window.dispatchEvent(new Event('userDataUpdated'));
             }
-            
+
             console.log('Telegram auto-login successful:', res.data);
             toast.success('Muvaffaqiyatli kirish!');
-            
+
             // Redirect to dashboard
             navigate('/dashboard');
         } catch (err) {
@@ -278,24 +278,31 @@ export default function Login() {
                 middlename: '',  // If required
                 passportNo: ''   // If required
             });
-            
+
             // Store token
             localStorage.setItem('token', res.data.token);
-            
+
             // Store user first name for quick access
             localStorage.setItem('user', res.data.fullName || res.data.firstName || 'User');
-            
+
             // Store full user data for dashboard
             if (res.data.user) {
                 localStorage.setItem('userData', JSON.stringify(res.data.user));
                 // Custom event yuborish - ThemeContext'ga signal
                 window.dispatchEvent(new Event('userDataUpdated'));
             }
-            
+
             console.log(res.data);
             toast.success('Muvaffaqiyatli kirish!');
-            // Regular web users always go to main dashboard, not Telegram dashboard
-            navigate('/dashboard');
+
+            // Redirect based on role
+            const userRole = res.data.user?.userType;
+            if (userRole === 'admin' || userRole === 'superadmin') {
+                navigate('/bookings');
+            } else {
+                // Regular web users go to main dashboard
+                navigate('/dashboard');
+            }
         } catch (err) {
             console.error('Login error:', err);  // Add for debug
             toast.error(err.response?.data?.message || 'Login yoki parol xato');
@@ -307,19 +314,19 @@ export default function Login() {
 
     return (
         <>
-            <Box sx={{ 
+            <Box sx={{
                 minHeight: '100vh',
                 height: '100vh',
                 maxHeight: '100vh',
-                display: 'flex', 
+                display: 'flex',
                 flexDirection: { xs: 'column', md: 'row' },
                 margin: 0,
                 padding: 0,
                 overflow: 'hidden',
                 WebkitOverflowScrolling: 'touch',
-                background: { 
-                    xs: 'linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 50%, #fce7f3 100%)', 
-                    md: 'linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 25%, #fce7f3 50%, #dbeafe 75%, #e0f2fe 100%)' 
+                background: {
+                    xs: 'linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 50%, #fce7f3 100%)',
+                    md: 'linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 25%, #fce7f3 50%, #dbeafe 75%, #e0f2fe 100%)'
                 },
                 backgroundSize: '400% 400%',
                 animation: 'gradientShift 15s ease infinite',
@@ -337,9 +344,9 @@ export default function Login() {
             }}>
                 {/* Left Hero */}
                 <BackgroundBox flex={1} sx={{ borderRadius: '0' }}>
-                    <Box sx={{ 
-                        display: 'flex', 
-                        flexDirection: 'column', 
+                    <Box sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
                         position: 'absolute',
@@ -353,7 +360,7 @@ export default function Login() {
                         margin: 0,
                         overflow: 'hidden',
                     }}>
-                        <GlassInfoBox sx={{ 
+                        <GlassInfoBox sx={{
                             textAlign: 'center',
                             width: '100%',
                             margin: 0,
@@ -361,61 +368,61 @@ export default function Login() {
                             paddingRight: 0,
                         }}>
                             <Typography variant="h4" fontWeight="bold"
-                                        sx={{ 
-                                            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' },
-                                            color: '#ffffff',
-                                            fontWeight: 700,
-                                            textShadow: '0 2px 10px rgba(0,0,0,0.4)',
-                                            mb: 1.5,
-                                        }}>
+                                sx={{
+                                    fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' },
+                                    color: '#ffffff',
+                                    fontWeight: 700,
+                                    textShadow: '0 2px 10px rgba(0,0,0,0.4)',
+                                    mb: 1.5,
+                                }}>
                                 Hadicha Medical
                             </Typography>
                             <Typography variant="body1"
-                                        sx={{ 
-                                            fontSize: { xs: '1rem', md: '1.125rem' },
-                                            color: '#ffffff',
-                                            fontWeight: 500,
-                                            textShadow: '0 2px 8px rgba(0,0,0,0.3)',
-                                        }}>
+                                sx={{
+                                    fontSize: { xs: '1rem', md: '1.125rem' },
+                                    color: '#ffffff',
+                                    fontWeight: 500,
+                                    textShadow: '0 2px 8px rgba(0,0,0,0.3)',
+                                }}>
                                 Tibbiy xizmatlar uchun professional platforma
                             </Typography>
                         </GlassInfoBox>
                     </Box>
                     <Typography variant="caption"
-                                sx={{ 
-                                    mt: 'auto', 
-                                    pt: { xs: 6, md: 10 }, 
-                                    pb: { xs: 4, md: 6 },
-                                    fontSize: { xs: '0.75rem', md: '0.875rem' },
-                                    color: '#ffffff',
-                                    textShadow: '0 2px 8px rgba(0,0,0,0.3)',
-                                    position: 'relative',
-                                    zIndex: 1,
-                                }}>
+                        sx={{
+                            mt: 'auto',
+                            pt: { xs: 6, md: 10 },
+                            pb: { xs: 4, md: 6 },
+                            fontSize: { xs: '0.75rem', md: '0.875rem' },
+                            color: '#ffffff',
+                            textShadow: '0 2px 8px rgba(0,0,0,0.3)',
+                            position: 'relative',
+                            zIndex: 1,
+                        }}>
                         © {new Date().getFullYear()} Hadicha Medical. Barcha huquqlar himoyalangan.
                     </Typography>
                 </BackgroundBox>
 
                 {/* Right Form */}
-                <FormBox flex={1} sx={{ 
-                    maxWidth: { xs: '100%', md: '600px' }, 
+                <FormBox flex={1} sx={{
+                    maxWidth: { xs: '100%', md: '600px' },
                     overflow: 'hidden',
                     height: { xs: '50vh', md: '100%' },
                     maxHeight: { xs: '50vh', md: '100%' },
                 }}>
-                    <Container maxWidth="sm" sx={{ 
-                        height: '100%', 
-                        display: 'flex', 
-                        flexDirection: 'column', 
-                        justifyContent: 'center', 
-                        pt: { xs: 4, md: 0 }, 
+                    <Container maxWidth="sm" sx={{
+                        height: '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'center',
+                        pt: { xs: 4, md: 0 },
                         pb: { xs: 4, md: 0 },
                         overflow: 'hidden',
                     }}>
                         <GlassCard>
-                            <Box sx={{ 
-                                display: 'flex', 
-                                flexDirection: 'column', 
+                            <Box sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
                                 alignItems: 'center',
                                 mb: 4,
                             }}>
@@ -431,21 +438,21 @@ export default function Login() {
                                     }}
                                 />
                                 <Typography variant="h4" fontWeight="bold" gutterBottom
-                                            sx={{ 
-                                                fontSize: { xs: '1.75rem', md: '2.25rem' },
-                                                background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-                                                WebkitBackgroundClip: 'text',
-                                                WebkitTextFillColor: 'transparent',
-                                                backgroundClip: 'text',
-                                            }}>
+                                    sx={{
+                                        fontSize: { xs: '1.75rem', md: '2.25rem' },
+                                        background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+                                        WebkitBackgroundClip: 'text',
+                                        WebkitTextFillColor: 'transparent',
+                                        backgroundClip: 'text',
+                                    }}>
                                     Hadicha Medical
                                 </Typography>
                                 <Typography variant="h6" gutterBottom
-                                            sx={{ 
-                                                fontSize: { xs: '1.1rem', md: '1.25rem' }, 
-                                                color: 'text.secondary',
-                                                fontWeight: 400,
-                                            }}>
+                                    sx={{
+                                        fontSize: { xs: '1.1rem', md: '1.25rem' },
+                                        color: 'text.secondary',
+                                        fontWeight: 400,
+                                    }}>
                                     Tizimga kirish
                                 </Typography>
                             </Box>
@@ -453,17 +460,17 @@ export default function Login() {
                             <Box component="form" onSubmit={handleSubmit}>
                                 <Stack spacing={2.5}>
                                     <GlassTextField
-                                        fullWidth 
-                                        label="Login" 
-                                        variant="outlined" 
+                                        fullWidth
+                                        label="Login"
+                                        variant="outlined"
                                         type="text"
-                                        value={login} 
+                                        value={login}
                                         onChange={(e) => setLogin(e.target.value)}
-                                        InputProps={{ 
-                                            style: { 
+                                        InputProps={{
+                                            style: {
                                                 fontSize: '1rem',
                                                 padding: '12px 16px',
-                                            } 
+                                            }
                                         }}
                                         InputLabelProps={{
                                             style: {
@@ -473,14 +480,14 @@ export default function Login() {
                                         required
                                     />
                                     <GlassTextField
-                                        fullWidth 
-                                        label="Parol" 
-                                        variant="outlined" 
+                                        fullWidth
+                                        label="Parol"
+                                        variant="outlined"
                                         type={showPassword ? 'text' : 'password'}
-                                        value={password} 
+                                        value={password}
                                         onChange={(e) => setPassword(e.target.value)}
-                                        InputProps={{ 
-                                            style: { 
+                                        InputProps={{
+                                            style: {
                                                 fontSize: '1rem',
                                                 padding: '12px 16px',
                                             },
@@ -505,9 +512,9 @@ export default function Login() {
                                     />
                                     <Box sx={{ pt: 1 }}>
                                         <GlassButton
-                                            fullWidth 
-                                            variant="contained" 
-                                            size="large" 
+                                            fullWidth
+                                            variant="contained"
+                                            size="large"
                                             type="submit"
                                             disabled={loading}
                                         >
@@ -521,10 +528,10 @@ export default function Login() {
                                 <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.875rem', mb: 1 }}>
                                     Tizimda profilingiz yo'qmi?
                                 </Typography>
-                                <Link 
-                                    href="#" 
-                                    underline="none" 
-                                    sx={{ 
+                                <Link
+                                    href="#"
+                                    underline="none"
+                                    sx={{
                                         fontSize: '0.9rem',
                                         color: '#6366f1',
                                         fontWeight: 500,
@@ -539,10 +546,10 @@ export default function Login() {
                             </Box>
 
                             <Box textAlign="center" mt={3}>
-                                <Link 
-                                    href="#" 
-                                    underline="none" 
-                                    sx={{ 
+                                <Link
+                                    href="#"
+                                    underline="none"
+                                    sx={{
                                         fontSize: '0.875rem',
                                         color: 'text.secondary',
                                         '&:hover': {
