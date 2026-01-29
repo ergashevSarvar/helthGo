@@ -999,6 +999,9 @@ export default function Bookings() {
 
         if (autoSelect && filteredSlots.length > 0) {
             updateServiceRow(rowId, { timeSlot: filteredSlots[0] });
+            // Automatically close picker since time is now selected
+            skipServiceRemoveOnCloseRef.current = true;
+            handleCloseServicePicker();
         }
     };
 
@@ -3381,7 +3384,21 @@ export default function Bookings() {
                                                         <CircularProgress size={18} />
                                                     </Box>
                                                 ) : (
-                                                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                                    <Box sx={{
+                                                        display: 'flex',
+                                                        flexWrap: 'wrap',
+                                                        gap: 1,
+                                                        maxHeight: 200,
+                                                        overflowY: 'auto',
+                                                        pr: 1, // spacing for scrollbar
+                                                        '&::-webkit-scrollbar': {
+                                                            width: '6px',
+                                                        },
+                                                        '&::-webkit-scrollbar-thumb': {
+                                                            backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
+                                                            borderRadius: '3px',
+                                                        },
+                                                    }}>
                                                         {servicePickerTimes.length === 0 ? (
                                                             <Typography variant="body2" color="text.secondary">
                                                                 Bo'sh vaqt topilmadi
@@ -3736,6 +3753,7 @@ export default function Bookings() {
                                         <TableCell>
                                             <Button
                                                 size="small"
+                                                startIcon={<AccessTimeIcon sx={{ fontSize: '1rem' }} />}
                                                 onClick={(e) => {
                                                     setServicePickerAnchor(e.currentTarget);
                                                     setServicePickerRowId(row.id);
