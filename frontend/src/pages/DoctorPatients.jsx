@@ -1235,23 +1235,26 @@ export default function DoctorPatients() {
                     margin: 0;
                 }
                 body * {
-                    visibility: hidden;
+                    visibility: hidden !important;
                 }
                 #print-container,
                 #print-container * {
-                    visibility: visible;
+                    visibility: visible !important;
                 }
                 #print-container {
-                    position: absolute;
-                    left: 0;
-                    top: 0;
-                    width: 100%;
+                    position: absolute !important;
+                    left: 0 !important;
+                    top: 0 !important;
+                    width: 210mm !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
                 }
                 #print-container > * {
-                    page-break-after: always;
+                    page-break-after: always !important;
+                    display: block !important;
                 }
                 #print-container > *:last-child {
-                    page-break-after: auto;
+                    page-break-after: auto !important;
                 }
             }
         `;

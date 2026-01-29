@@ -53,9 +53,7 @@ export default function PublicMedicalReport() {
         }
     };
 
-    const handlePrint = () => {
-        window.print();
-    };
+
 
     const formatDate = (dateString) => {
         if (!dateString) return '—';
@@ -137,40 +135,6 @@ export default function PublicMedicalReport() {
             pb: { xs: 4, md: 8 },
             px: { xs: 1, sm: 2 }
         }}>
-            {/* Control Bar */}
-            <Box sx={{
-                width: '100%',
-                maxWidth: '210mm',
-                display: 'flex',
-                justifyContent: 'center',
-                mb: 3,
-                '@media print': { display: 'none' }
-            }}>
-                <Button
-                    variant="contained"
-                    onClick={handlePrint}
-                    startIcon={<span style={{ fontSize: '20px' }}>📄</span>}
-                    sx={{
-                        px: 4,
-                        py: 1.5,
-                        borderRadius: '12px',
-                        textTransform: 'none',
-                        fontWeight: 700,
-                        fontSize: '16px',
-                        boxShadow: '0 4px 12px rgba(25, 85, 105, 0.2)',
-                        background: 'linear-gradient(135deg, #195569 0%, #0891b2 100%)',
-                        transition: 'all 0.3s ease',
-                        '&:hover': {
-                            transform: 'translateY(-2px)',
-                            boxShadow: '0 6px 16px rgba(25, 85, 105, 0.3)',
-                            background: 'linear-gradient(135deg, #0f3d4d 0%, #0e7490 100%)',
-                        }
-                    }}
-                >
-                    {t('print')} / PDF
-                </Button>
-            </Box>
-
             {/* A4 Paper */}
             <Paper
                 elevation={4}
