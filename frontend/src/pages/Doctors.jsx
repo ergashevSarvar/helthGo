@@ -1739,7 +1739,7 @@ export default function Doctors() {
                 const colors = {
                     online: { bg: hexToRgba('#00bcd4', 0.1), color: '#00bcd4', label: 'Online' },
                     offline: { bg: hexToRgba('#ff9800', 0.1), color: '#ff9800', label: 'Offline' },
-                    hybrid: { bg: hexToRgba('#4caf50', 0.1), color: '#4caf50', label: i18n.language === 'ru' ? 'Смешанный' : 'Aralash' }
+                    hybrid: { bg: hexToRgba('#4caf50', 0.1), color: '#4caf50', label: i18n.language === 'ru' ? 'Смешанный' : 'Аралаш' }
                 };
                 const config = colors[type] || colors.hybrid;
                 return (
