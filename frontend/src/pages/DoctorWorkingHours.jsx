@@ -49,7 +49,7 @@ export default function DoctorWorkingHours() {
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();
-    
+
     // Helper function to convert hex to rgba
     const hexToRgba = (hex, alpha) => {
         const r = parseInt(hex.slice(1, 3), 16);
@@ -57,7 +57,7 @@ export default function DoctorWorkingHours() {
         const b = parseInt(hex.slice(5, 7), 16);
         return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     };
-    
+
     const [workingHours, setWorkingHours] = useState([]);
     const [doctors, setDoctors] = useState([]);
     const [searchText, setSearchText] = useState('');
@@ -114,7 +114,7 @@ export default function DoctorWorkingHours() {
     useEffect(() => {
         // Set favicon
         setFavicon('/logo_main.png');
-        
+
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
             setUserData(JSON.parse(storedUserData));
@@ -127,7 +127,7 @@ export default function DoctorWorkingHours() {
         try {
             setLoading(true);
             const response = await api.post('/api/wh/getAll', {});
-            
+
             if (response.data.resultCode === 0) {
                 setWorkingHours(response.data.data);
             } else {
@@ -298,7 +298,7 @@ export default function DoctorWorkingHours() {
                     <IconButton
                         size="small"
                         onClick={() => handleOpenDialog('view', params.row)}
-                        sx={{ 
+                        sx={{
                             color: 'info.main',
                             bgcolor: 'rgba(33, 150, 243, 0.1)',
                             '&:hover': {
@@ -313,7 +313,7 @@ export default function DoctorWorkingHours() {
                     <IconButton
                         size="small"
                         onClick={() => handleOpenDialog('edit', params.row)}
-                        sx={{ 
+                        sx={{
                             color: 'warning.main',
                             bgcolor: 'rgba(255, 152, 0, 0.1)',
                             '&:hover': {
@@ -329,7 +329,7 @@ export default function DoctorWorkingHours() {
                         <IconButton
                             size="small"
                             onClick={() => handleDeleteClick(params.row)}
-                            sx={{ 
+                            sx={{
                                 color: 'error.main',
                                 bgcolor: 'rgba(244, 67, 54, 0.1)',
                                 '&:hover': {
@@ -352,11 +352,11 @@ export default function DoctorWorkingHours() {
     // Filter working hours based on search text
     const filteredWorkingHoursWithSearch = workingHours.filter((workingHour) => {
         if (!searchText) return true;
-        
+
         const searchLower = searchText.toLowerCase();
         const doctorName = (workingHour.doctorName || getDoctorName(workingHour.userId)).toLowerCase();
         const workingDays = getWorkingDays(workingHour).toLowerCase();
-        
+
         return (
             doctorName.includes(searchLower) ||
             (workingHour.doctorEmail || '').toLowerCase().includes(searchLower) ||
@@ -368,7 +368,7 @@ export default function DoctorWorkingHours() {
     const renderDayChip = (workingHour, day) => {
         const startTimeKey = `${day}StartTime`;
         const endTimeKey = `${day}EndTime`;
-        
+
         if (workingHour[day] === 1) {
             const startTime = workingHour[startTimeKey]?.substring(0, 5) || '09:00';
             const endTime = workingHour[endTimeKey]?.substring(0, 5) || '18:00';
@@ -376,7 +376,7 @@ export default function DoctorWorkingHours() {
                 <Chip
                     label={`${startTime} - ${endTime}`}
                     size="small"
-                    sx={{ 
+                    sx={{
                         fontWeight: 'bold',
                         borderRadius: '8px',
                         backgroundColor: isDark ? 'rgba(129, 199, 132, 0.3)' : 'rgba(129, 199, 132, 0.25)',
@@ -390,10 +390,10 @@ export default function DoctorWorkingHours() {
             );
         } else {
             return (
-                <Chip 
-                    label="Dam" 
+                <Chip
+                    label="Dam"
                     size="small"
-                    sx={{ 
+                    sx={{
                         fontWeight: 'bold',
                         borderRadius: '8px',
                         backgroundColor: isDark ? 'rgba(158, 158, 158, 0.2)' : 'rgba(158, 158, 158, 0.15)',
@@ -422,17 +422,17 @@ export default function DoctorWorkingHours() {
 
     const validateForm = () => {
         const errors = {};
-        
+
         if (!formData.userId.trim()) {
             errors.userId = 'Shifokorni tanlash shart';
         }
-        
+
         // Check if at least one day is selected
         const hasWorkingDay = daysOfWeek.some(day => formData[day.key] === 1);
         if (!hasWorkingDay) {
             errors.general = 'Kamida bitta ish kunini tanlash shart';
         }
-        
+
         setValidationErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -444,7 +444,7 @@ export default function DoctorWorkingHours() {
     const handleOpenDialog = async (mode, workingHour = null) => {
         setDialogMode(mode);
         setSelectedWorkingHour(workingHour);
-        
+
         if (mode === 'create') {
             setFormData({
                 userId: '',
@@ -479,7 +479,7 @@ export default function DoctorWorkingHours() {
                 const response = await api.post('/api/wh/getById', {
                     id: workingHour.id
                 });
-                
+
                 if (response.data.resultCode === 0 && response.data.data) {
                     const whDetails = response.data.data;
                     setFormData({
@@ -541,7 +541,7 @@ export default function DoctorWorkingHours() {
             } catch (error) {
                 console.error('Error fetching working hour details:', error);
                 toast.error('Ma\'lumotlarni yuklashda xatolik yuz berdi');
-                
+
                 // Fallback to using the data from the table
                 setFormData({
                     userId: workingHour.userId || '',
@@ -574,7 +574,7 @@ export default function DoctorWorkingHours() {
             }
         }
         setValidationErrors({});
-        
+
         setOpenDialog(true);
     };
 
@@ -674,10 +674,10 @@ export default function DoctorWorkingHours() {
         } catch (error) {
             console.error('Error saving working hours:', error);
             // Show specific error message from backend (already in correct language)
-            const errorMessage = error.response?.data?.resultNote || 
-                               error.response?.data?.message || 
-                               error.message || 
-                               (i18n.language === 'ru' ? 'Ошибка при сохранении' : 'Saqlashda xatolik yuz berdi');
+            const errorMessage = error.response?.data?.resultNote ||
+                error.response?.data?.message ||
+                error.message ||
+                (i18n.language === 'ru' ? 'Ошибка при сохранении' : 'Saqlashda xatolik yuz berdi');
             toast.error(errorMessage);
         }
     };
@@ -689,7 +689,7 @@ export default function DoctorWorkingHours() {
 
     const handleDeleteConfirm = async () => {
         if (!workingHourToDelete) return;
-        
+
         try {
             const response = await api.post('/api/wh/delete', { id: workingHourToDelete.id });
             if (response.data.resultCode === 0) {
@@ -742,224 +742,175 @@ export default function DoctorWorkingHours() {
                 title={t('page_doctor_working_hours') || 'Ish vaqtlari'}
             >
                 {/* Content */}
-                <Box sx={{ 
+                <Box sx={{
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 2
                 }}>
-                        {/* Stats Cards */}
-                        <Grid container spacing={3}>
-                            <Grid item xs={12}>
-                                <Paper sx={{ 
-                                    p: 4,
-                                    borderRadius: 3,
-                                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
-                                    background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
-                                    backdropFilter: 'blur(20px) saturate(180%)',
-                                    WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                                    boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
-                                }}>
-                                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                                        <Box sx={{ 
-                                            bgcolor: 'primary.main', 
-                                            borderRadius: '12px', 
-                                            p: 1.5, 
-                                            mr: 2,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center'
-                                        }}>
-                                            <ScheduleIcon sx={{ color: 'white', fontSize: 24 }} />
-                                        </Box>
-                                        <Box>
-                                            <Typography variant="h5" fontWeight="bold" color="primary.main">
-                                                Ish vaqtlari statistikasi
-                                            </Typography>
-                                            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                                                Jami: {workingHours.length} ta ish jadvali ro'yxatda
-                                            </Typography>
-                                        </Box>
-                                    </Box>
-                                </Paper>
-                            </Grid>
-                        </Grid>
 
-                        {/* Working Hours DataGrid */}
-                        <Paper elevation={0} sx={{ 
-                            borderRadius: 3, 
-                            overflow: 'hidden',
-                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
-                            background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
-                            backdropFilter: 'blur(20px) saturate(180%)',
-                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                            boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : '0px 4px 16px rgba(76, 91, 167, 0.06)',
+                    {/* Working Hours DataGrid */}
+                    <Paper elevation={0} sx={{
+                        borderRadius: 3,
+                        overflow: 'hidden',
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
+                        background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : '0px 4px 16px rgba(76, 91, 167, 0.06)',
+                    }}>
+                        <Box sx={{
+                            px: 3,
+                            py: 2,
+                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between'
                         }}>
-                            <Box sx={{ 
-                                px: 3, 
-                                py: 2,
-                                borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between'
-                            }}>
-                                <Typography variant="h6" fontWeight="600" color="text.primary">
-                                    Ish vaqtlari ro'yxati
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    Jami {filteredWorkingHoursWithSearch.length} ta ish jadvali
-                                </Typography>
-                            </Box>
+                            <Typography variant="h6" fontWeight="600" color="text.primary">
+                                Ish vaqtlari ro'yxati
+                            </Typography>
+                            <TextField
+                                size="small"
+                                variant="outlined"
+                                placeholder="Qidirish..."
+                                value={searchText}
+                                onChange={(e) => setSearchText(e.target.value)}
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon fontSize="small" color="action" />
+                                        </InputAdornment>
+                                    ),
+                                }}
+                                sx={{
+                                    width: { xs: '100%', sm: '250px' },
+                                    '& .MuiOutlinedInput-root': {
+                                        borderRadius: 2,
+                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#fff',
+                                        fontSize: '0.875rem',
+                                        '&:hover': {
+                                            borderColor: theme.colors.primary,
+                                        },
+                                    }
+                                }}
+                            />
+                        </Box>
 
-                            {/* Search Field */}
-                            <Box sx={{ px: 3, py: 2, borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0,0,0,0.06)' }}>
-                                <TextField
-                                    fullWidth
-                                    variant="outlined"
-                                    placeholder="Ish vaqtlarini qidirish (shifokor, email, telefon, ish kunlari...)"
-                                    value={searchText}
-                                    onChange={(e) => setSearchText(e.target.value)}
-                                    InputProps={{
-                                        startAdornment: (
-                                            <InputAdornment position="start">
-                                                <SearchIcon color="action" />
-                                            </InputAdornment>
-                                        ),
-                                    }}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            borderRadius: 2.5,
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
-                                            border: '2px solid transparent',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.06),
-                                                border: isDark ? `2px solid ${hexToRgba(theme.colors.primary, 0.3)}` : `2px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#fff',
-                                                border: `2px solid ${theme.colors.primary}`,
-                                                boxShadow: isDark ? `0 4px 12px ${hexToRgba(theme.colors.primary, 0.3)}` : `0 4px 12px ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                            },
-                                        },
-                                    }}
-                                />
-                            </Box>
-                            
-                            {/* DataGrid */}
-                            <Box sx={{ 
-                                height: 'auto',
-                                minHeight: 400,
-                                maxHeight: 'calc(100vh - 400px)',
-                                width: '100%'
-                            }}>
-                                <DataGrid
-                                    apiRef={apiRef}
-                                    rows={filteredWorkingHoursWithSearch}
-                                    columns={columns}
-                                    paginationModel={paginationModel}
-                                    onPaginationModelChange={setPaginationModel}
-                                    pageSizeOptions={[5, 10, 25, 50]}
-                                    checkboxSelection={false}
-                                    disableRowSelectionOnClick
-                                    autoHeight
-                                    sx={{
-                                        border: 'none',
-                                        '& .MuiDataGrid-main': {
-                                            borderRadius: 0,
-                                        },
-                                        '& .MuiDataGrid-cell': {
-                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.05)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
-                                            py: 1.5,
+
+                        {/* DataGrid */}
+                        <Box sx={{
+                            width: '100%',
+                            overflowX: 'auto'
+                        }}>
+                            <DataGrid
+                                apiRef={apiRef}
+                                rows={filteredWorkingHoursWithSearch}
+                                columns={columns}
+                                paginationModel={paginationModel}
+                                onPaginationModelChange={setPaginationModel}
+                                pageSizeOptions={[5, 10, 25, 50]}
+                                checkboxSelection={false}
+                                disableRowSelectionOnClick
+                                autoHeight
+                                sx={{
+                                    border: 'none',
+                                    '& .MuiDataGrid-main': {
+                                        borderRadius: 0,
+                                    },
+                                    '& .MuiDataGrid-cell': {
+                                        borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.05)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                        py: 1.5,
+                                        px: 2,
+                                    },
+                                    '& .MuiDataGrid-columnHeaders': {
+                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        fontWeight: 'bold',
+                                        fontSize: '14px',
+                                        color: 'text.primary',
+                                        '& .MuiDataGrid-columnHeader': {
                                             px: 2,
                                         },
-                                        '& .MuiDataGrid-columnHeaders': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
-                                            borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                            fontWeight: 'bold',
-                                            fontSize: '14px',
-                                            color: 'text.primary',
-                                            '& .MuiDataGrid-columnHeader': {
-                                                px: 2,
-                                            },
+                                    },
+                                    '& .MuiDataGrid-row': {
+                                        '&:hover': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.1) : hexToRgba(theme.colors.primary, 0.05),
+                                            transform: 'scale(1.001)',
+                                            boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.08)',
                                         },
-                                        '& .MuiDataGrid-row': {
+                                        '&:nth-of-type(even)': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
+                                        },
+                                        transition: 'all 0.2s ease',
+                                    },
+                                    '& .MuiDataGrid-footerContainer': {
+                                        borderTop: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : '2px solid #e9ecef',
+                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                                        minHeight: '52px',
+                                        px: 2,
+                                        '& .MuiTablePagination-root': {
+                                            overflow: 'visible',
+                                        },
+                                        '& .MuiTablePagination-toolbar': {
+                                            minHeight: '48px',
+                                        },
+                                    },
+                                    '& .MuiDataGrid-virtualScroller': {
+                                        '&::-webkit-scrollbar': {
+                                            width: '8px',
+                                            height: '8px',
+                                        },
+                                        '&::-webkit-scrollbar-track': {
+                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : hexToRgba(theme.colors.primary, 0.05),
+                                            borderRadius: '4px',
+                                        },
+                                        '&::-webkit-scrollbar-thumb': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.3) : hexToRgba(theme.colors.primary, 0.2),
+                                            borderRadius: '4px',
                                             '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.1) : hexToRgba(theme.colors.primary, 0.05),
-                                                transform: 'scale(1.001)',
-                                                boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.08)',
-                                            },
-                                            '&:nth-of-type(even)': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
-                                            },
-                                            transition: 'all 0.2s ease',
-                                        },
-                                        '& .MuiDataGrid-footerContainer': {
-                                            borderTop: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : '2px solid #e9ecef',
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
-                                            minHeight: '52px',
-                                            px: 2,
-                                            '& .MuiTablePagination-root': {
-                                                overflow: 'visible',
-                                            },
-                                            '& .MuiTablePagination-toolbar': {
-                                                minHeight: '48px',
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.5) : hexToRgba(theme.colors.primary, 0.4),
                                             },
                                         },
-                                        '& .MuiDataGrid-virtualScroller': {
-                                            '&::-webkit-scrollbar': {
-                                                width: '8px',
-                                                height: '8px',
-                                            },
-                                            '&::-webkit-scrollbar-track': {
-                                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : hexToRgba(theme.colors.primary, 0.05),
-                                                borderRadius: '4px',
-                                            },
-                                            '&::-webkit-scrollbar-thumb': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.3) : hexToRgba(theme.colors.primary, 0.2),
-                                                borderRadius: '4px',
-                                                '&:hover': {
-                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.5) : hexToRgba(theme.colors.primary, 0.4),
-                                                },
-                                            },
-                                        },
-                                    }}
-                                    localeText={{
-                                        // Pagination
-                                        footerRowSelected: (count) => `${count} ta tanlangan`,
-                                        footerTotalRows: 'Jami qatorlar:',
-                                        // No results
-                                        noRowsLabel: 'Hozircha ish vaqtlari ro\'yxati bo\'sh',
-                                        // Error
-                                        errorOverlayDefaultLabel: 'Xatolik yuz berdi',
-                                        // Pagination
-                                        MuiTablePagination: {
-                                            labelRowsPerPage: 'Sahifada:',
-                                            labelDisplayedRows: ({ from, to, count }) => 
-                                                `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
-                                        },
-                                    }}
-                                />
-                            </Box>
-                        </Paper>
+                                    },
+                                }}
+                                localeText={{
+                                    // Pagination
+                                    footerRowSelected: (count) => `${count} ta tanlangan`,
+                                    footerTotalRows: 'Jami qatorlar:',
+                                    // No results
+                                    noRowsLabel: 'Hozircha ish vaqtlari ro\'yxati bo\'sh',
+                                    // Error
+                                    errorOverlayDefaultLabel: 'Xatolik yuz berdi',
+                                    // Pagination
+                                    MuiTablePagination: {
+                                        labelRowsPerPage: 'Sahifada:',
+                                        labelDisplayedRows: ({ from, to, count }) =>
+                                            `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
+                                    },
+                                }}
+                            />
+                        </Box>
+                    </Paper>
 
-                {/* Floating Action Button */}
-                <DraggableFab
-                    color="primary"
-                    aria-label="add"
-                    sx={{
-                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                        boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
-                        '&:hover': {
-                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
-                            boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
-                            transform: 'scale(1.1)',
-                        },
-                        transition: 'all 0.3s ease'
-                    }}
-                    onClick={() => handleOpenDialog('create')}
-                >
-                    <AddIcon sx={{ fontSize: 20 }} />
-                </DraggableFab>
+                    {/* Floating Action Button */}
+                    <DraggableFab
+                        color="primary"
+                        aria-label="add"
+                        sx={{
+                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                            boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
+                                boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
+                                transform: 'scale(1.1)',
+                            },
+                            transition: 'all 0.3s ease'
+                        }}
+                        onClick={() => handleOpenDialog('create')}
+                    >
+                        <AddIcon sx={{ fontSize: 20 }} />
+                    </DraggableFab>
                 </Box>
             </ModernLayout>
 
@@ -970,7 +921,7 @@ export default function DoctorWorkingHours() {
                 maxWidth="lg"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: 3,
                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
                         background: isDark ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.95)',
@@ -985,7 +936,7 @@ export default function DoctorWorkingHours() {
                     {dialogMode === 'edit' && 'Ish vaqtini tahrirlash'}
                     {dialogMode === 'view' && 'Ish vaqti ma\'lumotlari'}
                 </DialogTitle>
-                
+
                 <DialogContent>
                     {dialogLoading ? (
                         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
@@ -1092,9 +1043,9 @@ export default function DoctorWorkingHours() {
                             {/* Days of Week */}
                             {daysOfWeek.map((day) => (
                                 <Grid item xs={12} key={day.key}>
-                                    <Paper sx={{ 
-                                        p: 2, 
-                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03), 
+                                    <Paper sx={{
+                                        p: 2,
+                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
                                         borderRadius: 2.5,
                                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0,0,0,0.05)',
                                     }}>
@@ -1191,7 +1142,7 @@ export default function DoctorWorkingHours() {
                         </Grid>
                     )}
                 </DialogContent>
-                
+
                 <DialogActions sx={{ p: 3 }}>
                     <Button onClick={handleCloseDialog}>
                         {dialogMode === 'view' ? 'Yopish' : 'Bekor qilish'}
@@ -1220,7 +1171,7 @@ export default function DoctorWorkingHours() {
                 maxWidth="sm"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: 3,
                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
                         background: isDark ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.95)',
@@ -1230,16 +1181,16 @@ export default function DoctorWorkingHours() {
                     }
                 }}
             >
-                <DialogTitle sx={{ 
+                <DialogTitle sx={{
                     pb: 1,
                     background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
                     color: 'white',
                     borderRadius: '16px 16px 0 0'
                 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Box sx={{ 
-                            bgcolor: 'rgba(255,255,255,0.2)', 
-                            borderRadius: '50%', 
+                        <Box sx={{
+                            bgcolor: 'rgba(255,255,255,0.2)',
+                            borderRadius: '50%',
                             p: 1,
                             display: 'flex',
                             alignItems: 'center',
@@ -1252,18 +1203,18 @@ export default function DoctorWorkingHours() {
                         </Typography>
                     </Box>
                 </DialogTitle>
-                
+
                 <DialogContent sx={{ pt: 3, pb: 2 }}>
                     <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
-                        {i18n.language === 'ru' 
+                        {i18n.language === 'ru'
                             ? 'Вы уверены, что хотите удалить рабочие часы?'
                             : 'Ish vaqtlarini o\'chirishni xohlaysizmi?'
                         }
                     </Typography>
                     {workingHourToDelete && (
-                        <Box sx={{ 
-                            bgcolor: 'rgba(255, 107, 107, 0.1)', 
-                            borderRadius: '8px', 
+                        <Box sx={{
+                            bgcolor: 'rgba(255, 107, 107, 0.1)',
+                            borderRadius: '8px',
                             p: 2,
                             border: '1px solid rgba(255, 107, 107, 0.2)'
                         }}>
@@ -1279,13 +1230,13 @@ export default function DoctorWorkingHours() {
                         </Box>
                     )}
                     <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary', fontStyle: 'italic' }}>
-                        {i18n.language === 'ru' 
+                        {i18n.language === 'ru'
                             ? 'Это действие нельзя отменить.'
                             : 'Bu amalni bekor qilib bo\'lmaydi.'
                         }
                     </Typography>
                 </DialogContent>
-                
+
                 <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
                     <Button
                         onClick={handleDeleteCancel}
