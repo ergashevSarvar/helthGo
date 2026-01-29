@@ -1063,70 +1063,55 @@ export default function Bookings() {
         setTimeSlotLoading(false);
     };
 
-    const normalizeSearchText = (text) => (text || '')
-        .toString()
-        .toLowerCase()
-        .replace(/[’`ʻ]/g, "'");
+    const canonicalizeUzbek = (text) => {
+        if (!text) return '';
+        let str = text.toString().toLowerCase()
+            .replace(/[’`ʻ]/g, "'")
+            .replace(/’/g, "'");
 
-    const latinToCyrillic = (text) => {
-        let result = normalizeSearchText(text);
-        const multiMap = [
-            ["o'", 'ў'],
-            ["g'", 'ғ'],
-            ['sh', 'ш'],
-            ['ch', 'ч'],
-            ['ya', 'я'],
-            ['yo', 'ё'],
-            ['yu', 'ю'],
-            ['ts', 'ц'],
+        // Common substitutions to unify scripts and phonetics
+        const maps = [
+            // Multi-char Latin to single char Cyrillic/Normalized
+            ["o'", 'ö'], ["g'", 'ğ'], ['sh', 'ş'], ['ch', 'ç'], ['ng', 'ñ'],
+            ['ya', 'я'], ['yo', 'ё'], ['yu', 'ю'], ['ye', 'е'],
+
+            // Cyrillic to Normalized Latin/Simplified
+            ['ў', 'ö'], ['ғ', 'ğ'], ['ш', 'ş'], ['ч', 'ç'], ['я', 'я'], ['ё', 'ё'], ['ю', 'ю'],
+            ['ҳ', 'h'], ['х', 'h'], ['ы', 'i'], ['е', 'e'], ['э', 'e'], ['ф', 'f'], ['ц', 'ts'],
+            ['а', 'a'], ['б', 'b'], ['д', 'd'], ['г', 'g'], ['и', 'i'], ['ж', 'j'], ['к', 'k'],
+            ['л', 'l'], ['м', 'm'], ['н', 'n'], ['о', 'o'], ['п', 'p'], ['р', 'r'], ['с', 's'],
+            ['т', 't'], ['у', 'u'], ['в', 'v'], ['й', 'y'], ['з: ', 'z'], ['қ', 'q'], ['ъ', ''], ['ь', ''],
+
+            // Phonetic equivalencies
+            ['x', 'h'], // Treat x and h as same
         ];
-        multiMap.forEach(([latin, cyr]) => {
-            result = result.replace(new RegExp(latin, 'g'), cyr);
-        });
-        const singleMap = {
-            a: 'а', b: 'б', d: 'д', e: 'е', f: 'ф', g: 'г', h: 'х', i: 'и',
-            j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'қ',
-            r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'й', z: 'з',
-        };
-        result = result.split('').map((ch) => singleMap[ch] || ch).join('');
-        return result;
-    };
 
-    const cyrillicToLatin = (text) => {
-        let result = normalizeSearchText(text);
-        const multiMap = [
-            ['ў', "o'"],
-            ['ғ', "g'"],
-            ['ш', 'sh'],
-            ['ч', 'ch'],
-            ['я', 'ya'],
-            ['ё', 'yo'],
-            ['ю', 'yu'],
-            ['ц', 'ts'],
-        ];
-        multiMap.forEach(([cyr, latin]) => {
-            result = result.replace(new RegExp(cyr, 'g'), latin);
+        maps.forEach(([from, to]) => {
+            str = str.replace(new RegExp(from, 'g'), to);
         });
-        const singleMap = {
-            а: 'a', б: 'b', д: 'd', е: 'e', ф: 'f', г: 'g', х: 'h', и: 'i',
-            ж: 'j', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', қ: 'q',
-            р: 'r', с: 's', т: 't', у: 'u', в: 'v', й: 'y', з: 'z',
-            ъ: '', ь: '', э: 'e',
-        };
-        result = result.split('').map((ch) => singleMap[ch] || ch).join('');
-        return result;
-    };
 
-    const createSearchVariants = (text) => {
-        const normalized = normalizeSearchText(text);
-        return [normalized, latinToCyrillic(normalized), cyrillicToLatin(normalized)].filter(Boolean);
+        // Final cleanup: remove anything that's not a word character or a standard latin letter
+        return str.replace(/[^a-z0-9öğşçñяёюе]/g, '');
     };
 
     const matchesServiceSearch = (value, query) => {
         if (!query) return true;
-        const valueVariants = createSearchVariants(value);
-        const queryVariants = createSearchVariants(query);
-        return queryVariants.some((q) => valueVariants.some((v) => v.includes(q)));
+        const q = canonicalizeUzbek(query);
+        if (!q) return true;
+
+        // If value is a string, canonicalize and check
+        if (typeof value === 'string') {
+            return canonicalizeUzbek(value).includes(q);
+        }
+
+        // If value is an object (like a service item), check both names
+        if (value && typeof value === 'object') {
+            const nameUz = canonicalizeUzbek(value.nameUz || '');
+            const nameRu = canonicalizeUzbek(value.nameRu || '');
+            return nameUz.includes(q) || nameRu.includes(q);
+        }
+
+        return false;
     };
 
     const getLowCategoryIdsByTopCategory = (topCategoryId) =>
@@ -1185,7 +1170,7 @@ export default function Bookings() {
                 const categoryName = getCategoryDisplayName(categories.find((cat) => String(cat.id) === String(lowCat.categoryId)));
                 const topName = getTopCategoryDisplayName(topCategories.find((tc) => String(tc.id) === String(lowCat.topCategoryId)));
                 return (
-                    matchesServiceSearch(lowName, serviceSearchText) ||
+                    matchesServiceSearch(lowCat, serviceSearchText) ||
                     matchesServiceSearch(categoryName, serviceSearchText) ||
                     matchesServiceSearch(topName, serviceSearchText)
                 );
@@ -3517,7 +3502,12 @@ export default function Bookings() {
                                             <Box>
                                                 <Box sx={{
                                                     display: 'grid',
-                                                    gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                                                    gridTemplateColumns: {
+                                                        xs: '1fr',
+                                                        sm: 'repeat(2, 1fr)',
+                                                        md: 'repeat(3, 1fr)',
+                                                        lg: 'repeat(5, 1fr)'
+                                                    },
                                                     gridAutoRows: 'max-content',
                                                     alignContent: 'flex-start',
                                                     alignItems: 'start',
