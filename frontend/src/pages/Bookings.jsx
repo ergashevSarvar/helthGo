@@ -4296,7 +4296,7 @@ export default function Bookings() {
                         width: 100% !important;
                         max-width: 100% !important;
                         margin: 0 !important;
-                        padding: 20mm 15mm !important;
+                        padding: 15mm 5mm !important;
                         visibility: visible !important;
                         display: block !important;
                         page-break-after: always !important;
@@ -4321,19 +4321,19 @@ export default function Bookings() {
                         display: flex !important;
                     }
                     .check-content img {
-                        max-width: 110mm !important;
-                        width: 110mm !important;
+                        max-width: 180mm !important;
+                        width: 180mm !important;
                         height: auto !important;
                     }
                     .check-content .MuiTypography-h6 {
-                        font-size: 48px !important;
+                        font-size: 80px !important;
                         font-weight: bold !important;
                     }
                     .check-content .MuiTypography-body2 {
-                        font-size: 32px !important;
+                        font-size: 50px !important;
                     }
                     .check-content .MuiBox-root[style*="fontSize"] {
-                        font-size: 28px !important;
+                        font-size: 44px !important;
                     }
                 }
             `}</style>
