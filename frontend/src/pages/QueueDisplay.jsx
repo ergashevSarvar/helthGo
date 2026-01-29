@@ -34,6 +34,8 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import logoImage from '../assets/logo_main.png';
+import { Client } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
@@ -85,6 +87,8 @@ export default function QueueDisplay() {
     const [doctors, setDoctors] = useState([]);
     const [patients, setPatients] = useState([]);
     const statsAnimationRef = useRef(null);
+    const fetchBookingsRef = useRef(() => {});
+    const stompClientRef = useRef(null);
 
     // Get current user for filtering
     const userData = JSON.parse(localStorage.getItem('userData') || '{}');
@@ -261,8 +265,8 @@ export default function QueueDisplay() {
                 };
             });
 
-            // Filter only bookings with status === 0 (In Queue)
-            bookingData = bookingData.filter(booking => booking.status === 0);
+            // Filter only paid bookings (status_payment = 1) and status === 0 (In Queue)
+            bookingData = bookingData.filter(booking => booking.status === 0 && booking.statusPayment === 1);
             
             // Filter out bookings where start_time is in the past (before current time)
             const currentTime = new Date();
@@ -272,21 +276,13 @@ export default function QueueDisplay() {
                 return startTime >= currentTime; // Only keep bookings with start_time >= current time
             });
 
-            // Sort bookings by start_time in ascending order (earliest first)
+            // Sort by start_time ASC: hozirgi vaqtga eng yaqin (keyingi navbatdagi) bemor tepada
             bookingData.sort((a, b) => {
-                // If both have startTime, sort by startTime
                 if (a.startTime && b.startTime) {
                     return new Date(a.startTime) - new Date(b.startTime);
                 }
-                // If only a has startTime, a comes first
-                if (a.startTime && !b.startTime) {
-                    return -1;
-                }
-                // If only b has startTime, b comes first
-                if (!a.startTime && b.startTime) {
-                    return 1;
-                }
-                // If neither has startTime, maintain original order
+                if (a.startTime && !b.startTime) return -1;
+                if (!a.startTime && b.startTime) return 1;
                 return 0;
             });
 
@@ -337,6 +333,10 @@ export default function QueueDisplay() {
     }, [categories, doctors, patients, userData, i18n.language, t, isInitialLoad]);
 
     useEffect(() => {
+        fetchBookingsRef.current = fetchBookings;
+    }, [fetchBookings]);
+
+    useEffect(() => {
         // Set favicon
         setFavicon('/logo_main.png');
         
@@ -351,12 +351,39 @@ export default function QueueDisplay() {
         
         loadData();
         
-        // Auto refresh bookings every 30 seconds without showing loading
-        const interval = setInterval(() => fetchBookings(true), 30000);
         return () => {
-            clearInterval(interval);
             if (statsAnimationRef.current) {
                 cancelAnimationFrame(statsAnimationRef.current);
+            }
+        };
+    }, []);
+
+    // WebSocket: yangi to'lov (status_payment=1) yoki status o'zgarishi bo'lganda ro'yxat yangilanadi
+    useEffect(() => {
+        const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+        const baseUrl = isLocalhost && api.defaults?.baseURL ? api.defaults.baseURL : window.location.origin;
+        const socketUrl = `${String(baseUrl).replace(/\/$/, '')}/ws`;
+        const client = new Client({
+            webSocketFactory: () => new SockJS(socketUrl, null, { withCredentials: false }),
+            reconnectDelay: 5000,
+            onConnect: () => {
+                client.subscribe('/topic/bookings', () => {
+                    if (fetchBookingsRef.current) {
+                        fetchBookingsRef.current(true);
+                    }
+                });
+            },
+            onStompError: (frame) => {
+                console.error('STOMP error:', frame?.headers?.message || frame?.body);
+            },
+        });
+
+        client.activate();
+        stompClientRef.current = client;
+
+        return () => {
+            if (stompClientRef.current) {
+                stompClientRef.current.deactivate();
             }
         };
     }, []);

@@ -192,6 +192,8 @@ export default function Bookings() {
     const { t, i18n } = useTranslation();
     const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const isViewMode = dialogMode === 'view';
+    const isPaymentPaidForEdit = dialogMode === 'edit' && formData.statusPayment === 1;
+    const isServicesReadOnly = isViewMode || isPaymentPaidForEdit;
     const checkLocale = i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ';
 
     const roomNumberById = useMemo(() => {
@@ -933,7 +935,7 @@ export default function Bookings() {
     };
 
     const handleServiceClick = async (lowCat, event) => {
-        if (isViewMode) return;
+        if (isServicesReadOnly) return;
         if (!lowCat) return;
         const rowId = String(lowCat.id);
         if (servicePickerRowId && servicePickerRowId !== rowId) {
@@ -3117,11 +3119,12 @@ export default function Bookings() {
                                                         name="paymentMethod"
                                                         value={formData.paymentMethod}
                                                         onChange={handlePaymentMethodChange}
+                                                        disabled={isViewMode || isPaymentPaidForEdit}
                                                     >
-                                                        <FormControlLabel value="cash" control={<Radio />} label="Naqd" />
-                                                        <FormControlLabel value="card" control={<Radio />} label="Bank kartasi" />
-                                                        <FormControlLabel value="electronic" control={<Radio />} label="Elektron" />
-                                                        <FormControlLabel value="mixed" control={<Radio />} label="Aralash" />
+                                                        <FormControlLabel value="cash" control={<Radio />} label="Naqd" disabled={isViewMode || isPaymentPaidForEdit} />
+                                                        <FormControlLabel value="card" control={<Radio />} label="Bank kartasi" disabled={isViewMode || isPaymentPaidForEdit} />
+                                                        <FormControlLabel value="electronic" control={<Radio />} label="Elektron" disabled={isViewMode || isPaymentPaidForEdit} />
+                                                        <FormControlLabel value="mixed" control={<Radio />} label="Aralash" disabled={isViewMode || isPaymentPaidForEdit} />
                                                     </RadioGroup>
                                                     {validationErrors.paymentMethod && (
                                                         <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
@@ -3173,7 +3176,7 @@ export default function Bookings() {
                                                             name="priceCash"
                                                             value={formData.priceCash}
                                                             onChange={handleInputChange}
-                                                            disabled={dialogMode === 'view'}
+                                                            disabled={dialogMode === 'view' || isPaymentPaidForEdit}
                                                             sx={{
                                                                 '& .MuiOutlinedInput-root': {
                                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -3210,7 +3213,7 @@ export default function Bookings() {
                                                             name="priceCard"
                                                             value={formData.priceCard}
                                                             onChange={handleInputChange}
-                                                            disabled={dialogMode === 'view'}
+                                                            disabled={dialogMode === 'view' || isPaymentPaidForEdit}
                                                             sx={{
                                                                 '& .MuiOutlinedInput-root': {
                                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -3247,7 +3250,7 @@ export default function Bookings() {
                                                             name="priceElectronic"
                                                             value={formData.priceElectronic}
                                                             onChange={handleInputChange}
-                                                            disabled={dialogMode === 'view'}
+                                                            disabled={dialogMode === 'view' || isPaymentPaidForEdit}
                                                             sx={{
                                                                 '& .MuiOutlinedInput-root': {
                                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -3442,11 +3445,11 @@ export default function Bookings() {
                                                             size="small"
                                                             variant={isActive ? 'contained' : 'outlined'}
                                                             onClick={() => {
-                                                                if (isViewMode) return;
+                                                                if (isServicesReadOnly) return;
                                                                 setSelectedServiceTopCategory(topCat.id);
                                                                 setSelectedServiceCategory(null);
                                                             }}
-                                                            disabled={isViewMode}
+                                                            disabled={isServicesReadOnly}
                                                             sx={{ textTransform: 'none', fontWeight: 500 }}
                                                         >
                                                             {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
@@ -3458,7 +3461,7 @@ export default function Bookings() {
                                                     placeholder={i18n.language === 'ru' ? 'Поиск' : 'Qidiruv'}
                                                     value={serviceSearchText}
                                                     onChange={(e) => setServiceSearchText(e.target.value)}
-                                                    disabled={isViewMode}
+                                                    disabled={isServicesReadOnly}
                                                     InputProps={{
                                                         startAdornment: (
                                                             <InputAdornment position="start">
@@ -3489,8 +3492,8 @@ export default function Bookings() {
                                                                     key={cat.id}
                                                                     size="small"
                                                                     variant={isActive ? 'contained' : 'outlined'}
-                                                                    onClick={() => !isViewMode && setSelectedServiceCategory(cat.id)}
-                                                                    disabled={isViewMode}
+                                                                    onClick={() => !isServicesReadOnly && setSelectedServiceCategory(cat.id)}
+                                                                    disabled={isServicesReadOnly}
                                                                     sx={{ textTransform: 'none', fontWeight: 500 }}
                                                                 >
                                                                     {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
@@ -3527,7 +3530,9 @@ export default function Bookings() {
                                                                     gap: 0.5,
                                                                     p: 0.2,
                                                                     minHeight: 26,
-                                                                    cursor: isViewMode ? 'default' : 'pointer',
+                                                                    pointerEvents: isServicesReadOnly ? 'none' : 'auto',
+                                                                    opacity: isServicesReadOnly ? 0.85 : 1,
+                                                                    cursor: isServicesReadOnly ? 'default' : 'pointer',
                                                                 }}
                                                             >
                                                                 <Box
@@ -3535,7 +3540,7 @@ export default function Bookings() {
                                                                     type="checkbox"
                                                                     checked={isActive}
                                                                     readOnly
-                                                                    disabled={isViewMode}
+                                                                    disabled={isServicesReadOnly}
                                                                     sx={{ width: 12, height: 12 }}
                                                                 />
                                                                 <Typography variant="body2" sx={{ fontSize: '0.72rem', fontWeight: 400 }}>
@@ -3663,7 +3668,7 @@ export default function Bookings() {
                                 <TableCell sx={{ fontWeight: 600 }}>Hamkor</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Vaqt</TableCell>
                                 <TableCell sx={{ fontWeight: 600, textAlign: 'center' }}>
-                                    {!isViewMode && (
+                                    {!isViewMode && !isPaymentPaidForEdit && (
                                         <DeleteIcon fontSize="small" sx={{ color: 'text.primary' }} />
                                     )}
                                 </TableCell>
@@ -3693,7 +3698,9 @@ export default function Bookings() {
                                         <TableCell>
                                             <Button
                                                 size="small"
+                                                disabled={isServicesReadOnly}
                                                 onClick={(e) => {
+                                                    if (isServicesReadOnly) return;
                                                     setServicePickerAnchor(e.currentTarget);
                                                     setServicePickerRowId(row.id);
                                                     ensureDoctorIdsForLowCategory(row.id);
@@ -3729,7 +3736,7 @@ export default function Bookings() {
                                                 onChange={(event, newValue) => {
                                                     updateServiceRow(row.id, { partnerId: newValue?.id || '' });
                                                 }}
-                                                disabled={isViewMode}
+                                                disabled={isServicesReadOnly}
                                                 clearOnEscape
                                                 clearIcon={<CloseIcon fontSize="small" />}
                                                 renderInput={(params) => (
@@ -3743,8 +3750,10 @@ export default function Bookings() {
                                         <TableCell>
                                             <Button
                                                 size="small"
+                                                disabled={isServicesReadOnly}
                                                 startIcon={<AccessTimeIcon sx={{ fontSize: '1rem' }} />}
                                                 onClick={(e) => {
+                                                    if (isServicesReadOnly) return;
                                                     setServicePickerAnchor(e.currentTarget);
                                                     setServicePickerRowId(row.id);
                                                     if (row.doctorId) {
@@ -3765,7 +3774,7 @@ export default function Bookings() {
                                             </Button>
                                         </TableCell>
                                         <TableCell sx={{ width: 44 }}>
-                                            {!isViewMode && (
+                                            {!isViewMode && !isPaymentPaidForEdit && (
                                                 <IconButton
                                                     size="small"
                                                     onClick={() => updateServiceRow(row.id, { remove: true })}

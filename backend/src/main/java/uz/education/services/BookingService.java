@@ -78,7 +78,7 @@ public class BookingService {
     private SimpMessagingTemplate messagingTemplate;
 
     public List<Booking> getAllBookings() {
-        return bookingRepository.findAllActive();
+        return bookingRepository.findAllActiveOrderByStartTimeDesc();
     }
 
     public List<Booking> getAllBookingsByDateRange(LocalDate startDate, LocalDate endDate) {
@@ -275,7 +275,7 @@ public class BookingService {
     }
 
     public List<Booking> getBookingsByDoctorId(String doctorId) {
-        return bookingRepository.findByDoctorId(doctorId);
+        return bookingRepository.findByDoctorIdOrderByStartTimeDesc(doctorId);
     }
 
     public List<Booking> getBookingsByPatientId(String patientId) {
