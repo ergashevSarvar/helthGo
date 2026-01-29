@@ -153,8 +153,8 @@ export default function Bookings() {
     const resetSummaryPosition = useCallback(() => {
         if (typeof window !== 'undefined') {
             setSummaryPosition({
-                x: window.innerWidth - 260,
-                y: window.innerHeight - 140,
+                x: window.innerWidth - 300,
+                y: window.innerHeight - 200,
             });
         }
     }, []);
@@ -168,8 +168,8 @@ export default function Bookings() {
     useEffect(() => {
         const handleResize = () => {
             setSummaryPosition(prev => {
-                const maxX = window.innerWidth - 220;
-                const maxY = window.innerHeight - 80;
+                const maxX = window.innerWidth - 250;
+                const maxY = window.innerHeight - 180;
                 return {
                     x: Math.min(prev.x, maxX),
                     y: Math.min(prev.y, maxY),
@@ -1018,8 +1018,8 @@ export default function Bookings() {
             if (!summaryDragging.current) return;
             const nextX = event.clientX - summaryDragOffset.current.x;
             const nextY = event.clientY - summaryDragOffset.current.y;
-            const maxX = window.innerWidth - 220;
-            const maxY = window.innerHeight - 80;
+            const maxX = window.innerWidth - 250;
+            const maxY = window.innerHeight - 180;
             setSummaryPosition({
                 x: Math.max(0, Math.min(nextX, maxX)),
                 y: Math.max(0, Math.min(nextY, maxY)),
