@@ -232,11 +232,21 @@ export default function Bookings() {
         lowCategoryIds: new Set(),
     });
 
-    const [filters, setFilters] = useState({
-        status: 'all',
-        statusPayment: 'all',
-        dateFrom: getCurrentDate(),
-        dateTo: getCurrentDate(),
+    const [filters, setFilters] = useState(() => {
+        const savedFilters = localStorage.getItem('bookingsFilters');
+        if (savedFilters) {
+            try {
+                return JSON.parse(savedFilters);
+            } catch (e) {
+                console.error('Error parsing saved filters:', e);
+            }
+        }
+        return {
+            status: 'all',
+            statusPayment: 'all',
+            dateFrom: getCurrentDate(),
+            dateTo: getCurrentDate(),
+        };
     });
 
     const [validationErrors, setValidationErrors] = useState({});
@@ -360,6 +370,11 @@ export default function Bookings() {
             fetchBookings();
         }
     }, [filters.dateFrom, filters.dateTo]);
+
+    // Save filters to localStorage whenever they change
+    useEffect(() => {
+        localStorage.setItem('bookingsFilters', JSON.stringify(filters));
+    }, [filters]);
 
     const fetchBookings = async () => {
         try {
@@ -2569,9 +2584,6 @@ export default function Bookings() {
                                         },
                                     }}
                                 />
-                                <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0, fontWeight: 500 }}>
-                                    {t('booking_total', { count: filteredBookings.length })}
-                                </Typography>
                             </Box>
                         </Box>
 
@@ -4296,7 +4308,7 @@ export default function Bookings() {
                         width: 100% !important;
                         max-width: 100% !important;
                         margin: 0 !important;
-                        padding: 15mm 5mm !important;
+                        padding: 10mm 15mm !important;
                         visibility: visible !important;
                         display: block !important;
                         page-break-after: always !important;
@@ -4321,19 +4333,19 @@ export default function Bookings() {
                         display: flex !important;
                     }
                     .check-content img {
-                        max-width: 180mm !important;
-                        width: 180mm !important;
+                        max-width: 100mm !important;
+                        width: 100mm !important;
                         height: auto !important;
                     }
                     .check-content .MuiTypography-h6 {
-                        font-size: 80px !important;
+                        font-size: 40px !important;
                         font-weight: bold !important;
                     }
                     .check-content .MuiTypography-body2 {
-                        font-size: 50px !important;
+                        font-size: 24px !important;
                     }
                     .check-content .MuiBox-root[style*="fontSize"] {
-                        font-size: 44px !important;
+                        font-size: 20px !important;
                     }
                 }
             `}</style>
