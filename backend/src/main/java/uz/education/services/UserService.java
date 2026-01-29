@@ -85,12 +85,14 @@ public class UserService implements UserDetailsService {
     }
 
     public List<User> getAllUsers() {
-        return userRepository.findAll();
+        return userRepository.findAll().stream()
+                .filter(user -> user.getIsDeleted() == 0)
+                .toList();
     }
 
     public List<User> getAllDoctors() {
         List<User> doctors = userRepository.findAll().stream()
-                .filter(user -> "doctor".equals(user.getUserType()) && user.isDeleted() == 0)
+                .filter(user -> "doctor".equalsIgnoreCase(user.getUserType()) && user.getIsDeleted() == 0)
                 .toList();
 
         // Add speciality names to each doctor
@@ -414,12 +416,13 @@ public class UserService implements UserDetailsService {
             }
 
             // Allow deleting both doctors and admins (registrars)
-            if (!"doctor".equals(user.getUserType()) && !"admin".equals(user.getUserType())) {
+            String type = user.getUserType() != null ? user.getUserType() : "";
+            if (!"doctor".equalsIgnoreCase(type) && !"admin".equalsIgnoreCase(type)) {
                 return false;
             }
 
             // Check if already deleted
-            if (user.isDeleted() == 1) {
+            if (user.getIsDeleted() == 1) {
                 return false;
             }
 

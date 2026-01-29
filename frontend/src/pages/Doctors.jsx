@@ -1826,7 +1826,8 @@ export default function Doctors() {
     const registrarUsers = useMemo(
         () => (allUsers || []).filter((u) => {
             const type = (u.userType || u.user_type || '').toLowerCase();
-            return type === 'admin';
+            const isDeleted = u.isDeleted === 1 || u.is_deleted === 1;
+            return type === 'admin' && !isDeleted;
         }),
         [allUsers]
     );
@@ -1853,7 +1854,8 @@ export default function Doctors() {
     const doctorUsers = useMemo(
         () => (allUsers || []).filter((u) => {
             const type = (u.userType || u.user_type || '').toLowerCase();
-            return type === 'doctor';
+            const isDeleted = u.isDeleted === 1 || u.is_deleted === 1;
+            return type === 'doctor' && !isDeleted;
         }),
         [allUsers]
     );
