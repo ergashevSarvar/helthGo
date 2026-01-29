@@ -468,8 +468,11 @@ export default function Doctors() {
         const errors = {};
 
         // Required field validations
+        // Login validation: Latin letters and numbers only, cannot start with a number
         if (!formData.login.trim()) {
             errors.login = t('login_required');
+        } else if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(formData.login.trim())) {
+            errors.login = t('login_invalid_format');
         }
         if (!formData.firstname.trim()) {
             errors.firstname = t('firstname_required');
@@ -781,8 +784,18 @@ export default function Doctors() {
                 return;
             }
 
+            // Trim all string data except password
+            const trimmedData = {};
+            Object.keys(formData).forEach(key => {
+                if (typeof formData[key] === 'string' && key !== 'password' && key !== 'passwordOpen') {
+                    trimmedData[key] = formData[key].trim();
+                } else {
+                    trimmedData[key] = formData[key];
+                }
+            });
+
             const userData = {
-                ...formData,
+                ...trimmedData,
                 id: dialogMode === 'edit' ? selectedDoctor.id : null,
                 // Foydalanuvchi ro'liga qarab userType ni belgilaymiz
                 userType: formData.userType === 'admin' ? 'admin' : 'doctor',
@@ -1644,6 +1657,17 @@ export default function Doctors() {
     // Registratorlar uchun ustunlar
     const registrarColumns = [
         ...baseColumns,
+        {
+            field: 'login',
+            headerName: t('login_label') || 'Login',
+            flex: 1,
+            minWidth: 150,
+            renderCell: (params) => (
+                <Typography variant="body2" sx={{ fontWeight: 500, color: 'primary.main' }}>
+                    {params.value}
+                </Typography>
+            ),
+        },
         ...regularUserColumns.filter(col => col.field === 'phone'), // Faqat telefon raqam
         {
             field: 'description',

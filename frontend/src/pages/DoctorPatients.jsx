@@ -1231,27 +1231,40 @@ export default function DoctorPatients() {
         printStyle.textContent = `
             @media print {
                 @page {
-                    size: A4;
+                    size: A4 portrait;
                     margin: 0;
                 }
-                body * {
-                    visibility: hidden !important;
+                body {
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    width: 100% !important;
+                    background: #fff !important;
                 }
-                #print-container,
+                #root, .MuiDrawer-root, .MuiDialog-root, .MuiBackdrop-root {
+                    display: none !important;
+                }
+                #print-container {
+                    display: block !important;
+                    position: static !important;
+                    width: 100% !important;
+                    height: auto !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    visibility: visible !important;
+                }
                 #print-container * {
                     visibility: visible !important;
                 }
-                #print-container {
-                    position: absolute !important;
-                    left: 0 !important;
-                    top: 0 !important;
-                    width: 210mm !important;
-                    margin: 0 !important;
-                    padding: 0 !important;
-                }
                 #print-container > * {
-                    page-break-after: always !important;
+                    width: 210mm !important;
+                    min-height: 297mm !important;
+                    margin: 0 auto !important;
+                    padding: 20mm !important;
+                    box-shadow: none !important;
                     display: block !important;
+                    page-break-after: always !important;
+                    background: white !important;
+                    box-sizing: border-box !important;
                 }
                 #print-container > *:last-child {
                     page-break-after: auto !important;

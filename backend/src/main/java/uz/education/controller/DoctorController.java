@@ -16,7 +16,9 @@ import java.util.ArrayList;
 @RestController
 @RequestMapping("/api/doctor")
 @RequiredArgsConstructor
-@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000", "https://mermaid.uz", "https://www.mermaid.uz", "https://mctac.uz", "https://www.mctac.uz", "http://www.mctac.uz", "https://*.mctac.uz"}, allowCredentials = "true")
+@CrossOrigin(origins = { "http://localhost:3000", "http://127.0.0.1:3000", "https://mermaid.uz",
+        "https://www.mermaid.uz", "https://mctac.uz", "https://www.mctac.uz", "http://www.mctac.uz",
+        "https://*.mctac.uz" }, allowCredentials = "true")
 public class DoctorController {
 
     private final UserService userService;
@@ -27,13 +29,14 @@ public class DoctorController {
             List<User> doctors = userService.getAllDoctors();
             // Convert photos to base64 for all doctors
             List<User> responseDoctors = doctors.stream()
-                .map(doctor -> userService.createResponseUserForList(doctor))
-                .toList();
-            
+                    .map(doctor -> userService.createResponseUserForList(doctor))
+                    .toList();
+
             return ResponseEntity.ok(ApiResponse.success(responseDoctors, "Barcha shifokorlar muvaffaqiyatli olindi"));
         } catch (Exception e) {
             System.err.println("Get all doctors error: " + e.getMessage());
-            return ResponseEntity.ok(ApiResponse.error(1, "Shifokorlarni olishda xatolik yuz berdi: " + e.getMessage()));
+            return ResponseEntity
+                    .ok(ApiResponse.error(1, "Shifokorlarni olishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
 
@@ -43,35 +46,39 @@ public class DoctorController {
             List<User> doctors = userService.getDoctorsBySpeciality(request.specialityId());
             // Convert photos to base64 for all doctors
             List<User> responseDoctors = doctors.stream()
-                .map(doctor -> userService.createResponseUserForList(doctor))
-                .toList();
-            
-            return ResponseEntity.ok(ApiResponse.success(responseDoctors, "Mutaxassislik bo'yicha shifokorlar muvaffaqiyatli olindi"));
+                    .map(doctor -> userService.createResponseUserForList(doctor))
+                    .toList();
+
+            return ResponseEntity.ok(
+                    ApiResponse.success(responseDoctors, "Mutaxassislik bo'yicha shifokorlar muvaffaqiyatli olindi"));
         } catch (Exception e) {
             System.err.println("Get doctors by speciality error: " + e.getMessage());
-            return ResponseEntity.ok(ApiResponse.error(1, "Mutaxassislik bo'yicha shifokorlarni olishda xatolik yuz berdi: " + e.getMessage()));
+            return ResponseEntity.ok(ApiResponse.error(1,
+                    "Mutaxassislik bo'yicha shifokorlarni olishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
 
     @PostMapping("/delete")
-    public ResponseEntity<ApiResponse<Boolean>> deleteDoctor(@RequestBody DeleteRequest request, Authentication authentication) {
+    public ResponseEntity<ApiResponse<Boolean>> deleteDoctor(@RequestBody DeleteRequest request,
+            Authentication authentication) {
         try {
             String currentUserId = null;
             if (authentication != null && authentication.getPrincipal() instanceof User) {
                 User currentUser = (User) authentication.getPrincipal();
                 currentUserId = currentUser.getId();
             }
-            
-            boolean deleted = userService.deleteDoctor(request.id(), currentUserId);
+
+            boolean deleted = userService.deleteUser(request.id(), currentUserId);
             if (deleted) {
-                return ResponseEntity.ok(ApiResponse.success(true, "Shifokor muvaffaqiyatli o'chirildi"));
+                return ResponseEntity.ok(ApiResponse.success(true, "Foydalanuvchi muvaffaqiyatli o'chirildi"));
             } else {
-                return ResponseEntity.ok(ApiResponse.error(1, "Shifokor topilmadi yoki allaqachon o'chirilgan"));
+                return ResponseEntity.ok(ApiResponse.error(1, "Foydalanuvchi topilmadi yoki allaqachon o'chirilgan"));
             }
         } catch (Exception e) {
-            System.err.println("Delete doctor error: " + e.getMessage());
+            System.err.println("Delete user error: " + e.getMessage());
             e.printStackTrace();
-            return ResponseEntity.ok(ApiResponse.error(1, "Shifokorni o'chirishda xatolik yuz berdi: " + e.getMessage()));
+            return ResponseEntity
+                    .ok(ApiResponse.error(1, "Foydalanuvchini o'chirishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
 
@@ -79,54 +86,55 @@ public class DoctorController {
     public ResponseEntity<ApiResponse<List<Object>>> searchDoctors(@RequestBody SearchRequest request) {
         try {
             String searchingText = request.searchingText();
-            
+
             // Check if this is primarily a doctor name search
             boolean isDoctorNameSearch = userService.isDoctorNameSearch(searchingText);
-            
+
             if (isDoctorNameSearch) {
                 // Search by doctor name only and return doctors with all their services
                 List<User> doctors = userService.searchDoctorsByNameOnly(searchingText);
-                
+
                 // Convert to response format with services
                 List<Map<String, Object>> responseDoctors = new ArrayList<>();
                 for (User doctor : doctors) {
                     User responseDoctor = userService.createResponseUserForList(doctor);
                     Map<String, Object> doctorMap = convertUserToMap(responseDoctor);
-                    
+
                     // Get all services for this doctor
                     List<Map<String, Object>> services = userService.getDoctorServicesWithNames(doctor.getId());
                     doctorMap.put("services", services);
-                    
+
                     responseDoctors.add(doctorMap);
                 }
-                
-                String message = responseDoctors.isEmpty() 
-                    ? "Qidiruv bo'yicha shifokorlar topilmadi" 
-                    : responseDoctors.size() + " ta shifokor topildi";
-                    
+
+                String message = responseDoctors.isEmpty()
+                        ? "Qidiruv bo'yicha shifokorlar topilmadi"
+                        : responseDoctors.size() + " ta shifokor topildi";
+
                 return ResponseEntity.ok(ApiResponse.success(new ArrayList<>(responseDoctors), message));
             } else {
                 // Search by services (current behavior)
                 List<User> doctors = userService.searchDoctorsByName(searchingText);
-                
+
                 // Convert photos to base64 for all doctors
                 List<User> responseDoctors = doctors.stream()
-                    .map(doctor -> userService.createResponseUserForList(doctor))
-                    .toList();
-                
+                        .map(doctor -> userService.createResponseUserForList(doctor))
+                        .toList();
+
                 // Convert to List<Object> for consistent return type
                 List<Object> responseDoctorsAsObjects = new ArrayList<>(responseDoctors);
-                
-                String message = responseDoctorsAsObjects.isEmpty() 
-                    ? "Qidiruv bo'yicha shifokorlar topilmadi" 
-                    : responseDoctorsAsObjects.size() + " ta shifokor topildi";
-                    
+
+                String message = responseDoctorsAsObjects.isEmpty()
+                        ? "Qidiruv bo'yicha shifokorlar topilmadi"
+                        : responseDoctorsAsObjects.size() + " ta shifokor topildi";
+
                 return ResponseEntity.ok(ApiResponse.success(responseDoctorsAsObjects, message));
             }
         } catch (Exception e) {
             System.err.println("Search doctors error: " + e.getMessage());
             e.printStackTrace();
-            return ResponseEntity.ok(ApiResponse.error(1, "Shifokorlarni qidirishda xatolik yuz berdi: " + e.getMessage()));
+            return ResponseEntity
+                    .ok(ApiResponse.error(1, "Shifokorlarni qidirishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
 
@@ -170,7 +178,12 @@ public class DoctorController {
         return map;
     }
 
-    public record SpecialityRequest(String specialityId) {}
-    public record DeleteRequest(String id) {}
-    public record SearchRequest(String searchingText) {}
+    public record SpecialityRequest(String specialityId) {
+    }
+
+    public record DeleteRequest(String id) {
+    }
+
+    public record SearchRequest(String searchingText) {
+    }
 }

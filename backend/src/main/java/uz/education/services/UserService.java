@@ -76,7 +76,7 @@ public class UserService implements UserDetailsService {
         if (userOpt.isPresent()) {
             User user = userOpt.get();
             System.out.println("Found user with photo field: " + user.getPhoto());
-            
+
             // Create response user with base64 photo
             User responseUser = createResponseUser(user);
             return Optional.of(responseUser);
@@ -84,20 +84,19 @@ public class UserService implements UserDetailsService {
         return Optional.empty();
     }
 
-
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
 
     public List<User> getAllDoctors() {
         List<User> doctors = userRepository.findAll().stream()
-            .filter(user -> "doctor".equals(user.getUserType()) && user.isDeleted() == 0)
-            .toList();
-        
+                .filter(user -> "doctor".equals(user.getUserType()) && user.isDeleted() == 0)
+                .toList();
+
         // Add speciality names to each doctor
         return doctors.stream().map(this::enrichDoctorWithSpecialityName).toList();
     }
-    
+
     /**
      * Enrich doctor with speciality name based on speciality ID
      */
@@ -112,7 +111,7 @@ public class UserService implements UserDetailsService {
                     // In a real application, you might want to create a DTO instead
                     String specialityInfo = doctorType.getNameUz() + "|" + doctorType.getNameRu();
                     String originalDescription = doctor.getDescription() != null ? doctor.getDescription() : "";
-                    
+
                     // Create a new User object with modified description
                     User enrichedDoctor = new User();
                     enrichedDoctor.setId(doctor.getId());
@@ -141,15 +140,16 @@ public class UserService implements UserDetailsService {
                     enrichedDoctor.setTelegramId(doctor.getTelegramId());
                     enrichedDoctor.setTgUserId(doctor.getTgUserId());
                     enrichedDoctor.setTgUsername(doctor.getTgUsername());
-                    
+
                     // Add speciality names to description
                     enrichedDoctor.setDescription(originalDescription + "||SPECIALITY:" + specialityInfo);
-                    
+
                     return enrichedDoctor;
                 }
             } catch (NumberFormatException e) {
                 // Invalid speciality ID, return original doctor
-                System.err.println("Invalid speciality ID for doctor " + doctor.getLogin() + ": " + doctor.getSpeciality());
+                System.err.println(
+                        "Invalid speciality ID for doctor " + doctor.getLogin() + ": " + doctor.getSpeciality());
             }
         }
         return doctor;
@@ -157,11 +157,11 @@ public class UserService implements UserDetailsService {
 
     public List<User> getDoctorsBySpeciality(String specialityId) {
         return userRepository.findAll().stream()
-            .filter(user -> "doctor".equals(user.getUserType()) && 
-                           user.isDeleted() == 0 &&
-                           specialityId != null && 
-                           specialityId.equals(user.getSpeciality()))
-            .toList();
+                .filter(user -> "doctor".equals(user.getUserType()) &&
+                        user.isDeleted() == 0 &&
+                        specialityId != null &&
+                        specialityId.equals(user.getSpeciality()))
+                .toList();
     }
 
     /**
@@ -172,12 +172,12 @@ public class UserService implements UserDetailsService {
         if (searchingText == null || searchingText.trim().isEmpty()) {
             return getAllDoctors(); // Return all doctors if search text is empty
         }
-        
+
         String searchText = searchingText.trim();
-        
+
         // Search by doctor names
         List<User> nameResults = userRepository.searchDoctorsByName(searchText);
-        
+
         // Also search with converted text (Cyrillic <-> Latin)
         String convertedText = convertCyrillicLatin(searchingText);
         if (!convertedText.equals(searchingText)) {
@@ -198,8 +198,8 @@ public class UserService implements UserDetailsService {
         return allResults.stream()
                 .distinct()
                 .toList();
-        }
-        
+    }
+
     /**
      * Search doctors by services they provide
      * Supports both Cyrillic and Latin text search
@@ -236,16 +236,16 @@ public class UserService implements UserDetailsService {
                 try {
                     // Search in Low Categories
                     if (lowCategoryRepository != null) {
-                        List<uz.education.entity.LowCategory> lowCategories = lowCategoryRepository.findByNameContaining(text);
+                        List<uz.education.entity.LowCategory> lowCategories = lowCategoryRepository
+                                .findByNameContaining(text);
                         System.out.println("Found " + lowCategories.size() + " low categories for text: " + text);
                         for (uz.education.entity.LowCategory lowCat : lowCategories) {
                             System.out.println("Low category: " + lowCat.getNameUz() + " / " + lowCat.getNameRu());
                             if (doctorServicesRepository != null) {
                                 List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
-                                    lowCat.getTopCategoryId(),
-                                    lowCat.getCategoryId(),
-                                    String.valueOf(lowCat.getId())
-                                );
+                                        lowCat.getTopCategoryId(),
+                                        lowCat.getCategoryId(),
+                                        String.valueOf(lowCat.getId()));
                                 System.out.println("Found " + ids.size() + " doctors for low category");
                                 doctorIds.addAll(ids);
                             }
@@ -260,9 +260,9 @@ public class UserService implements UserDetailsService {
                             System.out.println("Category: " + cat.getNameUz() + " / " + cat.getNameRu());
                             if (doctorServicesRepository != null) {
                                 List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
-                                    null, // No specific top category
-                                    String.valueOf(cat.getId()),
-                                    null  // No specific low category
+                                        null, // No specific top category
+                                        String.valueOf(cat.getId()),
+                                        null // No specific low category
                                 );
                                 System.out.println("Found " + ids.size() + " doctors for category");
                                 doctorIds.addAll(ids);
@@ -272,16 +272,16 @@ public class UserService implements UserDetailsService {
 
                     // Search in Top Categories
                     if (topCategoryRepository != null) {
-                        List<uz.education.entity.TopCategory> topCategories = topCategoryRepository.findByNameContaining(text);
+                        List<uz.education.entity.TopCategory> topCategories = topCategoryRepository
+                                .findByNameContaining(text);
                         System.out.println("Found " + topCategories.size() + " top categories for text: " + text);
                         for (uz.education.entity.TopCategory topCat : topCategories) {
                             System.out.println("Top category: " + topCat.getNameUz() + " / " + topCat.getNameRu());
                             if (doctorServicesRepository != null) {
                                 List<String> ids = doctorServicesRepository.findDistinctUserIdsByCategories(
-                                    String.valueOf(topCat.getId()),
-                                    null,
-                                    null
-                                );
+                                        String.valueOf(topCat.getId()),
+                                        null,
+                                        null);
                                 System.out.println("Found " + ids.size() + " doctors for top category");
                                 doctorIds.addAll(ids);
                             }
@@ -341,7 +341,7 @@ public class UserService implements UserDetailsService {
             e.printStackTrace();
         }
     }
-    
+
     /**
      * Convert text between Cyrillic and Latin scripts for Uzbek language
      */
@@ -349,10 +349,10 @@ public class UserService implements UserDetailsService {
         if (text == null || text.trim().isEmpty()) {
             return text;
         }
-        
+
         // Check if text contains Cyrillic characters
         boolean hasCyrillic = text.matches(".*[а-яё].*");
-        
+
         if (hasCyrillic) {
             // Convert Cyrillic to Latin
             return cyrillicToLatin(text);
@@ -361,42 +361,43 @@ public class UserService implements UserDetailsService {
             return latinToCyrillic(text);
         }
     }
-    
+
     /**
      * Convert Cyrillic text to Latin (Uzbek)
      */
     private String cyrillicToLatin(String cyrillic) {
         String[][] mapping = {
-            {"а", "a"}, {"б", "b"}, {"в", "v"}, {"г", "g"}, {"д", "d"},
-            {"е", "e"}, {"ё", "yo"}, {"ж", "j"}, {"з", "z"}, {"и", "i"},
-            {"й", "y"}, {"к", "k"}, {"л", "l"}, {"м", "m"}, {"н", "n"},
-            {"о", "o"}, {"п", "p"}, {"р", "r"}, {"с", "s"}, {"т", "t"},
-            {"у", "u"}, {"ф", "f"}, {"х", "x"}, {"ц", "ts"}, {"ч", "ch"},
-            {"ш", "sh"}, {"щ", "shch"}, {"ъ", ""}, {"ы", "i"}, {"ь", ""},
-            {"э", "e"}, {"ю", "yu"}, {"я", "ya"},
-            {"ғ", "g'"}, {"қ", "q"}, {"ҳ", "h"}, {"ў", "o'"}
+                { "а", "a" }, { "б", "b" }, { "в", "v" }, { "г", "g" }, { "д", "d" },
+                { "е", "e" }, { "ё", "yo" }, { "ж", "j" }, { "з", "z" }, { "и", "i" },
+                { "й", "y" }, { "к", "k" }, { "л", "l" }, { "м", "m" }, { "н", "n" },
+                { "о", "o" }, { "п", "p" }, { "р", "r" }, { "с", "s" }, { "т", "t" },
+                { "у", "u" }, { "ф", "f" }, { "х", "x" }, { "ц", "ts" }, { "ч", "ch" },
+                { "ш", "sh" }, { "щ", "shch" }, { "ъ", "" }, { "ы", "i" }, { "ь", "" },
+                { "э", "e" }, { "ю", "yu" }, { "я", "ya" },
+                { "ғ", "g'" }, { "қ", "q" }, { "ҳ", "h" }, { "ў", "o'" }
         };
-        
+
         String result = cyrillic.toLowerCase();
         for (String[] pair : mapping) {
             result = result.replace(pair[0], pair[1]);
         }
         return result;
     }
-    
+
     /**
      * Convert Latin text to Cyrillic (Uzbek)
      */
     private String latinToCyrillic(String latin) {
         String[][] mapping = {
-            {"yo", "ё"}, {"yu", "ю"}, {"ya", "я"}, {"shch", "щ"}, {"sh", "ш"}, {"ch", "ч"}, {"ts", "ц"},
-            {"g'", "ғ"}, {"o'", "ў"}, {"a", "а"}, {"b", "б"}, {"v", "в"}, {"g", "г"}, {"d", "д"},
-            {"e", "е"}, {"j", "ж"}, {"z", "з"}, {"i", "и"}, {"y", "й"}, {"k", "к"},
-            {"l", "л"}, {"m", "м"}, {"n", "н"}, {"o", "о"}, {"p", "п"}, {"q", "қ"},
-            {"r", "р"}, {"s", "с"}, {"t", "т"}, {"u", "у"}, {"f", "ф"}, {"x", "х"},
-            {"h", "ҳ"}
+                { "yo", "ё" }, { "yu", "ю" }, { "ya", "я" }, { "shch", "щ" }, { "sh", "ш" }, { "ch", "ч" },
+                { "ts", "ц" },
+                { "g'", "ғ" }, { "o'", "ў" }, { "a", "а" }, { "b", "б" }, { "v", "в" }, { "g", "г" }, { "d", "д" },
+                { "e", "е" }, { "j", "ж" }, { "z", "з" }, { "i", "и" }, { "y", "й" }, { "k", "к" },
+                { "l", "л" }, { "m", "м" }, { "n", "н" }, { "o", "о" }, { "p", "п" }, { "q", "қ" },
+                { "r", "р" }, { "s", "с" }, { "t", "т" }, { "u", "у" }, { "f", "ф" }, { "x", "х" },
+                { "h", "ҳ" }
         };
-        
+
         String result = latin.toLowerCase();
         for (String[] pair : mapping) {
             result = result.replace(pair[0], pair[1]);
@@ -405,50 +406,49 @@ public class UserService implements UserDetailsService {
     }
 
     @Transactional
-    public boolean deleteDoctor(String doctorId, String currentUserId) {
+    public boolean deleteUser(String userId, String currentUserId) {
         try {
-            User doctor = userRepository.findById(doctorId).orElse(null);
-            if (doctor == null) {
+            User user = userRepository.findById(userId).orElse(null);
+            if (user == null) {
                 return false;
             }
-            
-            // Check if it's a doctor
-            if (!"doctor".equals(doctor.getUserType())) {
+
+            // Allow deleting both doctors and admins (registrars)
+            if (!"doctor".equals(user.getUserType()) && !"admin".equals(user.getUserType())) {
                 return false;
             }
-            
+
             // Check if already deleted
-            if (doctor.isDeleted() == 1) {
+            if (user.isDeleted() == 1) {
                 return false;
             }
-            
+
             // Soft delete: set isDeleted = 1
-            doctor.setDeleted(1);
-            
+            user.setDeleted(1);
+
             // Update updTime to current time
-            doctor.setUpdTime(new java.util.Date());
-            
+            user.setUpdTime(new java.util.Date());
+
             // Set updUser if currentUserId is provided
             if (currentUserId != null && !currentUserId.isEmpty()) {
-                doctor.setUpdUser(currentUserId);
+                user.setUpdUser(currentUserId);
             }
-            
-            userRepository.save(doctor);
+
+            userRepository.save(user);
             return true;
         } catch (Exception e) {
-            System.err.println("Error deleting doctor: " + e.getMessage());
+            System.err.println("Error deleting user: " + e.getMessage());
             e.printStackTrace();
             return false;
         }
     }
-
 
     @Transactional
     public User saveUser(User user) {
         if (user.getLogin() == null || user.getLogin().trim().isEmpty()) {
             throw new RuntimeException("Login is required");
         }
-        
+
         Optional<User> existingUser = Optional.empty();
         if (user.getId() != null && !user.getId().trim().isEmpty()) {
             existingUser = userRepository.findById(user.getId());
@@ -460,15 +460,16 @@ public class UserService implements UserDetailsService {
         if (existingUser.isPresent()) {
             // Update: Merge fields, preserve ID and password if not provided
             User existing = existingUser.get();
-            
+
             // Check if login is being changed and if new login already exists
             if (!existing.getLogin().equals(user.getLogin())) {
                 Optional<User> userWithNewLogin = userRepository.findByLogin(user.getLogin());
                 if (userWithNewLogin.isPresent() && !userWithNewLogin.get().getId().equals(existing.getId())) {
-                    throw new RuntimeException("Login '" + user.getLogin() + "' allaqachon mavjud. Boshqa login tanlang.");
+                    throw new RuntimeException(
+                            "Login '" + user.getLogin() + "' allaqachon mavjud. Boshqa login tanlang.");
                 }
             }
-            
+
             existing.setLogin(user.getLogin());
             existing.setFirstname(user.getFirstname() != null ? user.getFirstname() : existing.getFirstname());
             existing.setLastname(user.getLastname() != null ? user.getLastname() : existing.getLastname());
@@ -478,7 +479,8 @@ public class UserService implements UserDetailsService {
             existing.setPhone(user.getPhone() != null ? user.getPhone() : existing.getPhone());
             existing.setEmail(user.getEmail() != null ? user.getEmail() : existing.getEmail());
             existing.setUserType(user.getUserType() != null ? user.getUserType() : existing.getUserType());
-            existing.setGender(user.getGender() != null ? convertGenderToDatabase(user.getGender()) : existing.getGender());
+            existing.setGender(
+                    user.getGender() != null ? convertGenderToDatabase(user.getGender()) : existing.getGender());
             existing.setPassport_no(user.getPassport_no() != null ? user.getPassport_no() : existing.getPassport_no());
             existing.setPinfl(user.getPinfl() != null ? user.getPinfl() : existing.getPinfl());
             existing.setDescription(user.getDescription() != null ? user.getDescription() : existing.getDescription());
@@ -487,10 +489,10 @@ public class UserService implements UserDetailsService {
             existing.setSmena(user.getSmena() != null ? user.getSmena() : existing.getSmena());
             existing.setExperience(user.getExperience() != null ? user.getExperience() : existing.getExperience());
             existing.setRoom(user.getRoom() != null ? user.getRoom() : existing.getRoom());
-            
+
             // Update updTime to current timestamp
             existing.setUpdTime(new java.util.Date());
-            
+
             // Only update password if provided and not empty
             if (user.getPassword() != null && !user.getPassword().trim().isEmpty()) {
                 // Hash password for BCrypt storage
@@ -498,21 +500,23 @@ public class UserService implements UserDetailsService {
                 // Store plain text password in passwordOpen field
                 existing.setPasswordOpen(user.getPassword());
             } else {
-                // If password not provided, update passwordOpen if provided, otherwise keep existing
+                // If password not provided, update passwordOpen if provided, otherwise keep
+                // existing
                 if (user.getPasswordOpen() != null) {
                     existing.setPasswordOpen(user.getPasswordOpen());
                 }
             }
-            
+
             // Update photo if provided (set by saveUserWithPhoto method)
             if (user.getPhoto() != null && !user.getPhoto().trim().isEmpty()) {
-                System.out.println("Updating existing user photo from: " + existing.getPhoto() + " to: " + user.getPhoto());
+                System.out.println(
+                        "Updating existing user photo from: " + existing.getPhoto() + " to: " + user.getPhoto());
                 existing.setPhoto(user.getPhoto());
             }
 
             User savedUser = userRepository.save(existing);
             System.out.println("User saved to database with photo: " + savedUser.getPhoto());
-            
+
             // Create a copy for response to avoid modifying the saved entity
             User responseUser = createResponseUser(savedUser);
             return responseUser;
@@ -521,19 +525,19 @@ public class UserService implements UserDetailsService {
             if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
                 throw new RuntimeException("Password is required for new users");
             }
-            
+
             // Check if login already exists (must be unique)
             Optional<User> existingUserByLogin = userRepository.findByLogin(user.getLogin());
             if (existingUserByLogin.isPresent()) {
                 throw new RuntimeException("Login '" + user.getLogin() + "' allaqachon mavjud. Boshqa login tanlang.");
             }
-            
+
             // Store plain text password in passwordOpen before encoding
             String plainPassword = user.getPassword();
             if (user.getPasswordOpen() == null || user.getPasswordOpen().trim().isEmpty()) {
                 user.setPasswordOpen(plainPassword);
             }
-            
+
             // Encode password for storage
             user.setPassword(passwordEncoder.encode(plainPassword));
             user.setId(null);
@@ -545,7 +549,7 @@ public class UserService implements UserDetailsService {
             user.setLang(user.getLang() != null ? user.getLang() : "");
             User savedUser = userRepository.save(user);
             System.out.println("New user saved to database with photo: " + savedUser.getPhoto());
-            
+
             // Create a copy for response to avoid modifying the saved entity
             User responseUser = createResponseUser(savedUser);
             return responseUser;
@@ -586,34 +590,34 @@ public class UserService implements UserDetailsService {
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
-            
+
             // Calculate MD5 hash of file content
             byte[] fileBytes = file.getBytes();
             MessageDigest md = MessageDigest.getInstance("MD5");
             byte[] hashBytes = md.digest(fileBytes);
-            
+
             // Convert bytes to hex string
             StringBuilder sb = new StringBuilder();
             for (byte b : hashBytes) {
                 sb.append(String.format("%02x", b));
             }
             String md5Hash = sb.toString();
-            
+
             // Get file extension
             String originalName = file.getOriginalFilename();
             String extension = (originalName != null && originalName.contains("."))
                     ? originalName.substring(originalName.lastIndexOf('.'))
                     : ".jpg";
-            
+
             // Use MD5 hash as filename
             String fileName = md5Hash + extension.toLowerCase();
             Path filePath = uploadPath.resolve(fileName);
-            
+
             // Only save if file doesn't already exist (avoid duplicates)
             if (!Files.exists(filePath)) {
                 file.transferTo(filePath);
             }
-            
+
             return fileName;
         } catch (IOException | NoSuchAlgorithmException e) {
             throw new RuntimeException("Failed to save photo: " + e.getMessage());
@@ -622,41 +626,43 @@ public class UserService implements UserDetailsService {
 
     /**
      * Authenticate or register user via Telegram
-     * If user exists with phone or login (phone number), update password if needed and return user
-     * If user doesn't exist, create new user with phone as login and phone+* as password
+     * If user exists with phone or login (phone number), update password if needed
+     * and return user
+     * If user doesn't exist, create new user with phone as login and phone+* as
+     * password
      */
     @Transactional
     public User authenticateOrRegisterTelegramUser(String phone, String telegramId, String firstName, String lastName) {
         // Clean phone number
         String cleanPhone = phone.replaceAll("[^0-9]", "");
         String expectedPassword = cleanPhone + "*"; // Phone + * as password
-        
+
         // Try to find existing user by phone OR by login (phone number)
         Optional<User> existingUserByPhone = userRepository.findByPhone(cleanPhone);
         Optional<User> existingUserByLogin = userRepository.findByLogin(cleanPhone);
-        
+
         User user;
-        
+
         // Also try to find by telegram_id
         Optional<User> existingUserByTelegramId = telegramId != null && !telegramId.isEmpty()
-            ? userRepository.findByTelegramId(telegramId)
-            : Optional.empty();
-        
+                ? userRepository.findByTelegramId(telegramId)
+                : Optional.empty();
+
         if (existingUserByPhone.isPresent()) {
             // User exists by phone
             user = existingUserByPhone.get();
-            
+
             // Ensure login is set to phone number
             if (!cleanPhone.equals(user.getLogin())) {
                 user.setLogin(cleanPhone);
             }
-            
+
             // Update telegram_id if not set
-            if (telegramId != null && !telegramId.isEmpty() && 
-                (user.getTelegramId() == null || user.getTelegramId().isEmpty())) {
+            if (telegramId != null && !telegramId.isEmpty() &&
+                    (user.getTelegramId() == null || user.getTelegramId().isEmpty())) {
                 user.setTelegramId(telegramId);
             }
-            
+
             // Update password to phone+* if it's different (ensure consistency)
             // Verify current password matches expected pattern
             if (!passwordEncoder.matches(expectedPassword, user.getPassword())) {
@@ -664,13 +670,13 @@ public class UserService implements UserDetailsService {
                 user.setPassword(passwordEncoder.encode(expectedPassword));
                 user = userRepository.save(user);
             }
-            
+
             System.out.println("Found existing user by phone: " + cleanPhone);
-            
+
         } else if (existingUserByTelegramId.isPresent()) {
             // User exists by telegram_id
             user = existingUserByTelegramId.get();
-            
+
             // Ensure phone and login are set
             if (!cleanPhone.equals(user.getPhone())) {
                 user.setPhone(cleanPhone);
@@ -678,38 +684,38 @@ public class UserService implements UserDetailsService {
             if (!cleanPhone.equals(user.getLogin())) {
                 user.setLogin(cleanPhone);
             }
-            
+
             // Update password to phone+* if it's different
             if (!passwordEncoder.matches(expectedPassword, user.getPassword())) {
                 user.setPassword(passwordEncoder.encode(expectedPassword));
                 user = userRepository.save(user);
             }
-            
+
             System.out.println("Found existing user by telegram_id: " + telegramId);
-            
+
         } else if (existingUserByLogin.isPresent()) {
             // User exists by login (phone number)
             user = existingUserByLogin.get();
-            
+
             // Ensure phone is set
             if (!cleanPhone.equals(user.getPhone())) {
                 user.setPhone(cleanPhone);
             }
-            
+
             // Update telegram_id if not set
-            if (telegramId != null && !telegramId.isEmpty() && 
-                (user.getTelegramId() == null || user.getTelegramId().isEmpty())) {
+            if (telegramId != null && !telegramId.isEmpty() &&
+                    (user.getTelegramId() == null || user.getTelegramId().isEmpty())) {
                 user.setTelegramId(telegramId);
             }
-            
+
             // Update password to phone+* if it's different
             if (!passwordEncoder.matches(expectedPassword, user.getPassword())) {
                 user.setPassword(passwordEncoder.encode(expectedPassword));
                 user = userRepository.save(user);
             }
-            
+
             System.out.println("Found existing user by login: " + cleanPhone);
-            
+
         } else {
             // Create new user
             System.out.println("Creating new user with phone: " + cleanPhone);
@@ -725,18 +731,18 @@ public class UserService implements UserDetailsService {
                     .emailConfirmed(0)
                     .lang("uz") // Default language
                     .build();
-            
+
             user = userRepository.save(user);
             System.out.println("New user created with ID: " + user.getId());
         }
-        
+
         // Update telegram_id if not set (for all cases)
-        if (telegramId != null && !telegramId.isEmpty() && 
-            (user.getTelegramId() == null || user.getTelegramId().isEmpty())) {
+        if (telegramId != null && !telegramId.isEmpty() &&
+                (user.getTelegramId() == null || user.getTelegramId().isEmpty())) {
             user.setTelegramId(telegramId);
             user = userRepository.save(user);
         }
-        
+
         return user;
     }
 
@@ -748,18 +754,27 @@ public class UserService implements UserDetailsService {
         }
 
         User user = userOpt.get();
-        
+
         // Update user fields
-        if (request.firstname() != null) user.setFirstname(request.firstname());
-        if (request.lastname() != null) user.setLastname(request.lastname());
-        if (request.middlename() != null) user.setMiddlename(request.middlename());
-        if (request.email() != null) user.setEmail(request.email());
-        if (request.address() != null) user.setAddress(request.address());
-        if (request.gender() != null) user.setGender(convertGenderToDatabase(request.gender()));
-        if (request.birthDate() != null) user.setBirthDate(request.birthDate());
-        if (request.phone1() != null) user.setPhone1(request.phone1());
-        if (request.phone2() != null) user.setPhone2(request.phone2());
-        
+        if (request.firstname() != null)
+            user.setFirstname(request.firstname());
+        if (request.lastname() != null)
+            user.setLastname(request.lastname());
+        if (request.middlename() != null)
+            user.setMiddlename(request.middlename());
+        if (request.email() != null)
+            user.setEmail(request.email());
+        if (request.address() != null)
+            user.setAddress(request.address());
+        if (request.gender() != null)
+            user.setGender(convertGenderToDatabase(request.gender()));
+        if (request.birthDate() != null)
+            user.setBirthDate(request.birthDate());
+        if (request.phone1() != null)
+            user.setPhone1(request.phone1());
+        if (request.phone2() != null)
+            user.setPhone2(request.phone2());
+
         // Update interface settings
         if (request.themeMode() != null) {
             user.setThemeMode(request.themeMode());
@@ -774,7 +789,7 @@ public class UserService implements UserDetailsService {
         user.setUpdTime(new Date());
         User savedUser = userRepository.save(user);
         System.out.println("User profile updated in database with photo: " + savedUser.getPhoto());
-        
+
         // Create a copy for response to avoid modifying the saved entity
         User responseUser = createResponseUser(savedUser);
         return responseUser;
@@ -788,7 +803,7 @@ public class UserService implements UserDetailsService {
         if (gender == null || gender.trim().isEmpty()) {
             return "";
         }
-        
+
         switch (gender.toLowerCase().trim()) {
             case "male":
             case "erkak":
@@ -811,7 +826,7 @@ public class UserService implements UserDetailsService {
             if (Files.exists(photoPath)) {
                 byte[] fileBytes = Files.readAllBytes(photoPath);
                 String base64 = Base64.getEncoder().encodeToString(fileBytes);
-                
+
                 // Determine MIME type based on file extension
                 String extension = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase();
                 String mimeType = switch (extension) {
@@ -821,7 +836,7 @@ public class UserService implements UserDetailsService {
                     case "webp" -> "image/webp";
                     default -> "image/jpeg";
                 };
-                
+
                 return "data:" + mimeType + ";base64," + base64;
             }
         } catch (IOException e) {
@@ -865,7 +880,7 @@ public class UserService implements UserDetailsService {
         responseUser.setThemeMode(savedUser.getThemeMode());
         responseUser.setThemeId(savedUser.getThemeId());
         responseUser.setSidebarExpanded(savedUser.getSidebarExpanded());
-        
+
         // Convert photo to base64 for frontend display (only for response)
         if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
             String base64Photo = convertPhotoToBase64(savedUser.getPhoto());
@@ -878,7 +893,7 @@ public class UserService implements UserDetailsService {
         } else {
             responseUser.setPhoto("");
         }
-        
+
         return responseUser;
     }
 
@@ -895,18 +910,18 @@ public class UserService implements UserDetailsService {
      */
     public List<DoctorStatisticsResponse> getDoctorStatistics() {
         List<Object[]> rawResults = userRepository.getDoctorStatisticsBySpeciality();
-        
+
         // Calculate total doctors for percentage calculation
         long totalDoctors = rawResults.stream()
                 .mapToLong(result -> ((Number) result[1]).longValue())
                 .sum();
-        
+
         return rawResults.stream()
                 .map(result -> {
                     String specialityName = (String) result[0];
                     Long doctorCount = ((Number) result[1]).longValue();
                     Double percentage = totalDoctors > 0 ? (doctorCount * 100.0) / totalDoctors : 0.0;
-                    
+
                     return DoctorStatisticsResponse.builder()
                             .specialityName(specialityName)
                             .doctorCount(doctorCount)
@@ -922,17 +937,18 @@ public class UserService implements UserDetailsService {
      */
     public List<java.util.Map<String, Object>> getDoctorServicesWithNames(String userId) {
         List<java.util.Map<String, Object>> servicesList = new java.util.ArrayList<>();
-        
+
         List<DoctorServices> doctorServices = doctorServicesRepository.findByUserId(userId);
-        
+
         for (DoctorServices service : doctorServices) {
             java.util.Map<String, Object> serviceMap = new java.util.HashMap<>();
-            
+
             // Add low category information
             if (service.getLowCategoryId() != null && !service.getLowCategoryId().trim().isEmpty()) {
                 try {
                     Long lowCatId = Long.parseLong(service.getLowCategoryId().trim());
-                    Optional<uz.education.entity.LowCategory> lowCatOpt = lowCategoryService.getLowCategoryById(lowCatId);
+                    Optional<uz.education.entity.LowCategory> lowCatOpt = lowCategoryService
+                            .getLowCategoryById(lowCatId);
                     if (lowCatOpt.isPresent()) {
                         uz.education.entity.LowCategory lowCat = lowCatOpt.get();
                         java.util.Map<String, Object> lowCatMap = new java.util.HashMap<>();
@@ -947,7 +963,7 @@ public class UserService implements UserDetailsService {
                     // Invalid ID, skip
                 }
             }
-            
+
             // Add category information
             if (service.getCategoryId() != null && !service.getCategoryId().trim().isEmpty()) {
                 try {
@@ -965,12 +981,13 @@ public class UserService implements UserDetailsService {
                     // Invalid ID, skip
                 }
             }
-            
+
             // Add top category information
             if (service.getTopCategoryId() != null && !service.getTopCategoryId().trim().isEmpty()) {
                 try {
                     Long topCatId = Long.parseLong(service.getTopCategoryId().trim());
-                    Optional<uz.education.entity.TopCategory> topCatOpt = topCategoryService.getTopCategoryById(topCatId);
+                    Optional<uz.education.entity.TopCategory> topCatOpt = topCategoryService
+                            .getTopCategoryById(topCatId);
                     if (topCatOpt.isPresent()) {
                         uz.education.entity.TopCategory topCat = topCatOpt.get();
                         java.util.Map<String, Object> topCatMap = new java.util.HashMap<>();
@@ -983,51 +1000,53 @@ public class UserService implements UserDetailsService {
                     // Invalid ID, skip
                 }
             }
-            
+
             if (!serviceMap.isEmpty()) {
                 servicesList.add(serviceMap);
             }
         }
-        
+
         return servicesList;
     }
 
     /**
      * Check if search text is primarily a doctor name search
-     * Returns true if doctors are found by name and the search text doesn't match service names
+     * Returns true if doctors are found by name and the search text doesn't match
+     * service names
      */
     public boolean isDoctorNameSearch(String searchingText) {
         if (searchingText == null || searchingText.trim().isEmpty()) {
             return false;
         }
-        
+
         String searchText = searchingText.trim();
-        
+
         // Search by doctor names
         List<User> nameResults = userRepository.searchDoctorsByName(searchText);
-        
+
         // Also search with converted text (Cyrillic <-> Latin)
         String convertedText = convertCyrillicLatin(searchingText);
         if (!convertedText.equals(searchingText)) {
             List<User> convertedNameResults = userRepository.searchDoctorsByName(convertedText);
             nameResults.addAll(convertedNameResults);
         }
-        
+
         // Remove duplicates
         nameResults = nameResults.stream().distinct().toList();
-        
+
         // If no doctors found by name, it's not a doctor name search
         if (nameResults.isEmpty()) {
             return false;
         }
-        
+
         // Check if search text matches any service names
         String lowerSearchText = searchText.toLowerCase();
         String lowerConvertedText = convertedText.toLowerCase();
-        
+
         // Check in Low Categories
         if (lowCategoryRepository != null) {
-            List<uz.education.entity.LowCategory> lowCategories = lowCategoryRepository.findByNameContaining(lowerSearchText);
+            List<uz.education.entity.LowCategory> lowCategories = lowCategoryRepository
+                    .findByNameContaining(lowerSearchText);
             if (!lowCategories.isEmpty()) {
                 // Check if any category name closely matches the search text
                 for (uz.education.entity.LowCategory lowCat : lowCategories) {
@@ -1035,18 +1054,19 @@ public class UserService implements UserDetailsService {
                     String nameRu = lowCat.getNameRu() != null ? lowCat.getNameRu().toLowerCase() : "";
                     // If service name matches closely, it's likely a service search
                     if (nameUz.contains(lowerSearchText) || nameRu.contains(lowerSearchText) ||
-                        nameUz.contains(lowerConvertedText) || nameRu.contains(lowerConvertedText)) {
+                            nameUz.contains(lowerConvertedText) || nameRu.contains(lowerConvertedText)) {
                         // Check if the match is strong (service name is the primary match)
-                        // If search text is short and matches service name exactly or closely, it's a service search
-                        if (lowerSearchText.length() <= 10 || 
-                            nameUz.equals(lowerSearchText) || nameRu.equals(lowerSearchText)) {
+                        // If search text is short and matches service name exactly or closely, it's a
+                        // service search
+                        if (lowerSearchText.length() <= 10 ||
+                                nameUz.equals(lowerSearchText) || nameRu.equals(lowerSearchText)) {
                             return false; // It's a service search
                         }
                     }
                 }
             }
         }
-        
+
         // Check in Categories
         if (categoryRepository != null) {
             List<uz.education.entity.Category> categories = categoryRepository.findByNameContaining(lowerSearchText);
@@ -1055,35 +1075,37 @@ public class UserService implements UserDetailsService {
                     String nameUz = cat.getNameUz() != null ? cat.getNameUz().toLowerCase() : "";
                     String nameRu = cat.getNameRu() != null ? cat.getNameRu().toLowerCase() : "";
                     if (nameUz.contains(lowerSearchText) || nameRu.contains(lowerSearchText) ||
-                        nameUz.contains(lowerConvertedText) || nameRu.contains(lowerConvertedText)) {
-                        if (lowerSearchText.length() <= 10 || 
-                            nameUz.equals(lowerSearchText) || nameRu.equals(lowerSearchText)) {
+                            nameUz.contains(lowerConvertedText) || nameRu.contains(lowerConvertedText)) {
+                        if (lowerSearchText.length() <= 10 ||
+                                nameUz.equals(lowerSearchText) || nameRu.equals(lowerSearchText)) {
                             return false; // It's a service search
                         }
                     }
                 }
             }
         }
-        
+
         // Check in Top Categories
         if (topCategoryRepository != null) {
-            List<uz.education.entity.TopCategory> topCategories = topCategoryRepository.findByNameContaining(lowerSearchText);
+            List<uz.education.entity.TopCategory> topCategories = topCategoryRepository
+                    .findByNameContaining(lowerSearchText);
             if (!topCategories.isEmpty()) {
                 for (uz.education.entity.TopCategory topCat : topCategories) {
                     String nameUz = topCat.getNameUz() != null ? topCat.getNameUz().toLowerCase() : "";
                     String nameRu = topCat.getNameRu() != null ? topCat.getNameRu().toLowerCase() : "";
                     if (nameUz.contains(lowerSearchText) || nameRu.contains(lowerSearchText) ||
-                        nameUz.contains(lowerConvertedText) || nameRu.contains(lowerConvertedText)) {
-                        if (lowerSearchText.length() <= 10 || 
-                            nameUz.equals(lowerSearchText) || nameRu.equals(lowerSearchText)) {
+                            nameUz.contains(lowerConvertedText) || nameRu.contains(lowerConvertedText)) {
+                        if (lowerSearchText.length() <= 10 ||
+                                nameUz.equals(lowerSearchText) || nameRu.equals(lowerSearchText)) {
                             return false; // It's a service search
                         }
                     }
                 }
             }
         }
-        
-        // If doctors found by name and no strong service match, it's a doctor name search
+
+        // If doctors found by name and no strong service match, it's a doctor name
+        // search
         return true;
     }
 
@@ -1094,19 +1116,19 @@ public class UserService implements UserDetailsService {
         if (searchingText == null || searchingText.trim().isEmpty()) {
             return getAllDoctors();
         }
-        
+
         String searchText = searchingText.trim();
-        
+
         // Search by doctor names
         List<User> nameResults = userRepository.searchDoctorsByName(searchText);
-        
+
         // Also search with converted text (Cyrillic <-> Latin)
         String convertedText = convertCyrillicLatin(searchingText);
         if (!convertedText.equals(searchingText)) {
             List<User> convertedNameResults = userRepository.searchDoctorsByName(convertedText);
             nameResults.addAll(convertedNameResults);
         }
-        
+
         return nameResults.stream().distinct().toList();
     }
 }
