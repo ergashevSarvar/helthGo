@@ -111,6 +111,61 @@ export default function DoctorWorkingHours() {
         { key: 'sunday', label: 'Yakshanba', startTime: 'sundayStartTime', endTime: 'sundayEndTime' },
     ];
 
+    const renderDayChip = (workingHour, day) => {
+        const startTimeKey = `${day}StartTime`;
+        const endTimeKey = `${day}EndTime`;
+
+        if (workingHour[day] === 1) {
+            const startTime = workingHour[startTimeKey]?.substring(0, 5) || '09:00';
+            const endTime = workingHour[endTimeKey]?.substring(0, 5) || '18:00';
+            return (
+                <Chip
+                    label={`${startTime} - ${endTime}`}
+                    size="small"
+                    sx={{
+                        fontWeight: 'bold',
+                        borderRadius: '8px',
+                        backgroundColor: isDark ? 'rgba(129, 199, 132, 0.3)' : 'rgba(129, 199, 132, 0.25)',
+                        color: isDark ? '#a5d6a7' : '#2e7d32',
+                        border: isDark ? '1px solid rgba(129, 199, 132, 0.4)' : '1px solid rgba(76, 175, 80, 0.3)',
+                        '&:hover': {
+                            backgroundColor: isDark ? 'rgba(129, 199, 132, 0.4)' : 'rgba(129, 199, 132, 0.35)',
+                        }
+                    }}
+                />
+            );
+        } else {
+            return (
+                <Chip
+                    label="Dam"
+                    size="small"
+                    sx={{
+                        fontWeight: 'bold',
+                        borderRadius: '8px',
+                        backgroundColor: isDark ? 'rgba(158, 158, 158, 0.2)' : 'rgba(158, 158, 158, 0.15)',
+                        color: isDark ? '#bdbdbd' : '#616161',
+                        border: isDark ? '1px solid rgba(158, 158, 158, 0.3)' : '1px solid rgba(158, 158, 158, 0.25)',
+                    }}
+                />
+            );
+        }
+    };
+
+    const getWorkingDays = (workingHour) => {
+        const days = [];
+        daysOfWeek.forEach(day => {
+            if (workingHour[day.key] === 1) {
+                days.push(day.label.substring(0, 3)); // First 3 letters
+            }
+        });
+        return days.join(', ') || 'Dam kunlari';
+    };
+
+    const getDoctorName = (userId) => {
+        const doctor = doctors.find(d => d.id === userId);
+        return doctor ? `${doctor.firstname} ${doctor.lastname}` : 'Noma\'lum';
+    };
+
     useEffect(() => {
         // Set favicon
         setFavicon('/logo_main.png');
@@ -364,61 +419,6 @@ export default function DoctorWorkingHours() {
             workingDays.includes(searchLower)
         );
     });
-
-    const renderDayChip = (workingHour, day) => {
-        const startTimeKey = `${day}StartTime`;
-        const endTimeKey = `${day}EndTime`;
-
-        if (workingHour[day] === 1) {
-            const startTime = workingHour[startTimeKey]?.substring(0, 5) || '09:00';
-            const endTime = workingHour[endTimeKey]?.substring(0, 5) || '18:00';
-            return (
-                <Chip
-                    label={`${startTime} - ${endTime}`}
-                    size="small"
-                    sx={{
-                        fontWeight: 'bold',
-                        borderRadius: '8px',
-                        backgroundColor: isDark ? 'rgba(129, 199, 132, 0.3)' : 'rgba(129, 199, 132, 0.25)',
-                        color: isDark ? '#a5d6a7' : '#2e7d32',
-                        border: isDark ? '1px solid rgba(129, 199, 132, 0.4)' : '1px solid rgba(76, 175, 80, 0.3)',
-                        '&:hover': {
-                            backgroundColor: isDark ? 'rgba(129, 199, 132, 0.4)' : 'rgba(129, 199, 132, 0.35)',
-                        }
-                    }}
-                />
-            );
-        } else {
-            return (
-                <Chip
-                    label="Dam"
-                    size="small"
-                    sx={{
-                        fontWeight: 'bold',
-                        borderRadius: '8px',
-                        backgroundColor: isDark ? 'rgba(158, 158, 158, 0.2)' : 'rgba(158, 158, 158, 0.15)',
-                        color: isDark ? '#bdbdbd' : '#616161',
-                        border: isDark ? '1px solid rgba(158, 158, 158, 0.3)' : '1px solid rgba(158, 158, 158, 0.25)',
-                    }}
-                />
-            );
-        }
-    };
-
-    const getWorkingDays = (workingHour) => {
-        const days = [];
-        daysOfWeek.forEach(day => {
-            if (workingHour[day.key] === 1) {
-                days.push(day.label.substring(0, 3)); // First 3 letters
-            }
-        });
-        return days.join(', ') || 'Dam kunlari';
-    };
-
-    const getDoctorName = (userId) => {
-        const doctor = doctors.find(d => d.id === userId);
-        return doctor ? `${doctor.firstname} ${doctor.lastname}` : 'Noma\'lum';
-    };
 
     const validateForm = () => {
         const errors = {};
