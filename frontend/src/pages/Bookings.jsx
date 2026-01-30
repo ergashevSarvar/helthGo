@@ -192,8 +192,6 @@ export default function Bookings() {
     const { t, i18n } = useTranslation();
     const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
     const isViewMode = dialogMode === 'view';
-    const isPaymentPaidForEdit = dialogMode === 'edit' && formData.statusPayment === 1;
-    const isServicesReadOnly = isViewMode || isPaymentPaidForEdit;
     const checkLocale = i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ';
 
     const roomNumberById = useMemo(() => {
@@ -248,6 +246,9 @@ export default function Bookings() {
         startTime: '',
         finishedTime: '',
     });
+
+    const isPaymentPaidForEdit = dialogMode === 'edit' && formData.statusPayment === 1;
+    const isServicesReadOnly = isViewMode || isPaymentPaidForEdit;
 
     const [availableTimeSlots, setAvailableTimeSlots] = useState([]);
     const [loadingTimeSlots, setLoadingTimeSlots] = useState(false);
