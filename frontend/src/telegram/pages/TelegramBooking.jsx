@@ -1194,52 +1194,63 @@ export default function TelegramBooking() {
         </Box>
 
         {/* TIME SELECT — vaqtlar faqat Xizmat turi va Shifokor ikkalasi tanlanganida ko‘rinadi */}
-        <Typography fontWeight={800} fontSize="1rem" sx={{ mt: 3, mb: 1 }}>
-          {copy.timesLabel}
-        </Typography>
-
         {!lowId || !selectedDoctor ? (
-          <Typography color="#1d4ed8" fontSize="1.1rem" fontWeight={600} sx={{ lineHeight: 1.5 }}>
-            {copy.selectServiceAndDoctorHint}
-          </Typography>
-        ) : displayedTimeOptions.length === 0 ? (
-          <Typography color="#1d4ed8" fontSize="0.95rem">
-            {copy.noSlots}
-          </Typography>
-        ) : (
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "repeat(4, 1fr)",
-              gap: "10px",
-              mt: 1,
-            }}
-          >
-            {displayedTimeOptions.map((slot) => {
-              const isActive = selectedTime === slot;
-              return (
-                <Button
-                  key={slot}
-                  onClick={() => handleTimeSelect(slot)}
-                  sx={{
-                    textTransform: "none",
-                    fontWeight: 700,
-                    fontSize: "0.9rem",
-                    borderRadius: "2px",
-                    py: "10px",
-                    background: isActive ? "#1d4ed8" : "#F1F5F9",
-                    color: isActive ? "#fff" : "#1d4ed8",
-                    boxShadow: isActive
-                      ? "0 12px 24px rgba(29,78,216,0.35)"
-                      : "0 1px 4px rgba(0,0,0,0.05)",
-                    transition: "0.25s",
-                  }}
-                >
-                  {slot}
-                </Button>
-              );
-            })}
+          <Box sx={{ mt: 3, mb: 1, textAlign: "center", py: 2 }}>
+            <Typography
+              color="#d32f2f"
+              fontSize="1.2rem"
+              fontWeight={700}
+              sx={{ lineHeight: 1.4 }}
+            >
+              {copy.selectServiceAndDoctorHint}
+            </Typography>
           </Box>
+        ) : (
+          <>
+            <Typography fontWeight={800} fontSize="1rem" sx={{ mt: 3, mb: 1 }}>
+              {copy.timesLabel}
+            </Typography>
+
+            {displayedTimeOptions.length === 0 ? (
+              <Typography color="#1d4ed8" fontSize="0.95rem">
+                {copy.noSlots}
+              </Typography>
+            ) : (
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(4, 1fr)",
+                  gap: "10px",
+                  mt: 1,
+                }}
+              >
+                {displayedTimeOptions.map((slot) => {
+                  const isActive = selectedTime === slot;
+                  return (
+                    <Button
+                      key={slot}
+                      onClick={() => handleTimeSelect(slot)}
+                      sx={{
+                        textTransform: "none",
+                        fontWeight: 700,
+                        fontSize: "0.9rem",
+                        borderRadius: "2px",
+                        py: "10px",
+                        background: isActive ? "#1d4ed8" : "#F1F5F9",
+                        color: isActive ? "#fff" : "#1d4ed8",
+                        boxShadow: isActive
+                          ? "0 12px 24px rgba(29,78,216,0.35)"
+                          : "0 1px 4px rgba(0,0,0,0.05)",
+                        transition: "0.25s",
+                      }}
+                    >
+                      {slot}
+                    </Button>
+                  );
+                })}
+              </Box>
+            )}
+          </>
         )}
       </Card>
 
