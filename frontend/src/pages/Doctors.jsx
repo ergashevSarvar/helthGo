@@ -499,8 +499,8 @@ export default function Doctors() {
         if (!formData.gender) {
             errors.gender = t('gender_required');
         }
-        // Mutaxassislik faqat shifokorlar uchun majburiy
-        if (formData.userType === 'doctor' && !formData.speciality) {
+        // Mutaxassislik faqat shifokorlar va hamshiralar uchun majburiy
+        if ((formData.userType === 'doctor' || formData.userType === 'nurse') && !formData.speciality) {
             errors.speciality = t('specialization_required');
         }
 
@@ -2449,6 +2449,7 @@ export default function Doctors() {
                                                         label={t('user_role') || 'Foydalanuvchi ro‘lini tanlang'}
                                                     >
                                                         <MenuItem value="doctor">{t('role_doctor') || 'Доктор'}</MenuItem>
+                                                        <MenuItem value="nurse">{t('role_nurse') || 'Hamshira'}</MenuItem>
                                                         <MenuItem value="admin">{t('role_registrar') || 'Регистратор'}</MenuItem>
                                                     </Select>
                                                 </FormControl>
@@ -2500,8 +2501,8 @@ export default function Doctors() {
                                         />
                                     </Grid>
 
-                                    {/* Mutaxassislik va Doktor turi - faqat shifokorlar uchun */}
-                                    {formData.userType === 'doctor' && (
+                                    {/* Mutaxassislik va Doktor turi - faqat shifokorlar va hamshiralar uchun */}
+                                    {(formData.userType === 'doctor' || formData.userType === 'nurse') && (
                                         <>
                                             <Grid item xs={12} sm={6}>
                                                 {dialogMode === 'view' ? (
@@ -2649,8 +2650,8 @@ export default function Doctors() {
                                             </Grid>
                                         </>
                                     )}
-                                    {/* Ish boshlangan yil - faqat shifokorlar uchun */}
-                                    {formData.userType === 'doctor' && (
+                                    {/* Ish boshlangan yil - faqat shifokorlar va hamshiralar uchun */}
+                                    {(formData.userType === 'doctor' || formData.userType === 'nurse') && (
                                         <Grid item xs={12} sm={6}>
                                             {dialogMode === 'view' ? (
                                                 <TextField
@@ -2768,8 +2769,8 @@ export default function Doctors() {
                                         </FormControl>
                                     </Grid>
 
-                                    {/* Xonani tanlang - faqat shifokorlar uchun */}
-                                    {formData.userType === 'doctor' && (
+                                    {/* Xonani tanlang - faqat shifokorlar va hamshiralar uchun */}
+                                    {(formData.userType === 'doctor' || formData.userType === 'nurse') && (
                                         <Grid item xs={12} sm={6}>
                                             <FormControl fullWidth sx={{
                                                 '& .MuiOutlinedInput-root': {

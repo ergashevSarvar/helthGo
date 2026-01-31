@@ -2788,13 +2788,13 @@ export default function Bookings() {
                             </Box>
                         </Box>
 
-
                         {/* DataGrid */}
                         <Box sx={{
-                            height: 'auto',
-                            minHeight: 400,
-                            maxHeight: 'calc(100vh - 400px)',
-                            width: '100%'
+                            height: 'calc(100vh - 350px)', // Fixed height relative to viewport
+                            width: '100%',
+                            '& .MuiDataGrid-root': {
+                                overflow: 'hidden', // Prevent double scrollbars
+                            }
                         }}>
                             <DataGrid
                                 apiRef={apiRef}
@@ -2805,9 +2805,10 @@ export default function Bookings() {
                                 pageSizeOptions={[5, 10, 25, 50]}
                                 checkboxSelection={false}
                                 disableRowSelectionOnClick
-                                autoHeight
+                                // autoHeight removed to enable scrolling
                                 sx={{
                                     border: 'none',
+                                    height: '100%', // Take full height of container
                                     '& .MuiDataGrid-main': {
                                         borderRadius: 0,
                                     },
