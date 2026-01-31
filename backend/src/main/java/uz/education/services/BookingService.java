@@ -1055,6 +1055,24 @@ public class BookingService {
             }
         }
 
+        // Registrar (insUser) information
+        if (booking.getInsUser() != null) {
+            Optional<User> registrarOpt = userRepository.findById(booking.getInsUser());
+            if (registrarOpt.isPresent()) {
+                User registrar = registrarOpt.get();
+                Map<String, Object> registrarData = new HashMap<>();
+                registrarData.put("id", registrar.getId());
+                registrarData.put("firstname", registrar.getFirstname());
+                registrarData.put("lastname", registrar.getLastname());
+                registrarData.put("userType", registrar.getUserType());
+
+                String fullName = (registrar.getFirstname() + " " + registrar.getLastname()).trim();
+                registrarData.put("fullName", fullName);
+
+                bookingData.put("registrar", registrarData);
+            }
+        }
+
         return bookingData;
     }
 

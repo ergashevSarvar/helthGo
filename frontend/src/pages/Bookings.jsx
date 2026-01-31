@@ -4133,22 +4133,23 @@ export default function Bookings() {
                                             width: '100%',
                                             margin: '0 auto',
                                             fontFamily: 'monospace',
-                                            fontSize: '16px', // Increased from 14px
-                                            lineHeight: '1.5',
+                                            fontSize: '14px',
+                                            lineHeight: '1.4',
                                             textAlign: 'center',
                                             pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
                                             breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
                                             '@media print': {
-                                                maxWidth: '100%',
-                                                margin: 0,
-                                                fontSize: '22px !important', // Increased from 16px
+                                                maxWidth: '72mm',
+                                                margin: '0 auto',
+                                                fontSize: '16px !important',
                                                 fontWeight: '600',
-                                                lineHeight: '1.4 !important',
+                                                lineHeight: '1.3 !important',
                                                 pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
                                                 breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
                                                 display: 'block !important',
                                                 visibility: 'visible !important',
                                                 textAlign: 'center !important',
+                                                padding: '0 !important',
                                             },
                                         }}
                                     >
@@ -4196,7 +4197,7 @@ export default function Bookings() {
                                                 textAlign: 'center',
                                                 fontWeight: 'bold',
                                                 mb: 0.5,
-                                                fontSize: '24px', // Increased from 18px
+                                                fontSize: '20px',
                                                 textTransform: 'uppercase'
                                             }}
                                         >
@@ -4204,23 +4205,28 @@ export default function Bookings() {
                                         </Typography>
 
                                         {/* Patient Information */}
-                                        <Box sx={{ mb: 2, textAlign: 'left', display: 'inline-block', width: '100%' }}>
+                                        <Box sx={{ mb: 1.5, textAlign: 'left', display: 'inline-block', width: '100%' }}>
                                             {/* Identificator */}
-                                            <Typography variant="body1" sx={{ mb: 1, fontSize: 'inherit' }}>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('queue_table_identifier')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{checkBooking.unicod || '---'}</Box>
                                             </Typography>
 
-                                            <Typography variant="body1" sx={{ mb: 1, fontSize: 'inherit' }}>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientFullName(checkBooking.patientId)}</Box>
                                             </Typography>
-                                            <Typography variant="body1" sx={{ mb: 1, fontSize: 'inherit' }}>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_visit_time')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{visitTime}</Box>
                                             </Typography>
-                                            <Typography variant="body1" sx={{ mb: 1, fontSize: 'inherit' }}>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_room')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{roomText}</Box>
                                             </Typography>
-                                            <Typography variant="body1" sx={{ mb: 1, fontSize: 'inherit' }}>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getDoctorFullName(item.doctorId)}</Box>
+                                            </Typography>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
+                                                {i18n.language === 'ru' ? 'Регистратор' : 'Registrator'}: <Box component="span" sx={{ fontWeight: 'bold' }}>
+                                                    {checkBooking.registrar?.userType === 'patient' ? 'online' : (checkBooking.registrar?.fullName || '---')}
+                                                </Box>
                                             </Typography>
                                         </Box>
 
@@ -4232,14 +4238,12 @@ export default function Bookings() {
                                             sx={{
                                                 display: 'flex',
                                                 justifyContent: 'space-between',
-                                                mb: 1,
+                                                mb: 0.5,
                                                 fontWeight: 'bold',
-                                                fontSize: '18px', // Increased from 14px
+                                                fontSize: '16px',
                                             }}
                                         >
-                                            <Typography variant="body2" sx={{ width: '40px', fontSize: 'inherit' }}>{t('check_service_no')}</Typography>
-                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'center', ml: 1, fontSize: 'inherit' }}>{t('check_service')}</Typography>
-                                            {/* Room column removed as requested */}
+                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontSize: 'inherit' }}>{t('check_service')}</Typography>
                                             <Typography variant="body2" sx={{ width: '100px', textAlign: 'right', fontSize: 'inherit' }}>{t('check_price')}</Typography>
                                         </Box>
 
@@ -4247,7 +4251,7 @@ export default function Bookings() {
                                             sx={{
                                                 display: 'flex',
                                                 justifyContent: 'space-between',
-                                                mb: 1,
+                                                mb: 0.5,
                                                 fontSize: 'inherit',
                                                 '@media print': {
                                                     display: 'flex !important',
@@ -4255,24 +4259,11 @@ export default function Bookings() {
                                                 },
                                             }}
                                         >
-                                            <Typography variant="body2" sx={{ width: '30px', fontSize: 'inherit' }}>1</Typography>
-                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'center', ml: 1, fontWeight: 'bold', fontSize: 'inherit' }}>
+                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontWeight: 'bold', fontSize: 'inherit' }}>
                                                 {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
                                             </Typography>
-                                            {/* Room column removed */}
                                             <Typography variant="body2" sx={{ width: '90px', textAlign: 'right', fontSize: 'inherit' }}>
                                                 {item.price ? item.price.toLocaleString() : '0'}
-                                            </Typography>
-                                        </Box>
-
-                                        {/* Separator */}
-                                        <Box sx={{ borderTop: '2px dashed #000', my: 2 }} />
-
-                                        {/* Total */}
-                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '24px' }}>
-                                            <Typography variant="body2" sx={{ fontSize: 'inherit' }}>{t('check_total')}:</Typography>
-                                            <Typography variant="body2" sx={{ fontSize: 'inherit' }}>
-                                                {item.price ? item.price.toLocaleString() : '0'} {t('sum')}
                                             </Typography>
                                         </Box>
                                     </Box>
