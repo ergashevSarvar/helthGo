@@ -4,7 +4,7 @@ import { Fab } from '@mui/material';
 const DraggableFab = ({
     onClick,
     children,
-    fabSize = 64,
+    fabSize = 45,
     offset = 24,
     sx,
     ...props

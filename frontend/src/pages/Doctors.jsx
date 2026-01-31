@@ -802,8 +802,8 @@ export default function Doctors() {
             const userData = {
                 ...trimmedData,
                 id: dialogMode === 'edit' ? selectedDoctor.id : null,
-                // Foydalanuvchi ro'liga qarab userType ni belgilaymiz
-                userType: formData.userType === 'admin' ? 'admin' : 'doctor',
+                // Foydalanuvchi ro'liga qarab userType ni belgilaymiz - admin bo'lsa 'admin', aks holda o'z qiymati (doctor yoki nurse)
+                userType: formData.userType === 'admin' ? 'admin' : formData.userType,
                 // If passwordOpen is provided, also set it as password for backend processing
                 password: formData.passwordOpen || formData.password || '',
                 // Convert room to integer if provided
@@ -3387,8 +3387,8 @@ export default function Doctors() {
                                     </Grid>
                                 </Grid>
                             </Grid>
-                            {/* Right Column - Services Button (faqat shifokorlar uchun) */}
-                            {formData.userType === 'doctor' && (
+                            {/* Right Column - Services Button (faqat shifokorlar va hamshiralar uchun) */}
+                            {(formData.userType === 'doctor' || formData.userType === 'nurse') && (
                                 <Grid item xs={12} md={4}>
                                     <Box sx={{
                                         display: 'flex',

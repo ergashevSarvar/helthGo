@@ -233,7 +233,7 @@ export default function Bookings() {
         patientId: '',
         patientName: '',
         patientPhone: '',
-        patientGender: '',
+        patientGender: 'Ayol',
         patientBirthDate: '',
         doctorId: '',
         lowCategoryId: null,
@@ -1586,7 +1586,7 @@ export default function Bookings() {
                 patientId: '',
                 patientName: '',
                 patientPhone: '',
-                patientGender: '',
+                patientGender: 'Ayol',
                 patientBirthDate: '',
                 doctorId: '',
                 lowCategoryId: null,
@@ -3052,7 +3052,7 @@ export default function Bookings() {
                                                                 // Keep phone if already entered, otherwise leave empty
                                                                 patientPhone: prev.patientPhone || '',
                                                                 // Clear gender and birthDate for new patient
-                                                                patientGender: '',
+                                                                patientGender: 'Ayol',
                                                                 patientBirthDate: ''
                                                             }));
                                                             setPatientSearchValue(capitalized);
@@ -3063,7 +3063,7 @@ export default function Bookings() {
                                                                 patientId: '',
                                                                 patientName: '',
                                                                 patientPhone: '',
-                                                                patientGender: '',
+                                                                patientGender: 'Ayol',
                                                                 patientBirthDate: ''
                                                             }));
                                                             setPatientSearchValue('');
