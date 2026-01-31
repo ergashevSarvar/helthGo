@@ -410,7 +410,7 @@ export default function TelegramDashboard() {
     uz: {
       title: "Hadicha Medical",
       tabServices: "Xizmatlar",
-      tabStatus: "Xizmat holati",
+      tabStatus: "Buyurtmalarim",
       subTabDoctors: "Shifokorlar", // Updated
       subTabServices: "Xizmatlar",
       tabPending: "To‘lov kutilmoqda",
@@ -433,7 +433,7 @@ export default function TelegramDashboard() {
     ru: {
       title: "Хадича Медикал",
       tabServices: "Услуги",
-      tabStatus: "Статус услуг",
+      tabStatus: "Мои заказы",
       subTabDoctors: "Врачи",
       subTabServices: "Услуги",
       tabPending: "Ожидает оплаты",

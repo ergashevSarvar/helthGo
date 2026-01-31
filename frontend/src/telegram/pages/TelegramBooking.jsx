@@ -339,9 +339,22 @@ export default function TelegramBooking() {
     );
   }, [doctors, selectedTime]);
 
+  const getDoctorName = (doctor) =>
+    [doctor?.firstname, doctor?.lastname].filter(Boolean).join(" ").trim() ||
+    doctor?.doctorName ||
+    doctor?.name ||
+    "";
+
+  /** FISH: Familiya Ism Sharif (lastname firstname middlename) for select display */
+  const getDoctorFISH = (doctor) =>
+    [doctor?.lastname, doctor?.firstname, doctor?.middlename].filter(Boolean).join(" ").trim() ||
+    doctor?.fullname ||
+    getDoctorName(doctor) ||
+    "";
+
   const filteredModalDoctors = useMemo(() => {
     if (!modalSearch.trim()) return modalDoctorList;
-    return modalDoctorList.filter((doc) =>
+    return (modalDoctorList || []).filter((doc) =>
       smartMatch(getDoctorFISH(doc), modalSearch) || smartMatch(doc.specialityName || "", modalSearch)
     );
   }, [modalDoctorList, modalSearch]);
@@ -358,19 +371,6 @@ export default function TelegramBooking() {
     });
     return sorted[0];
   }, []);
-
-  const getDoctorName = (doctor) =>
-    [doctor?.firstname, doctor?.lastname].filter(Boolean).join(" ").trim() ||
-    doctor?.doctorName ||
-    doctor?.name ||
-    "";
-
-  /** FISH: Familiya Ism Sharif (lastname firstname middlename) for select display */
-  const getDoctorFISH = (doctor) =>
-    [doctor?.lastname, doctor?.firstname, doctor?.middlename].filter(Boolean).join(" ").trim() ||
-    doctor?.fullname ||
-    getDoctorName(doctor) ||
-    "";
 
   const getDoctorSpeciality = (doctor) =>
     doctor?.specialityName || doctor?.specialization || doctor?.doctorSpeciality || "";
