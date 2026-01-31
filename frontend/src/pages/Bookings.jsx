@@ -2291,10 +2291,8 @@ export default function Bookings() {
                     );
                 }
 
-                // Calculate row number with pagination
-                const page = paginationModel.page;
-                const pageSize = paginationModel.pageSize;
-                const rowNumber = page * pageSize + index + 1;
+                // Calculate row number (index is already absolute in filteredBookings)
+                const rowNumber = index + 1;
 
                 return (
                     <Typography variant="body2" fontWeight="600" color="text.secondary">
@@ -2566,7 +2564,7 @@ export default function Bookings() {
                         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                             <FilterIcon sx={{ mr: 1, color: 'primary.main' }} />
                             <Typography variant="h6" fontWeight="600">
-                                {t('booking_date_range')}
+                                {t('booking_date_range')} ( {filteredBookings.length} ta )
                             </Typography>
                         </Box>
                         <Grid container spacing={2} alignItems="center">
