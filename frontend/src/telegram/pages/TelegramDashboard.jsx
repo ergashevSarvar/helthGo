@@ -224,10 +224,13 @@ const QrModal = ({ open, onClose, bookingId }) => {
 };
 
 // ===================== IMAGE PREVIEW MODAL (shifokor rasmini katta ko'rsatish) =====================
-const ImagePreviewModal = ({ open, onClose, src, name }) => {
+const ImagePreviewModal = ({ open, onClose, src, name, onSelect }) => {
   const lang = getTelegramLang();
   const closeLabel = lang === "uz" ? "Yopish" : "Закрыть";
+  const selectLabel = lang === "uz" ? "Tanlash" : "Выбрать";
+
   if (!src) return null;
+
   return (
     <Modal open={open} onClose={onClose}>
       <Box
@@ -252,6 +255,7 @@ const ImagePreviewModal = ({ open, onClose, src, name }) => {
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
+            width: "100%",
           }}
         >
           <Box
@@ -260,32 +264,59 @@ const ImagePreviewModal = ({ open, onClose, src, name }) => {
             alt={name || ""}
             sx={{
               maxWidth: "100%",
-              maxHeight: "75vh",
+              maxHeight: "65vh",
               objectFit: "contain",
               borderRadius: 2,
               boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
+              mb: 2,
             }}
           />
           {name && (
-            <Typography sx={{ mt: 1.5, color: "#fff", fontWeight: 600, fontSize: "1rem", textAlign: "center" }}>
+            <Typography sx={{ mb: 2, color: "#fff", fontWeight: 600, fontSize: "1.1rem", textAlign: "center", textShadow: "0 2px 4px rgba(0,0,0,0.5)" }}>
               {name}
             </Typography>
           )}
-          <Button
-            variant="contained"
-            onClick={onClose}
-            sx={{
-              mt: 2,
-              borderRadius: 2,
-              textTransform: "none",
-              fontWeight: 700,
-              bgcolor: "#fff",
-              color: "#1e293b",
-              "&:hover": { bgcolor: "#f1f5f9" },
-            }}
-          >
-            {closeLabel}
-          </Button>
+
+          <Stack direction="row" spacing={2} sx={{ width: "100%", maxWidth: 320 }}>
+            <Button
+              variant="contained"
+              onClick={onClose}
+              fullWidth
+              sx={{
+                borderRadius: 2,
+                textTransform: "none",
+                fontWeight: 700,
+                bgcolor: "#fff",
+                color: "#1e293b",
+                py: 1.2,
+                "&:hover": { bgcolor: "#f1f5f9" },
+              }}
+            >
+              {closeLabel}
+            </Button>
+
+            {onSelect && (
+              <Button
+                variant="contained"
+                onClick={() => {
+                  onSelect();
+                  onClose();
+                }}
+                fullWidth
+                sx={{
+                  borderRadius: 2,
+                  textTransform: "none",
+                  fontWeight: 700,
+                  bgcolor: "#3b82f6",
+                  color: "#fff",
+                  py: 1.2,
+                  "&:hover": { bgcolor: "#2563eb" },
+                }}
+              >
+                {selectLabel}
+              </Button>
+            )}
+          </Stack>
         </Box>
       </Box>
     </Modal>
@@ -495,6 +526,7 @@ export default function TelegramDashboard() {
   const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
   const [imagePreviewSrc, setImagePreviewSrc] = useState("");
   const [imagePreviewName, setImagePreviewName] = useState("");
+  const [imagePreviewDoctor, setImagePreviewDoctor] = useState(null);
 
   // Load Bookings
   useEffect(() => {
@@ -781,6 +813,7 @@ export default function TelegramDashboard() {
                         e.stopPropagation();
                         setImagePreviewSrc(doc.photo);
                         setImagePreviewName(doc.fullname);
+                        setImagePreviewDoctor(doc);
                         setImagePreviewOpen(true);
                       }
                     };
@@ -879,63 +912,63 @@ export default function TelegramDashboard() {
                     const serviceName = lang === "ru" ? item.nameRu : item.nameUz;
                     const isLongName = (serviceName || "").length > 45;
                     return (
-                    <Paper key={item.id} sx={{ p: 2, mb: 1.5, borderRadius: 3, boxShadow: "0 4px 15px rgba(0,0,0,0.08)" }}>
-                      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" mb={1} gap={1.5} sx={{ minWidth: 0 }}>
-                        <Typography
-                          fontWeight={700}
-                          fontSize={isLongName ? "0.85rem" : "1rem"}
-                          color="#1e293b"
-                          sx={{
-                            flex: 1,
-                            minWidth: 0,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            display: "-webkit-box",
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: "vertical",
-                            lineHeight: 1.35,
-                          }}
-                        >
-                          {serviceName}
-                        </Typography>
-                        <Chip
-                          label={`${item.price1?.toLocaleString()} ${t.som}`}
-                          size="small"
-                          color="primary"
-                          variant="outlined"
-                          sx={{ flexShrink: 0, fontWeight: 700, bgcolor: "#eff6ff", border: "none", color: "#2563eb", whiteSpace: "nowrap" }}
-                        />
-                      </Stack>
-
-                      <Stack direction="row" alignItems="center" justifyContent="space-between" mt={1}>
-                        <Stack direction="row" alignItems="center" spacing={1} color="#64748b" fontSize="0.9rem">
-                          <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#94a3b8" }} />
-                          <Typography fontWeight={500}>{item.treatTime + item.breakTime} {t.min}</Typography>
+                      <Paper key={item.id} sx={{ p: 2, mb: 1.5, borderRadius: 3, boxShadow: "0 4px 15px rgba(0,0,0,0.08)" }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="flex-start" mb={1} gap={1.5} sx={{ minWidth: 0 }}>
+                          <Typography
+                            fontWeight={700}
+                            fontSize={isLongName ? "0.85rem" : "1rem"}
+                            color="#1e293b"
+                            sx={{
+                              flex: 1,
+                              minWidth: 0,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              display: "-webkit-box",
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: "vertical",
+                              lineHeight: 1.35,
+                            }}
+                          >
+                            {serviceName}
+                          </Typography>
+                          <Chip
+                            label={`${item.price1?.toLocaleString()} ${t.som}`}
+                            size="small"
+                            color="primary"
+                            variant="outlined"
+                            sx={{ flexShrink: 0, fontWeight: 700, bgcolor: "#eff6ff", border: "none", color: "#2563eb", whiteSpace: "nowrap" }}
+                          />
                         </Stack>
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          onClick={() => navigate("/telegram/booking", { state: { service: item } })}
-                          sx={{
-                            borderRadius: 20,
-                            textTransform: "none",
-                            px: 3,
-                            fontWeight: 700,
-                            borderWidth: 1.5,
-                            borderColor: "#3b82f6",
-                            color: "#3b82f6",
-                            "&:hover": {
-                              borderColor: "#2563eb",
-                              color: "#2563eb",
-                              bgcolor: "#eff6ff"
-                            }
-                          }}
-                        >
-                          {t.book}
-                        </Button>
-                      </Stack>
-                    </Paper>
-                  );
+
+                        <Stack direction="row" alignItems="center" justifyContent="space-between" mt={1}>
+                          <Stack direction="row" alignItems="center" spacing={1} color="#64748b" fontSize="0.9rem">
+                            <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#94a3b8" }} />
+                            <Typography fontWeight={500}>{item.treatTime + item.breakTime} {t.min}</Typography>
+                          </Stack>
+                          <Button
+                            variant="outlined"
+                            size="small"
+                            onClick={() => navigate("/telegram/booking", { state: { service: item } })}
+                            sx={{
+                              borderRadius: 20,
+                              textTransform: "none",
+                              px: 3,
+                              fontWeight: 700,
+                              borderWidth: 1.5,
+                              borderColor: "#3b82f6",
+                              color: "#3b82f6",
+                              "&:hover": {
+                                borderColor: "#2563eb",
+                                color: "#2563eb",
+                                bgcolor: "#eff6ff"
+                              }
+                            }}
+                          >
+                            {t.book}
+                          </Button>
+                        </Stack>
+                      </Paper>
+                    );
                   })}
                 </Box>
               )}
@@ -1012,6 +1045,7 @@ export default function TelegramDashboard() {
         onClose={() => setImagePreviewOpen(false)}
         src={imagePreviewSrc}
         name={imagePreviewName}
+        onSelect={() => navigate("/telegram/booking", { state: { doctor: imagePreviewDoctor } })}
       />
     </Page>
   );

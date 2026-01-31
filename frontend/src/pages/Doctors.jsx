@@ -11,6 +11,7 @@ import {
     DialogContent,
     DialogActions,
     TextField,
+    Autocomplete,
     Select,
     MenuItem,
     FormControl,
@@ -2525,61 +2526,66 @@ export default function Doctors() {
                                                         }}
                                                     />
                                                 ) : (
-                                                    <FormControl fullWidth error={!!validationErrors.speciality} sx={{
-                                                        '& .MuiOutlinedInput-root': {
-                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                            borderRadius: '12px',
-                                                            transition: 'all 0.3s ease',
-                                                            '&:hover': {
-                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                                    borderColor: theme.colors.primary,
-                                                                },
-                                                            },
-                                                            '&.Mui-focused': {
-                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                                    borderColor: theme.colors.primary,
-                                                                    borderWidth: '2px',
-                                                                },
-                                                            },
-                                                        },
-                                                        '& .MuiInputLabel-root': {
-                                                            '&.Mui-focused': {
+                                                    <Autocomplete
+                                                        fullWidth
+                                                        options={doctorTypes}
+                                                        getOptionLabel={(option) => {
+                                                            if (!option) return "";
+                                                            return i18n.language === 'ru' ? (option.nameRu || option.nameUz) : (option.nameUz || option.nameRu);
+                                                        }}
+                                                        value={doctorTypes.find(dt => String(dt.id) === String(formData.speciality).trim()) || null}
+                                                        onChange={(event, newValue) => {
+                                                            handleInputChange({
+                                                                target: {
+                                                                    name: 'speciality',
+                                                                    value: newValue ? String(newValue.id) : ''
+                                                                }
+                                                            });
+                                                        }}
+                                                        renderInput={(params) => (
+                                                            <TextField
+                                                                {...params}
+                                                                label={`${t('specialization_label')} *`}
+                                                                required
+                                                                error={!!validationErrors.speciality}
+                                                                helperText={validationErrors.speciality}
+                                                                sx={{
+                                                                    '& .MuiOutlinedInput-root': {
+                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                                        borderRadius: '12px',
+                                                                        transition: 'all 0.3s ease',
+                                                                        '&:hover': {
+                                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                                                borderColor: theme.colors.primary,
+                                                                            },
+                                                                        },
+                                                                        '&.Mui-focused': {
+                                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                                                borderColor: theme.colors.primary,
+                                                                                borderWidth: '2px',
+                                                                            },
+                                                                        },
+                                                                    },
+                                                                    '& .MuiInputLabel-root': {
+                                                                        '&.Mui-focused': {
+                                                                            color: theme.colors.primary,
+                                                                        },
+                                                                    },
+                                                                }}
+                                                            />
+                                                        )}
+                                                        noOptionsText={t('no_options') || 'Hech narsa topilmadi'}
+                                                        sx={{
+                                                            '& .MuiAutocomplete-popupIndicator': {
                                                                 color: theme.colors.primary,
                                                             },
-                                                        },
-                                                    }}>
-                                                        <InputLabel>{t('specialization_label')} *</InputLabel>
-                                                        <Select
-                                                            name="speciality"
-                                                            value={formData.speciality != null && formData.speciality !== '' ? String(formData.speciality).trim() : ''}
-                                                            onChange={handleInputChange}
-                                                            label={`${t('specialization_label')} *`}
-                                                            required
-                                                            displayEmpty
-                                                        >
-                                                            {doctorTypes.length === 0 ? (
-                                                                <MenuItem value="" disabled>
-                                                                    <em>{t('specializations_loading')}</em>
-                                                                </MenuItem>
-                                                            ) : (
-                                                                doctorTypes.map((type) => {
-                                                                    const typeIdStr = String(type.id).trim();
-                                                                    return (
-                                                                        <MenuItem key={type.id} value={typeIdStr}>
-                                                                            {i18n.language === 'ru' ? (type.nameRu || type.nameUz) : (type.nameUz || type.nameRu)}
-                                                                        </MenuItem>
-                                                                    );
-                                                                })
-                                                            )}
-                                                        </Select>
-                                                        {validationErrors.speciality && (
-                                                            <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
-                                                                {validationErrors.speciality}
-                                                            </Typography>
-                                                        )}
-                                                    </FormControl>
+                                                            '& .MuiAutocomplete-clearIndicator': {
+                                                                color: theme.colors.primary,
+                                                            }
+                                                        }}
+                                                    />
                                                 )}
                                             </Grid>
 
