@@ -1017,8 +1017,8 @@ export default function DoctorPatients() {
     };
 
     // A4 sahifaga sig'adigan hajm: paragraf chegarasida bo'linadi, matn kesilmasin (Word kabi)
-    // Footer dan 30px qolganda keyingi sahifa — maxBlocks/maxChars shunga mos (ortiqcha to'ldirmaslik)
-    const splitContentIntoPages = (html, maxChars = 3800, maxBlocks = 35) => {
+    // Footer dan 30–40px qolganda keyingi sahifa — maxBlocks/maxChars shunga mos (footerga yopishmasin)
+    const splitContentIntoPages = (html, maxChars = 3600, maxBlocks = 32) => {
         if (!html) return [''];
         const rawParts = html
             .split(/<\/p>/i)
@@ -1209,68 +1209,79 @@ export default function DoctorPatients() {
             return;
         }
 
-        const printContainer = document.createElement('div');
-        printContainer.id = 'print-container';
-        printContainer.style.position = 'absolute';
-        printContainer.style.left = '-9999px';
-        printContainer.style.top = '-9999px';
-        printContainer.style.width = '210mm';
+        const doPrint = () => {
+            const printContainer = document.createElement('div');
+            printContainer.id = 'print-container';
+            printContainer.style.position = 'absolute';
+            printContainer.style.left = '-9999px';
+            printContainer.style.top = '0';
+            printContainer.style.width = '210mm';
+            printContainer.style.visibility = 'hidden';
 
-        // Barcha sahifalarni ref yoki previewPages dan qo'shish — nechta sahifa bo'lsa shunchasi chop etiladi
-        for (let i = 0; i < pageCount; i += 1) {
-            const pageEl = previewPageRefs.current[i];
-            let pageNode;
-            if (pageEl) {
-                pageNode = pageEl.cloneNode(true);
-                pageNode.style.boxShadow = 'none';
-                pageNode.style.margin = '0';
-                pageNode.style.marginBottom = '20mm';
-            } else {
-                pageNode = document.createElement('div');
-                pageNode.className = 'print-page-fallback';
-                pageNode.style.cssText = 'width:210mm;min-height:297mm;margin:0 auto;padding:20mm;padding-bottom:calc(20mm + 30px);box-sizing:border-box;background:white;font-family:Times New Roman,serif;font-size:12px;line-height:1.5;';
-                pageNode.innerHTML = previewPages[i] || '';
-            }
-            printContainer.appendChild(pageNode);
-        }
-
-        document.body.appendChild(printContainer);
-
-        const printStyle = document.createElement('style');
-        printStyle.id = 'print-styles';
-        printStyle.textContent = `
-            @media print {
-                @page { size: A4 portrait; margin: 0; }
-                body { margin: 0 !important; padding: 0 !important; width: 100% !important; background: #fff !important; }
-                #root, .MuiDrawer-root, .MuiDialog-root, .MuiBackdrop-root { display: none !important; }
-                #print-container {
-                    display: block !important; position: static !important; width: 100% !important;
-                    height: auto !important; margin: 0 !important; padding: 0 !important; visibility: visible !important;
+            // Barcha sahifalarni ref yoki fallback orqali qo'shish — previewdagi barcha sahifalar chop etiladi
+            for (let i = 0; i < pageCount; i += 1) {
+                const pageEl = previewPageRefs.current[i];
+                let pageNode;
+                if (pageEl) {
+                    pageNode = pageEl.cloneNode(true);
+                    pageNode.style.boxShadow = 'none';
+                    pageNode.style.margin = '0';
+                    pageNode.style.marginBottom = '0';
+                    const contentBox = pageNode.querySelector('[data-content-block]');
+                    if (contentBox) contentBox.style.paddingBottom = '40px';
+                } else {
+                    pageNode = document.createElement('div');
+                    pageNode.className = 'print-page-fallback';
+                    pageNode.style.cssText = 'width:210mm;min-height:297mm;margin:0 auto;padding:20mm;padding-bottom:calc(20mm + 40px);box-sizing:border-box;background:white;font-family:Times New Roman,serif;font-size:12px;line-height:1.5;';
+                    pageNode.innerHTML = previewPages[i] || '';
                 }
-                #print-container * { visibility: visible !important; }
-                #print-container > * {
-                    width: 210mm !important; min-height: 297mm !important; margin: 0 auto !important;
-                    padding: 20mm !important; box-shadow: none !important; display: block !important;
-                    page-break-after: always !important; background: white !important; box-sizing: border-box !important;
-                }
-                #print-container > *:last-child { page-break-after: auto !important; }
-                #print-container p { margin: 0 0 1.5mm 0 !important; line-height: 1.5 !important; }
-                .print-page-fallback { page-break-after: always !important; }
-                .print-page-fallback p { margin: 0 0 1.5mm 0 !important; line-height: 1.5 !important; }
-                .print-page-fallback:last-child { page-break-after: auto !important; }
+                printContainer.appendChild(pageNode);
             }
-        `;
-        document.head.appendChild(printStyle);
 
-        window.print();
+            document.body.appendChild(printContainer);
 
-        const cleanup = () => {
-            if (printContainer?.parentNode) printContainer.parentNode.removeChild(printContainer);
-            const style = document.getElementById('print-styles');
-            if (style?.parentNode) style.parentNode.removeChild(style);
+            const printStyle = document.createElement('style');
+            printStyle.id = 'print-styles-doctor-patients';
+            printStyle.textContent = `
+                @media print {
+                    @page { size: A4 portrait; margin: 0; }
+                    body { margin: 0 !important; padding: 0 !important; width: 100% !important; background: #fff !important; }
+                    #root, .MuiDrawer-root, .MuiDialog-root, .MuiBackdrop-root { display: none !important; }
+                    #print-container {
+                        display: block !important; position: static !important; width: 100% !important;
+                        height: auto !important; margin: 0 !important; padding: 0 !important; visibility: visible !important;
+                        left: 0 !important; top: 0 !important;
+                    }
+                    #print-container * { visibility: visible !important; }
+                    #print-container > * {
+                        width: 210mm !important; min-height: 297mm !important; margin: 0 auto !important;
+                        padding: 20mm !important; padding-bottom: 45mm !important;
+                        box-shadow: none !important; display: block !important;
+                        page-break-after: always !important; background: white !important; box-sizing: border-box !important;
+                    }
+                    #print-container > *:last-child { page-break-after: auto !important; }
+                    #print-container p { margin: 0 0 1.5mm 0 !important; line-height: 1.5 !important; }
+                    #print-container [data-content-block] { padding-bottom: 40px !important; }
+                    .print-page-fallback { page-break-after: always !important; }
+                    .print-page-fallback p { margin: 0 0 1.5mm 0 !important; line-height: 1.5 !important; }
+                    .print-page-fallback:last-child { page-break-after: auto !important; }
+                }
+            `;
+            document.head.appendChild(printStyle);
+
+            window.print();
+
+            const cleanup = () => {
+                if (printContainer?.parentNode) printContainer.parentNode.removeChild(printContainer);
+                const style = document.getElementById('print-styles-doctor-patients');
+                if (style?.parentNode) style.parentNode.removeChild(style);
+            };
+            setTimeout(cleanup, 1000);
+            window.addEventListener('afterprint', cleanup, { once: true });
         };
-        setTimeout(cleanup, 1000);
-        window.addEventListener('afterprint', cleanup, { once: true });
+
+        // Ref'lar yangilanishi uchun qisqa kechikish, keyin barcha sahifalarni chop etish
+        requestAnimationFrame(() => { requestAnimationFrame(doPrint); });
     };
 
     return (
@@ -2125,13 +2136,14 @@ export default function DoctorPatients() {
                                         </>
                                     )}
 
-                                    {/* Body Content — footer dan 30px qolganda keyingi sahifa: pastki rezerv 30px */}
+                                    {/* Body Content — footer dan 30–40px qolganda keyingi sahifa: pastki rezerv 40px */}
                                     <Box
+                                        data-content-block
                                         sx={{
                                             fontSize: '12px',
                                             lineHeight: 1.5,
                                             minHeight: index === 0 ? '145mm' : '190mm',
-                                            paddingBottom: '30px',
+                                            paddingBottom: '40px',
                                             overflow: 'visible',
                                             textAlign: 'justify',
                                             '& .ql-align-center': { textAlign: 'center' },

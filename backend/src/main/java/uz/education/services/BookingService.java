@@ -1094,10 +1094,9 @@ public class BookingService {
         if (optionalBooking.isPresent()) {
             Booking booking = optionalBooking.get();
 
-            // Store old values to check if they changed
+            // Store old values to check if they changed (doctor/time for conflict cancellation)
             String oldDoctorId = booking.getDoctorId();
             LocalDateTime oldStartTime = booking.getStartTime();
-            Integer oldStatusPayment = booking.getStatusPayment();
 
             booking.setPatientId(bookingDetails.getPatientId());
             booking.setDoctorId(bookingDetails.getDoctorId());
@@ -1105,8 +1104,7 @@ public class BookingService {
             booking.setTopCategoryId(bookingDetails.getTopCategoryId());
             booking.setCategoryId(bookingDetails.getCategoryId());
             booking.setBookType(bookingDetails.getBookType());
-            booking.setStatus(bookingDetails.getStatus());
-            booking.setStatusPayment(bookingDetails.getStatusPayment());
+            // status va status_payment — edit da o'zgartirilmaydi, mavjud qiymat saqlanadi
             booking.setDescription(bookingDetails.getDescription());
             if (bookingDetails.getServiceItems() != null && !bookingDetails.getServiceItems().isEmpty()) {
                 booking.setPrice(calculateServiceItemsTotal(bookingDetails.getServiceItems()));
@@ -1131,21 +1129,13 @@ public class BookingService {
             }
             Booking updated = bookingRepository.save(booking);
 
-            // If booking payment status is updated to paid (statusPayment = 1),
-            // cancel conflicting unpaid bookings for the new doctor and start time
-            if (updated.getStatusPayment() != null && updated.getStatusPayment() == 1) {
-                // Only cancel conflicts if:
-                // 1. Payment status changed from unpaid (0) to paid (1), OR
-                // 2. Doctor or start time changed (and booking is now paid)
-                boolean paymentStatusChanged = (oldStatusPayment == null || oldStatusPayment == 0)
-                        && updated.getStatusPayment() == 1;
-                boolean doctorOrTimeChanged = (oldDoctorId != null && !oldDoctorId.equals(updated.getDoctorId())) ||
-                        (oldStartTime != null && updated.getStartTime() != null &&
-                                !oldStartTime.equals(updated.getStartTime()));
-
-                if (paymentStatusChanged || doctorOrTimeChanged) {
-                    cancelConflictingUnpaidBookings(updated.getDoctorId(), updated.getStartTime(), updated.getId());
-                }
+            // Doctor yoki startTime o'zgarganda conflicting unpaid bronlarni bekor qilish
+            // (status/statusPayment edit da o'zgartirilmaydi)
+            boolean doctorOrTimeChanged = (oldDoctorId != null && !oldDoctorId.equals(updated.getDoctorId())) ||
+                    (oldStartTime != null && updated.getStartTime() != null &&
+                            !oldStartTime.equals(updated.getStartTime()));
+            if (doctorOrTimeChanged && updated.getStatusPayment() != null && updated.getStatusPayment() == 1) {
+                cancelConflictingUnpaidBookings(updated.getDoctorId(), updated.getStartTime(), updated.getId());
             }
             publishBookingChange("BOOKING_UPDATED", updated.getId());
             return createEnhancedBookingResponse(updated);
