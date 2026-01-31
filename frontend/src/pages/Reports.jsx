@@ -318,6 +318,28 @@ export default function Reports() {
         return `${day}.${month}`;
     };
 
+    // Umumiy hisobot: dd.mm.yyyy va dd.mm.yyyy soat:minute
+    const formatReportDate = (dateValue) => {
+        if (!dateValue) return '';
+        const d = new Date(dateValue);
+        if (isNaN(d.getTime())) return '';
+        const day = String(d.getDate()).padStart(2, '0');
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const year = d.getFullYear();
+        return `${day}.${month}.${year}`;
+    };
+    const formatReportDateTime = (dateValue) => {
+        if (!dateValue) return '';
+        const d = new Date(dateValue);
+        if (isNaN(d.getTime())) return '';
+        const day = String(d.getDate()).padStart(2, '0');
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const year = d.getFullYear();
+        const hour = String(d.getHours()).padStart(2, '0');
+        const minute = String(d.getMinutes()).padStart(2, '0');
+        return `${day}.${month}.${year} ${hour}:${minute}`;
+    };
+
     const fetchStats2Bookings = async () => {
         if (useFakeData) {
             const { start, end } = getMonthRange(stats2Year, stats2Month);
@@ -500,8 +522,7 @@ export default function Reports() {
         try {
             setLoadingSummaryBookings(true);
             const requestData = {
-                statuses: [1, 3], // 1=completed, 3=arrived
-                statusPayment: 1,
+                statuses: [1, 3], // 1=completed, 3=arrived — hammasini hisobotga
                 dateFrom: summaryDateFrom || null,
                 dateTo: summaryDateTo || null,
             };
@@ -698,8 +719,9 @@ export default function Reports() {
         );
     }, [stats2ChartData]);
 
+    // Status 1 (completed) va 3 (arrived) bo'lgan barcha bronlar — hisobotda hammasi
     const paidCompletedSummary = useMemo(() => {
-        return (summaryBookings || []).filter((booking) => booking.status === 1 && booking.statusPayment === 1);
+        return (summaryBookings || []).filter((booking) => booking.status === 1 || booking.status === 3);
     }, [summaryBookings]);
 
     const getPartnerDisplayName = useCallback((partner) => {
@@ -995,16 +1017,10 @@ export default function Reports() {
                     // Get patient phone
                     patientPhone = booking.patient.phone || booking.patient.phone1 || '-';
                     
-                    // Get patient birth date
-                    if (booking.patient.birthDate || booking.patient.birth_date) {
-                        const birthDate = new Date(booking.patient.birthDate || booking.patient.birth_date);
-                        if (!isNaN(birthDate.getTime())) {
-                            patientBirthDate = birthDate.toLocaleDateString('uz-UZ', {
-                                year: 'numeric',
-                                month: '2-digit',
-                                day: '2-digit',
-                            });
-                        }
+                    // Get patient birth date — dd.mm.yyyy
+                    const birthRaw = booking.patient.birthDate || booking.patient.birth_date;
+                    if (birthRaw) {
+                        patientBirthDate = formatReportDate(birthRaw) || patientBirthDate;
                     }
                 }
                 
@@ -1071,16 +1087,8 @@ export default function Reports() {
                     ? (t('elektron') || 'Электрон')
                     : 'Noma\'lum';
                 
-                // Format date
-                const createdAt = booking.insTime 
-                    ? new Date(booking.insTime).toLocaleString('uz-UZ', {
-                        year: 'numeric',
-                        month: '2-digit',
-                        day: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })
-                    : 'Noma\'lum';
+                // Yaratilgan sana — dd.mm.yyyy soat:minute
+                const createdAt = booking.insTime ? formatReportDateTime(booking.insTime) : 'Noma\'lum';
 
                 return {
                     '№': index + 1,
@@ -2480,16 +2488,10 @@ export default function Reports() {
                                         // Get patient phone
                                         patientPhone = booking.patient.phone || booking.patient.phone1 || '-';
                                         
-                                        // Get patient birth date
-                                        if (booking.patient.birthDate || booking.patient.birth_date) {
-                                            const birthDate = new Date(booking.patient.birthDate || booking.patient.birth_date);
-                                            if (!isNaN(birthDate.getTime())) {
-                                                patientBirthDate = birthDate.toLocaleDateString('uz-UZ', {
-                                                    year: 'numeric',
-                                                    month: '2-digit',
-                                                    day: '2-digit',
-                                                });
-                                            }
+                                        // Get patient birth date — dd.mm.yyyy
+                                        const birthRaw = booking.patient.birthDate || booking.patient.birth_date;
+                                        if (birthRaw) {
+                                            patientBirthDate = formatReportDate(birthRaw) || patientBirthDate;
                                         }
                                     }
                                     
@@ -2570,15 +2572,8 @@ export default function Reports() {
                                         partner: partnerName,
                                         partnerShare: partnerShare,
                                         paymentType: paymentTypeText,
-                                        createdAt: booking.insTime 
-                                            ? new Date(booking.insTime).toLocaleString('uz-UZ', {
-                                                year: 'numeric',
-                                                month: '2-digit',
-                                                day: '2-digit',
-                                                hour: '2-digit',
-                                                minute: '2-digit',
-                                              })
-                                            : 'Noma\'lum',
+                                        // Yaratilgan sana — dd.mm.yyyy soat:minute
+                                        createdAt: booking.insTime ? formatReportDateTime(booking.insTime) : 'Noma\'lum',
                                     };
                                 })}
                                 columns={[

@@ -1017,7 +1017,8 @@ export default function DoctorPatients() {
     };
 
     // A4 sahifaga sig'adigan hajm: paragraf chegarasida bo'linadi, matn kesilmasin (Word kabi)
-    const splitContentIntoPages = (html, maxChars = 2200, maxBlocks = 14) => {
+    // maxChars/maxBlocks kattaroq — sahifa to'lguncha matn bir sahifada qoladi, orqasidan keyingi sahifaga
+    const splitContentIntoPages = (html, maxChars = 4500, maxBlocks = 42) => {
         if (!html) return [''];
         const rawParts = html
             .split(/<\/p>/i)
@@ -1227,7 +1228,7 @@ export default function DoctorPatients() {
             } else {
                 pageNode = document.createElement('div');
                 pageNode.className = 'print-page-fallback';
-                pageNode.style.cssText = 'width:210mm;min-height:297mm;margin:0 auto;padding:20mm;box-sizing:border-box;background:white;font-family:Times New Roman,serif;font-size:12px;line-height:1.8;';
+                pageNode.style.cssText = 'width:210mm;min-height:297mm;margin:0 auto;padding:20mm;box-sizing:border-box;background:white;font-family:Times New Roman,serif;font-size:12px;line-height:1.5;';
                 pageNode.innerHTML = previewPages[i] || '';
             }
             printContainer.appendChild(pageNode);
@@ -1253,7 +1254,9 @@ export default function DoctorPatients() {
                     page-break-after: always !important; background: white !important; box-sizing: border-box !important;
                 }
                 #print-container > *:last-child { page-break-after: auto !important; }
+                #print-container p { margin: 0 0 1.5mm 0 !important; line-height: 1.5 !important; }
                 .print-page-fallback { page-break-after: always !important; }
+                .print-page-fallback p { margin: 0 0 1.5mm 0 !important; line-height: 1.5 !important; }
                 .print-page-fallback:last-child { page-break-after: auto !important; }
             }
         `;
@@ -2122,18 +2125,19 @@ export default function DoctorPatients() {
                                         </>
                                     )}
 
-                                    {/* Body Content — overflow: visible, sahifa oralig'ida matn kesilmasin */}
+                                    {/* Body Content — ixcham: kichik paragraf oraliq, sahifa to'lguncha bir sahifada */}
                                     <Box
                                         sx={{
                                             fontSize: '12px',
-                                            lineHeight: 1.8,
+                                            lineHeight: 1.5,
                                             minHeight: index === 0 ? '145mm' : '190mm',
                                             overflow: 'visible',
                                             textAlign: 'justify',
                                             '& .ql-align-center': { textAlign: 'center' },
                                             '& .ql-align-right': { textAlign: 'right' },
                                             '& .ql-align-justify': { textAlign: 'justify' },
-                                            '& p': { margin: '0 0 6mm 0' },
+                                            '& p': { margin: '0 0 1.5mm 0' },
+                                            '& p + p': { marginTop: 0 },
                                         }}
                                         dangerouslySetInnerHTML={{ __html: pageContent }}
                                     />

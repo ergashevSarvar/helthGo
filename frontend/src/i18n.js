@@ -435,7 +435,7 @@ const resources = {
             "booking_finished_time": "Тугаш вақти",
             "booking_price": "Нарх",
             "payment_method_cash": "Нақд",
-            "payment_method_card": "Банк картаси",
+            "payment_method_card": "Терминал (Банк картаси)",
             "payment_method_electronic": "Электрон",
             "payment_method_mixed": "Аралаш",
             "payment_method_payme": "Электрон",

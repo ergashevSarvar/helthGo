@@ -3272,10 +3272,10 @@ export default function Bookings() {
                                                         onChange={handlePaymentMethodChange}
                                                         disabled={isViewMode || isPaymentPaidForEdit}
                                                     >
-                                                        <FormControlLabel value="cash" control={<Radio />} label="Naqd" disabled={isViewMode || isPaymentPaidForEdit} />
-                                                        <FormControlLabel value="card" control={<Radio />} label="Bank kartasi" disabled={isViewMode || isPaymentPaidForEdit} />
-                                                        <FormControlLabel value="electronic" control={<Radio />} label="Elektron" disabled={isViewMode || isPaymentPaidForEdit} />
-                                                        <FormControlLabel value="mixed" control={<Radio />} label="Aralash" disabled={isViewMode || isPaymentPaidForEdit} />
+                                                        <FormControlLabel value="cash" control={<Radio />} label={t('payment_method_cash')} disabled={isViewMode || isPaymentPaidForEdit} />
+                                                        <FormControlLabel value="card" control={<Radio />} label={t('payment_method_card')} disabled={isViewMode || isPaymentPaidForEdit} />
+                                                        <FormControlLabel value="electronic" control={<Radio />} label={t('payment_method_electronic')} disabled={isViewMode || isPaymentPaidForEdit} />
+                                                        <FormControlLabel value="mixed" control={<Radio />} label={t('payment_method_mixed')} disabled={isViewMode || isPaymentPaidForEdit} />
                                                     </RadioGroup>
                                                     {validationErrors.paymentMethod && (
                                                         <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
