@@ -380,10 +380,10 @@ public class TelegramBotService extends TelegramLongPollingBot {
         url += "/telegram/login?phone=" + phone + "&telegram_id=" + telegramId + "&lang=" + lang;
 
         SendMessage msg = new SendMessage(chatId,
-                lang.equals("ru") ? "🌐 Открыть веб-приложение:" : "🌐 Web ilovani ochish uchun:");
+                lang.equals("ru") ? "🌐 Запись на онлайн приём:" : "🌐 Online qabulga yozilish:");
 
         InlineKeyboardButton btn = new InlineKeyboardButton(
-                lang.equals("ru") ? "🌐 Открыть приложение" : "🌐 Web Ilovani Ochish");
+                lang.equals("ru") ? "🌐 Запись на онлайн приём" : "🌐 Online qabulga yozilish");
 
         btn.setWebApp(new WebAppInfo(url));
 
