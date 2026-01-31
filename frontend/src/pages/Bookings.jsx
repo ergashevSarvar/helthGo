@@ -3867,9 +3867,31 @@ export default function Bookings() {
                                             <Typography variant="body2">{row.name}</Typography>
                                         </TableCell>
                                         <TableCell>
-                                            <Typography variant="body2">
-                                                {Number(row.price || 0).toLocaleString('uz-UZ')}
-                                            </Typography>
+                                            {isServicesReadOnly ? (
+                                                <Typography variant="body2">
+                                                    {Number(row.price || 0).toLocaleString('uz-UZ')}
+                                                </Typography>
+                                            ) : (
+                                                <TextField
+                                                    type="number"
+                                                    size="small"
+                                                    value={row.price !== undefined && row.price !== null ? row.price : ''}
+                                                    onChange={(e) => {
+                                                        const v = e.target.value;
+                                                        if (v === '') {
+                                                            updateServiceRow(row.id, { price: 0 });
+                                                            return;
+                                                        }
+                                                        const num = Number(v);
+                                                        if (!Number.isNaN(num) && num >= 0) {
+                                                            updateServiceRow(row.id, { price: num });
+                                                        }
+                                                    }}
+                                                    inputProps={{ min: 0, step: 1 }}
+                                                    placeholder="0"
+                                                    sx={{ width: 120 }}
+                                                />
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             <Button

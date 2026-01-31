@@ -1200,11 +1200,12 @@ export default function DoctorPatients() {
                 orientation: 'p',
                 unit: 'mm',
                 format: 'a4',
-                compress: false
+                compress: true
             });
 
-            // Yuqori sifat va ~5–6 MB hajm uchun scale oshirildi (PNG, compress: false)
-            const scale = 3.2;
+            // 4 bet ~7–8 MB: scale 2 + JPEG 0.92 — yaxshi sifat, maqbul hajm
+            const scale = 2;
+            const jpegQuality = 0.92;
             let pageIndex = 0;
             for (let i = 0; i < tempContainer.children.length; i += 1) {
                 if (tempContainer.children[i].tagName === 'STYLE') continue;
@@ -1217,11 +1218,11 @@ export default function DoctorPatients() {
                     logging: false,
                     imageTimeout: 0,
                 });
-                const imgData = canvas.toDataURL('image/png');
+                const imgData = canvas.toDataURL('image/jpeg', jpegQuality);
                 if (pageIndex > 0) {
                     pdf.addPage();
                 }
-                pdf.addImage(imgData, 'PNG', 0, 0, 210, 297, undefined, 'NONE');
+                pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
                 pageIndex += 1;
             }
 
