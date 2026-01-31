@@ -112,11 +112,6 @@ public class Booking extends AbstractAuditingEntity {
      * yuborilishini oldini olish)
      */
     @Column(name = "alarm3", nullable = false)
-    /**
-     * 3-soat oldin eslatma yuborilgan bo'lsa 1, aks holda 0 (qayta xabar
-     * yuborilishini oldini olish)
-     */
-    @Column(name = "alarm3", nullable = false)
     private Integer alarm3 = 0;
 
     @Column(name = "unicod", length = 20)

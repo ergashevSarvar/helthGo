@@ -631,19 +631,29 @@ public class BookingService {
 
     private String generateUniqueCode(User patient) {
         String initials = "";
-        if (patient.getLastname() != null && !patient.getLastname().isEmpty()) {
-            initials += patient.getLastname().substring(0, 1).toUpperCase();
+
+        // Get initials with transliteration
+        if (patient.getLastname() != null && !patient.getLastname().trim().isEmpty()) {
+            String latinc = transliterateToLatin(patient.getLastname().trim());
+            if (!latinc.isEmpty()) {
+                initials += latinc.substring(0, 1).toUpperCase();
+            }
         }
-        if (patient.getFirstname() != null && !patient.getFirstname().isEmpty()) {
-            initials += patient.getFirstname().substring(0, 1).toUpperCase();
+
+        if (patient.getFirstname() != null && !patient.getFirstname().trim().isEmpty()) {
+            String latinc = transliterateToLatin(patient.getFirstname().trim());
+            if (!latinc.isEmpty()) {
+                initials += latinc.substring(0, 1).toUpperCase();
+            }
         }
+
         if (initials.isEmpty()) {
             initials = "XX"; // Fallback
         }
 
         String code;
         boolean unique = false;
-        int maxRetries = 10;
+        int maxRetries = 15;
         int attempts = 0;
 
         // Define today's range
@@ -651,9 +661,12 @@ public class BookingService {
         Date startOfDay = java.sql.Timestamp.valueOf(today.atStartOfDay());
         Date endOfDay = java.sql.Timestamp.valueOf(today.atTime(23, 59, 59));
 
+        java.util.Random random = new java.util.Random();
+
         do {
-            int randomNum = 100 + (int) (Math.random() * 900); // 100-999
-            code = initials + "-" + randomNum;
+            // Generate random number 001-999
+            int randomNum = random.nextInt(999) + 1;
+            code = String.format("%s-%03d", initials, randomNum);
 
             if (!bookingRepository.existsByUnicodAndInsTimeBetween(code, startOfDay, endOfDay)) {
                 unique = true;
@@ -662,11 +675,105 @@ public class BookingService {
         } while (!unique && attempts < maxRetries);
 
         if (!unique) {
-            // Fallback strategy if too many collisions (unlikely but safe)
-            code = initials + "-" + System.currentTimeMillis() % 1000;
+            // Fallback strategy: appending a short timestamp part if collision persists
+            code = String.format("%s-%d", initials, System.currentTimeMillis() % 1000);
         }
 
         return code;
+    }
+
+    private String transliterateToLatin(String input) {
+        if (input == null)
+            return "";
+        StringBuilder sb = new StringBuilder();
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            String replacement = getLatinChar(c);
+            sb.append(replacement);
+        }
+        return sb.toString();
+    }
+
+    private String getLatinChar(char c) {
+        switch (Character.toUpperCase(c)) {
+            case 'А':
+                return "A";
+            case 'Б':
+                return "B";
+            case 'В':
+                return "V";
+            case 'Г':
+                return "G";
+            case 'Д':
+                return "D";
+            case 'Е':
+                return "E";
+            case 'Ё':
+                return "Yo";
+            case 'Ж':
+                return "J";
+            case 'З':
+                return "Z";
+            case 'И':
+                return "I";
+            case 'Й':
+                return "Y";
+            case 'К':
+                return "K";
+            case 'Л':
+                return "L";
+            case 'М':
+                return "M";
+            case 'Н':
+                return "N";
+            case 'О':
+                return "O";
+            case 'П':
+                return "P";
+            case 'Р':
+                return "R";
+            case 'С':
+                return "S";
+            case 'Т':
+                return "T";
+            case 'У':
+                return "U";
+            case 'Ф':
+                return "F";
+            case 'Х':
+                return "X";
+            case 'Ц':
+                return "S"; // Or Ts
+            case 'Ч':
+                return "Ch";
+            case 'Ш':
+                return "Sh";
+            case 'Щ':
+                return "Sh";
+            case 'Ъ':
+                return "";
+            case 'Ы':
+                return "I";
+            case 'Ь':
+                return "";
+            case 'Э':
+                return "E";
+            case 'Ю':
+                return "Yu";
+            case 'Я':
+                return "Ya";
+            case 'Ў':
+                return "O'";
+            case 'Қ':
+                return "Q";
+            case 'Ғ':
+                return "G'";
+            case 'Ҳ':
+                return "H";
+            default:
+                return String.valueOf(c); // Return as is if not cyrillic or already latin
+        }
     }
 
     private void saveBookingServiceItems(Booking booking, List<BookingServiceItem> items) {
