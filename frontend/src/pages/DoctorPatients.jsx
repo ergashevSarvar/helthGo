@@ -1016,7 +1016,8 @@ export default function DoctorPatients() {
             .join('');
     };
 
-    const splitContentIntoPages = (html, maxChars = 3200, maxBlocks = 20) => {
+    // A4 sahifaga sig'adigan hajm: paragraf chegarasida bo'linadi, matn kesilmasin (Word kabi)
+    const splitContentIntoPages = (html, maxChars = 2200, maxBlocks = 14) => {
         if (!html) return [''];
         const rawParts = html
             .split(/<\/p>/i)
@@ -1045,7 +1046,9 @@ export default function DoctorPatients() {
         let current = '';
         let blocks = 0;
         parts.forEach((part) => {
-            if (((current + part).length > maxChars || blocks >= maxBlocks) && current) {
+            const wouldExceedChars = (current + part).length > maxChars;
+            const wouldExceedBlocks = blocks >= maxBlocks;
+            if ((wouldExceedChars || wouldExceedBlocks) && current) {
                 pages.push(current);
                 current = part;
                 blocks = 1;
@@ -1196,8 +1199,8 @@ export default function DoctorPatients() {
     };
 
     const handlePrint = () => {
-        const pages = previewPageRefs.current.filter(Boolean);
-        if (pages.length === 0) {
+        const pageCount = previewPages.length;
+        if (pageCount === 0) {
             toast.error('Chop etish uchun sahifa topilmadi', {
                 position: 'top-right',
                 autoClose: 3000,
@@ -1205,7 +1208,6 @@ export default function DoctorPatients() {
             return;
         }
 
-        // Create a print container
         const printContainer = document.createElement('div');
         printContainer.id = 'print-container';
         printContainer.style.position = 'absolute';
@@ -1213,84 +1215,58 @@ export default function DoctorPatients() {
         printContainer.style.top = '-9999px';
         printContainer.style.width = '210mm';
 
-        // Clone all preview pages
-        pages.forEach((page) => {
-            const clonedPage = page.cloneNode(true);
-            // Remove elevation and adjust styles for print
-            clonedPage.style.boxShadow = 'none';
-            clonedPage.style.margin = '0';
-            clonedPage.style.marginBottom = '20mm';
-            printContainer.appendChild(clonedPage);
-        });
+        // Barcha sahifalarni ref yoki previewPages dan qo'shish — nechta sahifa bo'lsa shunchasi chop etiladi
+        for (let i = 0; i < pageCount; i += 1) {
+            const pageEl = previewPageRefs.current[i];
+            let pageNode;
+            if (pageEl) {
+                pageNode = pageEl.cloneNode(true);
+                pageNode.style.boxShadow = 'none';
+                pageNode.style.margin = '0';
+                pageNode.style.marginBottom = '20mm';
+            } else {
+                pageNode = document.createElement('div');
+                pageNode.className = 'print-page-fallback';
+                pageNode.style.cssText = 'width:210mm;min-height:297mm;margin:0 auto;padding:20mm;box-sizing:border-box;background:white;font-family:Times New Roman,serif;font-size:12px;line-height:1.8;';
+                pageNode.innerHTML = previewPages[i] || '';
+            }
+            printContainer.appendChild(pageNode);
+        }
 
         document.body.appendChild(printContainer);
 
-        // Add print styles
         const printStyle = document.createElement('style');
         printStyle.id = 'print-styles';
         printStyle.textContent = `
             @media print {
-                @page {
-                    size: A4 portrait;
-                    margin: 0;
-                }
-                body {
-                    margin: 0 !important;
-                    padding: 0 !important;
-                    width: 100% !important;
-                    background: #fff !important;
-                }
-                #root, .MuiDrawer-root, .MuiDialog-root, .MuiBackdrop-root {
-                    display: none !important;
-                }
+                @page { size: A4 portrait; margin: 0; }
+                body { margin: 0 !important; padding: 0 !important; width: 100% !important; background: #fff !important; }
+                #root, .MuiDrawer-root, .MuiDialog-root, .MuiBackdrop-root { display: none !important; }
                 #print-container {
-                    display: block !important;
-                    position: static !important;
-                    width: 100% !important;
-                    height: auto !important;
-                    margin: 0 !important;
-                    padding: 0 !important;
-                    visibility: visible !important;
+                    display: block !important; position: static !important; width: 100% !important;
+                    height: auto !important; margin: 0 !important; padding: 0 !important; visibility: visible !important;
                 }
-                #print-container * {
-                    visibility: visible !important;
-                }
+                #print-container * { visibility: visible !important; }
                 #print-container > * {
-                    width: 210mm !important;
-                    min-height: 297mm !important;
-                    margin: 0 auto !important;
-                    padding: 20mm !important;
-                    box-shadow: none !important;
-                    display: block !important;
-                    page-break-after: always !important;
-                    background: white !important;
-                    box-sizing: border-box !important;
+                    width: 210mm !important; min-height: 297mm !important; margin: 0 auto !important;
+                    padding: 20mm !important; box-shadow: none !important; display: block !important;
+                    page-break-after: always !important; background: white !important; box-sizing: border-box !important;
                 }
-                #print-container > *:last-child {
-                    page-break-after: auto !important;
-                }
+                #print-container > *:last-child { page-break-after: auto !important; }
+                .print-page-fallback { page-break-after: always !important; }
+                .print-page-fallback:last-child { page-break-after: auto !important; }
             }
         `;
         document.head.appendChild(printStyle);
 
-        // Trigger print
         window.print();
 
-        // Clean up after print dialog closes
         const cleanup = () => {
-            if (printContainer && printContainer.parentNode) {
-                printContainer.parentNode.removeChild(printContainer);
-            }
+            if (printContainer?.parentNode) printContainer.parentNode.removeChild(printContainer);
             const style = document.getElementById('print-styles');
-            if (style && style.parentNode) {
-                style.parentNode.removeChild(style);
-            }
+            if (style?.parentNode) style.parentNode.removeChild(style);
         };
-
-        // Clean up after a delay (in case print dialog is cancelled)
         setTimeout(cleanup, 1000);
-
-        // Also clean up when print dialog closes (works in most browsers)
         window.addEventListener('afterprint', cleanup, { once: true });
     };
 
@@ -2060,6 +2036,7 @@ export default function DoctorPatients() {
                                         backgroundColor: '#fff',
                                         width: '210mm',
                                         minHeight: '297mm',
+                                        overflow: 'visible',
                                         fontFamily: 'Times New Roman, serif',
                                         boxSizing: 'border-box',
                                     }}
@@ -2145,12 +2122,13 @@ export default function DoctorPatients() {
                                         </>
                                     )}
 
-                                    {/* Body Content */}
+                                    {/* Body Content — overflow: visible, sahifa oralig'ida matn kesilmasin */}
                                     <Box
                                         sx={{
                                             fontSize: '12px',
                                             lineHeight: 1.8,
                                             minHeight: index === 0 ? '145mm' : '190mm',
+                                            overflow: 'visible',
                                             textAlign: 'justify',
                                             '& .ql-align-center': { textAlign: 'center' },
                                             '& .ql-align-right': { textAlign: 'right' },

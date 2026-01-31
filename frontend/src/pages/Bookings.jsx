@@ -184,6 +184,8 @@ export default function Bookings() {
     const [selectedBooking, setSelectedBooking] = useState(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [bookingToDelete, setBookingToDelete] = useState(null);
+    const [deleteComment, setDeleteComment] = useState('');
+    const [deleteCommentError, setDeleteCommentError] = useState('');
     const [qrDialogOpen, setQrDialogOpen] = useState(false);
     const [qrCodeUrl, setQrCodeUrl] = useState('');
     const [loadingQr, setLoadingQr] = useState(false);
@@ -1479,6 +1481,16 @@ export default function Bookings() {
         return statusPayment === 1 ? 'success' : 'warning';
     };
 
+    const getPaymentTypeText = (paymentType) => {
+        if (!paymentType || typeof paymentType !== 'string') return '—';
+        const v = paymentType.trim().toLowerCase();
+        if (v === 'cash') return t('payment_method_cash');
+        if (v === 'card') return t('payment_method_card');
+        if (v === 'electronic' || v === 'payme') return t('payment_method_electronic');
+        if (v === 'mixed') return t('payment_method_mixed');
+        return paymentType;
+    };
+
     const validateForm = () => {
         const errors = {};
 
@@ -1499,6 +1511,15 @@ export default function Bookings() {
             }
         } else if (!formData.patientId) {
             errors.patientPhone = 'Telefon raqami kiritilishi shart';
+        }
+        // Yangi bemor uchun jinsi va tug'ilgan kuni majburiy
+        if (!formData.patientId) {
+            if (!formData.patientGender || !String(formData.patientGender).trim()) {
+                errors.patientGender = 'Bemor jinsi tanlanishi kerak';
+            }
+            if (!formData.patientBirthDate || !String(formData.patientBirthDate).trim()) {
+                errors.patientBirthDate = 'Tug\'ilgan kuni kiritilishi kerak';
+            }
         }
         if (selectedServiceRows.length === 0) {
             errors.services = 'Kamida bitta xizmat tanlanishi kerak';
@@ -2056,15 +2077,25 @@ export default function Bookings() {
 
     const handleDeleteClick = (booking) => {
         setBookingToDelete(booking);
+        setDeleteComment('');
+        setDeleteCommentError('');
         setDeleteDialogOpen(true);
     };
 
     const handleDeleteConfirm = async () => {
         if (!bookingToDelete) return;
 
+        const comment = (deleteComment || '').trim();
+        if (comment.length < 10) {
+            setDeleteCommentError(i18n.language === 'ru' ? 'Введите причину удаления (минимум 10 символов)' : 'O\'chirish sababini kiriting (kamida 10 ta belgi)');
+            return;
+        }
+        setDeleteCommentError('');
+
         try {
             const response = await api.post('/api/booking/delete', {
                 id: bookingToDelete.id,
+                description: comment,
             });
 
             if (response.data.resultCode === 0) {
@@ -2072,6 +2103,7 @@ export default function Bookings() {
                 fetchBookings();
                 setDeleteDialogOpen(false);
                 setBookingToDelete(null);
+                setDeleteComment('');
             } else {
                 toast.error(response.data.resultNote || t('booking_delete_error'));
             }
@@ -2083,6 +2115,8 @@ export default function Bookings() {
 
     const handleDeleteCancel = () => {
         setDeleteDialogOpen(false);
+        setDeleteComment('');
+        setDeleteCommentError('');
         setBookingToDelete(null);
     };
 
@@ -2264,13 +2298,13 @@ export default function Bookings() {
             ),
         },
         {
-            field: 'finishedTime',
-            headerName: t('booking_finished_time'),
-            flex: 1,
-            minWidth: 150,
+            field: 'paymentType',
+            headerName: t('booking_payment_method'),
+            flex: 0.8,
+            minWidth: 120,
             renderCell: (params) => (
                 <Typography variant="body2">
-                    {params.value ? new Date(params.value).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '-'}
+                    {getPaymentTypeText(params.value)}
                 </Typography>
             ),
         },
@@ -3146,6 +3180,7 @@ export default function Bookings() {
                                             <Grid item xs={12} sm={3}>
                                                 <FormControl
                                                     fullWidth
+                                                    error={!!validationErrors.patientGender}
                                                     sx={{
                                                         '& .MuiOutlinedInput-root': {
                                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5',
@@ -3159,14 +3194,14 @@ export default function Bookings() {
                                                         },
                                                     }}
                                                 >
-                                                    <InputLabel>Bemor jinsi</InputLabel>
+                                                    <InputLabel>Bemor jinsi *</InputLabel>
                                                     <Select
                                                         size="small"
                                                         name="patientGender"
                                                         value={formData.patientGender}
                                                         onChange={handleInputChange}
                                                         disabled={dialogMode === 'view'}
-                                                        label="Bemor jinsi"
+                                                        label="Bemor jinsi *"
                                                         sx={{
                                                             '& .MuiSelect-select': {
                                                                 textAlign: 'center',
@@ -3179,22 +3214,27 @@ export default function Bookings() {
                                                         <MenuItem value="Erkak">Erkak</MenuItem>
                                                         <MenuItem value="Ayol">Ayol</MenuItem>
                                                     </Select>
+                                                    {validationErrors.patientGender && (
+                                                        <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75 }}>{validationErrors.patientGender}</Typography>
+                                                    )}
                                                 </FormControl>
                                             </Grid>
                                             <Grid item xs={12} sm={3}>
                                                 <TextField
                                                     size="small"
                                                     fullWidth
-                                                    label="Tug'ilgan kuni"
+                                                    required
+                                                    label="Tug'ilgan kuni *"
                                                     name="patientBirthDate"
                                                     type="date"
                                                     value={formData.patientBirthDate}
                                                     onChange={handleInputChange}
                                                     disabled={dialogMode === 'view'}
+                                                    error={!!validationErrors.patientBirthDate}
                                                     InputLabelProps={{
                                                         shrink: true,
                                                     }}
-                                                    helperText={formData.patientId ? 'Tug\'ilgan kuni avtomatik to\'ldirildi' : 'Yangi bemor uchun tug\'ilgan kuni'}
+                                                    helperText={validationErrors.patientBirthDate || (formData.patientId ? 'Tug\'ilgan kuni avtomatik to\'ldirildi' : 'Yangi bemor uchun tug\'ilgan kuni')}
                                                     sx={{
                                                         '& .MuiOutlinedInput-root': {
                                                             backgroundColor: formData.patientId
@@ -3952,6 +3992,7 @@ export default function Bookings() {
                             bgcolor: isDark ? hexToRgba(theme.colors.error, 0.15) : hexToRgba(theme.colors.error, 0.1),
                             borderRadius: '8px',
                             p: 2,
+                            mb: 2,
                             border: isDark ? `1px solid ${hexToRgba(theme.colors.error, 0.3)}` : `1px solid ${hexToRgba(theme.colors.error, 0.2)}`
                         }}>
                             <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1, color: 'error.main' }}>
@@ -3962,6 +4003,27 @@ export default function Bookings() {
                             </Typography>
                         </Box>
                     )}
+                    <TextField
+                        fullWidth
+                        required
+                        multiline
+                        minRows={2}
+                        label={i18n.language === 'ru' ? 'Причина удаления (обязательно, мин. 10 символов)' : 'O\'chirish sababi (majburiy, kamida 10 belgi)'}
+                        placeholder={i18n.language === 'ru' ? 'Укажите причину удаления бронирования...' : 'O\'chirish sababini kiriting...'}
+                        value={deleteComment}
+                        onChange={(e) => {
+                            setDeleteComment(e.target.value);
+                            if (deleteCommentError && (e.target.value || '').trim().length >= 10) setDeleteCommentError('');
+                        }}
+                        error={!!deleteCommentError}
+                        helperText={deleteCommentError || (i18n.language === 'ru' ? 'Минимум 10 символов' : 'Kamida 10 ta belgi')}
+                        sx={{
+                            '& .MuiOutlinedInput-root': {
+                                borderRadius: '10px',
+                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : '#f5f5f5',
+                            },
+                        }}
+                    />
                 </DialogContent>
 
                 <DialogActions sx={{
@@ -3992,6 +4054,7 @@ export default function Bookings() {
                         onClick={handleDeleteConfirm}
                         variant="contained"
                         color="error"
+                        disabled={(deleteComment || '').trim().length < 10}
                         sx={{
                             borderRadius: '8px',
                             textTransform: 'none',

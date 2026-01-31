@@ -426,7 +426,7 @@ public class BookingController {
             if (authentication != null && authentication.getPrincipal() instanceof User) {
                 currentUser = (User) authentication.getPrincipal();
             }
-            boolean deleted = bookingService.deleteBooking(request.getId(), currentUser);
+            boolean deleted = bookingService.deleteBooking(request.getId(), request.getDescription(), currentUser);
             if (deleted) {
                 return ResponseEntity.ok(ApiResponse.success("Booking muvaffaqiyatli o'chirildi"));
             } else {

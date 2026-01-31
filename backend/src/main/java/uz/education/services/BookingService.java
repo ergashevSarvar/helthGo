@@ -1043,6 +1043,8 @@ public class BookingService {
                 patientData.put("telegramId", patient.getTelegramId());
                 patientData.put("tgUserId", patient.getTgUserId());
                 patientData.put("tgUsername", patient.getTgUsername());
+                patientData.put("birthDate", patient.getBirthDate() != null ? patient.getBirthDate() : "");
+                patientData.put("birth_date", patient.getBirthDate() != null ? patient.getBirthDate() : "");
 
                 // Full name
                 String fullName = (patient.getFirstname() + " " + patient.getLastname()).trim();
@@ -1133,7 +1135,7 @@ public class BookingService {
         return null;
     }
 
-    public boolean deleteBooking(String id, User currentUser) {
+    public boolean deleteBooking(String id, String deleteComment, User currentUser) {
         Optional<Booking> optionalBooking = bookingRepository.findActiveById(id);
         if (optionalBooking.isPresent()) {
             Booking booking = optionalBooking.get();
@@ -1145,6 +1147,13 @@ public class BookingService {
             // Check if booking is paid (statusPayment = 1) — superadmin can delete any
             if (!isSuperAdmin && booking.getStatusPayment() != null && booking.getStatusPayment() == 1) {
                 throw new RuntimeException("To'lov to'langan bronlarni o'chirib bo'lmaydi");
+            }
+
+            // O'chirish sababi (izoh) description ga yoziladi
+            if (deleteComment != null && !deleteComment.trim().isEmpty()) {
+                String existing = booking.getDescription() != null ? booking.getDescription().trim() : "";
+                String combined = existing.isEmpty() ? deleteComment.trim() : (existing + "\n[O'chirish izohi] " + deleteComment.trim());
+                booking.setDescription(combined.length() > 1000 ? combined.substring(0, 1000) : combined);
             }
 
             booking.setDeleted(1); // Soft delete
