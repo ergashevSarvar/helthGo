@@ -722,6 +722,7 @@ const resources = {
             "no_registrars": "Регистраторлар топилмади",
             "user_role": "Фойдаланувчи роли",
             "role_doctor": "Доктор",
+            "role_nurse": "Ҳамшира",
             "role_registrar": "Регистратор",
             "registrars_list": "Регистраторлар рўйхати",
             "search_registrars": "Регистратор қидириш...",
@@ -1466,6 +1467,7 @@ const resources = {
             "no_registrars": "Регистраторы не найдены",
             "user_role": "Роль пользователя",
             "role_doctor": "Врач",
+            "role_nurse": "Медсестра",
             "role_registrar": "Регистратор",
 
             // Legal Entity Info
