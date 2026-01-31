@@ -505,9 +505,22 @@ export default function TelegramBooking() {
 
     // Faqat lowId bo'lsa ham ishlaydi, topId va catId ixtiyoriy
     // Payload ID larini string ko'rinishida jo'natamiz (Bookings.jsx kabi)
+    // 1. Agar lowCategories ro'yxatidan lowId bo'yicha obiectni topsak, o'sha objectni ichidagi parent ID larni ishlatamiz
+    // Bu Admin Panel (Bookings.jsx) dagi mantiq bilan bir xil
+    let finalTopId = topId;
+    let finalCatId = catId;
+
+    if (lowId && lowCategories.length > 0) {
+      const foundLow = lowCategories.find(lc => String(lc.id) === String(lowId));
+      if (foundLow) {
+        if (foundLow.topCategoryId) finalTopId = foundLow.topCategoryId;
+        if (foundLow.categoryId) finalCatId = foundLow.categoryId;
+      }
+    }
+
     if (lowId) payload.lowCategoryId = String(lowId);
-    if (topId) payload.topCategoryId = String(topId);
-    if (catId) payload.categoryId = String(catId);
+    if (finalTopId) payload.topCategoryId = String(finalTopId);
+    if (finalCatId) payload.categoryId = String(finalCatId);
 
     let active = true;
     setSlotsLoading(true);
