@@ -121,14 +121,18 @@ export default function InfoDisplay() {
                     if (message.body) {
                         try {
                             const payload = JSON.parse(message.body);
-                            // Check if this update is for the current booking
-                            // And if payment status became 1 (PAID)
-                            if (payload.bookingId &&
-                                String(payload.bookingId) === String(bookingInfo.id) &&
-                                payload.statusPayment === 1) {
+                            console.log("WebSocket Message Received:", payload); // Debug logging
 
-                                console.log("Payment confirmed for booking " + payload.bookingId + ", closing display.");
+                            // Robust check: Ensure bookingId matches (string comparison)
+                            // payload.statusPayment === 1 means PAID
+                            const isSameBooking = String(payload.bookingId) === String(bookingInfo.id);
+                            const isPaid = Number(payload.statusPayment) === 1;
+
+                            if (isSameBooking && isPaid) {
+                                console.log(`Payment confirmed for booking ${payload.bookingId}. Resetting display.`);
                                 setBookingInfo(null);
+                            } else if (isSameBooking) {
+                                console.log(`Update for current booking ${payload.bookingId}, but statusPayment is ${payload.statusPayment} (Not 1).`);
                             }
                         } catch (e) {
                             console.error("Error parsing WS message", e);
@@ -236,92 +240,127 @@ export default function InfoDisplay() {
 
             {/* Booking Info View */}
             {bookingInfo && (
-                <GlassCard elevation={10} sx={{ maxWidth: '1000px', p: 4 }}>
+                <GlassCard elevation={10} sx={{
+                    maxWidth: '900px',
+                    width: '95%',
+                    p: { xs: 2, md: 3 }, // Reduced padding further
+                    maxHeight: '98vh',
+                    overflow: 'hidden'
+                }}>
                     <Box sx={{ position: 'relative', width: '100%' }}>
-                        {/* Close button (optional, visible on hover? or just for testing) */}
-                        <Box sx={{ position: 'absolute', top: -20, right: -20, cursor: 'pointer' }} onClick={() => setBookingInfo(null)}>
-                            {/* Invisible click area to close if needed, implies manual close */}
+                        {/* Close button area */}
+                        <Box sx={{ position: 'absolute', top: -10, right: -10, cursor: 'pointer', zIndex: 100 }} onClick={() => setBookingInfo(null)}>
+                            {/* Invisible click area */}
                         </Box>
 
-                        <Typography variant="h5" sx={{ mb: 3, color: '#333', fontWeight: 600 }}>
+                        <Typography variant="h6" sx={{ mb: 1, color: '#444', fontWeight: 500, letterSpacing: '0.5px', textTransform: 'uppercase', fontSize: '1rem' }}>
                             To'lov uchun QR kod
                         </Typography>
 
                         {/* Top: Center QR Code */}
-                        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 4 }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
                             <Box sx={{
-                                p: 2,
-                                bgcolor: 'white',
-                                borderRadius: 4,
-                                boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-                                border: '1px solid #eee'
+                                p: 1.5,
+                                bgcolor: '#fff',
+                                borderRadius: '20px',
+                                boxShadow: '0 8px 25px rgba(0,0,0,0.08)',
+                                border: '1px solid rgba(0,0,0,0.04)',
+                                position: 'relative',
+                                display: 'inline-flex'
                             }}>
                                 <QRCodeCanvas
                                     value={bookingInfo.qrUrl}
-                                    size={250}
+                                    size={180} // Reduced size
                                     level={"H"}
-                                    imageSettings={{
-                                        src: "/logo_main.png",
-                                        x: undefined,
-                                        y: undefined,
-                                        height: 40,
-                                        width: 100, // Adjusted layout for rectangular logo
-                                        excavate: true,
-                                    }}
                                 />
                             </Box>
                         </Box>
 
-                        <Divider sx={{ mb: 4 }} />
+                        <Divider sx={{ mb: 2, opacity: 0.5 }} />
 
-                        {/* Patient Name - Large */}
-                        <Typography variant="h2" sx={{
+                        {/* Patient Name - Reduced size */}
+                        <Typography variant="h4" sx={{
                             fontWeight: 800,
                             color: '#1a237e',
-                            mb: 4,
+                            mb: 3,
                             textTransform: 'uppercase',
-                            fontSize: { xs: '2rem', md: '3.5rem' }
+                            fontSize: { xs: '1.4rem', md: '2rem' }, // Much smaller as requested
+                            lineHeight: 1.2
                         }}>
                             {bookingInfo.patientName}
                         </Typography>
 
-                        {/* Info Grid */}
-                        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        {/* Info Grid - More compact */}
+                        <Box sx={{
+                            display: 'flex',
+                            justifyContent: 'center',
+                            gap: { xs: 1.5, md: 3 },
+                            flexWrap: 'wrap',
+                            alignItems: 'stretch'
+                        }}>
                             {/* Time */}
-                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1, color: '#555' }}>
-                                    <CalendarToday />
-                                    <Typography variant="h6">Vaqt</Typography>
+                            <Paper elevation={0} sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                p: 1.5,
+                                borderRadius: 3,
+                                bgcolor: 'rgba(33, 150, 243, 0.08)',
+                                minWidth: '130px'
+                            }}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5, color: '#1565c0' }}>
+                                    <CalendarToday sx={{ fontSize: '1rem' }} />
+                                    <Typography variant="caption" fontWeight={600} fontSize="0.8rem">Vaqt</Typography>
                                 </Box>
-                                <Chip
-                                    icon={<AccessTime />}
-                                    label={`${formatDate(bookingInfo.startTime)}  ${formatTime(bookingInfo.startTime)}`}
-                                    color="primary"
-                                    sx={{ fontSize: '1.25rem', py: 3, px: 2, borderRadius: '16px' }}
-                                />
-                            </Box>
+                                <Typography variant="subtitle1" fontWeight={700} color="#0d47a1" lineHeight={1.2}>
+                                    {formatDate(bookingInfo.startTime)}
+                                </Typography>
+                                <Typography variant="h6" fontWeight={700} color="#0d47a1" lineHeight={1.2}>
+                                    {formatTime(bookingInfo.startTime)}
+                                </Typography>
+                            </Paper>
 
                             {/* Doctor */}
-                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1, color: '#555' }}>
-                                    <Person />
-                                    <Typography variant="h6">Shifokor</Typography>
+                            <Paper elevation={0} sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                p: 1.5,
+                                borderRadius: 3,
+                                bgcolor: 'rgba(0, 0, 0, 0.04)',
+                                minWidth: '150px',
+                                maxWidth: '280px'
+                            }}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5, color: '#555' }}>
+                                    <Person sx={{ fontSize: '1rem' }} />
+                                    <Typography variant="caption" fontWeight={600} fontSize="0.8rem">Shifokor</Typography>
                                 </Box>
-                                <Typography variant="h4" sx={{ fontWeight: 600, color: '#333' }}>
+                                <Typography variant="h6" fontWeight={600} color="#333" sx={{ lineHeight: 1.2, fontSize: '1.1rem' }}>
                                     {bookingInfo.doctorName}
                                 </Typography>
-                            </Box>
+                            </Paper>
 
                             {/* Price */}
-                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1, color: '#555' }}>
-                                    <LocalAtm />
-                                    <Typography variant="h6">Narx</Typography>
+                            <Paper elevation={0} sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                p: 1.5,
+                                borderRadius: 3,
+                                bgcolor: 'rgba(76, 175, 80, 0.08)',
+                                minWidth: '130px'
+                            }}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5, color: '#2e7d32' }}>
+                                    <LocalAtm sx={{ fontSize: '1rem' }} />
+                                    <Typography variant="caption" fontWeight={600} fontSize="0.8rem">Narx</Typography>
                                 </Box>
-                                <Typography variant="h4" sx={{ fontWeight: 700, color: '#2e7d32' }}>
-                                    {bookingInfo.price?.toLocaleString()} so'm
+                                <Typography variant="h5" sx={{ fontWeight: 800, color: '#1b5e20', mt: 0.5, fontSize: '1.4rem' }}>
+                                    {bookingInfo.price?.toLocaleString()}
                                 </Typography>
-                            </Box>
+                                <Typography variant="caption" sx={{ color: '#2e7d32', fontWeight: 500 }}>
+                                    so'm
+                                </Typography>
+                            </Paper>
                         </Box>
 
                     </Box>
