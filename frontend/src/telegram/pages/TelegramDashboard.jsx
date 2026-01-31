@@ -23,7 +23,7 @@ import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import QrCode2RoundedIcon from "@mui/icons-material/QrCode2Rounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import DeleteRoundedIcon from "@mui/icons-material/DeleteRounded";
-import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
+import SearchIcon from "@mui/icons-material/Search";
 import MedicalServicesRoundedIcon from '@mui/icons-material/MedicalServicesRounded';
 import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
@@ -40,7 +40,58 @@ import useSwipeNavigation from "../hooks/useSwipeNavigation";
 import useTelegramViewport from "../hooks/useTelegramViewport";
 import { getTelegramLang } from "../utils/language";
 
-// ===================== STYLES =====================
+// ===================== UTILS (Smart Search) =====================
+const latCyMap = {
+  'ch': 'ч', 'sh': 'ш', 'yo': 'ё', 'ts': 'ц', 'yu': 'ю', 'ya': 'я', "o'": 'ў', "g'": 'ғ',
+  'a': 'а', 'b': 'б', 'v': 'в', 'g': 'г', 'd': 'д', 'e': 'е', 'j': 'ж', 'z': 'з', 'i': 'и',
+  'y': 'й', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о', 'p': 'п', 'r': 'р', 's': 'с',
+  't': 'т', 'u': 'у', 'f': 'ф', 'x': 'х', 'ъ': 'ъ', 'e': 'э', 'h': 'х'
+};
+
+const cyLatMap = {
+  'ч': 'ch', 'ш': 'sh', 'ё': 'yo', 'ц': 'ts', 'ю': 'yu', 'я': 'ya', 'ў': "o'", 'ғ': "g'",
+  'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ж': 'j', 'з': 'z', 'и': 'i',
+  'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's',
+  'т': 't', 'у': 'u', 'ф': 'f', 'х': 'x', 'ъ': 'ъ', 'э': 'e', 'ы': 'y', 'ь': ''
+};
+
+const normalizeText = (text) => {
+  if (!text) return "";
+  let normalized = text.toLowerCase().trim();
+  // Common visual/phonetic swaps (h/x, etc.) are handled by mapping multiple chars to same base or loose check
+  // But strictly replacing h with x for comparison helps
+  normalized = normalized.replace(/h/g, "x");
+  return normalized;
+};
+
+const smartMatch = (target, search) => {
+  if (!target || !search) return false;
+  const nTarget = normalizeText(target);
+  let nSearch = normalizeText(search);
+
+  // 1. Direct match (Latin-Latin or Cyrillic-Cyrillic)
+  if (nTarget.includes(nSearch)) return true;
+
+  // 2. Transliterate Search (Latin -> Cyrillic)
+  let transCyr = nSearch;
+  // Sort keys by length desc to handle multi-char sequences first
+  Object.keys(latCyMap).sort((a, b) => b.length - a.length).forEach(key => {
+    transCyr = transCyr.split(key).join(latCyMap[key]);
+  });
+  if (nTarget.includes(transCyr)) return true;
+
+  // 3. Transliterate Search (Cyrillic -> Latin)
+  let transLat = nSearch;
+  Object.keys(cyLatMap).sort((a, b) => b.length - a.length).forEach(key => {
+    transLat = transLat.split(key).join(cyLatMap[key]);
+  });
+  // Also normalize the transliterated output (e.g. h->x)
+  if (nTarget.includes(normalizeText(transLat))) return true;
+
+  return false;
+};
+
+
 // ===================== STYLES =====================
 
 // Umumiy sahifa
@@ -59,12 +110,27 @@ const Header = styled(Box)({
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  marginBottom: 24,
+  marginBottom: 20,
 });
 
-// Qidiruv paneli o'chirildi
+// Search Box Style
+const LocalSearchBar = styled(Paper)({
+  display: "flex",
+  alignItems: "center",
+  padding: "8px 14px",
+  borderRadius: 14,
+  background: "#f8fafc",
+  border: "1px solid #e2e8f0",
+  marginBottom: 16,
+  transition: "0.2s",
+  "&:focus-within": {
+    borderColor: "#3b82f6",
+    background: "#ffffff",
+    boxShadow: "0 0 0 3px rgba(59,130,246,0.1)",
+  },
+});
 
-// BookingCard — minimal style
+// BookingCard
 const BookingCard = styled(Paper, {
   shouldForwardProp: (prop) => prop !== "paid",
 })(({ paid }) => ({
@@ -73,8 +139,8 @@ const BookingCard = styled(Paper, {
   marginBottom: 16,
   background: "#ffffff",
   border: paid
-    ? "1px solid #3b82f6" // ko‘k border — paid
-    : "1px solid #e5e7eb", // kulrang border — unpaid
+    ? "1px solid #3b82f6"
+    : "1px solid #e5e7eb",
   boxShadow: "0 2px 6px rgba(0,0,0,0.05)",
   cursor: paid ? "default" : "pointer",
   transition: "0.2s",
@@ -83,24 +149,48 @@ const BookingCard = styled(Paper, {
   },
 }));
 
-// Asosiy tugma (ko‘k)
+// Asosiy tugma
 const PrimaryButton = styled(Button)({
   width: "100%",
   borderRadius: 10,
   fontWeight: 700,
   fontSize: "1.05rem",
   textTransform: "none",
-  background: "#3b82f6", // main blue
+  background: "#3b82f6",
   color: "#ffffff",
   "&:hover": {
     background: "#2563eb",
   },
 });
 
+// Custom Tab Styles
+const roundedTabSx = {
+  minHeight: 44,
+  borderRadius: "12px",
+  textTransform: "none",
+  fontWeight: 700,
+  fontSize: "0.95rem",
+  zIndex: 2,
+  color: "#64748b",
+  transition: "all 0.25s",
+  "&.Mui-selected": {
+    color: "#3b82f6",
+    bgcolor: "#ffffff",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+  }
+};
+
+const tabsContainerSx = {
+  borderRadius: "16px",
+  bgcolor: "#f1f5f9",
+  p: 0.6,
+  minHeight: 48,
+  "& .MuiTabs-indicator": { display: "none" },
+};
 
 
 // ===================== QR MODAL =====================
-const QrModal = ({ open, onClose, bookingId, patientId, doctorId, lowCategoryId, categoryId, topCategoryId }) => {
+const QrModal = ({ open, onClose, bookingId }) => {
   const lang = getTelegramLang();
   const t = {
     uz: { title: "Bron QR kodi", subtitle: "Muassasaga tashrif buyurganingizda ushbu QR-kodni resepshinga taqdim eting va bron chekini chiqarib oling", tip: "Telefonni yaqinlashtiring", button: "Yopish" },
@@ -110,56 +200,23 @@ const QrModal = ({ open, onClose, bookingId, patientId, doctorId, lowCategoryId,
   return (
     <Modal open={open} onClose={onClose}>
       <Box sx={{
-        position: "absolute",
-        top: "50%",
-        left: "50%",
-        transform: "translate(-50%, -50%)",
-        width: { xs: "92%", sm: 380 },
-        maxWidth: 420,
-        bgcolor: "#ffffff",
-        borderRadius: "32px",
-        p: { xs: 3, sm: 4 },
-        textAlign: "center",
-        boxShadow: "0 32px 90px rgba(0,0,0,0.28)",
+        position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)",
+        width: { xs: "92%", sm: 380 }, maxWidth: 420, bgcolor: "#ffffff", borderRadius: "32px",
+        p: { xs: 3, sm: 4 }, textAlign: "center", boxShadow: "0 32px 90px rgba(0,0,0,0.28)",
         border: "1px solid rgba(139,92,246,0.12)",
       }}>
         <Box sx={{ height: 6, borderRadius: "30px 30px 0 0", background: "linear-gradient(90deg, #8b5cf6, #ec4899, #10b981)", position: "absolute", top: 0, left: 0, right: 0 }} />
-
-        <Typography fontWeight={900} fontSize={{ xs: "1.55rem", sm: "1.75rem" }} color="#1e293b" mb={1.5}>
-          {t.title}
-        </Typography>
-
-        <Box sx={{
-          position: "relative",
-          display: "inline-block",
-          p: 4,
-          borderRadius: "50%",
-          background: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)",
-          boxShadow: "inset 0 10px 30px rgba(0,0,0,0.08), 0 20px 50px rgba(139,92,246,0.2)",
-          mb: 3,
-        }}>
+        <Typography fontWeight={900} fontSize={{ xs: "1.55rem", sm: "1.75rem" }} color="#1e293b" mb={1.5}>{t.title}</Typography>
+        <Box sx={{ position: "relative", display: "inline-block", p: 4, borderRadius: "50%", background: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)", boxShadow: "inset 0 10px 30px rgba(0,0,0,0.08), 0 20px 50px rgba(139,92,246,0.2)", mb: 3 }}>
           <Box sx={{ position: "absolute", inset: 8, borderRadius: "50%", background: "#fff" }} />
           <Box sx={{ position: "relative", zIndex: 2, p: 3, bgcolor: "#fff", borderRadius: 28, boxShadow: "0 12px 35px rgba(0,0,0,0.15)" }}>
-            <QRCodeCanvas value={`${bookingId}`} size={220} level="H" includeMargin={false}
-              imageSettings={{ src: "https://api.mctac.uz/logo_main.png", height: 48, width: 48, excavate: true, opacity: 1 }}
-            />
+            <QRCodeCanvas value={`${bookingId}`} size={220} level="H" includeMargin={false} imageSettings={{ src: "https://api.mctac.uz/logo_main.png", height: 48, width: 48, excavate: true, opacity: 1 }} />
           </Box>
         </Box>
-
         <Typography fontSize="1.1rem" color="#64748b" mb={1} fontWeight={600}>{t.subtitle}</Typography>
         <Typography fontSize="0.95rem" color="#94a3b8" mb={4}>{t.tip}</Typography>
-
-        <Button onClick={onClose} variant="contained" fullWidth size="large"
-          sx={{
-            py: 2.2, borderRadius: 2, fontWeight: 900, fontSize: "1.15rem", textTransform: "none",
-          }}
-        >
-          {t.button}
-        </Button>
-
-        <Typography fontSize="0.75rem" color="#cbd5e1" mt={3} fontWeight={500}>
-          Hadicha Medical © 2025
-        </Typography>
+        <Button onClick={onClose} variant="contained" fullWidth size="large" sx={{ py: 2.2, borderRadius: 2, fontWeight: 900, fontSize: "1.15rem", textTransform: "none" }}>{t.button}</Button>
+        <Typography fontSize="0.75rem" color="#cbd5e1" mt={3} fontWeight={500}>Hadicha Medical © 2025</Typography>
       </Box>
     </Modal>
   );
@@ -168,88 +225,17 @@ const QrModal = ({ open, onClose, bookingId, patientId, doctorId, lowCategoryId,
 // ===================== DELETE CONFIRM MODAL =====================
 const DeleteConfirmModal = ({ open, onClose, onConfirm, booking }) => {
   const lang = getTelegramLang();
-  const doctorName = booking?.doctor
-    ? `${booking.doctor.lastname} ${booking.doctor.firstname}`
-    : "Shifokor";
-
+  const doctorName = booking?.doctor ? `${booking.doctor.lastname} ${booking.doctor.firstname}` : "Shifokor";
   return (
     <Modal open={open} onClose={onClose}>
-      <Box sx={{
-        position: "absolute",
-        top: "50%",
-        left: "50%",
-        transform: "translate(-50%, -50%)",
-        width: { xs: "90%", sm: 400 },
-        bgcolor: "background.paper",
-        borderRadius: 4,
-        boxShadow: "0 30px 80px rgba(0,0,0,0.38)",
-        p: 4,
-        textAlign: "center",
-        outline: "none",
-      }}>
-        <Box sx={{
-          width: 90,
-          height: 90,
-          borderRadius: "50%",
-          bgcolor: "rgba(239,68,68,0.12)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          mx: "auto",
-          mb: 3,
-        }}>
-          <DeleteRoundedIcon sx={{ fontSize: 52, color: "#ef4444" }} />
-        </Box>
-
-        <Typography fontWeight={900} fontSize="1.6rem" color="#1e293b" mb={1}>
-          {lang === "uz" ? "Bronni oʻchirish" : "Удалить запись"}
-        </Typography>
-
-        <Typography color="#64748b" fontSize="1.1rem" mb={1}>
-          {doctorName}
-        </Typography>
-
-        <Typography fontSize="1rem" color="#475569" mb={4} lineHeight={1.5}>
-          {lang === "uz"
-            ? "Bu amalni ortga qaytarib boʻlmaydi. Davom etasizmi?"
-            : "Это действие нельзя отменить. Продолжить?"}
-        </Typography>
-
+      <Box sx={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: { xs: "90%", sm: 400 }, bgcolor: "background.paper", borderRadius: 4, boxShadow: "0 30px 80px rgba(0,0,0,0.38)", p: 4, textAlign: "center", outline: "none" }}>
+        <Box sx={{ width: 90, height: 90, borderRadius: "50%", bgcolor: "rgba(239,68,68,0.12)", display: "flex", alignItems: "center", justifyContent: "center", mx: "auto", mb: 3 }}><DeleteRoundedIcon sx={{ fontSize: 52, color: "#ef4444" }} /></Box>
+        <Typography fontWeight={900} fontSize="1.6rem" color="#1e293b" mb={1}>{lang === "uz" ? "Bronni oʻchirish" : "Удалить запись"}</Typography>
+        <Typography color="#64748b" fontSize="1.1rem" mb={1}>{doctorName}</Typography>
+        <Typography fontSize="1rem" color="#475569" mb={4} lineHeight={1.5}>{lang === "uz" ? "Bu amalni ortga qaytarib boʻlmaydi. Davom etasizmi?" : "Это действие нельзя отменить. Продолжить?"}</Typography>
         <Stack direction="row" spacing={2} justifyContent="center">
-          <Button
-            onClick={onClose}
-            sx={{
-              flex: 1,
-              py: 1.8,
-              borderRadius: 50,
-              fontWeight: 700,
-              fontSize: "1.05rem",
-              bgcolor: "#f8fafc",
-              color: "#475569",
-              border: "1px solid #e2e8f0",
-              "&:hover": { bgcolor: "#e2e8f0" },
-            }}
-          >
-            {lang === "uz" ? "Bekor qilish" : "Отмена"}
-          </Button>
-
-          <Button
-            onClick={() => { onConfirm(); onClose(); }}
-            variant="contained"
-            sx={{
-              flex: 1,
-              py: 1.8,
-              borderRadius: 50,
-              fontWeight: 900,
-              fontSize: "1.05rem",
-              bgcolor: "#1976d2",
-              color: "white",
-              boxShadow: "0 12px 30px rgba(239,68,68,0.35)",
-              "&:hover": { bgcolor: "#1976d2", transform: "translateY(-2px)" },
-            }}
-          >
-            {lang === "uz" ? "Oʻchirish" : "Удалить"}
-          </Button>
+          <Button onClick={onClose} sx={{ flex: 1, py: 1.8, borderRadius: 50, fontWeight: 700, fontSize: "1.05rem", bgcolor: "#f8fafc", color: "#475569", border: "1px solid #e2e8f0", "&:hover": { bgcolor: "#e2e8f0" } }}>{lang === "uz" ? "Bekor qilish" : "Отмена"}</Button>
+          <Button onClick={() => { onConfirm(); onClose(); }} variant="contained" sx={{ flex: 1, py: 1.8, borderRadius: 50, fontWeight: 900, fontSize: "1.05rem", bgcolor: "#1976d2", color: "white", boxShadow: "0 12px 30px rgba(239,68,68,0.35)", "&:hover": { bgcolor: "#1976d2", transform: "translateY(-2px)" } }}>{lang === "uz" ? "Oʻchirish" : "Удалить"}</Button>
         </Stack>
       </Box>
     </Modal>
@@ -261,12 +247,10 @@ const NearestBookingCountdown = ({ booking, lang, setQrOpen, setQrId }) => {
   const calculateTimeLeft = useCallback(() => {
     const diff = new Date(booking.startTime) - new Date();
     if (diff <= 0) return { expired: true };
-
     const days = Math.floor(diff / 86400000);
     const hours = Math.floor((diff % 86400000) / 3600000);
     const minutes = Math.floor((diff % 3600000) / 60000);
     const seconds = Math.floor((diff % 60000) / 1000);
-
     return { days, hours, minutes, seconds };
   }, [booking.startTime]);
 
@@ -276,209 +260,45 @@ const NearestBookingCountdown = ({ booking, lang, setQrOpen, setQrId }) => {
     return () => clearInterval(t);
   }, [calculateTimeLeft]);
 
-  const doctorName = booking.doctor
-    ? `${booking.doctor.lastname} ${booking.doctor.firstname}`
-    : "Shifokor";
-
+  const doctorName = booking.doctor ? `${booking.doctor.lastname} ${booking.doctor.firstname}` : "Shifokor";
   const categories = booking.categories || {};
   const langKey = lang === "uz" ? "nameUz" : "nameRu";
   const topCat = categories.topCategory?.[langKey];
   const lowCat = categories.lowCategory?.[langKey];
-
-  const date = new Date(booking.startTime).toLocaleDateString("uz-UZ", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric"
-  });
-
-  const time = new Date(booking.startTime).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit"
-  });
-
+  const date = new Date(booking.startTime).toLocaleDateString("uz-UZ", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const time = new Date(booking.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const priceText = `${Number(booking.price).toLocaleString()} so'm`;
 
   return (
     <>
-      {/* TITLE — tashqarida */}
-      <Typography
-        textAlign="center"
-        fontWeight={900}
-        fontSize="1rem"
-        color="#0f172a"
-        mb={1.2}
-      >
-        {lang === "uz" ? "Eng yaqin qabulingiz" : "Ближайший приём"}
-      </Typography>
-
-      <Paper
-        sx={{
-          borderRadius: "20px",
-          border: "1.8px solid #dbeafe",
-          backgroundColor: "#ffffff",
-          boxShadow: "0 10px 25px rgba(180,200,255,0.45)",
-          p: 2.2,
-          mb: 2,
-        }}
-      >
-        {/* TOP ROW = EXACTLY LIKE PAID CARD */}
+      <Typography textAlign="center" fontWeight={900} fontSize="1rem" color="#0f172a" mb={1.2}>{lang === "uz" ? "Eng yaqin qabulingiz" : "Ближайший приём"}</Typography>
+      <Paper sx={{ borderRadius: "20px", border: "1.8px solid #dbeafe", backgroundColor: "#ffffff", boxShadow: "0 10px 25px rgba(180,200,255,0.45)", p: 2.2, mb: 2 }}>
         <Stack direction="row" alignItems="center" spacing={2} mb={1.5}>
-          <Avatar
-            sx={{
-              width: 54,
-              height: 54,
-              bgcolor: "#e0f2fe",
-              color: "#0284c7",
-              fontWeight: 900,
-            }}
-          >
-            {doctorName[0]}
-          </Avatar>
-
+          <Avatar sx={{ width: 54, height: 54, bgcolor: "#e0f2fe", color: "#0284c7", fontWeight: 900 }}>{doctorName[0]}</Avatar>
           <Box flex={1} minWidth={0}>
-            <Typography
-              fontWeight={900}
-              fontSize="1.15rem"
-              color="#1e293b"
-              sx={{
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {doctorName}
-            </Typography>
-
-            <Typography
-              fontSize="0.87rem"
-              color="#64748b"
-              sx={{
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {lang === "ru" ? booking.specialityNameRu : booking.specialityNameUz}
-            </Typography>
+            <Typography fontWeight={900} fontSize="1.15rem" color="#1e293b" sx={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{doctorName}</Typography>
+            <Typography fontSize="0.87rem" color="#64748b" sx={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lang === "ru" ? booking.specialityNameRu : booking.specialityNameUz}</Typography>
           </Box>
-
-          <IconButton
-            onClick={(e) => {
-              e.stopPropagation();
-              setQrId(booking.id);
-              setQrOpen(true);
-            }}
-            sx={{
-              width: 48,
-              height: 48,
-              bgcolor: "rgba(34, 197, 94, 0.1)",
-              border: "1.8px solid rgba(34, 197, 94, 0.25)",
-              color: "#16a34a",
-              borderRadius: "14px",
-            }}
-          >
+          <IconButton onClick={(e) => { e.stopPropagation(); setQrId(booking.id); setQrOpen(true); }} sx={{ width: 48, height: 48, bgcolor: "rgba(34, 197, 94, 0.1)", border: "1.8px solid rgba(34, 197, 94, 0.25)", color: "#16a34a", borderRadius: "14px" }}>
             <QrCode2RoundedIcon sx={{ fontSize: 26 }} />
           </IconButton>
         </Stack>
-
-        {/* DATE / TIME / PRICE */}
         <Box mb={1}>
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              fontSize: "0.85rem",
-              color: "#64748b",
-              gap: "6px",
-            }}
-          >
-            <CalendarMonthRoundedIcon sx={{ fontSize: 16 }} />
-            <span>{date}</span>
-
-            <span style={{ opacity: 0.6 }}>•</span>
-
-            <AccessTimeRoundedIcon sx={{ fontSize: 16 }} />
-            <span>{time}</span>
-
-            <span style={{ opacity: 0.6 }}>•</span>
-
-            <MonetizationOnRoundedIcon sx={{ fontSize: 16 }} />
-            <span>{priceText}</span>
+          <Box sx={{ display: "flex", alignItems: "center", fontSize: "0.85rem", color: "#64748b", gap: "6px" }}>
+            <CalendarMonthRoundedIcon sx={{ fontSize: 16 }} /><span>{date}</span><span style={{ opacity: 0.6 }}>•</span>
+            <AccessTimeRoundedIcon sx={{ fontSize: 16 }} /><span>{time}</span><span style={{ opacity: 0.6 }}>•</span>
+            <MonetizationOnRoundedIcon sx={{ fontSize: 16 }} /><span>{priceText}</span>
           </Box>
         </Box>
-
-        {/* CATEGORY */}
         {(topCat || lowCat) && (
-          <Typography
-            textAlign="center"
-            fontSize="0.9rem"
-            fontWeight={700}
-            color="#334155"
-            mb={2}
-            sx={{
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {topCat}
-            {topCat && lowCat && (
-              <span style={{ margin: "0 6px", color: "#94a3b8" }}>→</span>
-            )}
-            {lowCat}
-          </Typography>
+          <Typography textAlign="center" fontSize="0.9rem" fontWeight={700} color="#334155" mb={2} sx={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{topCat}{topCat && lowCat && (<span style={{ margin: "0 6px", color: "#94a3b8" }}>→</span>)}{lowCat}</Typography>
         )}
-
-        {/* COUNTDOWN — 1 line */}
-        <Box
-          onClick={() =>
-            window.open(
-              "https://yandex.uz/maps/org/234831067465/?ll=69.334067%2C41.293999&z=16",
-              "_blank"
-            )
-          }
-          sx={{
-            backgroundColor: "#f1f5f9",
-            borderRadius: "14px",
-            p: 1.4,
-            textAlign: "center",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            gap: 1,
-            cursor: "pointer",
-            transition: "0.2s",
-
-            "&:hover": {
-              backgroundColor: "#e2e8f0",
-              transform: "scale(1.02)",
-            },
-          }}
-        >
-          <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#475569" }} />
-
-          <Typography fontSize="0.9rem" fontWeight={700} color="#475569">
-            {lang === "uz" ? "Qolgan vaqt" : "Осталось"}
-          </Typography>
-
-          <Typography fontWeight={600} color="#94a3b8">
-            •
-          </Typography>
-
-          <Typography
-            fontSize="1.2rem"
-            fontWeight={800}
-            fontFamily="monospace"
-          >
-            {String(timeLeft.hours).padStart(2, "0")}:
-            {String(timeLeft.minutes).padStart(2, "0")}:
-            {String(timeLeft.seconds).padStart(2, "0")}
-          </Typography>
+        <Box onClick={() => window.open("https://yandex.uz/maps/org/234831067465/?ll=69.334067%2C41.293999&z=16", "_blank")} sx={{ backgroundColor: "#f1f5f9", borderRadius: "14px", p: 1.4, textAlign: "center", display: "flex", justifyContent: "center", alignItems: "center", gap: 1, cursor: "pointer", transition: "0.2s", "&:hover": { backgroundColor: "#e2e8f0", transform: "scale(1.02)" } }}>
+          <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#475569" }} /><Typography fontSize="0.9rem" fontWeight={700} color="#475569">{lang === "uz" ? "Qolgan vaqt" : "Осталось"}</Typography><Typography fontWeight={600} color="#94a3b8">•</Typography>
+          <Typography fontSize="1.2rem" fontWeight={800} fontFamily="monospace">{String(timeLeft.hours).padStart(2, "0")}:{String(timeLeft.minutes).padStart(2, "0")}:{String(timeLeft.seconds).padStart(2, "0")}</Typography>
         </Box>
-
       </Paper>
     </>
-
   );
 };
 
@@ -497,7 +317,6 @@ export default function TelegramDashboard() {
     const userData = localStorage.getItem("userData");
     const token = localStorage.getItem("token");
     const isTelegramUser = localStorage.getItem("telegramUser");
-
     if (!userData || !token || !isTelegramUser) {
       navigate("/telegram/login");
       return;
@@ -509,12 +328,12 @@ export default function TelegramDashboard() {
       title: "Hadicha Medical",
       tabServices: "Xizmatlar",
       tabStatus: "Xizmat holati",
-      subTabDoctors: "Doktorlar",
+      subTabDoctors: "Shifokorlar", // Updated
       subTabServices: "Xizmatlar",
       tabPending: "To‘lov kutilmoqda",
       tabPaid: "To‘langan",
       noResult: "Hech narsa topilmadi",
-      noDoctors: "Doktorlar topilmadi",
+      noDoctors: "Shifokorlar topilmadi",
       noServices: "Xizmatlar topilmadi",
       noPending: "To‘lanmagan bronlaringiz yo‘q",
       noPaid: "To‘langan bronlaringiz yo‘q",
@@ -526,6 +345,7 @@ export default function TelegramDashboard() {
       duration: "Davomiyligi",
       min: "daqiqa",
       book: "Band qilish",
+      searchPlaceholder: "Qidirish...",
     },
     ru: {
       title: "Хадича Медикал",
@@ -548,6 +368,7 @@ export default function TelegramDashboard() {
       duration: "Длительность",
       min: "мин",
       book: "Записаться",
+      searchPlaceholder: "Поиск...",
     },
   }[lang];
 
@@ -561,16 +382,18 @@ export default function TelegramDashboard() {
   const [loadingDoctors, setLoadingDoctors] = useState(false);
   const [loadingServices, setLoadingServices] = useState(false);
 
-  // Existing booking states
+  // Search
+  const [localSearch, setLocalSearch] = useState("");
+
+  // Bookings
   const [bookings, setBookings] = useState([]);
   const [bookingsLoading, setBookingsLoading] = useState(true);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrId, setQrId] = useState(null);
-  const [statusTabValue, setStatusTabValue] = useState(0); // 0: Pending, 1: Paid (Previously tabValue)
+  const [statusTabValue, setStatusTabValue] = useState(0); // 0: Pending, 1: Paid
   const [deletingId, setDeletingId] = useState(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [bookingToDelete, setBookingToDelete] = useState(null);
-  const [swipePos, setSwipePos] = useState(0);
 
   // Load Bookings
   useEffect(() => {
@@ -579,8 +402,6 @@ export default function TelegramDashboard() {
         const user = JSON.parse(localStorage.getItem("userData") || "{}");
         const token = localStorage.getItem("token");
         if (!user.id) return;
-
-        // Initial fetch of bookings
         const res = await api.post("/api/booking/getAllByPatientId", { patientId: user.id }, {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -593,7 +414,7 @@ export default function TelegramDashboard() {
     })();
   }, []);
 
-  // Fetch Doctors (Initial)
+  // Fetch Doctors
   useEffect(() => {
     (async () => {
       setLoadingDoctors(true);
@@ -644,56 +465,31 @@ export default function TelegramDashboard() {
   }, [serviceSubTab, servicesList.length]);
 
   const closestConfirmed = useMemo(() => {
-    return bookings
-      .filter((b) => b.statusPayment === 1 && new Date(b.startTime) > new Date())
-      .sort((a, b) => new Date(a.startTime) - new Date(b.startTime))[0] || null;
+    return bookings.filter((b) => b.statusPayment === 1 && new Date(b.startTime) > new Date()).sort((a, b) => new Date(a.startTime) - new Date(b.startTime))[0] || null;
   }, [bookings]);
 
   const pendingBookings = useMemo(() => bookings.filter(b => b.statusPayment !== 1 && new Date(b.startTime) > new Date()), [bookings]);
   const paidBookings = useMemo(() => bookings.filter(b => b.statusPayment === 1 && new Date(b.startTime) > new Date()), [bookings]);
 
-  let touchStartX = 0;
-
-  const handleTouchStart = (e) => {
-    touchStartX = e.touches[0].clientX;
-  };
-
-  const handleTouchEnd = (e) => {
-    const endX = e.changedTouches[0].clientX;
-    const diff = endX - touchStartX;
-
-    // Only swipe for Status tab main list, or maybe better not to interfere with nested tabs yet
-    // Disabled swipe for now as it complicates nested tabs
-  };
-
-
-
   const formatDateTime = (dateStr) => {
     if (!dateStr) return { date: "-", time: "-" };
     const d = new Date(dateStr);
-    const day = String(d.getDate()).padStart(2, "0");
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const year = d.getFullYear();
-    const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    return { date: `${day}.${month}.${year}`, time };
+    return {
+      date: `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`,
+      time: d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    };
   };
 
-  const openDeleteConfirm = (booking) => {
-    setBookingToDelete(booking);
-    setDeleteConfirmOpen(true);
-  };
+  const openDeleteConfirm = (booking) => { setBookingToDelete(booking); setDeleteConfirmOpen(true); };
 
   const confirmDelete = async () => {
     if (!bookingToDelete) return;
-
     setDeletingId(bookingToDelete.id);
-
     try {
       const token = localStorage.getItem("token");
       const res = await api.post("/api/booking/delete", { id: bookingToDelete.id }, {
         headers: { Authorization: `Bearer ${token}` },
       });
-
       if (res.data.resultCode === 0) {
         setBookings(prev => prev.filter(b => b.id !== bookingToDelete.id));
       }
@@ -706,250 +502,65 @@ export default function TelegramDashboard() {
     }
   };
 
+  const filteredDoctors = useMemo(() => {
+    if (!localSearch) return doctors;
+    return doctors.filter(doc => smartMatch(doc.fullname, localSearch));
+  }, [doctors, localSearch]);
+
+  const filteredServices = useMemo(() => {
+    if (!localSearch) return servicesList;
+    return servicesList.filter(svc => {
+      const name = lang === 'ru' ? svc.nameRu : svc.nameUz;
+      return smartMatch(name, localSearch);
+    });
+  }, [servicesList, localSearch, lang]);
+
   const renderBookingCard = (b) => {
     const paid = b.statusPayment === 1;
     const { date, time } = formatDateTime(b.startTime);
     const doctorName = b.doctor ? `${b.doctor.lastname} ${b.doctor.firstname}`.trim() : "Shifokor";
-
     const categories = b.categories || {};
     const langKey = lang === "uz" ? "nameUz" : "nameRu";
     const topCat = categories.topCategory?.[langKey];
-    const cat = categories.category?.[langKey];
     const lowCat = categories.lowCategory?.[langKey];
-
     const priceText = `${Number(b.price).toLocaleString()} ${t.som}`;
 
     return (
       <BookingCard key={b.id} paid={paid} onClick={() => !paid && navigate("/telegram/booking/accept", { state: { booking: b } })}>
-
-        <Stack
-          direction="row"
-          alignItems="center"
-          spacing={2}
-          mb={1}
-          sx={{
-            width: "100%",
-            flexWrap: "nowrap",
-            overflow: "hidden"
-          }}
-        >
-          {/* AVATAR */}
-          <Avatar
-            sx={{
-              width: 54,
-              height: 54,
-              bgcolor: paid ? "#10b981" : "#1976d2",
-              fontWeight: 900,
-              flexShrink: 0,
-            }}
-          >
-            {doctorName[0]}
-          </Avatar>
-
-          {/* NAME + SPECIALITY */}
+        <Stack direction="row" alignItems="center" spacing={2} mb={1} sx={{ width: "100%", flexWrap: "nowrap", overflow: "hidden" }}>
+          <Avatar sx={{ width: 54, height: 54, bgcolor: paid ? "#10b981" : "#1976d2", fontWeight: 900, flexShrink: 0 }}>{doctorName[0]}</Avatar>
           <Box flex={1} minWidth={0}>
-            <Typography
-              fontWeight={900}
-              fontSize="1.15rem"
-              color="#1e293b"
-              sx={{
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {doctorName}
-            </Typography>
-
-            <Typography
-              fontSize="0.87rem"
-              color="#64748b"
-              sx={{
-                mt: 0.3,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {lang === "ru" ? b.specialityNameRu : b.specialityNameUz}
-            </Typography>
+            <Typography fontWeight={900} fontSize="1.15rem" color="#1e293b" sx={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{doctorName}</Typography>
+            <Typography fontSize="0.87rem" color="#64748b" sx={{ mt: 0.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lang === "ru" ? b.specialityNameRu : b.specialityNameUz}</Typography>
           </Box>
-
-          {/* BUTTON WRAPPER */}
-          <Box
-            onClick={(e) => e.stopPropagation()}
-            sx={{ flexShrink: 0 }}
-          >
+          <Box onClick={(e) => e.stopPropagation()} sx={{ flexShrink: 0 }}>
             {paid ? (
-              <IconButton
-                onClick={() => {
-                  setQrId(b.id);
-                  setQrOpen(true);
-                }}
-                sx={{
-                  width: 48,
-                  height: 48,
-                  bgcolor: "rgba(34, 197, 94, 0.1)",
-                  border: "1.8px solid rgba(34, 197, 94, 0.25)",
-                  color: "#16a34a",
-                  borderRadius: "14px",
-                  backdropFilter: "blur(4px)",
-                  boxShadow: "0 4px 18px rgba(34, 197, 94, 0.15)",
-                  transition: "all .25s",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  "&:hover": {
-                    bgcolor: "rgba(34, 197, 94, 0.18)",
-                    borderColor: "#16a34a",
-                    transform: "translateY(-3px) scale(1.05)",
-                    boxShadow: "0 10px 22px rgba(34, 197, 94, 0.3)",
-                  },
-                }}
-              >
+              <IconButton onClick={() => { setQrId(b.id); setQrOpen(true); }} sx={{ width: 48, height: 48, bgcolor: "rgba(34, 197, 94, 0.1)", border: "1.8px solid rgba(34, 197, 94, 0.25)", color: "#16a34a", borderRadius: "14px", backdropFilter: "blur(4px)", boxShadow: "0 4px 18px rgba(34, 197, 94, 0.15)", transition: "all .25s", display: "flex", alignItems: "center", justifyContent: "center", "&:hover": { bgcolor: "rgba(34, 197, 94, 0.18)", borderColor: "#16a34a", transform: "translateY(-3px) scale(1.05)", boxShadow: "0 10px 22px rgba(34, 197, 94, 0.3)" } }}>
                 <QrCode2RoundedIcon sx={{ fontSize: 26 }} />
               </IconButton>
             ) : (
-              <IconButton
-                onClick={() => openDeleteConfirm(b)}
-                disabled={deletingId === b.id}
-                sx={{
-                  width: 48,
-                  height: 48,
-                  bgcolor: "rgba(239, 68, 68, 0.1)",
-                  border: "1.8px solid rgba(239, 68, 68, 0.25)",
-                  color: "#ef4444",
-                  borderRadius: "14px",
-                  backdropFilter: "blur(4px)",
-                  boxShadow: "0 4px 18px rgba(239, 68, 68, 0.15)",
-                  transition: "all .25s",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  "&:hover": {
-                    bgcolor: "rgba(239, 68, 68, 0.18)",
-                    borderColor: "#ef4444",
-                    transform: "translateY(-3px) scale(1.05)",
-                    boxShadow: "0 10px 22px rgba(239, 68, 68, 0.3)",
-                  },
-                  opacity: deletingId === b.id ? 0.6 : 1,
-                }}
-              >
-                {deletingId === b.id ? (
-                  <CircularProgress size={24} thickness={4} sx={{ color: "#ef4444" }} />
-                ) : (
-                  <DeleteRoundedIcon sx={{ fontSize: 26 }} />
-                )}
+              <IconButton onClick={() => openDeleteConfirm(b)} disabled={deletingId === b.id} sx={{ width: 48, height: 48, bgcolor: "rgba(239, 68, 68, 0.1)", border: "1.8px solid rgba(239, 68, 68, 0.25)", color: "#ef4444", borderRadius: "14px", backdropFilter: "blur(4px)", boxShadow: "0 4px 18px rgba(239, 68, 68, 0.15)", transition: "all .25s", display: "flex", alignItems: "center", justifyContent: "center", "&:hover": { bgcolor: "rgba(239, 68, 68, 0.18)", borderColor: "#ef4444", transform: "translateY(-3px) scale(1.05)", boxShadow: "0 10px 22px rgba(239, 68, 68, 0.3)" }, opacity: deletingId === b.id ? 0.6 : 1 }}>
+                {deletingId === b.id ? <CircularProgress size={24} thickness={4} sx={{ color: "#ef4444" }} /> : <DeleteRoundedIcon sx={{ fontSize: 26 }} />}
               </IconButton>
             )}
           </Box>
         </Stack>
-
-
-
         <Box mb={1}>
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              fontSize: "0.85rem",
-              color: "#64748b",
-              gap: "5px",      // barcha elementlar orasida avtomatik masofa
-            }}
-          >
-
-            {/* DATE */}
-            <CalendarMonthRoundedIcon
-              sx={{ fontSize: 16 }}  // kichraytirildi
-            />
-            <span>{date}</span>
-
-            {/* Divider */}
-            <span style={{ opacity: 0.6 }}>•</span>
-
-            {/* TIME */}
-            <AccessTimeRoundedIcon
-              sx={{ fontSize: 16 }}  // kichraytirildi
-            />
-            <span>{time}</span>
-
-            {/* Divider */}
-            <span style={{ opacity: 0.6 }}>•</span>
-
-            {/* PRICE */}
-            <MonetizationOnRoundedIcon
-              sx={{ fontSize: 16 }}  // kichraytirildi
-            />
-            <span>{priceText?.toLocaleString("uz-UZ")}</span>
-
+          <Box sx={{ display: "flex", alignItems: "center", fontSize: "0.85rem", color: "#64748b", gap: "5px" }}>
+            <CalendarMonthRoundedIcon sx={{ fontSize: 16 }} /><span>{date}</span><span style={{ opacity: 0.6 }}>•</span>
+            <AccessTimeRoundedIcon sx={{ fontSize: 16 }} /><span>{time}</span><span style={{ opacity: 0.6 }}>•</span>
+            <MonetizationOnRoundedIcon sx={{ fontSize: 16 }} /><span>{priceText?.toLocaleString("uz-UZ")}</span>
           </Box>
         </Box>
-
         {(topCat || lowCat) && (
-          <Box
-            sx={{
-              fontSize: "0.9rem",
-              fontWeight: 600,
-              color: "#475569",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              mb: 1,
-              textAlign: "center",       // ⭐ MARKAZGA TEKISLASH
-              width: "100%",             // ⭐ to‘liq kenglik
-              display: "block",
-            }}
-          >
-            {topCat}
-
-            {topCat && lowCat && (
-              <span style={{ margin: "0 6px", color: "#94a3b8" }}>→</span>
-            )}
-
-            {lowCat}
-          </Box>
+          <Box sx={{ fontSize: "0.9rem", fontWeight: 600, color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", mb: 1, textAlign: "center", width: "100%", display: "block" }}>{topCat}{topCat && lowCat && (<span style={{ margin: "0 6px", color: "#94a3b8" }}>→</span>)}{lowCat}</Box>
         )}
-
-
-
         {!paid && (
-          <Button
-            fullWidth variant="contained" size="large"
-            onClick={(e) => { e.stopPropagation(); navigate("/telegram/booking/accept", { state: { booking: b } }); }}
-            sx={{
-              borderRadius: 2, py: 0.8, fontWeight: 700, fontSize: "0.8rem"
-            }}
-          >
-            {t.tolash} • {priceText}
-          </Button>
+          <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); navigate("/telegram/booking/accept", { state: { booking: b } }); }} sx={{ borderRadius: 2, py: 0.8, fontWeight: 700, fontSize: "0.8rem" }}>{t.tolash} • {priceText}</Button>
         )}
         {paid && (
-          <Button
-            fullWidth
-            variant="contained"
-            size="large"
-            onClick={(e) => {
-              e.stopPropagation();
-              window.open(
-                "https://yandex.uz/maps/org/234831067465/?ll=69.334067%2C41.293999&z=16",
-                "_blank"
-              );
-            }}
-            startIcon={<LocationOnRoundedIcon />}
-            sx={{
-              borderRadius: 2,
-              py: 1,
-              fontWeight: 700,
-              fontSize: "0.9rem",
-              background: "linear-gradient(120deg,#0d6efd,#2563eb)",
-              boxShadow: "0 10px 25px rgba(37,99,235,0.35)",
-              textTransform: "none",
-            }}
-          >
-            {t.loc}
-          </Button>
+          <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); window.open("https://yandex.uz/maps/org/234831067465/?ll=69.334067%2C41.293999&z=16", "_blank"); }} startIcon={<LocationOnRoundedIcon />} sx={{ borderRadius: 2, py: 1, fontWeight: 700, fontSize: "0.9rem", background: "linear-gradient(120deg,#0d6efd,#2563eb)", boxShadow: "0 10px 25px rgba(37,99,235,0.35)", textTransform: "none" }}>{t.loc}</Button>
         )}
-
       </BookingCard>
     );
   };
@@ -964,30 +575,15 @@ export default function TelegramDashboard() {
       {/* Main Tabs (Top Level) */}
       <Tabs
         value={mainTab}
-        onChange={(e, v) => setMainTab(v)}
+        onChange={(e, v) => {
+          setMainTab(v);
+          setLocalSearch("");
+        }}
         variant="fullWidth"
         sx={{
-          mb: 3,
-          borderRadius: "14px",
-          bgcolor: "#f1f5f9",
-          p: 0.5,
-          minHeight: 48,
-          "& .MuiTabs-indicator": { display: "none" },
-          "& .MuiTab-root": {
-            borderRadius: "10px",
-            zIndex: 2,
-            transition: "all 0.3s",
-            textTransform: "none",
-            fontWeight: 700,
-            fontSize: "1rem",
-            minHeight: 40,
-            color: "#64748b",
-            "&.Mui-selected": {
-              bgcolor: "#ffffff",
-              color: "#3b82f6",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-            }
-          }
+          ...tabsContainerSx,
+          mb: 1,
+          "& .MuiTab-root": roundedTabSx
         }}
       >
         <Tab icon={<MedicalServicesRoundedIcon sx={{ fontSize: 20, mr: 1 }} />} iconPosition="start" label={t.tabServices} />
@@ -997,41 +593,71 @@ export default function TelegramDashboard() {
       {/* SERVICES TAB CONTENT */}
       {mainTab === 0 && (
         <Box>
-          {/* SUB TABS: Doctors / Services */}
-          <Tabs
-            value={serviceSubTab}
-            onChange={(e, v) => setServiceSubTab(v)}
-            sx={{
-              mb: 3,
-              borderBottom: "1px solid #e2e8f0",
-              "& .MuiTabs-indicator": { height: 3, borderRadius: "2px", bgcolor: "#3b82f6" },
-              "& .MuiTab-root": { textTransform: "none", fontWeight: 600, fontSize: "0.95rem", px: 2, minWidth: "auto", mr: 2 }
-            }}
-          >
-            <Tab label={t.subTabDoctors} icon={<PersonRoundedIcon sx={{ fontSize: 18, mr: 0.5 }} />} iconPosition="start" />
-            <Tab label={t.subTabServices} icon={<ListAltRoundedIcon sx={{ fontSize: 18, mr: 0.5 }} />} iconPosition="start" />
-          </Tabs>
+          {/* SUB TABS ROW + VIEW TOGGLE */}
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+            <Box flex={1}>
+              <Tabs
+                value={serviceSubTab}
+                onChange={(e, v) => {
+                  setServiceSubTab(v);
+                  setLocalSearch("");
+                }}
+                sx={{
+                  ...tabsContainerSx,
+                  minHeight: 40,
+                  "& .MuiTab-root": {
+                    ...roundedTabSx,
+                    minHeight: 36,
+                    flex: 1,
+                    fontSize: "0.9rem",
+                    borderRadius: "10px",
+                    mr: "9px"
+                  },
+                  "& .MuiTab-root:last-of-type": {
+                    mr: 0
+                  }
+                }}
+              >
+                <Tab label={t.subTabDoctors} icon={<PersonRoundedIcon sx={{ fontSize: 18, mr: 0.5 }} />} iconPosition="start" />
+                <Tab label={t.subTabServices} icon={<ListAltRoundedIcon sx={{ fontSize: 18, mr: 0.5 }} />} iconPosition="start" />
+              </Tabs>
+            </Box>
+
+            {/* VIEW TOGGLE (Only for Doctors) */}
+            {serviceSubTab === 0 && (
+              <Stack direction="row" bgcolor="#f1f5f9" p={0.5} borderRadius="12px">
+                <IconButton size="small" onClick={() => setDoctorViewMode("list")} sx={{ borderRadius: "8px", bgcolor: doctorViewMode === "list" ? "#fff" : "transparent", boxShadow: doctorViewMode === "list" ? "0 2px 5px rgba(0,0,0,0.05)" : "none" }}>
+                  <FormatListBulletedRoundedIcon fontSize="small" color={doctorViewMode === "list" ? "primary" : "inherit"} />
+                </IconButton>
+                <IconButton size="small" onClick={() => setDoctorViewMode("grid")} sx={{ borderRadius: "8px", bgcolor: doctorViewMode === "grid" ? "#fff" : "transparent", boxShadow: doctorViewMode === "grid" ? "0 2px 5px rgba(0,0,0,0.05)" : "none" }}>
+                  <GridViewRoundedIcon fontSize="small" color={doctorViewMode === "grid" ? "primary" : "inherit"} />
+                </IconButton>
+              </Stack>
+            )}
+          </Stack>
+
+          {/* SEARCH BAR (For both nested tabs) */}
+          <LocalSearchBar>
+            <SearchIcon sx={{ color: "#94a3b8", fontSize: 24 }} />
+            <InputBase
+              fullWidth
+              placeholder={t.searchPlaceholder}
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              sx={{ ml: 1.5, fontSize: "1rem" }}
+            />
+          </LocalSearchBar>
 
           {/* DOCTORS LIST */}
           {serviceSubTab === 0 && (
             <Box>
-              {/* View Toggle */}
-              <Stack direction="row" justify="flex-end" spacing={1} mb={2} justifyContent="flex-end">
-                <IconButton onClick={() => setDoctorViewMode("list")} color={doctorViewMode === "list" ? "primary" : "default"}>
-                  <FormatListBulletedRoundedIcon />
-                </IconButton>
-                <IconButton onClick={() => setDoctorViewMode("grid")} color={doctorViewMode === "grid" ? "primary" : "default"}>
-                  <GridViewRoundedIcon />
-                </IconButton>
-              </Stack>
-
               {loadingDoctors ? (
                 <Box py={4} textAlign="center"><CircularProgress /></Box>
-              ) : doctors.length === 0 ? (
+              ) : filteredDoctors.length === 0 ? (
                 <Typography textAlign="center" color="#94a3b8" py={4}>{t.noDoctors}</Typography>
               ) : (
                 <Box sx={doctorViewMode === "grid" ? { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 2 } : {}}>
-                  {doctors.map(doc => {
+                  {filteredDoctors.map(doc => {
                     if (doctorViewMode === "list") {
                       // VARIATION 1: LIST
                       return (
@@ -1088,27 +714,40 @@ export default function TelegramDashboard() {
             <Box>
               {loadingServices ? (
                 <Box py={4} textAlign="center"><CircularProgress /></Box>
-              ) : servicesList.length === 0 ? (
+              ) : filteredServices.length === 0 ? (
                 <Typography textAlign="center" color="#94a3b8" py={4}>{t.noServices}</Typography>
               ) : (
                 <Box>
-                  {servicesList.map(item => (
-                    <Paper key={item.id} sx={{ p: 2, mb: 1.5, borderRadius: 3, boxShadow: "0 2px 6px rgba(0,0,0,0.04)" }}>
+                  {filteredServices.map(item => (
+                    <Paper key={item.id} sx={{ p: 2, mb: 1.5, borderRadius: 3, boxShadow: "0 4px 15px rgba(0,0,0,0.08)" }}>
                       <Stack direction="row" justifyContent="space-between" alignItems="flex-start" mb={1}>
                         <Typography fontWeight={700} fontSize="1rem" color="#1e293b">
                           {lang === "ru" ? item.nameRu : item.nameUz}
                         </Typography>
                         <Chip label={`${item.price1?.toLocaleString()} ${t.som}`} size="small" color="primary" variant="outlined" sx={{ fontWeight: 700, bgcolor: "#eff6ff", border: "none", color: "#2563eb" }} />
                       </Stack>
-                      <Stack direction="row" alignItems="center" spacing={2} color="#64748b" fontSize="0.85rem">
-                        <Box display="flex" alignItems="center" gap={0.5}>
-                          <AccessTimeRoundedIcon sx={{ fontSize: 16 }} />
-                          {item.treatTime + item.breakTime} {t.min}
-                        </Box>
+
+                      <Stack direction="row" alignItems="center" justifyContent="space-between" mt={1}>
+                        <Stack direction="row" alignItems="center" spacing={1} color="#64748b" fontSize="0.9rem">
+                          <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#94a3b8" }} />
+                          <Typography fontWeight={500}>{item.treatTime + item.breakTime} {t.min}</Typography>
+                        </Stack>
+
+                        <Button
+                          variant="contained"
+                          size="small"
+                          onClick={() => navigate("/telegram/booking")}
+                          sx={{
+                            borderRadius: 10,
+                            textTransform: "none",
+                            px: 3,
+                            background: "linear-gradient(90deg, #3b82f6, #2563eb)",
+                            boxShadow: "0 4px 12px rgba(37, 99, 235, 0.2)"
+                          }}
+                        >
+                          {t.book}
+                        </Button>
                       </Stack>
-                      <Button variant="outlined" size="small" fullWidth sx={{ mt: 2, borderRadius: 10, textTransform: "none" }} onClick={() => navigate("/telegram/booking")}>
-                        {t.book}
-                      </Button>
                     </Paper>
                   ))}
                 </Box>
@@ -1126,18 +765,25 @@ export default function TelegramDashboard() {
           <Tabs
             value={statusTabValue}
             onChange={(e, v) => setStatusTabValue(v)}
-            centered
+            variant="fullWidth"
             sx={{
-              mb: 3,
-              "& .MuiTabs-indicator": {
-                height: 4,
-                borderRadius: 2,
-                background: "linear-gradient(90deg, #8b5cf6, #ec4899)",
+              ...tabsContainerSx,
+              minHeight: 40,
+              mb: 2,
+              "& .MuiTab-root": {
+                ...roundedTabSx,
+                minHeight: 36,
+                fontSize: "0.9rem",
+                flex: 1,
+                mr: 1
               },
+              "& .MuiTab-root:last-of-type": {
+                mr: 0
+              }
             }}
           >
-            <Tab label={<Box display="flex" alignItems="center" gap={1}><Typography fontWeight={800}>{t.tabPending}</Typography><Badge badgeContent={pendingBookings.length} color="error" /></Box>} />
-            <Tab label={<Box display="flex" alignItems="center" gap={1}><Typography fontWeight={800}>{t.tabPaid}</Typography><Badge badgeContent={paidBookings.length} color="success" /></Box>} />
+            <Tab label={<Box display="flex" alignItems="center" gap={1}><Typography fontWeight={700}>{t.tabPending}</Typography><Badge badgeContent={pendingBookings.length} color="error" /></Box>} />
+            <Tab label={<Box display="flex" alignItems="center" gap={1}><Typography fontWeight={700}>{t.tabPaid}</Typography><Badge badgeContent={paidBookings.length} color="success" /></Box>} />
           </Tabs>
 
           {bookingsLoading ? (
