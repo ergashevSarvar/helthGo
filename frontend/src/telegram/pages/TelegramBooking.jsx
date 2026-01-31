@@ -291,14 +291,12 @@ export default function TelegramBooking() {
       (l) => l.show === 1 || l.show === "1"
     );
 
-    // 2. If a doctor is locked/selected, filter by their services
+    // 2. If a doctor is locked/selected, filter by their services (when loaded)
     if (lockedDoctor) {
-      if (doctorServicesIds) {
+      if (doctorServicesIds && doctorServicesIds.size > 0) {
         result = result.filter(l => doctorServicesIds.has(String(l.id)));
-      } else {
-        // While services are loading for the locked doctor, show nothing to avoid wrong choices
-        return [];
       }
+      // Shifokor xizmatlari yuklanayotganda bo‘sh qaytirmaymiz – lowId ochilib ketmasin
     }
 
     return result;
@@ -479,13 +477,19 @@ export default function TelegramBooking() {
     return () => { active = false; };
   }, [doctorModalOpen, lowId]);
 
-  // 5) V2 API orqali slotlar va shifokorlar (ikkala MODE uchun ham)
+  // 5) V2 API orqali slotlar va shifokorlar – faqat shifokor tanlanganida yuklanadi
   useEffect(() => {
     if (!selectedDate) return;
 
-    // Agar search active va hali doktor tanlanmagan bo‘lsa – faqat qidiruv rejimida turamiz,
-    // backenddan filter bo‘yicha ma’lumot olmaymiz
-    if (isSearchActive && !lockedDoctor) return;
+    // Shifokor tanlanmagan bo‘lsa vaqtlar yuklanmasin va eski ma’lumot tozalansin
+    if (!lockedDoctor) {
+      setDoctors([]);
+      setAvailableTimesFromApi([]);
+      return;
+    }
+
+    // Agar search active va hali doktor tanlanmagan bo‘lsa – backenddan filter bo‘yicha ma’lumot olmaymiz
+    if (isSearchActive) return;
 
     const payload = {
       date: selectedDate,
