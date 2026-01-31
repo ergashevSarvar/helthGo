@@ -2095,6 +2095,40 @@ export default function Bookings() {
                 const paymentUrl = response.data.data?.paymentUrl || response.data.data?.url || '';
                 if (paymentUrl) {
                     setQrCodeUrl(paymentUrl);
+
+                    // Broadcast to InfoDisplay
+                    try {
+                        const channel = new BroadcastChannel('info_display_channel');
+
+                        // Helper to safely get names
+                        const pName = (() => {
+                            const p = patients.find(pt => pt.id === booking.patientId);
+                            if (!p) return 'Noma\'lum';
+                            return [p.lastname, p.firstname, p.middlename].filter(Boolean).join(' ');
+                        })();
+
+                        const dName = (() => {
+                            const d = doctors.find(doc => String(doc.id) === String(booking.doctorId));
+                            if (!d) return 'Noma\'lum';
+                            return [d.lastname, d.firstname, d.middlename].filter(Boolean).join(' ');
+                        })();
+
+                        channel.postMessage({
+                            type: 'SHOW_BOOKING_QR',
+                            data: {
+                                id: booking.id,
+                                patientName: pName,
+                                doctorName: dName,
+                                startTime: booking.startTime,
+                                qrUrl: paymentUrl,
+                                price: booking.price
+                            }
+                        });
+                        // channel.close(); // Keep open for a bit? No need, message sent.
+                    } catch (err) {
+                        console.error("Error broadcasting to InfoDisplay", err);
+                    }
+
                 } else {
                     toast.error('Payment URL topilmadi');
                     setQrDialogOpen(false);

@@ -1184,6 +1184,17 @@ public class BookingService {
         payload.put("type", type);
         payload.put("bookingId", bookingId);
         payload.put("timestamp", System.currentTimeMillis());
+
+        // Add updated status info
+        if (bookingId != null) {
+            Optional<Booking> bookingOpt = bookingRepository.findById(bookingId);
+            if (bookingOpt.isPresent()) {
+                Booking b = bookingOpt.get();
+                payload.put("status", b.getStatus());
+                payload.put("statusPayment", b.getStatusPayment());
+            }
+        }
+
         messagingTemplate.convertAndSend("/topic/bookings", payload);
     }
 
