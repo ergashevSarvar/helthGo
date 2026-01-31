@@ -40,13 +40,10 @@ payme:
     endpoint: "${PAYME_ENDPOINT:https://mctac.uz/api/payme/merchant}"
 
 # ────────────────────────────────────────────────
-# Logging konfiguratsiyasi - LOG YOZISH O'CHIRILGAN
+# Logging konfiguratsiyasi
 # ────────────────────────────────────────────────
 logging:
   level:
-    root: OFF                            # Barcha loglar o'chirilgan
-    org.springframework: OFF             # Spring framework loglari o'chirilgan
-    org.hibernate: OFF                   # Hibernate loglari o'chirilgan
-    org.hibernate.SQL: OFF               # SQL so'rovlar loglari o'chirilgan
-    org.hibernate.type.descriptor.sql: OFF  # Parametr qiymatlari loglari o'chirilgan
-    com.yourpackage: OFF                 # Barcha package loglari o'chirilgan
+    root: INFO
+    org.springframework: INFO
+    uz.education: DEBUG
