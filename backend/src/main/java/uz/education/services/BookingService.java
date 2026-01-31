@@ -1117,6 +1117,18 @@ public class BookingService {
             booking.setFinishedTime(bookingDetails.getFinishedTime());
             booking.setNotes(bookingDetails.getNotes());
             booking.setPartnerId(bookingDetails.getPartnerId());
+            if (bookingDetails.getPaymentType() != null) {
+                booking.setPaymentType(bookingDetails.getPaymentType());
+            }
+            if (bookingDetails.getPaymmentType() != null) {
+                booking.setPaymmentType(bookingDetails.getPaymmentType());
+            }
+            if (bookingDetails.getPriceCash() != null) {
+                booking.setPriceCash(bookingDetails.getPriceCash());
+            }
+            if (bookingDetails.getPriceCard() != null) {
+                booking.setPriceCard(bookingDetails.getPriceCard());
+            }
             Booking updated = bookingRepository.save(booking);
 
             // If booking payment status is updated to paid (statusPayment = 1),

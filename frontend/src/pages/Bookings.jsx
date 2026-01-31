@@ -255,6 +255,8 @@ export default function Bookings() {
 
     const isPaymentPaidForEdit = dialogMode === 'edit' && formData.statusPayment === 1;
     const isServicesReadOnly = isViewMode || isPaymentPaidForEdit;
+    // Superadmin edit rejimida to'lov usulini ham o'zgartira oladi
+    const isPaymentMethodEditable = !isViewMode && (isSuperAdmin || !isPaymentPaidForEdit);
 
     const [availableTimeSlots, setAvailableTimeSlots] = useState([]);
     const [loadingTimeSlots, setLoadingTimeSlots] = useState(false);
@@ -1497,6 +1499,17 @@ export default function Bookings() {
         return paymentType;
     };
 
+    // Booking.paymentType / paymmentType -> form paymentMethod (edit uchun)
+    const bookingPaymentToFormMethod = (raw) => {
+        if (!raw || typeof raw !== 'string') return 'cash';
+        const v = raw.trim().toLowerCase();
+        if (v === 'cash') return 'cash';
+        if (v === 'card') return 'card';
+        if (v === 'payme' || v === 'electronic') return 'electronic';
+        if (v === 'mixed') return 'mixed';
+        return 'cash';
+    };
+
     const validateForm = () => {
         const errors = {};
 
@@ -1635,6 +1648,10 @@ export default function Bookings() {
                         statusPayment: bookingData.statusPayment !== undefined ? bookingData.statusPayment : 0,
                         description: bookingData.description || '',
                         price: bookingData.price || 0,
+                        priceCash: bookingData.priceCash ?? 0,
+                        priceCard: bookingData.priceCard ?? 0,
+                        priceElectronic: 0,
+                        paymentMethod: bookingPaymentToFormMethod(bookingData.paymentType || bookingData.paymmentType),
                         notes: bookingData.notes || '',
                         partnerId: bookingData.partnerId || '',
                         startTime: startTime,
@@ -1685,6 +1702,10 @@ export default function Bookings() {
                         statusPayment: booking.statusPayment !== undefined ? booking.statusPayment : 0,
                         description: booking.description || '',
                         price: booking.price || 0,
+                        priceCash: booking.priceCash ?? 0,
+                        priceCard: booking.priceCard ?? 0,
+                        priceElectronic: 0,
+                        paymentMethod: bookingPaymentToFormMethod(booking.paymentType || booking.paymmentType),
                         notes: booking.notes || '',
                         partnerId: booking.partnerId || '',
                         startTime: startTime,
@@ -1751,6 +1772,10 @@ export default function Bookings() {
                     statusPayment: booking.statusPayment !== undefined ? booking.statusPayment : 0,
                     description: booking.description || '',
                     price: booking.price || 0,
+                    priceCash: booking.priceCash ?? 0,
+                    priceCard: booking.priceCard ?? 0,
+                    priceElectronic: 0,
+                    paymentMethod: bookingPaymentToFormMethod(booking.paymentType || booking.paymmentType),
                     notes: booking.notes || '',
                     partnerId: booking.partnerId || '',
                     startTime: startTime,
@@ -3270,12 +3295,12 @@ export default function Bookings() {
                                                         name="paymentMethod"
                                                         value={formData.paymentMethod}
                                                         onChange={handlePaymentMethodChange}
-                                                        disabled={isViewMode || isPaymentPaidForEdit}
+                                                        disabled={!isPaymentMethodEditable}
                                                     >
-                                                        <FormControlLabel value="cash" control={<Radio />} label={t('payment_method_cash')} disabled={isViewMode || isPaymentPaidForEdit} />
-                                                        <FormControlLabel value="card" control={<Radio />} label={t('payment_method_card')} disabled={isViewMode || isPaymentPaidForEdit} />
-                                                        <FormControlLabel value="electronic" control={<Radio />} label={t('payment_method_electronic')} disabled={isViewMode || isPaymentPaidForEdit} />
-                                                        <FormControlLabel value="mixed" control={<Radio />} label={t('payment_method_mixed')} disabled={isViewMode || isPaymentPaidForEdit} />
+                                                        <FormControlLabel value="cash" control={<Radio />} label={t('payment_method_cash')} disabled={!isPaymentMethodEditable} />
+                                                        <FormControlLabel value="card" control={<Radio />} label={t('payment_method_card')} disabled={!isPaymentMethodEditable} />
+                                                        <FormControlLabel value="electronic" control={<Radio />} label={t('payment_method_electronic')} disabled={!isPaymentMethodEditable} />
+                                                        <FormControlLabel value="mixed" control={<Radio />} label={t('payment_method_mixed')} disabled={!isPaymentMethodEditable} />
                                                     </RadioGroup>
                                                     {validationErrors.paymentMethod && (
                                                         <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
@@ -3327,7 +3352,7 @@ export default function Bookings() {
                                                             name="priceCash"
                                                             value={formData.priceCash}
                                                             onChange={handleInputChange}
-                                                            disabled={dialogMode === 'view' || isPaymentPaidForEdit}
+                                                            disabled={dialogMode === 'view' || !isPaymentMethodEditable}
                                                             sx={{
                                                                 '& .MuiOutlinedInput-root': {
                                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -3364,7 +3389,7 @@ export default function Bookings() {
                                                             name="priceCard"
                                                             value={formData.priceCard}
                                                             onChange={handleInputChange}
-                                                            disabled={dialogMode === 'view' || isPaymentPaidForEdit}
+                                                            disabled={dialogMode === 'view' || !isPaymentMethodEditable}
                                                             sx={{
                                                                 '& .MuiOutlinedInput-root': {
                                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -3401,7 +3426,7 @@ export default function Bookings() {
                                                             name="priceElectronic"
                                                             value={formData.priceElectronic}
                                                             onChange={handleInputChange}
-                                                            disabled={dialogMode === 'view' || isPaymentPaidForEdit}
+                                                            disabled={dialogMode === 'view' || !isPaymentMethodEditable}
                                                             sx={{
                                                                 '& .MuiOutlinedInput-root': {
                                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
