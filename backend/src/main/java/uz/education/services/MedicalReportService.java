@@ -104,6 +104,17 @@ public class MedicalReportService {
             MedicalReport savedReport = medicalReportRepository.save(report);
             System.out.println("Report saved successfully: " + savedReport.getId());
 
+            // Xulosa saqlanganda (isCompleted=true) bog'langan bronni status=1 (yakunlandi) qilish
+            if (Boolean.TRUE.equals(request.getIsCompleted()) && savedReport.getBookingId() != null && !savedReport.getBookingId().isEmpty()) {
+                Optional<Booking> bookingOpt = bookingRepository.findActiveById(savedReport.getBookingId());
+                if (bookingOpt.isPresent()) {
+                    Booking booking = bookingOpt.get();
+                    booking.setStatus(1);
+                    bookingRepository.save(booking);
+                    System.out.println("Booking " + booking.getId() + " status set to 1 (completed)");
+                }
+            }
+
             Map<String, Object> responseData = new HashMap<>();
             responseData.put("id", savedReport.getId());
             responseData.put("patientId", savedReport.getPatientId());

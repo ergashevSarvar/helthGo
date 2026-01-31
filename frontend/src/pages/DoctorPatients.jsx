@@ -2036,137 +2036,108 @@ export default function DoctorPatients() {
                             </Paper>
                         </Box>
 
-                        {/* Right - A4 Preview */}
-                        <Box sx={{ flex: '1 1 55%', overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, pb: 2 }}>
-                            {previewPages.map((pageContent, index) => (
-                                <Paper
-                                    key={`report-page-${index}`}
-                                    elevation={2}
+                        {/* Right — uzun uzluksiz preview (A4 bloklarga ajratilmaydi, mctac.uz/xulosa ko‘rinishi) */}
+                        <Box sx={{ flex: '1 1 55%', overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', pb: 2 }}>
+                            <Paper
+                                elevation={2}
+                                sx={{ p: 3, backgroundColor: '#fff', width: '100%', maxWidth: '800px', fontFamily: 'Times New Roman, serif', boxSizing: 'border-box' }}
+                            >
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
+                                    <Box sx={{ flex: 1 }}>
+                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>{companyDetails?.address || 'Тошкент шахri'}</Typography>
+                                        {(companyDetails?.phone1 || companyDetails?.phone2) && (
+                                            <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>тел: {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}</Typography>
+                                        )}
+                                    </Box>
+                                    <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
+                                        <Box component="img" src={logoImage} alt="Hadicha Medical Logo" sx={{ width: 140, height: 140, objectFit: 'contain' }} />
+                                    </Box>
+                                    <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+                                        <Box sx={{ p: 1.5, borderRadius: '16px', background: 'linear-gradient(145deg, #e6f4f7 0%, #d0eef3 50%, #b8e8ef 100%)', boxShadow: '0 4px 16px rgba(25, 85, 105, 0.2)', border: '2px solid #5ec5d4' }}>
+                                            <QRCodeSVG value={medicalReportId ? `${window.location.origin}/xulosa/${medicalReportId}` : window.location.origin} size={100} bgColor="transparent" fgColor="#195569" level="H" imageSettings={{ src: qrLogoData || logoImage, height: 30, width: 30, excavate: true }} />
+                                        </Box>
+                                    </Box>
+                                </Box>
+                                <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', gap: 4, maxWidth: '520px', mx: 'auto' }}>
+                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_patient') || 'Бемор'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}</Typography>
+                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_service') || 'Хизмат'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}</Typography>
+                                    </Box>
+                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_phone') || 'Телефон'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}</Typography>
+                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_birth_date') || 'Туғилган сана'}:</strong> {(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) ? formatDate(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) : '—'}</Typography>
+                                    </Box>
+                                </Box>
+                                <Divider sx={{ mb: 2 }} />
+                                <Box
                                     sx={{
-                                        pt: '20mm',
-                                        pr: '20mm',
-                                        pl: '20mm',
-                                        pb: '45mm',
-                                        backgroundColor: '#fff',
-                                        width: '210mm',
-                                        minHeight: '297mm',
-                                        overflow: 'visible',
-                                        fontFamily: 'Times New Roman, serif',
-                                        boxSizing: 'border-box',
+                                        fontSize: '12px',
+                                        lineHeight: 1.5,
+                                        textAlign: 'justify',
+                                        '& .ql-align-center': { textAlign: 'center' },
+                                        '& .ql-align-right': { textAlign: 'right' },
+                                        '& .ql-align-justify': { textAlign: 'justify' },
+                                        '& p': { margin: '0 0 1.5mm 0' },
+                                        '& p + p': { marginTop: 0 },
                                     }}
-                                    ref={(el) => { previewPageRefs.current[index] = el; }}
-                                >
-                                    {index === 0 && (
-                                        <>
-                                            {/* Header */}
-                                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
-                                                {/* Left - Address */}
-                                                <Box sx={{ flex: 1 }}>
-                                                    <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>
-                                                        {companyDetails?.address || 'Тошкент шахri'}
-                                                    </Typography>
-                                                    {(companyDetails?.phone1 || companyDetails?.phone2) && (
-                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>
-                                                            тел: {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}
-                                                        </Typography>
-                                                    )}
-                                                </Box>
+                                    dangerouslySetInnerHTML={{ __html: reportContent || '' }}
+                                />
+                                <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0', minHeight: '44px' }}>
+                                    <Typography sx={{ fontSize: '12px' }}><strong>{t('report_time') || 'Вақт'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}</Typography>
+                                    <Typography sx={{ fontSize: '12px' }}><strong>{t('report_doctor') || 'Доктор'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '—')}</Typography>
+                                </Box>
+                            </Paper>
 
-                                                {/* Center - Logo */}
-                                                <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
-                                                    <Box component="img" src={logoImage} alt="Hadicha Medical Logo" sx={{ width: 140, height: 140, objectFit: 'contain' }} />
-                                                </Box>
-
-                                                {/* Right - QR Code */}
-                                                <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-                                                    <Box sx={{
-                                                        p: 1.5,
-                                                        borderRadius: '16px',
-                                                        background: 'linear-gradient(145deg, #e6f4f7 0%, #d0eef3 50%, #b8e8ef 100%)',
-                                                        boxShadow: '0 4px 16px rgba(25, 85, 105, 0.2)',
-                                                        border: '2px solid #5ec5d4',
-                                                    }}>
-                                                        <QRCodeSVG
-                                                            value={medicalReportId ? `${window.location.origin}/xulosa/${medicalReportId}` : window.location.origin}
-                                                            size={100}
-                                                            bgColor="transparent"
-                                                            fgColor="#195569"
-                                                            level="H"
-                                                            imageSettings={{
-                                                                src: qrLogoData || logoImage,
-                                                                height: 30,
-                                                                width: 30,
-                                                                excavate: true,
-                                                            }}
-                                                        />
+                            {/* PDF va Print uchun A4 sahifalar — yashirin, ref orqali clone qilinadi */}
+                            <Box aria-hidden="true" sx={{ position: 'absolute', left: '-9999px', top: 0, visibility: 'hidden', pointerEvents: 'none', width: '210mm' }}>
+                                {previewPages.map((pageContent, index) => (
+                                    <Paper
+                                        key={`print-page-${index}`}
+                                        elevation={0}
+                                        sx={{ pt: '20mm', pr: '20mm', pl: '20mm', pb: '45mm', backgroundColor: '#fff', width: '210mm', minHeight: '297mm', fontFamily: 'Times New Roman, serif', boxSizing: 'border-box' }}
+                                        ref={(el) => { previewPageRefs.current[index] = el; }}
+                                    >
+                                        {index === 0 && (
+                                            <>
+                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
+                                                    <Box sx={{ flex: 1 }}>
+                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>{companyDetails?.address || 'Тошкент шахri'}</Typography>
+                                                        {(companyDetails?.phone1 || companyDetails?.phone2) && (
+                                                            <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>тел: {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}</Typography>
+                                                        )}
+                                                    </Box>
+                                                    <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
+                                                        <Box component="img" src={logoImage} alt="Logo" sx={{ width: 140, height: 140, objectFit: 'contain' }} />
+                                                    </Box>
+                                                    <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+                                                        <Box sx={{ p: 1.5, borderRadius: '16px', background: 'linear-gradient(145deg, #e6f4f7 0%, #d0eef3 50%, #b8e8ef 100%)', border: '2px solid #5ec5d4' }}>
+                                                            <QRCodeSVG value={medicalReportId ? `${window.location.origin}/xulosa/${medicalReportId}` : window.location.origin} size={100} bgColor="transparent" fgColor="#195569" level="H" imageSettings={{ src: qrLogoData || logoImage, height: 30, width: 30, excavate: true }} />
+                                                        </Box>
                                                     </Box>
                                                 </Box>
-                                            </Box>
-
-                                            {/* Patient Info */}
-                                            <Box
-                                                sx={{
-                                                    mb: 2,
-                                                    display: 'flex',
-                                                    justifyContent: 'space-between',
-                                                    gap: 4,
-                                                    maxWidth: '520px',
-                                                    mx: 'auto',
-                                                }}
-                                            >
-                                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                                    <Typography sx={{ fontSize: '12px' }}>
-                                                        <strong>{t('report_patient') || 'Бемор'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}
-                                                    </Typography>
-                                                    <Typography sx={{ fontSize: '12px' }}>
-                                                        <strong>{t('report_service') || 'Хизмат'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}
-                                                    </Typography>
+                                                <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', gap: 4, maxWidth: '520px', mx: 'auto' }}>
+                                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_patient') || 'Бемор'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}</Typography>
+                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_service') || 'Хизмат'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}</Typography>
+                                                    </Box>
+                                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_phone') || 'Телефон'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}</Typography>
+                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_birth_date') || 'Туғилган сана'}:</strong> {(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) ? formatDate(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) : '—'}</Typography>
+                                                    </Box>
                                                 </Box>
-                                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                                    <Typography sx={{ fontSize: '12px' }}>
-                                                        <strong>{t('report_phone') || 'Телефон'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}
-                                                    </Typography>
-                                                    <Typography sx={{ fontSize: '12px' }}>
-                                                        <strong>{t('report_birth_date') || 'Туғилган сана'}:</strong> {(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) ? formatDate(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) : '—'}
-                                                    </Typography>
-                                                </Box>
+                                                <Divider sx={{ mb: 2 }} />
+                                            </>
+                                        )}
+                                        <Box data-content-block sx={{ fontSize: '12px', lineHeight: 1.5, minHeight: index === 0 ? '145mm' : '190mm', paddingBottom: '40px', textAlign: 'justify', '& p': { margin: '0 0 1.5mm 0' }, '& p + p': { marginTop: 0 } }} dangerouslySetInnerHTML={{ __html: pageContent }} />
+                                        {index === previewPages.length - 1 && (
+                                            <Box sx={{ mt: 0, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0', minHeight: '44px' }}>
+                                                <Typography sx={{ fontSize: '12px' }}><strong>{t('report_time') || 'Вақт'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}</Typography>
+                                                <Typography sx={{ fontSize: '12px' }}><strong>{t('report_doctor') || 'Доктор'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '—')}</Typography>
                                             </Box>
-
-                                            <Divider sx={{ mb: 2 }} />
-                                        </>
-                                    )}
-
-                                    {/* Body Content — footer dan 30–40px qolganda keyingi sahifa: pastki rezerv 40px */}
-                                    <Box
-                                        data-content-block
-                                        sx={{
-                                            fontSize: '12px',
-                                            lineHeight: 1.5,
-                                            minHeight: index === 0 ? '145mm' : '190mm',
-                                            paddingBottom: '40px',
-                                            overflow: 'visible',
-                                            textAlign: 'justify',
-                                            '& .ql-align-center': { textAlign: 'center' },
-                                            '& .ql-align-right': { textAlign: 'right' },
-                                            '& .ql-align-justify': { textAlign: 'justify' },
-                                            '& p': { margin: '0 0 1.5mm 0' },
-                                            '& p + p': { marginTop: 0 },
-                                        }}
-                                        dangerouslySetInnerHTML={{ __html: pageContent }}
-                                    />
-
-                                    {index === previewPages.length - 1 && (
-                                        <Box sx={{ mt: 0, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0', minHeight: '44px' }}>
-                                            <Typography sx={{ fontSize: '12px' }}>
-                                                <strong>{t('report_time') || 'Вақт'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}
-                                            </Typography>
-                                            <Typography sx={{ fontSize: '12px' }}>
-                                                <strong>{t('report_doctor') || 'Доктор'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '—')}
-                                            </Typography>
-                                        </Box>
-                                    )}
-                                </Paper>
-                            ))}
+                                        )}
+                                    </Paper>
+                                ))}
+                            </Box>
                         </Box>
                     </Box>
                 </Box>
