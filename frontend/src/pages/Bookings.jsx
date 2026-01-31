@@ -2421,27 +2421,25 @@ export default function Bookings() {
                     >
                         <QrCodeIcon fontSize="small" />
                     </IconButton>
-                    {isSuperAdmin && (
-                        <IconButton
-                            size="small"
-                            onClick={() => handleDeleteClick(params.row)}
-                            disabled={params.row.statusPayment === 1}
-                            sx={{
-                                color: params.row.statusPayment === 1 ? 'grey.500' : 'error.main',
-                                bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
-                                '&:hover': {
-                                    bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
-                                },
-                                '&.Mui-disabled': {
-                                    color: 'grey.500',
-                                    bgcolor: 'rgba(158, 158, 158, 0.1)',
-                                },
-                            }}
-                            title={params.row.statusPayment === 1 ? 'To\'lov to\'langan, bronni ochirib bo\'lmaydi' : 'Bronni ochirish'}
-                        >
-                            <DeleteIcon fontSize="small" />
-                        </IconButton>
-                    )}
+                    <IconButton
+                        size="small"
+                        onClick={() => isSuperAdmin && handleDeleteClick(params.row)}
+                        disabled={!isSuperAdmin || params.row.statusPayment === 1}
+                        sx={{
+                            color: (!isSuperAdmin || params.row.statusPayment === 1) ? 'grey.500' : 'error.main',
+                            bgcolor: (!isSuperAdmin || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
+                            '&:hover': {
+                                bgcolor: (!isSuperAdmin || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
+                            },
+                            '&.Mui-disabled': {
+                                color: 'grey.500',
+                                bgcolor: 'rgba(158, 158, 158, 0.1)',
+                            },
+                        }}
+                        title={!isSuperAdmin ? (t('delete_only_superadmin') || 'O\'chirish faqat Super Admin uchun') : (params.row.statusPayment === 1 ? 'To\'lov to\'langan, bronni ochirib bo\'lmaydi' : 'Bronni ochirish')}
+                    >
+                        <DeleteIcon fontSize="small" />
+                    </IconButton>
                 </Box>
             ),
             sortable: false,
