@@ -4212,7 +4212,7 @@ export default function Bookings() {
                                             </Typography>
 
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientFullName(checkBooking.patientId)}</Box>
+                                                {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientName(checkBooking.patientId)}</Box>
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_visit_time')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{visitTime}</Box>
