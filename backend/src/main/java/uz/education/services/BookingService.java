@@ -2215,10 +2215,14 @@ public class BookingService {
         // Apply doctorIdFilter if provided
         if (doctorIdFilter != null && !doctorIdFilter.trim().isEmpty()) {
             String targetId = doctorIdFilter.trim();
+            System.out.println(
+                    "DEBUG: Filtering for doctorId=" + targetId + ". list contains? " + doctorIds.contains(targetId));
             if (doctorIds.contains(targetId)) {
                 doctorIds = java.util.Collections.singletonList(targetId);
             } else {
                 // Doctor doesn't provide this service!
+                System.out
+                        .println("DEBUG: Doctor ID " + targetId + " NOT found in service providers list " + doctorIds);
                 doctorIds = new ArrayList<>();
             }
         }

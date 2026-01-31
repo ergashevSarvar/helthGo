@@ -498,9 +498,10 @@ export default function TelegramBooking() {
     };
 
     // Faqat lowId bo'lsa ham ishlaydi, topId va catId ixtiyoriy
-    if (lowId) payload.lowCategoryId = lowId;
-    if (topId) payload.topCategoryId = topId;
-    if (catId) payload.categoryId = catId;
+    // Payload ID larini string ko'rinishida jo'natamiz (Bookings.jsx kabi)
+    if (lowId) payload.lowCategoryId = String(lowId);
+    if (topId) payload.topCategoryId = String(topId);
+    if (catId) payload.categoryId = String(catId);
 
     let active = true;
     setSlotsLoading(true);
@@ -776,8 +777,8 @@ export default function TelegramBooking() {
       setSearch(fish || name);
       setSelectedTime("");
 
-      // Agar doctor.lowCategoryId bor bo‘lsa, mos top/category/low ni avtomatik tanlaymiz
-      if (doctor.lowCategoryId && lowCategories.length) {
+      // Agar doctor.lowCategoryId bor bo‘lsa va hali kategoriya tanlanmagan bo'lsa, mosini tanlaymiz
+      if (!lowId && doctor.lowCategoryId && lowCategories.length) {
         const low = lowCategories.find(
           (l) => String(l.id) === String(doctor.lowCategoryId)
         );
@@ -788,7 +789,7 @@ export default function TelegramBooking() {
         }
       }
     },
-    [lowCategories]
+    [lowCategories, lowId]
   );
 
   const handleSelectDoctorFromModal = useCallback(
