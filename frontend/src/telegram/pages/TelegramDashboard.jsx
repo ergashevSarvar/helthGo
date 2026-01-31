@@ -16,6 +16,7 @@ import {
   Tab,
   Badge,
   Chip,
+  Dialog,
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import ArrowForwardIosRoundedIcon from "@mui/icons-material/ArrowForwardIosRounded";
@@ -30,6 +31,8 @@ import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import FormatListBulletedRoundedIcon from '@mui/icons-material/FormatListBulletedRounded';
 import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded';
 import ListAltRoundedIcon from '@mui/icons-material/ListAltRounded';
+import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 
 import { QRCodeCanvas } from "qrcode.react";
 import { useNavigate } from "react-router-dom";
@@ -579,6 +582,41 @@ export default function TelegramDashboard() {
       </BookingCard>
     );
   };
+
+  // CLOSE CONFIRM MODAL
+  const CloseConfirmModal = ({ open, onClose, onConfirm }) => (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      PaperProps={{ sx: { borderRadius: 4, width: "100%", maxWidth: 320, m: 2 } }}
+    >
+      <Box p={3} textAlign="center">
+        <Typography fontSize="1.1rem" fontWeight={700} color="#1e293b" mb={2}>
+          {lang === "uz" ? "Oynani yopishni xohlaysanmi?" : "Вы хотите закрыть окно?"}
+        </Typography>
+        <Stack direction="row" spacing={2} justifyContent="center" mt={3}>
+          <Button
+            fullWidth
+            variant="outlined"
+            onClick={onClose}
+            sx={{ borderRadius: 3, textTransform: "none", borderColor: "#cbd5e1", color: "#64748b" }}
+          >
+            {lang === "uz" ? "Yo'q" : "Нет"}
+          </Button>
+          <Button
+            fullWidth
+            variant="contained"
+            onClick={onConfirm}
+            sx={{ borderRadius: 3, textTransform: "none", bgcolor: "#ef4444", "&:hover": { bgcolor: "#dc2626" } }}
+          >
+            {lang === "uz" ? "Ha" : "Да"}
+          </Button>
+        </Stack>
+      </Box>
+    </Dialog>
+  );
+
+  const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
 
   const handleCloseApp = () => {
     // Calls Telegram WebApp Close
