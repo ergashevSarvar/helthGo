@@ -281,6 +281,7 @@ export default function Bookings() {
             statusPayment: 'all',
             dateFrom: getCurrentDate(),
             dateTo: getCurrentDate(),
+            paymmentType: 'all',
         };
     });
 
@@ -1335,9 +1336,13 @@ export default function Bookings() {
             filtered = filtered.filter(booking => booking.status === parseInt(filters.status));
         }
 
-        // Filter by payment status
         if (filters.statusPayment !== 'all') {
             filtered = filtered.filter(booking => booking.statusPayment === parseInt(filters.statusPayment));
+        }
+
+        // Filter by payment type (paymmentType)
+        if (filters.paymmentType && filters.paymmentType !== 'all') {
+            filtered = filtered.filter(booking => booking.paymmentType === filters.paymmentType);
         }
 
         // Filter by date range (based on start_time and finished_time)
@@ -2563,7 +2568,7 @@ export default function Bookings() {
                     }}>
 
                         <Grid container spacing={2} alignItems="center">
-                            <Grid item xs={12} sm={6} md={3}>
+                            <Grid item xs={12} sm={6} md={2}>
                                 <TextField
                                     fullWidth
                                     size="small"
@@ -2600,7 +2605,7 @@ export default function Bookings() {
                                     }}
                                 />
                             </Grid>
-                            <Grid item xs={12} sm={6} md={3}>
+                            <Grid item xs={12} sm={6} md={2}>
                                 <TextField
                                     fullWidth
                                     size="small"
@@ -2705,6 +2710,40 @@ export default function Bookings() {
                                     </Select>
                                 </FormControl>
                             </Grid>
+                            <Grid item xs={12} sm={6} md={2}>
+                                <FormControl fullWidth size="small">
+                                    <InputLabel>To'lov turi</InputLabel>
+                                    <Select
+                                        name="paymmentType"
+                                        value={filters.paymmentType || 'all'}
+                                        onChange={handleFilterChange}
+                                        label="To'lov turi"
+                                        sx={{
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        }}
+                                    >
+                                        <MenuItem value="all">Barchasi</MenuItem>
+                                        <MenuItem value="cash">Naqd</MenuItem>
+                                        <MenuItem value="card">Plastik karta</MenuItem>
+                                        <MenuItem value="payme">Elektron</MenuItem>
+                                    </Select>
+                                </FormControl>
+                            </Grid>
                             <Grid item xs={12} sm={12} md={2} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                                 <Button
                                     variant="contained"
@@ -2785,7 +2824,7 @@ export default function Bookings() {
 
                         {/* DataGrid */}
                         <Box sx={{
-                            height: 'calc(100vh - 350px)', // Fixed height relative to viewport
+                            height: 'calc(100vh - 260px)', // Increased height to utilize more screen space
                             width: '100%',
                             '& .MuiDataGrid-root': {
                                 overflow: 'hidden', // Prevent double scrollbars
@@ -3890,7 +3929,7 @@ export default function Bookings() {
                                             )}
                                         </TableCell>
                                         <TableCell sx={{ minWidth: 250 }}>
-                                            {isSuperAdmin && !isViewMode && !isPaymentPaidForEdit ? (
+                                            {isSuperAdmin && !isViewMode ? (
                                                 <Autocomplete
                                                     size="small"
                                                     options={doctors}
@@ -3903,6 +3942,9 @@ export default function Bookings() {
                                                         : null}
                                                     onChange={(event, newValue) => {
                                                         const docId = newValue?.id || '';
+                                                        // Update the row state directly
+                                                        updateServiceRow(row.id, { doctorId: docId });
+                                                        // Fetch slots but don't auto-close picker (autoSelect=false)
                                                         handleSelectDoctorForService(row.id, docId, false);
 
                                                         // Agar faqat 1 ta xizmat bo'lsa, asosiy bookingdagi shifokorni ham o'zgartiramiz
