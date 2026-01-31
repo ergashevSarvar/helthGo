@@ -373,14 +373,29 @@ export default function TelegramDashboard() {
   }[lang];
 
   // State mgmt
-  const [mainTab, setMainTab] = useState(0); // 0: Services, 1: Status
-  const [serviceSubTab, setServiceSubTab] = useState(0); // 0: Doctors, 1: ServicesList
+  const [mainTab, setMainTab] = useState(() => {
+    const saved = sessionStorage.getItem("tg_dashboard_main_tab");
+    return saved ? parseInt(saved, 10) : 0;
+  });
+  const [serviceSubTab, setServiceSubTab] = useState(() => {
+    const saved = sessionStorage.getItem("tg_dashboard_sub_tab");
+    return saved ? parseInt(saved, 10) : 0;
+  });
   const [doctorViewMode, setDoctorViewMode] = useState("list"); // 'list' | 'grid'
 
   const [doctors, setDoctors] = useState([]);
   const [servicesList, setServicesList] = useState([]);
   const [loadingDoctors, setLoadingDoctors] = useState(false);
   const [loadingServices, setLoadingServices] = useState(false);
+
+  // Persist Tab State
+  useEffect(() => {
+    sessionStorage.setItem("tg_dashboard_main_tab", mainTab);
+  }, [mainTab]);
+
+  useEffect(() => {
+    sessionStorage.setItem("tg_dashboard_sub_tab", serviceSubTab);
+  }, [serviceSubTab]);
 
   // Search
   const [localSearch, setLocalSearch] = useState("");
@@ -565,11 +580,38 @@ export default function TelegramDashboard() {
     );
   };
 
+  const handleCloseApp = () => {
+    // Calls Telegram WebApp Close
+    if (window.Telegram?.WebApp) {
+      window.Telegram.WebApp.close();
+    }
+  };
+
   return (
     <Page>
       <Header>
         <Typography fontSize="1.9rem" fontWeight={900} color="#4f46e5">{t.title}</Typography>
-        <TelegramLanguageToggle />
+        <Stack direction="row" alignItems="center" spacing={1}>
+          {/* Window Controls */}
+          <IconButton
+            size="small"
+            onClick={handleCloseApp} // Minimize -> Quick Close
+            sx={{ bgcolor: "#f1f5f9", color: "#64748b", borderRadius: "10px", p: 0.8 }}
+          >
+            <RemoveRoundedIcon fontSize="small" />
+          </IconButton>
+          <IconButton
+            size="small"
+            onClick={() => setCloseConfirmOpen(true)} // Close -> Confirm -> Close
+            sx={{ bgcolor: "#fee2e2", color: "#ef4444", borderRadius: "10px", p: 0.8 }}
+          >
+            <CloseRoundedIcon fontSize="small" />
+          </IconButton>
+
+          <Box width="1px" height={24} bgcolor="#e2e8f0" mx={1} /> {/* Divider */}
+
+          <TelegramLanguageToggle />
+        </Stack>
       </Header>
 
       {/* Main Tabs (Top Level) */}
@@ -772,21 +814,28 @@ export default function TelegramDashboard() {
                         <Stack direction="row" alignItems="center" spacing={1} color="#64748b" fontSize="0.9rem">
                           <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#94a3b8" }} />
                           <Typography fontWeight={500}>{item.treatTime + item.breakTime} {t.min}</Typography>
-                          <Button
-                            variant="contained"
-                            size="small"
-                            onClick={() => navigate("/telegram/booking", { state: { service: item } })}
-                            sx={{
-                              borderRadius: 10,
-                              textTransform: "none",
-                              px: 3,
-                              background: "linear-gradient(90deg, #3b82f6, #2563eb)",
-                              boxShadow: "0 4px 12px rgba(37, 99, 235, 0.2)"
-                            }}
-                          >
-                            {t.book}
-                          </Button>
                         </Stack>
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          onClick={() => navigate("/telegram/booking", { state: { service: item } })}
+                          sx={{
+                            borderRadius: 20,
+                            textTransform: "none",
+                            px: 3,
+                            fontWeight: 700,
+                            borderWidth: 1.5,
+                            borderColor: "#3b82f6",
+                            color: "#3b82f6",
+                            "&:hover": {
+                              borderColor: "#2563eb",
+                              color: "#2563eb",
+                              bgcolor: "#eff6ff"
+                            }
+                          }}
+                        >
+                          {t.book}
+                        </Button>
                       </Stack>
                     </Paper>
                   ))}
