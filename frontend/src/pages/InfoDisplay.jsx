@@ -86,8 +86,34 @@ export default function InfoDisplay() {
     const [sloganIndex, setSloganIndex] = useState(0);
     const [visible, setVisible] = useState(true);
     const [bookingInfo, setBookingInfo] = useState(null);
+    const [timeLeft, setTimeLeft] = useState(60); // 60s countdown
 
-    // Listen for broadcast messages
+    // Reset timer when bookingInfo changes
+    useEffect(() => {
+        if (bookingInfo) {
+            setTimeLeft(60);
+        }
+    }, [bookingInfo]);
+
+    // Countdown Logic
+    useEffect(() => {
+        if (!bookingInfo || timeLeft <= 0) return;
+
+        const timerId = setInterval(() => {
+            setTimeLeft((prev) => {
+                if (prev <= 1) {
+                    clearInterval(timerId);
+                    setBookingInfo(null); // Close when timer hits 0
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+
+        return () => clearInterval(timerId);
+    }, [bookingInfo, timeLeft]);
+
+    // Listening for broadcast
     useEffect(() => {
         const channel = new BroadcastChannel('info_display_channel');
         channel.onmessage = (event) => {
@@ -154,6 +180,31 @@ export default function InfoDisplay() {
             }
         };
     }, [bookingInfo]); // Re-connect/Disconnect when bookingInfo changes
+
+    // Backup Polling: Check status every 3 seconds in case WS fails
+    useEffect(() => {
+        if (!bookingInfo) return;
+
+        const checkStatus = async () => {
+            try {
+                const response = await api.post('/api/booking/getById', { id: bookingInfo.id });
+                if (response.data && response.data.resultCode === 0 && response.data.data) {
+                    const updatedBooking = response.data.data;
+                    console.log("Polling status check:", updatedBooking.id, "Payment:", updatedBooking.statusPayment);
+
+                    if (Number(updatedBooking.statusPayment) === 1) {
+                        console.log("Polling: Payment confirmed. Closing display.");
+                        setBookingInfo(null);
+                    }
+                }
+            } catch (error) {
+                console.error("Polling error:", error);
+            }
+        };
+
+        const intervalId = setInterval(checkStatus, 3000);
+        return () => clearInterval(intervalId);
+    }, [bookingInfo]);
 
     // Slogan rotation logic
     useEffect(() => {
@@ -260,20 +311,44 @@ export default function InfoDisplay() {
                         {/* Top: Center QR Code */}
                         <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
                             <Box sx={{
-                                p: 1.5,
-                                bgcolor: '#fff',
-                                borderRadius: '20px',
-                                boxShadow: '0 8px 25px rgba(0,0,0,0.08)',
-                                border: '1px solid rgba(0,0,0,0.04)',
                                 position: 'relative',
-                                display: 'inline-flex'
+                                display: 'inline-flex',
+                                p: '4px', // Space for the gradient border
+                                borderRadius: '24px',
+                                background: 'linear-gradient(135deg, #00C6FF 0%, #0072FF 100%)', // Gradient Border
+                                boxShadow: '0 10px 30px -5px rgba(0, 114, 255, 0.4)', // Colored glow
                             }}>
-                                <QRCodeCanvas
-                                    value={bookingInfo.qrUrl}
-                                    size={180} // Reduced size
-                                    level={"H"}
-                                />
+                                <Box sx={{
+                                    p: 2,
+                                    bgcolor: '#fff',
+                                    borderRadius: '21px', // Slightly less than outer
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                }}>
+                                    <QRCodeCanvas
+                                        value={bookingInfo.qrUrl}
+                                        size={180}
+                                        level={"H"}
+                                    />
+                                </Box>
                             </Box>
+                        </Box>
+
+                        {/* Countdown Timer */}
+                        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+                            <Chip
+                                label={`To'lov uchun vaqt: ${timeLeft}s`}
+                                color={timeLeft < 10 ? "error" : "primary"}
+                                variant="outlined"
+                                sx={{
+                                    fontWeight: 'bold',
+                                    fontSize: '0.9rem',
+                                    borderColor: timeLeft < 10 ? '#ff1744' : '#0072FF',
+                                    color: timeLeft < 10 ? '#ff1744' : '#0072FF',
+                                    bgcolor: 'rgba(255,255,255,0.8)'
+                                }}
+                            />
                         </Box>
 
                         <Divider sx={{ mb: 2, opacity: 0.5 }} />
@@ -312,11 +387,8 @@ export default function InfoDisplay() {
                                     <CalendarToday sx={{ fontSize: '1rem' }} />
                                     <Typography variant="caption" fontWeight={600} fontSize="0.8rem">Vaqt</Typography>
                                 </Box>
-                                <Typography variant="subtitle1" fontWeight={700} color="#0d47a1" lineHeight={1.2}>
-                                    {formatDate(bookingInfo.startTime)}
-                                </Typography>
-                                <Typography variant="h6" fontWeight={700} color="#0d47a1" lineHeight={1.2}>
-                                    {formatTime(bookingInfo.startTime)}
+                                <Typography variant="h6" fontWeight={700} color="#0d47a1" lineHeight={1.2} sx={{ whiteSpace: 'nowrap' }}>
+                                    {formatDate(bookingInfo.startTime)} {formatTime(bookingInfo.startTime)}
                                 </Typography>
                             </Paper>
 
