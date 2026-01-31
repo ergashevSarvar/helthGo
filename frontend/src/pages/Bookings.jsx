@@ -278,10 +278,9 @@ export default function Bookings() {
         }
         return {
             status: 'all',
-            statusPayment: 'all',
             dateFrom: getCurrentDate(),
             dateTo: getCurrentDate(),
-            paymmentType: 'all',
+            paymentType: 'all',
         };
     });
 
@@ -1340,9 +1339,9 @@ export default function Bookings() {
             filtered = filtered.filter(booking => booking.statusPayment === parseInt(filters.statusPayment));
         }
 
-        // Filter by payment type (paymmentType)
-        if (filters.paymmentType && filters.paymmentType !== 'all') {
-            filtered = filtered.filter(booking => booking.paymmentType === filters.paymmentType);
+        // Filter by payment type (paymentType)
+        if (filters.paymentType && filters.paymentType !== 'all') {
+            filtered = filtered.filter(booking => booking.paymentType === filters.paymentType);
         }
 
         // Filter by date range (based on start_time and finished_time)
@@ -2712,12 +2711,12 @@ export default function Bookings() {
                             </Grid>
                             <Grid item xs={12} sm={6} md={2}>
                                 <FormControl fullWidth size="small">
-                                    <InputLabel>To'lov turi</InputLabel>
+                                    <InputLabel>Тўлов тури</InputLabel>
                                     <Select
-                                        name="paymmentType"
-                                        value={filters.paymmentType || 'all'}
+                                        name="paymentType"
+                                        value={filters.paymentType || 'all'}
                                         onChange={handleFilterChange}
-                                        label="To'lov turi"
+                                        label="Тўлов тури"
                                         sx={{
                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
@@ -2737,10 +2736,10 @@ export default function Bookings() {
                                             },
                                         }}
                                     >
-                                        <MenuItem value="all">Barchasi</MenuItem>
-                                        <MenuItem value="cash">Naqd</MenuItem>
-                                        <MenuItem value="card">Plastik karta</MenuItem>
-                                        <MenuItem value="payme">Elektron</MenuItem>
+                                        <MenuItem value="all">{t('filter_all')}</MenuItem>
+                                        <MenuItem value="cash">{t('filter_cash')}</MenuItem>
+                                        <MenuItem value="card">{t('filter_card')}</MenuItem>
+                                        <MenuItem value="payme">{t('filter_electronic')}</MenuItem>
                                     </Select>
                                 </FormControl>
                             </Grid>
