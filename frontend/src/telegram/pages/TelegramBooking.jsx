@@ -285,6 +285,19 @@ export default function TelegramBooking() {
     });
   }, [doctors, availableTimesFromApi]);
 
+  // Bugun tanlanganida: faqat hozirgi vaqt + 30 daqiqadan keyingi vaqtlar ko‘rinadi
+  const displayedTimeOptions = useMemo(() => {
+    const today = getLocalISODate();
+    if (selectedDate !== today) return availableTimeOptions;
+    const now = new Date();
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const cutoff = currentMinutes + 30;
+    return availableTimeOptions.filter((slot) => {
+      const m = slotToMinutes(slot);
+      return m !== null && m >= cutoff;
+    });
+  }, [availableTimeOptions, selectedDate]);
+
   const filteredDoctors = useMemo(() => {
     if (!selectedTime) return doctors;
     return doctors.filter((doc) =>
@@ -586,20 +599,20 @@ export default function TelegramBooking() {
     setSelectedTime("");
   }, [selectedDate, lowId, topId, catId, lockedDoctor]);
 
-  // 8) Eng yaqin vaqtni avtomatik tanlash
+  // 8) Eng yaqin vaqtni avtomatik tanlash (faqat ko‘rsatiladigan vaqtlar ichidan)
   useEffect(() => {
-    if (selectedTime || availableTimeOptions.length === 0) return;
+    if (selectedTime || displayedTimeOptions.length === 0) return;
     if (!doctors.length) return;
-    const slotsWithDoctors = availableTimeOptions.filter((slot) =>
+    const slotsWithDoctors = displayedTimeOptions.filter((slot) =>
       doctors.some((doc) => (doc?.availableTimes || []).includes(slot))
     );
     const candidateSlots =
-      slotsWithDoctors.length > 0 ? slotsWithDoctors : availableTimeOptions;
+      slotsWithDoctors.length > 0 ? slotsWithDoctors : displayedTimeOptions;
     const closest = pickClosestTime(candidateSlots);
     if (closest) {
       setSelectedTime(closest);
     }
-  }, [availableTimeOptions, doctors, selectedTime, pickClosestTime]);
+  }, [displayedTimeOptions, doctors, selectedTime, pickClosestTime]);
 
   // 9) Agar selectedTime doctorlardan yo‘qolsa – reset
   useEffect(() => {
@@ -611,6 +624,14 @@ export default function TelegramBooking() {
       setSelectedTime("");
     }
   }, [doctors, selectedTime]);
+
+  // 9b) Agar selectedTime displayedTimeOptions da yo‘q bo‘lsa (mas. bugun o‘tgan vaqt) – reset
+  useEffect(() => {
+    if (!selectedTime) return;
+    if (!displayedTimeOptions.includes(selectedTime)) {
+      setSelectedTime("");
+    }
+  }, [displayedTimeOptions, selectedTime]);
 
   // 10) filteredDoctors o‘zgarganda selectedDoctorni sync qilish
   useEffect(() => {
@@ -954,7 +975,7 @@ export default function TelegramBooking() {
           {copy.timesLabel}
         </Typography>
 
-        {availableTimeOptions.length === 0 ? (
+        {displayedTimeOptions.length === 0 ? (
           <Typography color="#1d4ed8" fontSize="0.9rem">
             {copy.noSlots}
           </Typography>
@@ -967,7 +988,7 @@ export default function TelegramBooking() {
               mt: 1,
             }}
           >
-            {availableTimeOptions.map((slot) => {
+            {displayedTimeOptions.map((slot) => {
               const isActive = selectedTime === slot;
               return (
                 <Button
@@ -994,128 +1015,6 @@ export default function TelegramBooking() {
           </Box>
         )}
       </Card>
-
-      {/* RESULTS */}
-      <Box sx={{ mt: 3, mb: 3 }}>
-        <Typography fontWeight={800} fontSize="1.05rem" mb={1}>
-          {copy.resultsTitle}
-        </Typography>
-
-        {doctorsLoading && (
-          <Stack alignItems="center" py={3}>
-            <CircularProgress size={28} />
-          </Stack>
-        )}
-
-        {showEmptyState && (
-          <Typography textAlign="center" color="#6b7280" py={3} fontWeight={600}>
-            {copy.emptyState}
-          </Typography>
-        )}
-
-        <Stack spacing={1.5}>
-          {displayedDoctors.map((d) => {
-            const isSelected = selectedDoctor?.id === d.id;
-            const doctorTime = selectedTime || getDoctorRange(d);
-            const doctorWorkingHours = d.doctorWorkingHours || "—";
-            const price = d.price1 || "—";
-            const rating = d.rating ?? "5.0";
-            return (
-              <Paper
-                key={d.id}
-                onClick={() => handleDoctorSelect(d)}
-                sx={{
-                  borderRadius: 2,
-                  p: 1.5,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1.5,
-                  border: isSelected ? "2px solid #1d4ed8" : "1px solid #e2e8f0",
-                  boxShadow: isSelected
-                    ? "0 18px 36px rgba(29,78,216,0.20)"
-                    : "0 10px 24px rgba(15,23,42,0.08)",
-                  cursor: "pointer",
-                  transition: "0.2s",
-                  background: "#fff",
-                }}
-              >
-                <Avatar
-                  src={d.photo}
-                  sx={{
-                    width: 70,
-                    height: 70,
-                    borderRadius: 20,
-                    border: "3px solid rgba(29,78,216,0.15)",
-                  }}
-                />
-                <Box sx={{ flex: 1 }}>
-                  <Stack direction="row" alignItems="center" spacing={1}>
-                    <Typography fontWeight={800} fontSize="1rem">
-                      {getDoctorName(d)}
-                    </Typography>
-                    <Stack direction="row" spacing={0.5} alignItems="center">
-                      <StarRoundedIcon sx={{ fontSize: 16, color: "#fbbf24" }} />
-                      <Typography fontWeight={700} fontSize="0.85rem">
-                        {rating}
-                      </Typography>
-                    </Stack>
-                  </Stack>
-
-                  {getDoctorSpeciality(d) && (
-                    <Typography color="#6b7280" fontSize="0.9rem">
-                      {getDoctorSpeciality(d)}
-                    </Typography>
-                  )}
-
-                  <Stack direction="row" alignItems="center" spacing={1} mt={0.5}>
-                    <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#1e1b4b" }} />
-                    <Typography fontWeight={700} color="#1e1b4b">
-                      {doctorWorkingHours}
-                    </Typography>
-                  </Stack>
-
-                  <Stack
-                    direction="row"
-                    alignItems="center"
-                    spacing={0.7}
-                    mt={0.5}
-                    sx={{
-                      background: "#F1F5F9",
-                      borderRadius: "10px",
-                      px: 1.2,
-                      py: 0.6,
-                      width: "fit-content"
-                    }}
-                  >
-                    <MonetizationOnRoundedIcon sx={{ fontSize: 18, color: "#1e1b4b" }} />
-
-                    {/* Narx */}
-                    <Typography
-                      fontWeight={800}
-                      color="#1e1b4b"
-                      fontSize="0.95rem"
-                      sx={{ whiteSpace: "nowrap" }}
-                    >
-                      {Number(price).toLocaleString("fr-FR")}
-                    </Typography>
-
-                    {/* So'm */}
-                    <Typography
-                      fontWeight={600}
-                      color="#475569"
-                      fontSize="0.8rem"
-                      sx={{ ml: 0.3 }}
-                    >
-                      so'm
-                    </Typography>
-                  </Stack>
-
-                </Box>
-              </Paper>
-            );
-          })}
-        </Stack>
-      </Box>
 
       {/* FOOTER BUTTON */}
       <Box
