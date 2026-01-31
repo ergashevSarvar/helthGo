@@ -513,8 +513,9 @@ export default function TelegramBooking() {
     if (lowId && lowCategories.length > 0) {
       const foundLow = lowCategories.find(lc => String(lc.id) === String(lowId));
       if (foundLow) {
-        if (foundLow.topCategoryId) finalTopId = foundLow.topCategoryId;
-        if (foundLow.categoryId) finalCatId = foundLow.categoryId;
+        // STRICTLY use foundLow values, overriding state (even if null) to prevent stale IDs
+        finalTopId = foundLow.topCategoryId;
+        finalCatId = foundLow.categoryId;
       }
     }
 
