@@ -1021,18 +1021,25 @@ export default function TelegramBooking() {
       <Modal
         open={doctorModalOpen}
         onClose={() => setDoctorModalOpen(false)}
-        sx={{ display: "flex", alignItems: "flex-start", justifyContent: "center", p: 2, overflow: "auto" }}
+        sx={{
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "center",
+          p: 2,
+          pt: 5,
+          overflow: "auto",
+        }}
       >
         <Paper
           sx={{
             width: "100%",
             maxWidth: 440,
-            maxHeight: "85vh",
+            maxHeight: "70vh",
             borderRadius: 3,
             overflow: "hidden",
             display: "flex",
             flexDirection: "column",
-            mt: 2,
+            mt: 1,
             mb: 2,
           }}
         >
