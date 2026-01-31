@@ -918,8 +918,7 @@ export default function QueueDisplay() {
                                                             }}>
                                                                 {booking.unicod}
                                                             </Box>
-                                                        ) : null}
-                                                        {getPatientName(booking.patientId)}
+                                                        ) : '---'}
                                                     </TableCell>
                                                     <TableCell sx={{
                                                         fontSize: '0.95rem',
