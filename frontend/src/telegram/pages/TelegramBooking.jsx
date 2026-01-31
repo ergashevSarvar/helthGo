@@ -495,7 +495,12 @@ export default function TelegramBooking() {
     }
 
     // Agar search active va hali doktor tanlanmagan bo‘lsa – backenddan filter bo‘yicha ma’lumot olmaymiz
-    if (isSearchActive) return;
+    if (isSearchActive && !lockedDoctor) {
+      console.log("Effect 481: Skipping because search is active and NO doctor locked");
+      return;
+    }
+
+    console.log("Effect 481: Starting fetch. Date:", selectedDate, "Doctor:", lockedDoctor?.id, "LowId:", lowId);
 
     const payload = {
       date: selectedDate,
