@@ -768,14 +768,10 @@ export default function Bookings() {
         return `998${timestamp.toString().slice(-6)}${random.toString().padStart(3, '0')}`;
     };
 
-    /** Har bir so'z bosh harfini katta qiladi (masalan: nodirov komil o'g'li → Nodirov Komil O'g'li) */
+    /** Har bir so'z bosh harfini katta qiladi, probellar o'zgarishsiz qoladi (nodirov komil o'g'li → Nodirov Komil O'g'li) */
     const capitalizeEachWord = (text) => {
         if (!text || typeof text !== 'string') return text;
-        return text
-            .trim()
-            .split(/\s+/)
-            .map((word) => (word.length ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : ''))
-            .join(' ');
+        return text.replace(/(\S)(\S*)/g, (_, first, rest) => first.toUpperCase() + rest.toLowerCase());
     };
 
     const parseUzbekName = (fullName) => {
