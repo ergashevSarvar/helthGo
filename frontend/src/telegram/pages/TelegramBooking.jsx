@@ -488,6 +488,12 @@ export default function TelegramBooking() {
       return;
     }
 
+    // WAITING FOR SERVICES: Agar doktor tanlangan bo'lsa, uning xizmatlari yuklanib bo'lishini kutamiz
+    // Bu "doctor/services" so'rovi tugagandan keyin ishga tushishini ta'minlaydi
+    if (lockedDoctor && doctorServicesIds === null) {
+      return;
+    }
+
     // Agar search active va hali doktor tanlanmagan bo‘lsa – backenddan filter bo‘yicha ma’lumot olmaymiz
     if (isSearchActive) return;
 
@@ -619,6 +625,7 @@ export default function TelegramBooking() {
     catId,
     activeLang,
     lockedDoctor,
+    doctorServicesIds, // Added dependency
     isSearchActive,
     selectedDoctor?.id,
     selectedTime,
@@ -829,6 +836,7 @@ export default function TelegramBooking() {
         }
       } catch (e) {
         console.error("Error fetching doctor services", e);
+        setDoctorServicesIds(new Set());
       }
     })();
 
