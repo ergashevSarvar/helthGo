@@ -608,6 +608,16 @@ public class BookingService {
         if (booking.getServiceItems() != null && !booking.getServiceItems().isEmpty()) {
             booking.setPrice(calculateServiceItemsTotal(booking.getServiceItems()));
         }
+
+        // Generate unique code if not present
+        if (booking.getUnicod() == null || booking.getUnicod().isEmpty()) {
+            Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
+            if (patientOpt.isPresent()) {
+                String generatedCode = generateUniqueCode(patientOpt.get());
+                booking.setUnicod(generatedCode);
+            }
+        }
+
         Booking saved = bookingRepository.save(booking);
         saveBookingServiceItems(saved, booking.getServiceItems());
 
@@ -617,6 +627,46 @@ public class BookingService {
         }
         publishBookingChange("BOOKING_CREATED", saved.getId());
         return createEnhancedBookingResponse(saved);
+    }
+
+    private String generateUniqueCode(User patient) {
+        String initials = "";
+        if (patient.getLastname() != null && !patient.getLastname().isEmpty()) {
+            initials += patient.getLastname().substring(0, 1).toUpperCase();
+        }
+        if (patient.getFirstname() != null && !patient.getFirstname().isEmpty()) {
+            initials += patient.getFirstname().substring(0, 1).toUpperCase();
+        }
+        if (initials.isEmpty()) {
+            initials = "XX"; // Fallback
+        }
+
+        String code;
+        boolean unique = false;
+        int maxRetries = 10;
+        int attempts = 0;
+
+        // Define today's range
+        LocalDate today = LocalDate.now();
+        Date startOfDay = java.sql.Timestamp.valueOf(today.atStartOfDay());
+        Date endOfDay = java.sql.Timestamp.valueOf(today.atTime(23, 59, 59));
+
+        do {
+            int randomNum = 100 + (int) (Math.random() * 900); // 100-999
+            code = initials + "-" + randomNum;
+
+            if (!bookingRepository.existsByUnicodAndInsTimeBetween(code, startOfDay, endOfDay)) {
+                unique = true;
+            }
+            attempts++;
+        } while (!unique && attempts < maxRetries);
+
+        if (!unique) {
+            // Fallback strategy if too many collisions (unlikely but safe)
+            code = initials + "-" + System.currentTimeMillis() % 1000;
+        }
+
+        return code;
     }
 
     private void saveBookingServiceItems(Booking booking, List<BookingServiceItem> items) {
@@ -730,7 +780,9 @@ public class BookingService {
         bookingData.put("finishedTime", booking.getFinishedTime());
         bookingData.put("realFinishedTime", booking.getRealFinishedTime());
         bookingData.put("notes", booking.getNotes());
+        bookingData.put("notes", booking.getNotes());
         bookingData.put("partnerId", booking.getPartnerId());
+        bookingData.put("unicod", booking.getUnicod());
 
         // Audit fields
         bookingData.put("insUser", booking.getInsUser());
@@ -1610,14 +1662,55 @@ public class BookingService {
     public Map<String, Object> getAvailableTimeSlotsByDoctorId(String doctorId, LocalDate date, String time) {
         Map<String, Object> result = new HashMap<>();
 
-        // Generate dates list: from current date to 5 days ahead
+        // Generate dates list: from current date to 5 working days ahead
         List<String> dates = new ArrayList<>();
         LocalDate today = LocalDate.now();
 
-        // Generate dates list
-        for (int i = 0; i < 5; i++) {
-            LocalDate currentDate = today.plusDays(i);
-            dates.add(currentDate.toString());
+        // Fetch working hours first to determine valid dates
+        Optional<DoctorsWH> doctorsWHOptInit = doctorsWHRepository.findByUserId(doctorId);
+        int daysFound = 0;
+        int daysChecked = 0;
+        // Check up to 30 days ahead to find 5 working days (prevent infinite loop)
+        while (daysFound < 5 && daysChecked < 30) {
+            LocalDate currentDate = today.plusDays(daysChecked);
+            boolean isWorkingDay = true; // Default to true if no WH found (fallback)
+
+            if (doctorsWHOptInit.isPresent()) {
+                DoctorsWH wh = doctorsWHOptInit.get();
+                DayOfWeek dow = currentDate.getDayOfWeek();
+                switch (dow) {
+                    case MONDAY:
+                        isWorkingDay = wh.getMonday() != null && wh.getMonday() > 0;
+                        break;
+                    case TUESDAY:
+                        isWorkingDay = wh.getTuesday() != null && wh.getTuesday() > 0;
+                        break;
+                    case WEDNESDAY:
+                        isWorkingDay = wh.getWednesday() != null && wh.getWednesday() > 0;
+                        break;
+                    case THURSDAY:
+                        isWorkingDay = wh.getThursday() != null && wh.getThursday() > 0;
+                        break;
+                    case FRIDAY:
+                        isWorkingDay = wh.getFriday() != null && wh.getFriday() > 0;
+                        break;
+                    case SATURDAY:
+                        isWorkingDay = wh.getSaturday() != null && wh.getSaturday() > 0;
+                        break;
+                    case SUNDAY:
+                        isWorkingDay = wh.getSunday() != null && wh.getSunday() > 0;
+                        break;
+                }
+            }
+
+            // Also check if filtering date matches (if user provided specific date, but
+            // here we generate list)
+
+            if (isWorkingDay) {
+                dates.add(currentDate.toString());
+                daysFound++;
+            }
+            daysChecked++;
         }
         result.put("dates", dates);
 

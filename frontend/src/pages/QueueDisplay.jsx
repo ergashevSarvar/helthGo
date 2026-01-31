@@ -887,6 +887,19 @@ export default function QueueDisplay() {
                                                     py: 2,
                                                     color: isDark ? '#ffffff' : '#1a1a1a',
                                                 }}>
+                                                    {booking.unicod ? (
+                                                        <Box component="span" sx={{
+                                                            fontWeight: 'bold',
+                                                            color: theme.colors.primary,
+                                                            mr: 1,
+                                                            backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
+                                                            padding: '2px 6px',
+                                                            borderRadius: '4px',
+                                                            fontSize: '0.85rem'
+                                                        }}>
+                                                            {booking.unicod}
+                                                        </Box>
+                                                    ) : null}
                                                     {getPatientName(booking.patientId)}
                                                 </TableCell>
                                                 <TableCell sx={{

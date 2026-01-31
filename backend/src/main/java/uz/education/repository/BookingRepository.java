@@ -11,86 +11,92 @@ import java.util.Optional;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, String> {
-    
-    @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0")
-    List<Booking> findAllActive();
 
-    @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 ORDER BY b.startTime DESC")
-    List<Booking> findAllActiveOrderByStartTimeDesc();
-    
-    @Query("SELECT b FROM Booking b WHERE b.id = ?1 AND b.isDeleted = 0")
-    Optional<Booking> findActiveById(String id);
-    
-    @Query("SELECT b FROM Booking b WHERE b.patientId = ?1 AND b.isDeleted = 0 ORDER BY b.insTime DESC")
-    List<Booking> findByPatientId(String patientId);
+       @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0")
+       List<Booking> findAllActive();
 
-    @Query("SELECT b FROM Booking b WHERE b.patientId = ?1 AND b.isDeleted = 0 ORDER BY b.startTime ASC")
-    List<Booking> findByPatientIdOrderByStartTime(String patientId);
-    
-    @Query("SELECT b FROM Booking b WHERE b.patientId = ?1 AND b.startTime >= ?2 AND b.startTime <= ?3 AND b.isDeleted = 0")
-    List<Booking> findByPatientIdAndDateRange(String patientId, java.time.LocalDateTime startDateTime, java.time.LocalDateTime endDateTime);
-    
-    @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.isDeleted = 0 ORDER BY b.insTime ASC")
-    List<Booking> findByDoctorId(String doctorId);
+       @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 ORDER BY b.startTime DESC")
+       List<Booking> findAllActiveOrderByStartTimeDesc();
 
-    @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.isDeleted = 0 ORDER BY b.startTime DESC")
-    List<Booking> findByDoctorIdOrderByStartTimeDesc(String doctorId);
-    
-    @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.status = 0 AND b.isDeleted = 0 " +
-           "AND b.startTime >= ?2 AND b.startTime < ?3 ORDER BY b.startTime ASC")
-    List<Booking> findByDoctorIdAndDateAndStatusPending(String doctorId,
-                                                         java.time.LocalDateTime startOfDay,
-                                                         java.time.LocalDateTime startOfNextDay);
+       @Query("SELECT b FROM Booking b WHERE b.id = ?1 AND b.isDeleted = 0")
+       Optional<Booking> findActiveById(String id);
 
-    @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.startTime = ?2 AND b.statusPayment = 1 AND b.isDeleted = 0 AND b.id != ?3")
-    List<Booking> findConflictingPaidBookings(String doctorId, java.time.LocalDateTime startTime, String excludeBookingId);
+       @Query("SELECT b FROM Booking b WHERE b.patientId = ?1 AND b.isDeleted = 0 ORDER BY b.insTime DESC")
+       List<Booking> findByPatientId(String patientId);
 
-    @Query("SELECT b FROM Booking b WHERE b.doctorId IN ?1 AND b.startTime >= ?2 AND b.startTime < ?3 AND b.isDeleted = 0")
-    List<Booking> findByDoctorIdInAndDate(List<String> doctorIds, 
-                                          java.time.LocalDateTime startOfDay,
-                                          java.time.LocalDateTime startOfNextDay);
+       @Query("SELECT b FROM Booking b WHERE b.patientId = ?1 AND b.isDeleted = 0 ORDER BY b.startTime ASC")
+       List<Booking> findByPatientIdOrderByStartTime(String patientId);
 
-    // Statistics queries - get all paid bookings, filtering will be done in service
-    @Query("SELECT b FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
-    List<Booking> findAllPaidBookings();
+       @Query("SELECT b FROM Booking b WHERE b.patientId = ?1 AND b.startTime >= ?2 AND b.startTime <= ?3 AND b.isDeleted = 0")
+       List<Booking> findByPatientIdAndDateRange(String patientId, java.time.LocalDateTime startDateTime,
+                     java.time.LocalDateTime endDateTime);
 
-    @Query("SELECT b FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 " +
-           "AND b.insTime >= ?1 AND b.insTime <= ?2")
-    List<Booking> findPaidBookingsByInsTimeRange(Date start, Date end);
+       @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.isDeleted = 0 ORDER BY b.insTime ASC")
+       List<Booking> findByDoctorId(String doctorId);
 
-    @Query("SELECT b FROM Booking b WHERE b.startTime >= ?1 AND b.startTime <= ?2 AND b.isDeleted = 0")
-    List<Booking> findByStartTimeBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
-    
-    /**
-     * Find conflicting unpaid bookings for the same doctor and start time
-     * Excludes the current booking ID and only returns unpaid bookings (statusPayment = 0)
-     */
-    @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.startTime = ?2 AND b.statusPayment = 0 AND b.isDeleted = 0 AND b.id != ?3")
-    List<Booking> findConflictingUnpaidBookings(String doctorId, java.time.LocalDateTime startTime, String excludeBookingId);
-    
-    /**
-     * Find paid bookings (statusPayment = 1) that start within a time range
-     * Used for sending reminder notifications
-     */
-    @Query("SELECT b FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 " +
-           "AND b.startTime >= ?1 AND b.startTime <= ?2")
-    List<Booking> findPaidBookingsByStartTimeRange(java.time.LocalDateTime startTime, java.time.LocalDateTime endTime);
+       @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.isDeleted = 0 ORDER BY b.startTime DESC")
+       List<Booking> findByDoctorIdOrderByStartTimeDesc(String doctorId);
 
-    @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0")
-    long countAllActive();
+       @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.status = 0 AND b.isDeleted = 0 " +
+                     "AND b.startTime >= ?2 AND b.startTime < ?3 ORDER BY b.startTime ASC")
+       List<Booking> findByDoctorIdAndDateAndStatusPending(String doctorId,
+                     java.time.LocalDateTime startOfDay,
+                     java.time.LocalDateTime startOfNextDay);
 
-    @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.status = ?1")
-    long countByStatus(Integer status);
+       @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.startTime = ?2 AND b.statusPayment = 1 AND b.isDeleted = 0 AND b.id != ?3")
+       List<Booking> findConflictingPaidBookings(String doctorId, java.time.LocalDateTime startTime,
+                     String excludeBookingId);
 
-    @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
-    long sumPaidPrice();
+       @Query("SELECT b FROM Booking b WHERE b.doctorId IN ?1 AND b.startTime >= ?2 AND b.startTime < ?3 AND b.isDeleted = 0")
+       List<Booking> findByDoctorIdInAndDate(List<String> doctorIds,
+                     java.time.LocalDateTime startOfDay,
+                     java.time.LocalDateTime startOfNextDay);
 
-    @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 " +
-           "AND LOWER(b.paymmentType) = 'cash'")
-    long sumPaidPriceByPaymmentTypeCash();
+       // Statistics queries - get all paid bookings, filtering will be done in service
+       @Query("SELECT b FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
+       List<Booking> findAllPaidBookings();
 
-    @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 " +
-           "AND LOWER(b.paymmentType) IN ('card', 'payme')")
-    long sumPaidPriceByPaymmentTypeElectronic();
+       @Query("SELECT b FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 " +
+                     "AND b.insTime >= ?1 AND b.insTime <= ?2")
+       List<Booking> findPaidBookingsByInsTimeRange(Date start, Date end);
+
+       @Query("SELECT b FROM Booking b WHERE b.startTime >= ?1 AND b.startTime <= ?2 AND b.isDeleted = 0")
+       List<Booking> findByStartTimeBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+       /**
+        * Find conflicting unpaid bookings for the same doctor and start time
+        * Excludes the current booking ID and only returns unpaid bookings
+        * (statusPayment = 0)
+        */
+       @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.startTime = ?2 AND b.statusPayment = 0 AND b.isDeleted = 0 AND b.id != ?3")
+       List<Booking> findConflictingUnpaidBookings(String doctorId, java.time.LocalDateTime startTime,
+                     String excludeBookingId);
+
+       /**
+        * Find paid bookings (statusPayment = 1) that start within a time range
+        * Used for sending reminder notifications
+        */
+       @Query("SELECT b FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 " +
+                     "AND b.startTime >= ?1 AND b.startTime <= ?2")
+       List<Booking> findPaidBookingsByStartTimeRange(java.time.LocalDateTime startTime,
+                     java.time.LocalDateTime endTime);
+
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0")
+       long countAllActive();
+
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.status = ?1")
+       long countByStatus(Integer status);
+
+       @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
+       long sumPaidPrice();
+
+       @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 " +
+                     "AND LOWER(b.paymmentType) = 'cash'")
+       long sumPaidPriceByPaymmentTypeCash();
+
+       @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 " +
+                     "AND LOWER(b.paymmentType) IN ('card', 'payme')")
+       long sumPaidPriceByPaymmentTypeElectronic();
+
+       boolean existsByUnicodAndInsTimeBetween(String unicod, Date startTime, Date endTime);
 }
-

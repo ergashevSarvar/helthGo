@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = "BOOKING", indexes = {@Index(columnList = "id", unique = true)})
+@Table(name = "BOOKING", indexes = { @Index(columnList = "id", unique = true) })
 @NoArgsConstructor
 @AllArgsConstructor
 public class Booking extends AbstractAuditingEntity {
@@ -100,13 +100,27 @@ public class Booking extends AbstractAuditingEntity {
     @Column(name = "PARTNER_ID", length = 50, nullable = true)
     private String partnerId;
 
-    /** 1-soat oldin eslatma yuborilgan bo'lsa 1, aks holda 0 (qayta xabar yuborilishini oldini olish) */
+    /**
+     * 1-soat oldin eslatma yuborilgan bo'lsa 1, aks holda 0 (qayta xabar
+     * yuborilishini oldini olish)
+     */
     @Column(name = "alarm1", nullable = false)
     private Integer alarm1 = 0;
 
-    /** 3-soat oldin eslatma yuborilgan bo'lsa 1, aks holda 0 (qayta xabar yuborilishini oldini olish) */
+    /**
+     * 3-soat oldin eslatma yuborilgan bo'lsa 1, aks holda 0 (qayta xabar
+     * yuborilishini oldini olish)
+     */
+    @Column(name = "alarm3", nullable = false)
+    /**
+     * 3-soat oldin eslatma yuborilgan bo'lsa 1, aks holda 0 (qayta xabar
+     * yuborilishini oldini olish)
+     */
     @Column(name = "alarm3", nullable = false)
     private Integer alarm3 = 0;
+
+    @Column(name = "unicod", length = 20)
+    private String unicod;
 
     @Transient
     private List<BookingServiceItem> serviceItems;
@@ -326,5 +340,12 @@ public class Booking extends AbstractAuditingEntity {
     public void setAlarm3(Integer alarm3) {
         this.alarm3 = alarm3 != null ? alarm3 : 0;
     }
-}
 
+    public String getUnicod() {
+        return unicod;
+    }
+
+    public void setUnicod(String unicod) {
+        this.unicod = unicod;
+    }
+}
