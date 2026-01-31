@@ -269,19 +269,22 @@ export default function Bookings() {
 
     const [filters, setFilters] = useState(() => {
         const savedFilters = localStorage.getItem('bookingsFilters');
-        if (savedFilters) {
-            try {
-                return JSON.parse(savedFilters);
-            } catch (e) {
-                console.error('Error parsing saved filters:', e);
-            }
-        }
-        return {
+        const defaultFilters = {
             status: 'all',
             dateFrom: getCurrentDate(),
             dateTo: getCurrentDate(),
             paymentType: 'all',
+            statusPayment: 'all',
         };
+        if (savedFilters) {
+            try {
+                const parsed = JSON.parse(savedFilters);
+                return { ...defaultFilters, ...parsed };
+            } catch (e) {
+                console.error('Error parsing saved filters:', e);
+            }
+        }
+        return defaultFilters;
     });
 
     const [validationErrors, setValidationErrors] = useState({});
@@ -1330,12 +1333,11 @@ export default function Bookings() {
     const applyFilters = () => {
         let filtered = [...bookings];
 
-        // Filter by status
-        if (filters.status !== 'all') {
+        if (filters.status && filters.status !== 'all') {
             filtered = filtered.filter(booking => booking.status === parseInt(filters.status));
         }
 
-        if (filters.statusPayment !== 'all') {
+        if (filters.statusPayment && filters.statusPayment !== 'all') {
             filtered = filtered.filter(booking => booking.statusPayment === parseInt(filters.statusPayment));
         }
 
