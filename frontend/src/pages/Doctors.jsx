@@ -469,10 +469,10 @@ export default function Doctors() {
         const errors = {};
 
         // Required field validations
-        // Login validation: Latin letters and numbers only, cannot start with a number
+        // Login: required for all; format (Latin letters/numbers, not starting with number) only for new users
         if (!formData.login.trim()) {
             errors.login = t('login_required');
-        } else if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(formData.login.trim())) {
+        } else if (dialogMode === 'create' && !/^[a-zA-Z][a-zA-Z0-9]*$/.test(formData.login.trim())) {
             errors.login = t('login_invalid_format');
         }
         if (!formData.firstname.trim()) {
