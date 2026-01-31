@@ -1385,6 +1385,20 @@ export default function Bookings() {
         return inits ? `${ln} ${inits}`.trim() : ln || fn;
     };
 
+    /** Check da registrator: Familiya I.O. (shifokor kabi) yoki online */
+    const getRegistrarShortNameForCheck = (registrar) => {
+        if (!registrar) return '---';
+        if (registrar.userType === 'patient') return 'online';
+        const ln = (registrar.lastname || '').trim();
+        const fn = (registrar.firstname || '').trim();
+        const mn = (registrar.middlename || '').trim();
+        if (!ln && !fn) return registrar.fullName || '---';
+        const fi = fn ? fn.charAt(0).toUpperCase() + '.' : '';
+        const mi = mn ? mn.charAt(0).toUpperCase() + '.' : '';
+        const inits = [fi, mi].filter(Boolean).join('');
+        return inits ? `${ln} ${inits}`.trim() : ln || fn;
+    };
+
     const getPatientFullName = (patientId) => {
         const patient = patients.find(p => p.id === patientId);
         if (!patient) return 'Noma\'lum';
@@ -4238,8 +4252,8 @@ export default function Bookings() {
                                                 {t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getDoctorShortNameForCheck(item.doctorId)}</Box>
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {i18n.language === 'ru' ? 'Регистратор' : 'Registrator'}: <Box component="span" sx={{ fontWeight: 'bold' }}>
-                                                    {checkBooking.registrar?.userType === 'patient' ? 'online' : (checkBooking.registrar?.fullName || '---')}
+                                                {t('check_registrator')}: <Box component="span" sx={{ fontWeight: 'bold' }}>
+                                                    {getRegistrarShortNameForCheck(checkBooking.registrar)}
                                                 </Box>
                                             </Typography>
                                         </Box>

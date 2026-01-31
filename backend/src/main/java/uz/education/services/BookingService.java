@@ -1064,9 +1064,14 @@ public class BookingService {
                 registrarData.put("id", registrar.getId());
                 registrarData.put("firstname", registrar.getFirstname());
                 registrarData.put("lastname", registrar.getLastname());
+                registrarData.put("middlename", registrar.getMiddlename());
                 registrarData.put("userType", registrar.getUserType());
 
                 String fullName = (registrar.getFirstname() + " " + registrar.getLastname()).trim();
+                if (registrar.getMiddlename() != null && !registrar.getMiddlename().isEmpty()) {
+                    fullName += " " + registrar.getMiddlename();
+                }
+                fullName = fullName.trim();
                 registrarData.put("fullName", fullName);
 
                 bookingData.put("registrar", registrarData);
