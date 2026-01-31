@@ -12,7 +12,7 @@ import java.util.Optional;
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, String> {
 
-       @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0")
+       @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 ORDER BY b.insTime DESC")
        List<Booking> findAllActive();
 
        @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 ORDER BY b.startTime DESC")
@@ -31,7 +31,7 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        List<Booking> findByPatientIdAndDateRange(String patientId, java.time.LocalDateTime startDateTime,
                      java.time.LocalDateTime endDateTime);
 
-       @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.isDeleted = 0 ORDER BY b.insTime ASC")
+       @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.isDeleted = 0 ORDER BY b.insTime DESC")
        List<Booking> findByDoctorId(String doctorId);
 
        @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.isDeleted = 0 ORDER BY b.startTime DESC")

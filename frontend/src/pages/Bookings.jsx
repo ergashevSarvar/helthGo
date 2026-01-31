@@ -1344,6 +1344,13 @@ export default function Bookings() {
             });
         }
 
+        // Sort by insTime descending (newest first)
+        filtered.sort((a, b) => {
+            const timeA = a.insTime ? new Date(a.insTime).getTime() : 0;
+            const timeB = b.insTime ? new Date(b.insTime).getTime() : 0;
+            return timeB - timeA;
+        });
+
         setFilteredBookings(filtered);
     };
 
@@ -4115,11 +4122,9 @@ export default function Bookings() {
                                     ? startTime.toLocaleTimeString(checkLocale, { hour: '2-digit', minute: '2-digit' })
                                     : '--:--';
                                 const doctor = doctors.find((doc) => String(doc.id) === String(item.doctorId));
-                                const doctorRoomId = doctor?.room !== null && doctor?.room !== undefined ? String(doctor.room) : '';
-                                const roomNumber = doctorRoomId ? roomNumberById.get(doctorRoomId) : null;
-                                const roomText = roomNumber !== undefined && roomNumber !== null
-                                    ? String(roomNumber)
-                                    : (doctorRoomId ? doctorRoomId : '-');
+                                const roomText = doctor?.room !== null && doctor?.room !== undefined
+                                    ? String(doctor.room)
+                                    : (doctor?.doctorRoomId ? roomNumberById.get(String(doctor.doctorRoomId)) || String(doctor.doctorRoomId) : '-');
                                 return (
                                     <Box
                                         key={`${item.id || item.lowCategoryId || index}`}
@@ -4182,8 +4187,7 @@ export default function Bookings() {
                                             />
                                         </Box>
 
-                                        {/* Separator */}
-                                        <Box sx={{ borderTop: '2px dashed #000', my: 2 }} />
+
 
                                         {/* Receipt Title */}
                                         <Typography
@@ -4191,7 +4195,7 @@ export default function Bookings() {
                                             sx={{
                                                 textAlign: 'center',
                                                 fontWeight: 'bold',
-                                                mb: 2,
+                                                mb: 0.5,
                                                 fontSize: '24px', // Increased from 18px
                                                 textTransform: 'uppercase'
                                             }}
@@ -4221,7 +4225,7 @@ export default function Bookings() {
                                         </Box>
 
                                         {/* Separator */}
-                                        <Box sx={{ borderTop: '2px dashed #000', my: 2 }} />
+                                        <Box sx={{ borderTop: '2px dashed #000', my: 1 }} />
 
                                         {/* Service Table Header */}
                                         <Box

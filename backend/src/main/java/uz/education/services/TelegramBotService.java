@@ -47,22 +47,27 @@ public class TelegramBotService extends TelegramLongPollingBot {
     public void init() {
         System.out.println("========================================");
         System.out.println("TelegramBotService initialized (Long Polling Mode)");
-        System.out.println("Bot Token: " + (botToken != null ? botToken.substring(0, Math.min(10, botToken.length())) + "..." : "NULL"));
+        System.out.println("Bot Token: "
+                + (botToken != null ? botToken.substring(0, Math.min(10, botToken.length())) + "..." : "NULL"));
         System.out.println("Bot Username: " + botUsername);
         System.out.println("Web App URL: " + webAppUrl);
         System.out.println("========================================");
     }
 
     @Override
-    public String getBotToken() { return botToken; }
+    public String getBotToken() {
+        return botToken;
+    }
 
     @Override
-    public String getBotUsername() { return botUsername; }
+    public String getBotUsername() {
+        return botUsername;
+    }
 
     @Override
     public void onUpdateReceived(Update update) {
         System.out.println("Received update: " + update);
-        
+
         new Thread(() -> {
             try {
                 if (update.hasMessage()) {
@@ -73,7 +78,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
                     if (msg.hasText()) {
                         String text = msg.getText();
                         System.out.println("Message text: " + text);
-                        
+
                         switch (text) {
                             case "/start" -> {
                                 System.out.println("Handling /start command");
@@ -107,15 +112,15 @@ public class TelegramBotService extends TelegramLongPollingBot {
             } catch (Exception e) {
                 System.err.println("Error processing update: " + e.getMessage());
                 e.printStackTrace();
-                
+
                 // Try to send error message to user
                 try {
                     if (update.hasMessage()) {
                         Message msg = update.getMessage();
                         String chatId = msg.getChatId().toString();
-                        SendMessage errorMsg = new SendMessage(chatId, 
-                            "❌ Xatolik yuz berdi. Iltimos, qayta urinib ko'ring.\n" +
-                            "❌ Произошла ошибка. Пожалуйста, попробуйте снова.");
+                        SendMessage errorMsg = new SendMessage(chatId,
+                                "❌ Xatolik yuz berdi. Iltimos, qayta urinib ko'ring.\n" +
+                                        "❌ Произошла ошибка. Пожалуйста, попробуйте снова.");
                         safe(errorMsg);
                     }
                 } catch (Exception ex) {
@@ -126,7 +131,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
     }
 
     // ------------------------------
-    //  START HANDLING
+    // START HANDLING
     // ------------------------------
     private void handleStart(String chatId, Message msg) {
         System.out.println("handleStart called for chatId: " + chatId);
@@ -137,7 +142,8 @@ public class TelegramBotService extends TelegramLongPollingBot {
 
             Optional<User> userOpt = userRepository.findByTelegramId(telegramId);
 
-            if (userOpt.isPresent() && userOpt.get().getPhone() != null && !userOpt.get().getPhone().isEmpty()) {
+            if (userOpt.isPresent() && userOpt.get().getPhone() != null && !userOpt.get().getPhone().isEmpty()
+                    && userOpt.get().getIsDeleted() == 0) {
                 User u = userOpt.get();
                 System.out.println("Existing user found with phone: " + u.getPhone());
                 String lang = u.getLang() != null && !u.getLang().isEmpty() ? u.getLang() : "uz";
@@ -154,15 +160,15 @@ public class TelegramBotService extends TelegramLongPollingBot {
     }
 
     // ------------------------------
-    //  LANGUAGE SELECT
+    // LANGUAGE SELECT
     // ------------------------------
     private void sendLanguageSelect(String chatId) {
         System.out.println("sendLanguageSelect called for chatId: " + chatId);
         try {
             SendMessage msg = new SendMessage(chatId,
                     "🏥 Mermaid Clinics botiga xush kelibsiz!\n" +
-                    "Добро пожаловать!\n\n" +
-                    "Tilni tanlang / Выберите язык:");
+                            "Добро пожаловать!\n\n" +
+                            "Tilni tanlang / Выберите язык:");
 
             ReplyKeyboardMarkup markup = new ReplyKeyboardMarkup();
             markup.setResizeKeyboard(true);
@@ -183,20 +189,17 @@ public class TelegramBotService extends TelegramLongPollingBot {
     }
 
     // ------------------------------
-    //  PHONE REQUEST
+    // PHONE REQUEST
     // ------------------------------
     private void requestPhone(String chatId, String lang) {
         // Store selected language for this chat
         chatLanguageMap.put(chatId, lang);
-        
+
         SendMessage msg = new SendMessage(chatId,
-                lang.equals("ru") ?
-                        "📱 Отправьте ваш номер телефона:" :
-                        "📱 Telefon raqamingizni yuboring:");
+                lang.equals("ru") ? "📱 Отправьте ваш номер телефона:" : "📱 Telefon raqamingizni yuboring:");
 
         KeyboardButton phone = new KeyboardButton(
-                lang.equals("ru") ? "📱 Отправить номер" : "📱 Telefonni yuborish"
-        );
+                lang.equals("ru") ? "📱 Отправить номер" : "📱 Telefonni yuborish");
         phone.setRequestContact(true);
 
         ReplyKeyboardMarkup markup = new ReplyKeyboardMarkup();
@@ -209,17 +212,17 @@ public class TelegramBotService extends TelegramLongPollingBot {
     }
 
     // ------------------------------
-    //  CONTACT RECEIVED
+    // CONTACT RECEIVED
     // ------------------------------
     private void handleContact(String chatId, Message msg) {
         Contact c = msg.getContact();
         String phone = c.getPhoneNumber().replaceAll("[^0-9]", "");
         String telegramId = c.getUserId().toString();
-        
+
         // Get selected language from map, default to "uz"
         String lang = chatLanguageMap.getOrDefault(chatId, "uz");
         chatLanguageMap.remove(chatId); // Clean up after use
-        
+
         // Get user info from Telegram
         org.telegram.telegrambots.meta.api.objects.User telegramUser = msg.getFrom();
         String tgUsername = telegramUser.getUserName() != null ? telegramUser.getUserName() : "";
@@ -241,7 +244,13 @@ public class TelegramBotService extends TelegramLongPollingBot {
         if (userOptByPhone.isPresent()) {
             // User exists by phone
             user = userOptByPhone.get();
-            
+
+            // Reactivate if deleted
+            if (user.getIsDeleted() == 1) {
+                user.setIsDeleted(0);
+                user.setState(0);
+            }
+
             // Update telegram info if not set
             if (user.getTelegramId() == null || user.getTelegramId().isEmpty()) {
                 user.setTelegramId(telegramId);
@@ -252,75 +261,87 @@ public class TelegramBotService extends TelegramLongPollingBot {
             if (user.getTgUsername() == null || user.getTgUsername().isEmpty()) {
                 user.setTgUsername(tgUsername);
             }
-            
+
             // Update language
             user.setLang(lang);
-            
+
             // Update password if needed (phone + *)
-            if (user.getPassword() == null || user.getPassword().isEmpty() || 
-                !passwordEncoder.matches(password, user.getPassword())) {
+            if (user.getPassword() == null || user.getPassword().isEmpty() ||
+                    !passwordEncoder.matches(password, user.getPassword())) {
                 user.setPassword(encodedPassword);
             }
-            
+
             // Update login if empty
             if (user.getLogin() == null || user.getLogin().isEmpty()) {
                 user.setLogin(phone);
             }
-            
+
         } else if (userOptByTelegramId.isPresent()) {
             // User exists by telegram_id
             user = userOptByTelegramId.get();
-            
+
+            // Reactivate if deleted
+            if (user.getIsDeleted() == 1) {
+                user.setIsDeleted(0);
+                user.setState(0);
+            }
+
             // Update phone if not set
             if (user.getPhone() == null || user.getPhone().isEmpty()) {
                 user.setPhone(phone);
             }
-            
+
             // Update telegram info
             user.setTgUserId(tgUserId);
             if (tgUsername != null && !tgUsername.isEmpty()) {
                 user.setTgUsername(tgUsername);
             }
-            
+
             // Update language
             user.setLang(lang);
-            
+
             // Update password if needed
-            if (user.getPassword() == null || user.getPassword().isEmpty() || 
-                !passwordEncoder.matches(password, user.getPassword())) {
+            if (user.getPassword() == null || user.getPassword().isEmpty() ||
+                    !passwordEncoder.matches(password, user.getPassword())) {
                 user.setPassword(encodedPassword);
             }
-            
+
             // Update login if empty
             if (user.getLogin() == null || user.getLogin().isEmpty()) {
                 user.setLogin(phone);
             }
-            
+
         } else if (userOptByLogin.isPresent()) {
             // User exists by login (phone number)
             user = userOptByLogin.get();
-            
+
+            // Reactivate if deleted
+            if (user.getIsDeleted() == 1) {
+                user.setIsDeleted(0);
+                user.setState(0);
+            }
+
             // Update phone if not set
             if (user.getPhone() == null || user.getPhone().isEmpty()) {
                 user.setPhone(phone);
             }
-            
+
             // Update telegram info
             user.setTelegramId(telegramId);
             user.setTgUserId(tgUserId);
             if (tgUsername != null && !tgUsername.isEmpty()) {
                 user.setTgUsername(tgUsername);
             }
-            
+
             // Update language
             user.setLang(lang);
-            
+
             // Update password if needed
-            if (user.getPassword() == null || user.getPassword().isEmpty() || 
-                !passwordEncoder.matches(password, user.getPassword())) {
+            if (user.getPassword() == null || user.getPassword().isEmpty() ||
+                    !passwordEncoder.matches(password, user.getPassword())) {
                 user.setPassword(encodedPassword);
             }
-            
+
         } else {
             // Create new user
             user = new User();
@@ -340,16 +361,15 @@ public class TelegramBotService extends TelegramLongPollingBot {
 
         userRepository.save(user);
 
-        String successMessage = lang.equals("ru") ? 
-            "✅ Ваш номер телефона принят." : 
-            "✅ Telefon raqamingiz qabul qilindi.";
+        String successMessage = lang.equals("ru") ? "✅ Ваш номер телефона принят."
+                : "✅ Telefon raqamingiz qabul qilindi.";
         safe(new SendMessage(chatId, successMessage));
 
         sendWebAppButton(chatId, phone, telegramId, lang);
     }
 
     // ------------------------------
-    //  INLINE WEBAPP BUTTON (FULLSCREEN)
+    // INLINE WEBAPP BUTTON (FULLSCREEN)
     // ------------------------------
     private void sendWebAppButton(String chatId, String phone, String telegramId, String lang) {
 
@@ -360,13 +380,10 @@ public class TelegramBotService extends TelegramLongPollingBot {
         url += "/telegram/login?phone=" + phone + "&telegram_id=" + telegramId + "&lang=" + lang;
 
         SendMessage msg = new SendMessage(chatId,
-                lang.equals("ru") ?
-                        "🌐 Открыть веб-приложение:" :
-                        "🌐 Web ilovani ochish uchun:");
+                lang.equals("ru") ? "🌐 Открыть веб-приложение:" : "🌐 Web ilovani ochish uchun:");
 
         InlineKeyboardButton btn = new InlineKeyboardButton(
-                lang.equals("ru") ? "🌐 Открыть приложение" : "🌐 Web Ilovani Ochish"
-        );
+                lang.equals("ru") ? "🌐 Открыть приложение" : "🌐 Web Ilovani Ochish");
 
         btn.setWebApp(new WebAppInfo(url));
 

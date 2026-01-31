@@ -79,7 +79,7 @@ public class BookingService {
     private SimpMessagingTemplate messagingTemplate;
 
     public List<Booking> getAllBookings() {
-        return bookingRepository.findAllActiveOrderByStartTimeDesc();
+        return bookingRepository.findAllActive();
     }
 
     public List<Booking> getAllBookingsByDateRange(LocalDate startDate, LocalDate endDate) {
@@ -969,6 +969,7 @@ public class BookingService {
                 doctorData.put("experience", doctor.getExperience());
                 doctorData.put("description", doctor.getDescription());
                 doctorData.put("photo", doctor.getPhoto());
+                doctorData.put("room", doctor.getRoom());
 
                 // Full name
                 String fullName = (doctor.getFirstname() + " " + doctor.getLastname()).trim();

@@ -143,6 +143,7 @@ public class UserService implements UserDetailsService {
                     enrichedDoctor.setTgUserId(doctor.getTgUserId());
                     enrichedDoctor.setTgUsername(doctor.getTgUsername());
                     enrichedDoctor.setDoctorType(doctor.getDoctorType());
+                    enrichedDoctor.setRoom(doctor.getRoom());
 
                     // Add speciality names to description
                     enrichedDoctor.setDescription(originalDescription + "||SPECIALITY:" + specialityInfo);
@@ -885,6 +886,7 @@ public class UserService implements UserDetailsService {
         responseUser.setThemeId(savedUser.getThemeId());
         responseUser.setSidebarExpanded(savedUser.getSidebarExpanded());
         responseUser.setDoctorType(savedUser.getDoctorType());
+        responseUser.setRoom(savedUser.getRoom());
 
         // Convert photo to base64 for frontend display (only for response)
         if (savedUser.getPhoto() != null && !savedUser.getPhoto().trim().isEmpty()) {
