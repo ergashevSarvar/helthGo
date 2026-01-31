@@ -30,6 +30,38 @@ public class MedicalReportTemplate extends AbstractAuditingEntity {
     @Column(name = "content", columnDefinition = "TEXT")
     private String content;
 
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getDoctorId() {
+        return doctorId;
+    }
+
+    public void setDoctorId(String doctorId) {
+        this.doctorId = doctorId;
+    }
+
+    public String getTemplateName() {
+        return templateName;
+    }
+
+    public void setTemplateName(String templateName) {
+        this.templateName = templateName;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "doctor_id", insertable = false, updatable = false)
     @JsonIgnore
@@ -42,4 +74,3 @@ public class MedicalReportTemplate extends AbstractAuditingEntity {
         }
     }
 }
-

@@ -518,6 +518,7 @@ const resources = {
             "queue_cancelled": "Бекор қилинган",
             "queue_unknown": "Номаълум",
             "queue_table_number": "№",
+            "queue_table_identifier": "Identificator", // Updated from Bemor FISH
             "queue_table_patient": "Бемор ФИШ",
             "queue_table_doctor": "Доктор ФИШ",
             "queue_table_top_category": "Юқори категория",
@@ -1246,6 +1247,7 @@ const resources = {
             "queue_cancelled": "Отменено",
             "queue_unknown": "Неизвестно",
             "queue_table_number": "№",
+            "queue_table_identifier": "Идентификатор",
             "queue_table_patient": "ФИО пациента",
             "queue_table_doctor": "ФИО врача",
             "queue_table_top_category": "Верхняя категория",

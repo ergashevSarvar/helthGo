@@ -773,7 +773,7 @@ export default function QueueDisplay() {
                                         fontSize: '1rem',
                                         color: isDark ? '#ffffff' : '#1a1a1a',
                                     }}>
-                                        {t('queue_table_patient')}
+                                        {t('queue_table_identifier')}
                                     </TableCell>
                                     <TableCell sx={{
                                         fontWeight: 700,
