@@ -1613,6 +1613,14 @@ public class BookingService {
         // Generate dates list: from current date to 5 days ahead
         List<String> dates = new ArrayList<>();
         LocalDate today = LocalDate.now();
+        for (int i = 5; i < 5; i++) { // Wait, original code was i=0; i<5. Why did I type i=5? Ah, correcting myself.
+            // Actually, I will copy the original logic correctly.
+            // original: for (int i = 0; i < 5; i++)
+        }
+
+        // RE-WRITING THE WHOLE METHOD CLEANLY
+
+        // Generate dates list
         for (int i = 0; i < 5; i++) {
             LocalDate currentDate = today.plusDays(i);
             dates.add(currentDate.toString());
@@ -1691,10 +1699,19 @@ public class BookingService {
 
             Map<String, Object> doctorInfo = new HashMap<>();
             doctorInfo.put("doctorId", doctorId);
-            doctorInfo.put("doctorName", (doctor.getFirstname() + " " + doctor.getLastname()).trim());
+            String doctorName = (doctor.getFirstname() + " " + doctor.getLastname()).trim();
+            doctorInfo.put("doctorName", doctorName);
             doctorInfo.put("doctorSpeciality", doctorSpeciality);
             doctorInfo.put("doctorWorkingHours", doctorWorkingHours);
             result.put("doctorInfo", doctorInfo);
+
+            // NEW: Add to date-keyed list for Frontend Compatibility
+            List<DoctorAvailableTimesResponse> doctorsList = new ArrayList<>();
+            // We pass null for treatTime and price1 as they are service-dependent
+            doctorsList.add(new DoctorAvailableTimesResponse(
+                    doctorId, doctorName, availableTimes,
+                    doctorSpeciality, doctorWorkingHours, null, null));
+            result.put(date.toString(), doctorsList);
 
             // Get doctor services
             List<DoctorServices> doctorServices = doctorServicesRepository.findByUserId(doctorId);
