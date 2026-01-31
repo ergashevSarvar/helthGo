@@ -1613,12 +1613,6 @@ public class BookingService {
         // Generate dates list: from current date to 5 days ahead
         List<String> dates = new ArrayList<>();
         LocalDate today = LocalDate.now();
-        for (int i = 5; i < 5; i++) { // Wait, original code was i=0; i<5. Why did I type i=5? Ah, correcting myself.
-            // Actually, I will copy the original logic correctly.
-            // original: for (int i = 0; i < 5; i++)
-        }
-
-        // RE-WRITING THE WHOLE METHOD CLEANLY
 
         // Generate dates list
         for (int i = 0; i < 5; i++) {
