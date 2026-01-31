@@ -2561,16 +2561,12 @@ export default function Bookings() {
                         WebkitBackdropFilter: 'blur(20px) saturate(180%)',
                         boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
                     }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                            <FilterIcon sx={{ mr: 1, color: 'primary.main' }} />
-                            <Typography variant="h6" fontWeight="600">
-                                {t('booking_date_range')} ( {filteredBookings.length} ta )
-                            </Typography>
-                        </Box>
+
                         <Grid container spacing={2} alignItems="center">
                             <Grid item xs={12} sm={6} md={3}>
                                 <TextField
                                     fullWidth
+                                    size="small"
                                     label={t('booking_date_from')}
                                     type="date"
                                     name="dateFrom"
@@ -2607,6 +2603,7 @@ export default function Bookings() {
                             <Grid item xs={12} sm={6} md={3}>
                                 <TextField
                                     fullWidth
+                                    size="small"
                                     label={t('booking_date_to')}
                                     type="date"
                                     name="dateTo"
@@ -2641,7 +2638,7 @@ export default function Bookings() {
                                 />
                             </Grid>
                             <Grid item xs={12} sm={6} md={2}>
-                                <FormControl fullWidth>
+                                <FormControl fullWidth size="small">
                                     <InputLabel>{t('booking_filter_status')}</InputLabel>
                                     <Select
                                         name="status"
@@ -2676,7 +2673,7 @@ export default function Bookings() {
                                 </FormControl>
                             </Grid>
                             <Grid item xs={12} sm={6} md={2}>
-                                <FormControl fullWidth>
+                                <FormControl fullWidth size="small">
                                     <InputLabel>{t('booking_filter_payment')}</InputLabel>
                                     <Select
                                         name="statusPayment"
@@ -2713,7 +2710,7 @@ export default function Bookings() {
                                     variant="contained"
                                     onClick={handleDateFilterChange}
                                     sx={{
-                                        height: '56px',
+                                        height: '40px',
                                         minWidth: '160px',
                                         width: '100%',
                                         maxWidth: '200px',
@@ -2751,7 +2748,7 @@ export default function Bookings() {
                             gap: 2
                         }}>
                             <Typography variant="h6" fontWeight="600" color="text.primary" sx={{ flexShrink: 0 }}>
-                                {t('booking_list')}
+                                {t('booking_list')} ( {filteredBookings.length} ta )
                             </Typography>
 
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, justifyContent: 'flex-end' }}>
@@ -3892,32 +3889,63 @@ export default function Bookings() {
                                                 />
                                             )}
                                         </TableCell>
-                                        <TableCell>
-                                            <Button
-                                                size="small"
-                                                disabled={isServicesReadOnly}
-                                                onClick={(e) => {
-                                                    if (isServicesReadOnly) return;
-                                                    setServicePickerAnchor(e.currentTarget);
-                                                    setServicePickerRowId(row.id);
-                                                    ensureDoctorIdsForLowCategory(row.id);
-                                                    if (row.doctorId) {
-                                                        handleSelectDoctorForService(row.id, row.doctorId, false);
-                                                    }
-                                                }}
-                                                sx={{
-                                                    textTransform: 'none',
-                                                    color: 'text.primary',
-                                                    fontWeight: 500,
-                                                    textAlign: 'left',
-                                                    justifyContent: 'flex-start',
-                                                    '&:hover': {
-                                                        backgroundColor: 'rgba(0, 0, 0, 0.04)'
-                                                    }
-                                                }}
-                                            >
-                                                {getDoctorDisplayName(row.doctorId)}
-                                            </Button>
+                                        <TableCell sx={{ minWidth: 250 }}>
+                                            {isSuperAdmin && !isViewMode && !isPaymentPaidForEdit ? (
+                                                <Autocomplete
+                                                    size="small"
+                                                    options={doctors}
+                                                    getOptionLabel={(option) => {
+                                                        if (typeof option === 'string') return option;
+                                                        return [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
+                                                    }}
+                                                    value={row.doctorId
+                                                        ? doctors.find((d) => String(d.id) === String(row.doctorId)) || null
+                                                        : null}
+                                                    onChange={(event, newValue) => {
+                                                        const docId = newValue?.id || '';
+                                                        handleSelectDoctorForService(row.id, docId, false);
+
+                                                        // Agar faqat 1 ta xizmat bo'lsa, asosiy bookingdagi shifokorni ham o'zgartiramiz
+                                                        if (selectedServiceRows.length === 1) {
+                                                            setFormData(prev => ({ ...prev, doctorId: docId }));
+                                                        }
+                                                    }}
+                                                    clearOnEscape
+                                                    clearIcon={<CloseIcon fontSize="small" />}
+                                                    renderInput={(params) => (
+                                                        <TextField
+                                                            {...params}
+                                                            placeholder="Shifokorni tanlang"
+                                                        />
+                                                    )}
+                                                />
+                                            ) : (
+                                                <Button
+                                                    size="small"
+                                                    disabled={isServicesReadOnly}
+                                                    onClick={(e) => {
+                                                        if (isServicesReadOnly) return;
+                                                        setServicePickerAnchor(e.currentTarget);
+                                                        setServicePickerRowId(row.id);
+                                                        ensureDoctorIdsForLowCategory(row.id);
+                                                        if (row.doctorId) {
+                                                            handleSelectDoctorForService(row.id, row.doctorId, false);
+                                                        }
+                                                    }}
+                                                    sx={{
+                                                        textTransform: 'none',
+                                                        color: 'text.primary',
+                                                        fontWeight: 500,
+                                                        textAlign: 'left',
+                                                        justifyContent: 'flex-start',
+                                                        '&:hover': {
+                                                            backgroundColor: 'rgba(0, 0, 0, 0.04)'
+                                                        }
+                                                    }}
+                                                >
+                                                    {getDoctorDisplayName(row.doctorId)}
+                                                </Button>
+                                            )}
                                         </TableCell>
                                         <TableCell sx={{ minWidth: 200 }}>
                                             <Autocomplete
