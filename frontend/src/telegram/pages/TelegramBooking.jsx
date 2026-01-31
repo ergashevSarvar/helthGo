@@ -1212,7 +1212,7 @@ export default function TelegramBooking() {
         </Box>
 
         {/* TIME SELECT — vaqtlar faqat Xizmat turi va Shifokor ikkalasi tanlanganida ko‘rinadi */}
-        {!lowId || !selectedDoctor ? (
+        {!lowId || (!selectedDoctor && !lockedDoctor) ? (
           <Box sx={{ mt: 3, mb: 1, textAlign: "center", py: 2 }}>
             <Typography
               color="#d32f2f"
