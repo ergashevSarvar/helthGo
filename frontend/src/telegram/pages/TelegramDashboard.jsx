@@ -875,13 +875,36 @@ export default function TelegramDashboard() {
                 <Typography textAlign="center" color="#94a3b8" py={4}>{t.noServices}</Typography>
               ) : (
                 <Box>
-                  {filteredServices.map(item => (
+                  {filteredServices.map(item => {
+                    const serviceName = lang === "ru" ? item.nameRu : item.nameUz;
+                    const isLongName = (serviceName || "").length > 45;
+                    return (
                     <Paper key={item.id} sx={{ p: 2, mb: 1.5, borderRadius: 3, boxShadow: "0 4px 15px rgba(0,0,0,0.08)" }}>
-                      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" mb={1}>
-                        <Typography fontWeight={700} fontSize="1rem" color="#1e293b">
-                          {lang === "ru" ? item.nameRu : item.nameUz}
+                      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" mb={1} gap={1.5} sx={{ minWidth: 0 }}>
+                        <Typography
+                          fontWeight={700}
+                          fontSize={isLongName ? "0.85rem" : "1rem"}
+                          color="#1e293b"
+                          sx={{
+                            flex: 1,
+                            minWidth: 0,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            display: "-webkit-box",
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: "vertical",
+                            lineHeight: 1.35,
+                          }}
+                        >
+                          {serviceName}
                         </Typography>
-                        <Chip label={`${item.price1?.toLocaleString()} ${t.som}`} size="small" color="primary" variant="outlined" sx={{ fontWeight: 700, bgcolor: "#eff6ff", border: "none", color: "#2563eb" }} />
+                        <Chip
+                          label={`${item.price1?.toLocaleString()} ${t.som}`}
+                          size="small"
+                          color="primary"
+                          variant="outlined"
+                          sx={{ flexShrink: 0, fontWeight: 700, bgcolor: "#eff6ff", border: "none", color: "#2563eb", whiteSpace: "nowrap" }}
+                        />
                       </Stack>
 
                       <Stack direction="row" alignItems="center" justifyContent="space-between" mt={1}>
@@ -912,7 +935,8 @@ export default function TelegramDashboard() {
                         </Button>
                       </Stack>
                     </Paper>
-                  ))}
+                  );
+                  })}
                 </Box>
               )}
             </Box>
@@ -945,8 +969,8 @@ export default function TelegramDashboard() {
               }
             }}
           >
-            <Tab label={<Box display="flex" alignItems="center" gap={1}><Typography fontWeight={700}>{t.tabPending}</Typography><Badge badgeContent={pendingBookings.length} color="error" /></Box>} />
-            <Tab label={<Box display="flex" alignItems="center" gap={1}><Typography fontWeight={700}>{t.tabPaid}</Typography><Badge badgeContent={paidBookings.length} color="success" /></Box>} />
+            <Tab label={<Box display="flex" alignItems="center" gap={1} minWidth={0} flex={1}><Typography fontWeight={700} sx={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}>{t.tabPending}</Typography><Badge badgeContent={pendingBookings.length} color="error" /></Box>} />
+            <Tab label={<Box display="flex" alignItems="center" gap={1} minWidth={0} flex={1}><Typography fontWeight={700} sx={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}>{t.tabPaid}</Typography><Badge badgeContent={paidBookings.length} color="success" /></Box>} />
           </Tabs>
 
           {bookingsLoading ? (

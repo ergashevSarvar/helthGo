@@ -120,6 +120,7 @@ const bookingCopy = {
     selectDoctorHint: "Shifokorni tanlang",
     selectTimeHint: "Bu shifokor uchun vaqtlar yo'q",
     selectServiceTypeHint: "Xizmat turini belgilang",
+    selectServiceAndDoctorHint: "Avval xizmat turi va shifokorni tanlang",
     resultsTitle: "Natijalar",
     button: "Брон қилиш",
     months: [
@@ -143,6 +144,7 @@ const bookingCopy = {
     selectDoctorHint: "Выберите врача, чтобы увидеть время",
     selectTimeHint: "Для этого врача нет свободных времен",
     selectServiceTypeHint: "Укажите тип услуги",
+    selectServiceAndDoctorHint: "Сначала укажите тип услуги и выберите врача",
     resultsTitle: "Результаты",
     button: "Записаться",
     months: [
@@ -1196,9 +1198,9 @@ export default function TelegramBooking() {
           {copy.timesLabel}
         </Typography>
 
-        {!lowId ? (
+        {!lowId || !selectedDoctor ? (
           <Typography color="#1d4ed8" fontSize="0.9rem">
-            {t("telegram_booking_select_service_type") || copy.selectServiceTypeHint}
+            {copy.selectServiceAndDoctorHint}
           </Typography>
         ) : displayedTimeOptions.length === 0 ? (
           <Typography color="#1d4ed8" fontSize="0.9rem">
