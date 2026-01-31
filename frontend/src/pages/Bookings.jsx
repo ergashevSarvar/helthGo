@@ -4130,22 +4130,25 @@ export default function Bookings() {
                                             fontFamily: 'monospace',
                                             fontSize: '14px',
                                             lineHeight: '1.4',
+                                            textAlign: 'center',
                                             pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
                                             breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
                                             '@media print': {
                                                 maxWidth: '100%',
                                                 margin: 0,
-                                                fontSize: '11px !important',
-                                                lineHeight: '1.3 !important',
+                                                fontSize: '16px !important',
+                                                fontWeight: '500',
+                                                lineHeight: '1.5 !important',
                                                 pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
                                                 breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
                                                 display: 'block !important',
                                                 visibility: 'visible !important',
+                                                textAlign: 'center !important',
                                             },
                                         }}
                                     >
                                         {/* Header with Date/Time */}
-                                        <Box sx={{ textAlign: 'left', mb: 2, fontSize: '12px' }}>
+                                        <Box sx={{ textAlign: 'center', mb: 2, fontSize: '14px' }}>
                                             {(() => {
                                                 const now = new Date();
                                                 const date = now.toLocaleDateString(checkLocale, {
@@ -4171,29 +4174,16 @@ export default function Bookings() {
                                                     maxWidth: '120px',
                                                     height: 'auto',
                                                     '@media print': {
-                                                        maxWidth: '35mm !important',
-                                                        width: '35mm !important',
+                                                        maxWidth: '45mm !important',
+                                                        width: '45mm !important',
                                                         height: 'auto !important',
                                                     },
                                                 }}
                                             />
                                         </Box>
 
-                                        {/* Clinic Information */}
-                                        <Box sx={{ textAlign: 'center', mb: 2, fontSize: '13px' }}>
-                                            <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
-                                                {t('check_address_line1')}
-                                            </Typography>
-                                            <Typography variant="body2" sx={{ mb: 0.5, fontWeight: 'bold' }}>
-                                                {t('check_address_line2')}
-                                            </Typography>
-                                            <Typography variant="body2">
-                                                {t('check_phone')}: (90) 973 44 43
-                                            </Typography>
-                                        </Box>
-
                                         {/* Separator */}
-                                        <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+                                        <Box sx={{ borderTop: '2px dashed #000', my: 2 }} />
 
                                         {/* Receipt Title */}
                                         <Typography
@@ -4202,30 +4192,36 @@ export default function Bookings() {
                                                 textAlign: 'center',
                                                 fontWeight: 'bold',
                                                 mb: 2,
-                                                fontSize: '16px',
+                                                fontSize: '18px',
+                                                textTransform: 'uppercase'
                                             }}
                                         >
                                             {t('check_title')}
                                         </Typography>
 
                                         {/* Patient Information */}
-                                        <Box sx={{ mb: 2 }}>
-                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                                {t('check_patient')}: {getPatientFullName(checkBooking.patientId)}
+                                        <Box sx={{ mb: 2, textAlign: 'center' }}>
+                                            {/* Identificator */}
+                                            <Typography variant="body1" sx={{ mb: 0.5 }}>
+                                                {i18n.language === 'ru' ? 'Идентификатор' : 'Identifikator'}: <Box component="span" sx={{ fontWeight: 'bold' }}>{checkBooking.unicod || '---'}</Box>
                                             </Typography>
-                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                                {t('check_visit_time')}: {visitTime}
+
+                                            <Typography variant="body1" sx={{ mb: 0.5 }}>
+                                                {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientFullName(checkBooking.patientId)}</Box>
                                             </Typography>
-                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                                {t('check_room')}: {roomText}
+                                            <Typography variant="body1" sx={{ mb: 0.5 }}>
+                                                {t('check_visit_time')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{visitTime}</Box>
                                             </Typography>
-                                            <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                                {t('check_doctor')}: {getDoctorFullName(item.doctorId)}
+                                            <Typography variant="body1" sx={{ mb: 0.5 }}>
+                                                {t('check_room')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{roomText}</Box>
+                                            </Typography>
+                                            <Typography variant="body1" sx={{ mb: 0.5 }}>
+                                                {t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getDoctorFullName(item.doctorId)}</Box>
                                             </Typography>
                                         </Box>
 
                                         {/* Separator */}
-                                        <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+                                        <Box sx={{ borderTop: '2px dashed #000', my: 2 }} />
 
                                         {/* Service Table Header */}
                                         <Box
@@ -4234,13 +4230,13 @@ export default function Bookings() {
                                                 justifyContent: 'space-between',
                                                 mb: 1,
                                                 fontWeight: 'bold',
-                                                fontSize: '13px',
+                                                fontSize: '14px',
                                             }}
                                         >
                                             <Typography variant="body2" sx={{ width: '40px' }}>{t('check_service_no')}</Typography>
-                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>{t('check_service')}</Typography>
-                                            <Typography variant="body2" sx={{ width: '100px', textAlign: 'center' }}>{t('check_room_col')}</Typography>
-                                            <Typography variant="body2" sx={{ width: '150px', textAlign: 'right' }}>{t('check_price')}</Typography>
+                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'center', ml: 1 }}>{t('check_service')}</Typography>
+                                            {/* Room column removed as requested */}
+                                            <Typography variant="body2" sx={{ width: '100px', textAlign: 'right' }}>{t('check_price')}</Typography>
                                         </Box>
 
                                         <Box
@@ -4248,7 +4244,7 @@ export default function Bookings() {
                                                 display: 'flex',
                                                 justifyContent: 'space-between',
                                                 mb: 1,
-                                                fontSize: '12px',
+                                                fontSize: '14px',
                                                 '@media print': {
                                                     display: 'flex !important',
                                                     visibility: 'visible !important',
@@ -4256,22 +4252,20 @@ export default function Bookings() {
                                             }}
                                         >
                                             <Typography variant="body2" sx={{ width: '30px' }}>1</Typography>
-                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 1 }}>
+                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'center', ml: 1, fontWeight: 'bold' }}>
                                                 {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
                                             </Typography>
-                                            <Typography variant="body2" sx={{ width: '70px', textAlign: 'center' }}>
-                                                {roomText}
-                                            </Typography>
+                                            {/* Room column removed */}
                                             <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>
                                                 {item.price ? item.price.toLocaleString() : '0'}
                                             </Typography>
                                         </Box>
 
                                         {/* Separator */}
-                                        <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
+                                        <Box sx={{ borderTop: '2px dashed #000', my: 2 }} />
 
                                         {/* Total */}
-                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '14px' }}>
+                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '16px' }}>
                                             <Typography variant="body2">{t('check_total')}:</Typography>
                                             <Typography variant="body2">
                                                 {item.price ? item.price.toLocaleString() : '0'} {t('sum')}

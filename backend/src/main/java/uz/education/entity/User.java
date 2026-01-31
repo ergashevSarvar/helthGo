@@ -77,7 +77,7 @@ public class User extends AbstractAuditingEntity implements UserDetails {
 
     @Column(name = "user_type", length = 50)
     @Builder.Default
-    private String userType = "user";
+    private String userType = "patient";
 
     @Column(name = "gender", length = 20)
     @Builder.Default

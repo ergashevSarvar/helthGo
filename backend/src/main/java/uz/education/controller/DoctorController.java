@@ -220,6 +220,7 @@ public class DoctorController {
         map.put("pinfl", user.getPinfl());
         map.put("userType", user.getUserType());
         map.put("doctorType", user.getDoctorType()); // Added doctorType
+        map.put("room", user.getRoom());
         map.put("description", user.getDescription());
         map.put("lang", user.getLang());
         map.put("passwordOpen", user.getPasswordOpen());

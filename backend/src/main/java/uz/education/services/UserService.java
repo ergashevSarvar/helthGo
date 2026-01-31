@@ -544,7 +544,7 @@ public class UserService implements UserDetailsService {
             // Encode password for storage
             user.setPassword(passwordEncoder.encode(plainPassword));
             user.setId(null);
-            user.setUserType(user.getUserType() != null ? user.getUserType() : "user");
+            user.setUserType(user.getUserType() != null ? user.getUserType() : "patient");
             user.setGender(user.getGender() != null ? convertGenderToDatabase(user.getGender()) : "");
             user.setSmena(user.getSmena() != null ? user.getSmena() : "day");
             user.setDoctorType(user.getDoctorType() != null ? user.getDoctorType() : "hybrid");
