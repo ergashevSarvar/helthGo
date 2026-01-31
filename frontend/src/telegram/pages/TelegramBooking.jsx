@@ -305,18 +305,23 @@ export default function TelegramBooking() {
   const trimmedSearch = search.trim();
   const isSearchActive = trimmedSearch.length >= 2;
 
+  // ESA-777: vaqtinchalik – "Mavjud vaqtlar" barcha xizmatlar va doktorlarda bo'sh chiqishi uchun.
+  // Keyinchalik quyidagi kodni qayta ishga tushirish kerak (commentdan chiqarib qo'yish).
   const availableTimeOptions = useMemo(() => {
-    const slotSet = new Set();
-    (availableTimesFromApi || []).forEach((slot) => slot && slotSet.add(slot));
-    doctors.forEach((doc) => {
-      (doc?.availableTimes || []).forEach((slot) => slotSet.add(slot));
-    });
-    return Array.from(slotSet).sort((a, b) => {
-      const aMinutes = slotToMinutes(a);
-      const bMinutes = slotToMinutes(b);
-      if (aMinutes === null || bMinutes === null) return (a || "").localeCompare(b || "");
-      return aMinutes - bMinutes;
-    });
+    // ESA-777 START – vaqtinchalik hech qanday vaqt ko'rsatilmasin
+    return [];
+    // ESA-777 END – asl mantiq (qayta yoqish uchun commentdan chiqaring):
+    // const slotSet = new Set();
+    // (availableTimesFromApi || []).forEach((slot) => slot && slotSet.add(slot));
+    // doctors.forEach((doc) => {
+    //   (doc?.availableTimes || []).forEach((slot) => slotSet.add(slot));
+    // });
+    // return Array.from(slotSet).sort((a, b) => {
+    //   const aMinutes = slotToMinutes(a);
+    //   const bMinutes = slotToMinutes(b);
+    //   if (aMinutes === null || bMinutes === null) return (a || "").localeCompare(b || "");
+    //   return aMinutes - bMinutes;
+    // });
   }, [doctors, availableTimesFromApi]);
 
   // Bugun tanlanganida: faqat hozirgi vaqt + 30 daqiqadan keyingi vaqtlar ko‘rinadi
@@ -1263,8 +1268,9 @@ export default function TelegramBooking() {
             </Typography>
 
             {displayedTimeOptions.length === 0 ? (
+              // ESA-777: vaqtinchalik static matn; keyinchalik asl copy.noSlots ga qaytarish mumkin
               <Typography color="#1d4ed8" fontSize="0.95rem">
-                {copy.noSlots}
+                VAQT TOPILMADI
               </Typography>
             ) : (
               <Box
