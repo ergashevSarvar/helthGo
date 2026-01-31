@@ -1149,6 +1149,12 @@ public class BookingService {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm"); // 24 hourly format
 
         while (currentTime.isBefore(adjustedEndTime)) {
+            // Skip slots that have already passed for today
+            if (date.equals(LocalDate.now()) && currentTime.isBefore(LocalTime.now())) {
+                currentTime = currentTime.plusMinutes(25);
+                continue;
+            }
+
             // Skip lunch break (13:00-14:00) - no appointments during this time
             if ((currentTime.equals(lunchStart) || currentTime.isAfter(lunchStart)) &&
                     currentTime.isBefore(lunchEnd)) {
@@ -1359,6 +1365,12 @@ public class BookingService {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm"); // 24 hourly format
 
         while (currentTime.isBefore(adjustedEndTime)) {
+            // Skip slots that have already passed for today
+            if (date.equals(LocalDate.now()) && currentTime.isBefore(LocalTime.now())) {
+                currentTime = currentTime.plusMinutes(25);
+                continue;
+            }
+
             // Skip lunch break (13:00-14:00) - no appointments during this time
             if ((currentTime.equals(lunchStart) || currentTime.isAfter(lunchStart)) &&
                     currentTime.isBefore(lunchEnd)) {

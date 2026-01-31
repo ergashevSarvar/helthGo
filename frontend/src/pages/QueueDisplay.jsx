@@ -87,7 +87,7 @@ export default function QueueDisplay() {
     const [doctors, setDoctors] = useState([]);
     const [patients, setPatients] = useState([]);
     const statsAnimationRef = useRef(null);
-    const fetchBookingsRef = useRef(() => {});
+    const fetchBookingsRef = useRef(() => { });
     const stompClientRef = useRef(null);
 
     // Get current user for filtering
@@ -171,7 +171,7 @@ export default function QueueDisplay() {
         try {
             // Only show loading on initial load, not on auto-refresh
             if (!isAutoRefresh) {
-            setLoading(true);
+                setLoading(true);
             }
 
             // Ensure categories and users are loaded - fetch fresh data
@@ -226,34 +226,34 @@ export default function QueueDisplay() {
                 // Find categories by ID with flexible type comparison
                 const topCategory = currentCategories.topCategories.find(tc => {
                     if (!tc || !tc.id || !booking.topCategoryId) return false;
-                    return tc.id === booking.topCategoryId || 
-                           Number(tc.id) === Number(booking.topCategoryId) ||
-                           String(tc.id) === String(booking.topCategoryId);
+                    return tc.id === booking.topCategoryId ||
+                        Number(tc.id) === Number(booking.topCategoryId) ||
+                        String(tc.id) === String(booking.topCategoryId);
                 });
-                
+
                 const category = currentCategories.categories.find(c => {
                     if (!c || !c.id || !booking.categoryId) return false;
-                    return c.id === booking.categoryId || 
-                           Number(c.id) === Number(booking.categoryId) ||
-                           String(c.id) === String(booking.categoryId);
+                    return c.id === booking.categoryId ||
+                        Number(c.id) === Number(booking.categoryId) ||
+                        String(c.id) === String(booking.categoryId);
                 });
-                
+
                 const lowCategory = currentCategories.lowCategories.find(lc => {
                     if (!lc || !lc.id || !booking.lowCategoryId) return false;
-                    return lc.id === booking.lowCategoryId || 
-                           Number(lc.id) === Number(booking.lowCategoryId) ||
-                           String(lc.id) === String(booking.lowCategoryId);
+                    return lc.id === booking.lowCategoryId ||
+                        Number(lc.id) === Number(booking.lowCategoryId) ||
+                        String(lc.id) === String(booking.lowCategoryId);
                 });
 
                 // Get names based on current language
                 const isRu = i18n.language === 'ru';
-                const topCategoryName = topCategory 
+                const topCategoryName = topCategory
                     ? (isRu ? (topCategory.nameRu || topCategory.nameUz || '') : (topCategory.nameUz || topCategory.nameRu || ''))
                     : t('queue_unknown');
-                const categoryName = category 
+                const categoryName = category
                     ? (isRu ? (category.nameRu || category.nameUz || '') : (category.nameUz || category.nameRu || ''))
                     : t('queue_unknown');
-                const lowCategoryName = lowCategory 
+                const lowCategoryName = lowCategory
                     ? (isRu ? (lowCategory.nameRu || lowCategory.nameUz || '') : (lowCategory.nameUz || lowCategory.nameRu || ''))
                     : t('queue_unknown');
 
@@ -267,7 +267,7 @@ export default function QueueDisplay() {
 
             // Filter only paid bookings (status_payment = 1) and status === 0 (In Queue)
             bookingData = bookingData.filter(booking => booking.status === 0 && booking.statusPayment === 1);
-            
+
             // Filter out bookings where start_time is in the past (before current time)
             const currentTime = new Date();
             bookingData = bookingData.filter(booking => {
@@ -327,7 +327,7 @@ export default function QueueDisplay() {
         } finally {
             // Only set loading to false on initial load
             if (!isAutoRefresh) {
-            setLoading(false);
+                setLoading(false);
             }
         }
     }, [categories, doctors, patients, userData, i18n.language, t, isInitialLoad]);
@@ -339,7 +339,7 @@ export default function QueueDisplay() {
     useEffect(() => {
         // Set favicon
         setFavicon('/logo_main.png');
-        
+
         const loadData = async () => {
             await Promise.all([
                 fetchCategories(),
@@ -348,9 +348,9 @@ export default function QueueDisplay() {
             // Fetch bookings after categories and users are loaded
             await fetchBookings(false);
         };
-        
+
         loadData();
-        
+
         return () => {
             if (statsAnimationRef.current) {
                 cancelAnimationFrame(statsAnimationRef.current);
@@ -444,9 +444,9 @@ export default function QueueDisplay() {
         if (!doctorId) return t('queue_unknown');
         const doctor = doctors.find(d => {
             if (!d || !d.id) return false;
-            return d.id === doctorId || 
-                   String(d.id).toLowerCase() === String(doctorId).toLowerCase() ||
-                   String(d.id).trim() === String(doctorId).trim();
+            return d.id === doctorId ||
+                String(d.id).toLowerCase() === String(doctorId).toLowerCase() ||
+                String(d.id).trim() === String(doctorId).trim();
         });
         if (doctor) {
             return [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || t('queue_unknown');
@@ -458,9 +458,9 @@ export default function QueueDisplay() {
         if (!patientId) return t('queue_unknown');
         const patient = patients.find(p => {
             if (!p || !p.id) return false;
-            return p.id === patientId || 
-                   String(p.id).toLowerCase() === String(patientId).toLowerCase() ||
-                   String(p.id).trim() === String(patientId).trim();
+            return p.id === patientId ||
+                String(p.id).toLowerCase() === String(patientId).toLowerCase() ||
+                String(p.id).trim() === String(patientId).trim();
         });
         if (patient) {
             return [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ') || t('queue_unknown');
@@ -493,73 +493,73 @@ export default function QueueDisplay() {
     const StatCard = ({ titleKey, value, color = 'primary' }) => {
         const title = t(titleKey);
         return (
-        <Card sx={{
-            background: isDark ? hexToRgba(theme.colors.primary, 0.05) : 'rgba(255, 255, 255, 0.8)',
-            backdropFilter: 'blur(20px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-            color: isDark ? '#ffffff' : '#333',
-            borderRadius: 3,
-            boxShadow: isDark 
-                ? `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.1)}` 
-                : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.08)}`,
-            border: isDark 
-                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
-                : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-            transition: 'all 0.3s ease',
-            '&:hover': {
-                transform: 'translateY(-4px)',
-                boxShadow: isDark 
-                    ? `0px 8px 24px ${hexToRgba(theme.colors.primary, 0.2)}` 
-                    : `0px 8px 24px ${hexToRgba(theme.colors.primary, 0.15)}`,
-                background: isDark ? hexToRgba(theme.colors.primary, 0.08) : 'rgba(255, 255, 255, 0.95)',
-            },
-        }}>
-            <CardContent sx={{
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'flex-start',
-                p: 3,
-                gap: 2,
-                minHeight: 'auto',
+            <Card sx={{
+                background: isDark ? hexToRgba(theme.colors.primary, 0.05) : 'rgba(255, 255, 255, 0.8)',
+                backdropFilter: 'blur(20px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                color: isDark ? '#ffffff' : '#333',
+                borderRadius: 3,
+                boxShadow: isDark
+                    ? `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.1)}`
+                    : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.08)}`,
+                border: isDark
+                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                    : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                    transform: 'translateY(-4px)',
+                    boxShadow: isDark
+                        ? `0px 8px 24px ${hexToRgba(theme.colors.primary, 0.2)}`
+                        : `0px 8px 24px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                    background: isDark ? hexToRgba(theme.colors.primary, 0.08) : 'rgba(255, 255, 255, 0.95)',
+                },
             }}>
-                {getCardIcon(titleKey)}
-                <Box sx={{
+                <CardContent sx={{
                     display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                    alignItems: 'flex-start',
-                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'flex-start',
+                    p: 3,
+                    gap: 2,
+                    minHeight: 'auto',
                 }}>
-                    <Typography variant="h4" component="div" sx={{
-                        fontWeight: 700,
-                        mb: 0.5,
-                        color: isDark ? '#ffffff' : '#1a1a1a',
-                        lineHeight: 1.2,
-                        transition: 'all 0.3s ease-in-out'
+                    {getCardIcon(titleKey)}
+                    <Box sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'center',
+                        alignItems: 'flex-start',
+                        flex: 1,
                     }}>
-                        {loading && isInitialLoad ? <CircularProgress size={24} /> : `${value} ta`}
-                    </Typography>
-                    <Typography variant="body2" sx={{ 
-                        fontSize: '0.875rem', 
-                        fontWeight: 600, 
-                        color: isDark ? 'rgba(255, 255, 255, 0.7)' : '#666',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                    }}>
-                        {title.toUpperCase()}
-                    </Typography>
-                </Box>
-            </CardContent>
-        </Card>
+                        <Typography variant="h4" component="div" sx={{
+                            fontWeight: 700,
+                            mb: 0.5,
+                            color: isDark ? '#ffffff' : '#1a1a1a',
+                            lineHeight: 1.2,
+                            transition: 'all 0.3s ease-in-out'
+                        }}>
+                            {loading && isInitialLoad ? <CircularProgress size={24} /> : `${value} ta`}
+                        </Typography>
+                        <Typography variant="body2" sx={{
+                            fontSize: '0.875rem',
+                            fontWeight: 600,
+                            color: isDark ? 'rgba(255, 255, 255, 0.7)' : '#666',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px',
+                        }}>
+                            {title.toUpperCase()}
+                        </Typography>
+                    </Box>
+                </CardContent>
+            </Card>
         );
     };
 
     return (
         <Box sx={{
             minHeight: '100vh',
-            background: isDark 
-                ? theme.colors.background 
+            background: isDark
+                ? theme.colors.background
                 : `linear-gradient(135deg, ${theme.colors.background} 0%, ${theme.colors.background} 50%, ${theme.colors.background} 100%)`,
             display: 'flex',
             flexDirection: 'column',
@@ -582,20 +582,20 @@ export default function QueueDisplay() {
             }
         }}>
             {/* AppBar with Glassmorphism */}
-            <AppBar 
-                position="static" 
+            <AppBar
+                position="static"
                 elevation={0}
                 sx={{
-                    background: isDark 
-                        ? 'rgba(26, 26, 26, 0.8)' 
+                    background: isDark
+                        ? 'rgba(26, 26, 26, 0.8)'
                         : 'rgba(255, 255, 255, 0.7)',
                     backdropFilter: 'blur(20px) saturate(180%)',
                     WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                    boxShadow: isDark 
-                        ? '0px 2px 10px rgba(0, 0, 0, 0.3)' 
+                    boxShadow: isDark
+                        ? '0px 2px 10px rgba(0, 0, 0, 0.3)'
                         : `0px 2px 10px ${hexToRgba(theme.colors.primary, 0.08)}`,
-                    borderBottom: isDark 
-                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                    borderBottom: isDark
+                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
                         : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                     margin: 0,
                     padding: 0,
@@ -604,9 +604,9 @@ export default function QueueDisplay() {
                     zIndex: 1,
                 }}
             >
-                <Toolbar sx={{ 
-                    justifyContent: 'space-between', 
-                    px: 3, 
+                <Toolbar sx={{
+                    justifyContent: 'space-between',
+                    px: 3,
                     py: 2,
                     minHeight: 'auto !important',
                     margin: 0,
@@ -630,11 +630,11 @@ export default function QueueDisplay() {
                             >
                                 Hadicha Medical
                             </Typography>
-                            <Typography 
-                                variant="h5" 
-                                sx={{ 
-                                    color: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)', 
-                                    fontWeight: 'bold' 
+                            <Typography
+                                variant="h5"
+                                sx={{
+                                    color: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                                    fontWeight: 'bold'
                                 }}
                             >
                                 |
@@ -672,17 +672,17 @@ export default function QueueDisplay() {
             <Box sx={{
                 mx: 2,
                 my: 3,
-                background: isDark 
-                    ? hexToRgba(theme.colors.primary, 0.03) 
+                background: isDark
+                    ? hexToRgba(theme.colors.primary, 0.03)
                     : 'rgba(255, 255, 255, 0.8)',
                 backdropFilter: 'blur(20px) saturate(180%)',
                 WebkitBackdropFilter: 'blur(20px) saturate(180%)',
                 borderRadius: 3,
-                boxShadow: isDark 
-                    ? `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.1)}` 
+                boxShadow: isDark
+                    ? `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.1)}`
                     : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.08)}`,
-                border: isDark 
-                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
+                border: isDark
+                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
                     : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                 overflow: 'hidden',
                 position: 'relative',
@@ -722,229 +722,215 @@ export default function QueueDisplay() {
                     </Grid>
 
                     {/* Bookings Table */}
-                <TableContainer
-                    component={Paper}
-                    elevation={0}
-                    sx={{
-                        borderRadius: 2,
-                        boxShadow: isDark 
-                            ? `0px 2px 8px ${hexToRgba(theme.colors.primary, 0.1)}` 
-                            : `0px 2px 8px ${hexToRgba(theme.colors.primary, 0.06)}`,
-                        background: isDark 
-                            ? hexToRgba(theme.colors.primary, 0.02) 
-                            : 'rgba(255, 255, 255, 0.6)',
-                        backdropFilter: 'blur(10px)',
-                        WebkitBackdropFilter: 'blur(10px)',
-                        border: isDark 
-                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` 
-                            : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-                    }}
-                >
-                    <Table>
-                        <TableHead>
-                            <TableRow sx={{ 
-                                backgroundColor: isDark 
-                                    ? hexToRgba(theme.colors.primary, 0.1) 
-                                    : hexToRgba(theme.colors.primary, 0.05),
-                                borderBottom: isDark 
-                                    ? `2px solid ${hexToRgba(theme.colors.primary, 0.3)}` 
-                                    : `2px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
-                            }}>
-                                <TableCell sx={{ 
-                                    fontWeight: 700, 
-                                    fontSize: '1rem', 
-                                    width: '80px', 
-                                    textAlign: 'center',
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                    <TableContainer
+                        component={Paper}
+                        elevation={0}
+                        sx={{
+                            borderRadius: 2,
+                            boxShadow: isDark
+                                ? `0px 2px 8px ${hexToRgba(theme.colors.primary, 0.1)}`
+                                : `0px 2px 8px ${hexToRgba(theme.colors.primary, 0.06)}`,
+                            background: isDark
+                                ? hexToRgba(theme.colors.primary, 0.02)
+                                : 'rgba(255, 255, 255, 0.6)',
+                            backdropFilter: 'blur(10px)',
+                            WebkitBackdropFilter: 'blur(10px)',
+                            border: isDark
+                                ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                                : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                        }}
+                    >
+                        <Table>
+                            <TableHead>
+                                <TableRow sx={{
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.primary, 0.1)
+                                        : hexToRgba(theme.colors.primary, 0.05),
+                                    borderBottom: isDark
+                                        ? `2px solid ${hexToRgba(theme.colors.primary, 0.3)}`
+                                        : `2px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                 }}>
-                                    {t('queue_table_number')}
-                                </TableCell>
-                                <TableCell sx={{ 
-                                    fontWeight: 700, 
-                                    fontSize: '1rem',
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                }}>
-                                    {t('queue_table_patient')}
-                                </TableCell>
-                                <TableCell sx={{ 
-                                    fontWeight: 700, 
-                                    fontSize: '1rem',
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                }}>
-                                    {t('queue_table_doctor')}
-                                </TableCell>
-                                <TableCell sx={{ 
-                                    fontWeight: 700, 
-                                    fontSize: '1rem',
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                }}>
-                                    {t('queue_table_top_category')}
-                                </TableCell>
-                                <TableCell sx={{ 
-                                    fontWeight: 700, 
-                                    fontSize: '1rem',
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                }}>
-                                    {t('queue_table_low_category')}
-                                </TableCell>
-                                <TableCell sx={{
-                                    fontWeight: 700,
-                                    fontSize: '1rem',
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                }}>
-                                    {t('queue_table_status')}
-                                </TableCell>
-                                <TableCell sx={{ 
-                                    fontWeight: 700, 
-                                    fontSize: '1rem',
-                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                }}>
-                                    {t('queue_table_booking_time')}
-                                </TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {loading ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
-                                        <CircularProgress size={50} sx={{ color: theme.colors.primary }} />
-                                        <Typography 
-                                            variant="h6" 
-                                            sx={{ 
-                                                mt: 2,
-                                                color: isDark ? '#ffffff' : '#1a1a1a',
-                                                fontWeight: 600,
-                                            }}
-                                        >
-                                            {t('queue_loading')}
-                                        </Typography>
+                                    <TableCell sx={{
+                                        fontWeight: 700,
+                                        fontSize: '1rem',
+                                        width: '80px',
+                                        textAlign: 'center',
+                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                    }}>
+                                        {t('queue_table_number')}
+                                    </TableCell>
+                                    <TableCell sx={{
+                                        fontWeight: 700,
+                                        fontSize: '1rem',
+                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                    }}>
+                                        {t('queue_table_patient')}
+                                    </TableCell>
+                                    <TableCell sx={{
+                                        fontWeight: 700,
+                                        fontSize: '1rem',
+                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                    }}>
+                                        {t('queue_table_doctor')}
+                                    </TableCell>
+                                    <TableCell sx={{
+                                        fontWeight: 700,
+                                        fontSize: '1rem',
+                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                    }}>
+                                        {t('queue_table_top_category')}
+                                    </TableCell>
+                                    <TableCell sx={{
+                                        fontWeight: 700,
+                                        fontSize: '1rem',
+                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                    }}>
+                                        {t('queue_table_low_category')}
+                                    </TableCell>
+                                    <TableCell sx={{
+                                        fontWeight: 700,
+                                        fontSize: '1rem',
+                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                    }}>
+                                        {t('queue_table_status')}
                                     </TableCell>
                                 </TableRow>
-                            ) : bookings.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
-                                        <Typography 
-                                            variant="h6" 
-                                            sx={{ 
-                                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                                fontWeight: 500,
-                                            }}
-                                        >
-                                            {t('queue_no_data')}
-                                        </Typography>
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                bookings.map((booking, rowIndex) => (
-                                    <Grow
-                                        key={booking.id}
-                                        in={true}
-                                        timeout={500}
-                                        style={{ transformOrigin: '0 0 0' }}
-                                    >
-                                        <TableRow
-                                        sx={{
-                                            '&:nth-of-type(odd)': {
-                                                backgroundColor: isDark 
-                                                    ? hexToRgba(theme.colors.primary, 0.03) 
-                                                    : hexToRgba(theme.colors.primary, 0.02),
-                                            },
-                                            '&:hover': {
-                                                backgroundColor: isDark 
-                                                    ? hexToRgba(theme.colors.primary, 0.08) 
-                                                    : hexToRgba(theme.colors.primary, 0.05),
-                                            },
-                                            transition: 'background-color 0.2s ease',
-                                                ...(newBookingIds.has(booking.id) && {
-                                                    backgroundColor: isDark 
-                                                        ? hexToRgba('#388e3c', 0.2) + ' !important'
-                                                        : '#e8f5e8 !important',
-                                                    animation: 'newBookingHighlight 3s ease-in-out',
-                                                    '@keyframes newBookingHighlight': {
-                                                        '0%': { 
-                                                            backgroundColor: isDark 
-                                                                ? hexToRgba('#388e3c', 0.2)
-                                                                : '#e8f5e8' 
-                                                        },
-                                                        '50%': { 
-                                                            backgroundColor: isDark 
-                                                                ? hexToRgba('#388e3c', 0.3)
-                                                                : '#c8e6c9' 
-                                                        },
-                                                        '100%': { 
-                                                            backgroundColor: isDark 
-                                                                ? hexToRgba(theme.colors.primary, 0.03)
-                                                                : hexToRgba(theme.colors.primary, 0.02) 
-                                                        },
-                                                    },
-                                                }),
-                                        }}
-                                    >
-                                        <TableCell sx={{ 
-                                            fontSize: '1rem', 
-                                            py: 2, 
-                                            fontWeight: 600, 
-                                            textAlign: 'center',
-                                            color: isDark ? '#ffffff' : '#1a1a1a',
-                                        }}>
-                                            {rowIndex + 1}
-                                        </TableCell>
-                                        <TableCell sx={{ 
-                                            fontSize: '0.95rem', 
-                                            py: 2,
-                                            color: isDark ? '#ffffff' : '#1a1a1a',
-                                        }}>
-                                            {getPatientName(booking.patientId)}
-                                        </TableCell>
-                                        <TableCell sx={{ 
-                                            fontSize: '0.95rem', 
-                                            py: 2,
-                                            color: isDark ? '#ffffff' : '#1a1a1a',
-                                        }}>
-                                            {getDoctorName(booking.doctorId)}
-                                        </TableCell>
-                                        <TableCell sx={{ 
-                                            fontSize: '0.95rem', 
-                                            py: 2,
-                                            color: isDark ? '#ffffff' : '#1a1a1a',
-                                        }}>
-                                            {booking.topCategoryName}
-                                        </TableCell>
-                                        <TableCell sx={{ 
-                                            fontSize: '0.95rem', 
-                                            py: 2,
-                                            color: isDark ? '#ffffff' : '#1a1a1a',
-                                        }}>
-                                            {booking.lowCategoryName}
-                                        </TableCell>
-                                        <TableCell sx={{ py: 2 }}>
-                                            <Chip
-                                                label={getStatusText(booking)}
-                                                color={getStatusColor(booking)}
+                            </TableHead>
+                            <TableBody>
+                                {loading ? (
+                                    <TableRow>
+                                        <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                                            <CircularProgress size={50} sx={{ color: theme.colors.primary }} />
+                                            <Typography
+                                                variant="h6"
                                                 sx={{
-                                                    fontSize: '0.875rem',
+                                                    mt: 2,
+                                                    color: isDark ? '#ffffff' : '#1a1a1a',
                                                     fontWeight: 600,
-                                                    px: 2,
-                                                    py: 0.5,
                                                 }}
-                                            />
-                                        </TableCell>
-                                        <TableCell sx={{ 
-                                            fontSize: '0.95rem', 
-                                            py: 2,
-                                            color: isDark ? '#ffffff' : '#1a1a1a',
-                                        }}>
-                                            {formatDateTime(booking.startTime)}
+                                            >
+                                                {t('queue_loading')}
+                                            </Typography>
                                         </TableCell>
                                     </TableRow>
-                                    </Grow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                                ) : bookings.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                                            <Typography
+                                                variant="h6"
+                                                sx={{
+                                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                                    fontWeight: 500,
+                                                }}
+                                            >
+                                                {t('queue_no_data')}
+                                            </Typography>
+                                        </TableCell>
+                                    </TableRow>
+                                ) : (
+                                    bookings.map((booking, rowIndex) => (
+                                        <Grow
+                                            key={booking.id}
+                                            in={true}
+                                            timeout={500}
+                                            style={{ transformOrigin: '0 0 0' }}
+                                        >
+                                            <TableRow
+                                                sx={{
+                                                    '&:nth-of-type(odd)': {
+                                                        backgroundColor: isDark
+                                                            ? hexToRgba(theme.colors.primary, 0.03)
+                                                            : hexToRgba(theme.colors.primary, 0.02),
+                                                    },
+                                                    '&:hover': {
+                                                        backgroundColor: isDark
+                                                            ? hexToRgba(theme.colors.primary, 0.08)
+                                                            : hexToRgba(theme.colors.primary, 0.05),
+                                                    },
+                                                    transition: 'background-color 0.2s ease',
+                                                    ...(newBookingIds.has(booking.id) && {
+                                                        backgroundColor: isDark
+                                                            ? hexToRgba('#388e3c', 0.2) + ' !important'
+                                                            : '#e8f5e8 !important',
+                                                        animation: 'newBookingHighlight 3s ease-in-out',
+                                                        '@keyframes newBookingHighlight': {
+                                                            '0%': {
+                                                                backgroundColor: isDark
+                                                                    ? hexToRgba('#388e3c', 0.2)
+                                                                    : '#e8f5e8'
+                                                            },
+                                                            '50%': {
+                                                                backgroundColor: isDark
+                                                                    ? hexToRgba('#388e3c', 0.3)
+                                                                    : '#c8e6c9'
+                                                            },
+                                                            '100%': {
+                                                                backgroundColor: isDark
+                                                                    ? hexToRgba(theme.colors.primary, 0.03)
+                                                                    : hexToRgba(theme.colors.primary, 0.02)
+                                                            },
+                                                        },
+                                                    }),
+                                                }}
+                                            >
+                                                <TableCell sx={{
+                                                    fontSize: '1rem',
+                                                    py: 2,
+                                                    fontWeight: 600,
+                                                    textAlign: 'center',
+                                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                                }}>
+                                                    {rowIndex + 1}
+                                                </TableCell>
+                                                <TableCell sx={{
+                                                    fontSize: '0.95rem',
+                                                    py: 2,
+                                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                                }}>
+                                                    {getPatientName(booking.patientId)}
+                                                </TableCell>
+                                                <TableCell sx={{
+                                                    fontSize: '0.95rem',
+                                                    py: 2,
+                                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                                }}>
+                                                    {getDoctorName(booking.doctorId)}
+                                                </TableCell>
+                                                <TableCell sx={{
+                                                    fontSize: '0.95rem',
+                                                    py: 2,
+                                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                                }}>
+                                                    {booking.topCategoryName}
+                                                </TableCell>
+                                                <TableCell sx={{
+                                                    fontSize: '0.95rem',
+                                                    py: 2,
+                                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                                }}>
+                                                    {booking.lowCategoryName}
+                                                </TableCell>
+                                                <TableCell sx={{ py: 2 }}>
+                                                    <Chip
+                                                        label={getStatusText(booking)}
+                                                        color={getStatusColor(booking)}
+                                                        sx={{
+                                                            fontSize: '0.875rem',
+                                                            fontWeight: 600,
+                                                            px: 2,
+                                                            py: 0.5,
+                                                        }}
+                                                    />
+                                                </TableCell>
+                                            </TableRow>
+                                        </Grow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </TableContainer>
+                </Box>
             </Box>
-        </Box>
-        </Box>
+        </Box >
     );
 }

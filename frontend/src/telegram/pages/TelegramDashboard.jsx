@@ -16,7 +16,6 @@ import {
   Tab,
   Badge,
   Chip,
-  Dialog,
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import ArrowForwardIosRoundedIcon from "@mui/icons-material/ArrowForwardIosRounded";
@@ -30,9 +29,6 @@ import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import FormatListBulletedRoundedIcon from '@mui/icons-material/FormatListBulletedRounded';
 import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded';
-import ListAltRoundedIcon from '@mui/icons-material/ListAltRounded';
-import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 
 import { QRCodeCanvas } from "qrcode.react";
 import { useNavigate } from "react-router-dom";
@@ -245,67 +241,6 @@ const DeleteConfirmModal = ({ open, onClose, onConfirm, booking }) => {
   );
 };
 
-// ===================== COUNTDOWN =====================
-const NearestBookingCountdown = ({ booking, lang, setQrOpen, setQrId }) => {
-  const calculateTimeLeft = useCallback(() => {
-    const diff = new Date(booking.startTime) - new Date();
-    if (diff <= 0) return { expired: true };
-    const days = Math.floor(diff / 86400000);
-    const hours = Math.floor((diff % 86400000) / 3600000);
-    const minutes = Math.floor((diff % 3600000) / 60000);
-    const seconds = Math.floor((diff % 60000) / 1000);
-    return { days, hours, minutes, seconds };
-  }, [booking.startTime]);
-
-  const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
-  useEffect(() => {
-    const t = setInterval(() => setTimeLeft(calculateTimeLeft()), 1000);
-    return () => clearInterval(t);
-  }, [calculateTimeLeft]);
-
-  const doctorName = booking.doctor ? `${booking.doctor.lastname} ${booking.doctor.firstname}` : "Shifokor";
-  const categories = booking.categories || {};
-  const langKey = lang === "uz" ? "nameUz" : "nameRu";
-  const topCat = categories.topCategory?.[langKey];
-  const lowCat = categories.lowCategory?.[langKey];
-  const date = new Date(booking.startTime).toLocaleDateString("uz-UZ", { day: "2-digit", month: "2-digit", year: "numeric" });
-  const time = new Date(booking.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const priceText = `${Number(booking.price).toLocaleString()} so'm`;
-
-  return (
-    <>
-      <Typography textAlign="center" fontWeight={900} fontSize="1rem" color="#0f172a" mb={1.2}>{lang === "uz" ? "Eng yaqin qabulingiz" : "Ближайший приём"}</Typography>
-      <Paper sx={{ borderRadius: "20px", border: "1.8px solid #dbeafe", backgroundColor: "#ffffff", boxShadow: "0 10px 25px rgba(180,200,255,0.45)", p: 2.2, mb: 2 }}>
-        <Stack direction="row" alignItems="center" spacing={2} mb={1.5}>
-          <Avatar sx={{ width: 54, height: 54, bgcolor: "#e0f2fe", color: "#0284c7", fontWeight: 900 }}>{doctorName[0]}</Avatar>
-          <Box flex={1} minWidth={0}>
-            <Typography fontWeight={900} fontSize="1.15rem" color="#1e293b" sx={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{doctorName}</Typography>
-            <Typography fontSize="0.87rem" color="#64748b" sx={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lang === "ru" ? booking.specialityNameRu : booking.specialityNameUz}</Typography>
-          </Box>
-          <IconButton onClick={(e) => { e.stopPropagation(); setQrId(booking.id); setQrOpen(true); }} sx={{ width: 48, height: 48, bgcolor: "rgba(34, 197, 94, 0.1)", border: "1.8px solid rgba(34, 197, 94, 0.25)", color: "#16a34a", borderRadius: "14px" }}>
-            <QrCode2RoundedIcon sx={{ fontSize: 26 }} />
-          </IconButton>
-        </Stack>
-        <Box mb={1}>
-          <Box sx={{ display: "flex", alignItems: "center", fontSize: "0.85rem", color: "#64748b", gap: "6px" }}>
-            <CalendarMonthRoundedIcon sx={{ fontSize: 16 }} /><span>{date}</span><span style={{ opacity: 0.6 }}>•</span>
-            <AccessTimeRoundedIcon sx={{ fontSize: 16 }} /><span>{time}</span><span style={{ opacity: 0.6 }}>•</span>
-            <MonetizationOnRoundedIcon sx={{ fontSize: 16 }} /><span>{priceText}</span>
-          </Box>
-        </Box>
-        {(topCat || lowCat) && (
-          <Typography textAlign="center" fontSize="0.9rem" fontWeight={700} color="#334155" mb={2} sx={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{topCat}{topCat && lowCat && (<span style={{ margin: "0 6px", color: "#94a3b8" }}>→</span>)}{lowCat}</Typography>
-        )}
-        <Box onClick={() => window.open("https://yandex.uz/maps/org/234831067465/?ll=69.334067%2C41.293999&z=16", "_blank")} sx={{ backgroundColor: "#f1f5f9", borderRadius: "14px", p: 1.4, textAlign: "center", display: "flex", justifyContent: "center", alignItems: "center", gap: 1, cursor: "pointer", transition: "0.2s", "&:hover": { backgroundColor: "#e2e8f0", transform: "scale(1.02)" } }}>
-          <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#475569" }} /><Typography fontSize="0.9rem" fontWeight={700} color="#475569">{lang === "uz" ? "Qolgan vaqt" : "Осталось"}</Typography><Typography fontWeight={600} color="#94a3b8">•</Typography>
-          <Typography fontSize="1.2rem" fontWeight={800} fontFamily="monospace">{String(timeLeft.hours).padStart(2, "0")}:{String(timeLeft.minutes).padStart(2, "0")}:{String(timeLeft.seconds).padStart(2, "0")}</Typography>
-        </Box>
-      </Paper>
-    </>
-  );
-};
-
-
 // ===================== MAIN COMPONENT =====================
 export default function TelegramDashboard() {
   const navigate = useNavigate();
@@ -482,9 +417,7 @@ export default function TelegramDashboard() {
     }
   }, [serviceSubTab, servicesList.length]);
 
-  const closestConfirmed = useMemo(() => {
-    return bookings.filter((b) => b.statusPayment === 1 && new Date(b.startTime) > new Date()).sort((a, b) => new Date(a.startTime) - new Date(b.startTime))[0] || null;
-  }, [bookings]);
+
 
   const pendingBookings = useMemo(() => bookings.filter(b => b.statusPayment !== 1 && new Date(b.startTime) > new Date()), [bookings]);
   const paidBookings = useMemo(() => bookings.filter(b => b.statusPayment === 1 && new Date(b.startTime) > new Date()), [bookings]);
@@ -583,73 +516,11 @@ export default function TelegramDashboard() {
     );
   };
 
-  // CLOSE CONFIRM MODAL
-  const CloseConfirmModal = ({ open, onClose, onConfirm }) => (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{ sx: { borderRadius: 4, width: "100%", maxWidth: 320, m: 2 } }}
-    >
-      <Box p={3} textAlign="center">
-        <Typography fontSize="1.1rem" fontWeight={700} color="#1e293b" mb={2}>
-          {lang === "uz" ? "Oynani yopishni xohlaysanmi?" : "Вы хотите закрыть окно?"}
-        </Typography>
-        <Stack direction="row" spacing={2} justifyContent="center" mt={3}>
-          <Button
-            fullWidth
-            variant="outlined"
-            onClick={onClose}
-            sx={{ borderRadius: 3, textTransform: "none", borderColor: "#cbd5e1", color: "#64748b" }}
-          >
-            {lang === "uz" ? "Yo'q" : "Нет"}
-          </Button>
-          <Button
-            fullWidth
-            variant="contained"
-            onClick={onConfirm}
-            sx={{ borderRadius: 3, textTransform: "none", bgcolor: "#ef4444", "&:hover": { bgcolor: "#dc2626" } }}
-          >
-            {lang === "uz" ? "Ha" : "Да"}
-          </Button>
-        </Stack>
-      </Box>
-    </Dialog>
-  );
-
-  const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
-
-  const handleCloseApp = () => {
-    // Calls Telegram WebApp Close
-    if (window.Telegram?.WebApp) {
-      window.Telegram.WebApp.close();
-    }
-  };
-
   return (
     <Page>
       <Header>
         <Typography fontSize="1.9rem" fontWeight={900} color="#4f46e5">{t.title}</Typography>
-        <Stack direction="row" alignItems="center" spacing={1}>
-          {/* Window Controls */}
-          <IconButton
-            size="small"
-            onClick={handleCloseApp} // Minimize -> Quick Close
-            sx={{ bgcolor: "#f1f5f9", color: "#64748b", borderRadius: "10px", p: 0.8 }}
-          >
-            <RemoveRoundedIcon fontSize="small" />
-          </IconButton>
-          <IconButton
-            size="small"
-            onClick={() => setCloseConfirmOpen(true)} // Close -> Confirm -> Close
-            sx={{ bgcolor: "#fee2e2", color: "#ef4444", borderRadius: "10px", p: 0.8 }}
-          >
-            <CloseRoundedIcon fontSize="small" />
-          </IconButton>
-
-          <Box width="1px" height={24} bgcolor="#e2e8f0" mx={1} /> {/* Divider */}
-
-          <TelegramLanguageToggle />
-        </Stack>
+        <TelegramLanguageToggle />
       </Header>
 
       {/* Main Tabs (Top Level) */}
@@ -938,7 +809,7 @@ export default function TelegramDashboard() {
         </Box>
       )}
 
-      {closestConfirmed && <Box mt={4}><NearestBookingCountdown booking={closestConfirmed} lang={lang} setQrOpen={setQrOpen} setQrId={setQrId} /></Box>}
+
 
       <QrModal open={qrOpen} onClose={() => setQrOpen(false)} bookingId={qrId} />
       <DeleteConfirmModal
