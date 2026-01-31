@@ -23,6 +23,7 @@ import {
     Queue as QueueIcon,
     ViewSidebar as ViewSidebarIcon,
     ViewCompact as ViewCompactIcon,
+    Monitor as MonitorIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -101,7 +102,7 @@ export default function ModernHeader({ user, title }) {
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const year = date.getFullYear();
         const dayOfWeek = date.getDay();
-        
+
         const weekDays = [
             t('sunday') || 'Якшанба',
             t('monday') || 'Душанба',
@@ -111,7 +112,7 @@ export default function ModernHeader({ user, title }) {
             t('friday') || 'Жума',
             t('saturday') || 'Шанба',
         ];
-        
+
         return `${day}.${month}.${year}, ${weekDays[dayOfWeek]}`;
     };
 
@@ -141,18 +142,18 @@ export default function ModernHeader({ user, title }) {
                 WebkitBackdropFilter: 'blur(20px) saturate(180%)',
             }}
         >
-            <Toolbar sx={{ 
-                minHeight: '64px !important', 
+            <Toolbar sx={{
+                minHeight: '64px !important',
                 px: 3,
                 background: 'transparent',
                 justifyContent: 'space-between',
             }}>
                 {/* Left side - Sidebar Toggle Icon and User Full Name */}
-                <Box sx={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
+                <Box sx={{
+                    display: 'flex',
+                    alignItems: 'center',
                     gap: 2,
-                    
+
                     marginLeft: sidebarExpanded ? '230px' : '62px', // Sidebar left (10px) + sidebar width (240px/72px) = 250px/82px
                     position: 'relative',
                     zIndex: 10, // Icon va fullName sidebar ustida bo'lishi uchun
@@ -177,7 +178,7 @@ export default function ModernHeader({ user, title }) {
                             <ViewCompactIcon sx={{ fontSize: '24px' }} />
                         )}
                     </IconButton>
-                    
+
                     {/* User Full Name */}
                     <Box
                         sx={{
@@ -191,9 +192,9 @@ export default function ModernHeader({ user, title }) {
                             zIndex: 11,
                         }}
                     >
-                        <Typography 
-                            variant="h6" 
-                            sx={{ 
+                        <Typography
+                            variant="h6"
+                            sx={{
                                 fontWeight: 600,
                                 color: isDark ? '#ffffff' : '#1a1a1a',
                                 fontSize: '1.25rem',
@@ -248,6 +249,19 @@ export default function ModernHeader({ user, title }) {
 
                     {/* Language Switcher - Date/Time yonida */}
                     <LanguageSwitcher />
+
+                    {/* Info Display (Monitor) Icon */}
+                    <IconButton
+                        onClick={() => window.open('/info-display', '_blank')}
+                        sx={{
+                            '&:hover': {
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                            },
+                        }}
+                        title={t('info_display') || 'Info Monitor'}
+                    >
+                        <MonitorIcon sx={{ fontSize: '24px', color: 'text.primary' }} />
+                    </IconButton>
 
                     {/* Navbatlar (Queues) Icon */}
                     <IconButton
@@ -315,22 +329,22 @@ export default function ModernHeader({ user, title }) {
                             {!getPhotoSrc(user?.photo) && (user?.firstname?.[0]?.toUpperCase() || 'U')}
                         </Avatar>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                            <Typography 
-                                variant="caption" 
-                                sx={{ 
+                            <Typography
+                                variant="caption"
+                                sx={{
                                     color: isDark ? '#a1a1aa' : '#666666',
                                     lineHeight: 1,
                                 }}
                             >
                                 {user?.userType || user?.user_type || 'User'}
                             </Typography>
-                            <KeyboardArrowDownIcon 
-                                sx={{ 
+                            <KeyboardArrowDownIcon
+                                sx={{
                                     fontSize: '16px',
                                     color: isDark ? '#a1a1aa' : '#666666',
                                     transition: 'transform 0.2s ease',
                                     transform: anchorEl ? 'rotate(180deg)' : 'rotate(0deg)',
-                                }} 
+                                }}
                             />
                         </Box>
                     </Box>

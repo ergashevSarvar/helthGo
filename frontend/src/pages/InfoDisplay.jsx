@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Box, Typography, Container, Paper } from '@mui/material';
+import { Box, Typography, Paper, Fade } from '@mui/material'; // Using MUI Fade instead of framer-motion
 import { styled, keyframes } from '@mui/material/styles';
-import { motion, AnimatePresence } from 'framer-motion';
 
 // Animation keyframes for background
 const gradientAnimation = keyframes`
     0% { background-position: 0% 50%; }
     50% { background-position: 100% 50%; }
     100% { background-position: 0% 50%; }
+`;
+
+const floatAnimation = keyframes`
+    0% { transform: translate(0, 0) rotate(0deg); }
+    50% { transform: translate(100px, 100px) rotate(180deg); }
+    100% { transform: translate(0, 0) rotate(360deg); }
 `;
 
 const PageWrapper = styled(Box)(({ theme }) => ({
@@ -36,13 +41,8 @@ const FloatingShape = styled(Box)(({ top, left, size, color, delay }) => ({
     filter: 'blur(80px)',
     opacity: 0.6,
     zIndex: 1,
-    animation: `float 20s ease-in-out infinite`,
+    animation: `${floatAnimation} 20s ease-in-out infinite`,
     animationDelay: delay,
-    '@keyframes float': {
-        '0%': { transform: 'translate(0, 0) rotate(0deg)' },
-        '50%': { transform: 'translate(100px, 100px) rotate(180deg)' },
-        '100%': { transform: 'translate(0, 0) rotate(360deg)' },
-    },
 }));
 
 const GlassCard = styled(Paper)(({ theme }) => ({
@@ -78,10 +78,17 @@ const Slogans = [
 
 export default function InfoDisplay() {
     const [sloganIndex, setSloganIndex] = useState(0);
+    const [visible, setVisible] = useState(true);
 
     useEffect(() => {
         const interval = setInterval(() => {
-            setSloganIndex((prev) => (prev + 1) % Slogans.length);
+            // Fade out
+            setVisible(false);
+            setTimeout(() => {
+                // Change text and Fade in
+                setSloganIndex((prev) => (prev + 1) % Slogans.length);
+                setVisible(true);
+            }, 500); // Wait for fade out to finish (0.5s)
         }, 5000);
         return () => clearInterval(interval);
     }, []);
@@ -96,19 +103,13 @@ export default function InfoDisplay() {
             <FloatingShape top="30%" left="40%" size="200px" color="#fad0c4" delay="2s" />
 
             <GlassCard elevation={0}>
-                <motion.div
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ duration: 0.8 }}
-                >
+                {/* Logo with fade in on mount */}
+                <Fade in={true} timeout={1000}>
                     <LogoImage src="/logo_main.png" alt="Hadicha Medical Logo" />
-                </motion.div>
+                </Fade>
 
-                <motion.div
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.3, duration: 0.8 }}
-                >
+                {/* Title with slide/fade */}
+                <Fade in={true} timeout={1500} style={{ transitionDelay: '300ms' }}>
                     <Typography
                         variant="h2"
                         component="h1"
@@ -124,29 +125,23 @@ export default function InfoDisplay() {
                     >
                         Hadicha Medical
                     </Typography>
-                </motion.div>
+                </Fade>
 
+                {/* Rotating Slogan */}
                 <Box sx={{ height: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <AnimatePresence mode="wait">
-                        <motion.div
-                            key={sloganIndex}
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -20 }}
-                            transition={{ duration: 0.5 }}
+                    <Fade in={visible} timeout={500}>
+                        <Typography
+                            variant="h4"
+                            sx={{
+                                color: '#455a64',
+                                fontWeight: 500,
+                                fontStyle: 'italic',
+                                transition: 'opacity 0.5s ease-in-out'
+                            }}
                         >
-                            <Typography
-                                variant="h4"
-                                sx={{
-                                    color: '#455a64',
-                                    fontWeight: 500,
-                                    fontStyle: 'italic',
-                                }}
-                            >
-                                "{currentSlogan}"
-                            </Typography>
-                        </motion.div>
-                    </AnimatePresence>
+                            "{currentSlogan}"
+                        </Typography>
+                    </Fade>
                 </Box>
 
                 <Box mt={6}>
