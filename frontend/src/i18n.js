@@ -449,7 +449,7 @@ const resources = {
             "booking_online_live": "Онлайн/Жонли",
             "booking_type": "Тури",
             "check_dialog_title": "Ҳисоб / Чек",
-            "check_title": "ҲИСОБ",
+            "check_title": "НАВБАТ",
             "check_address_line1": "Манзил: Тошкент шаҳри, Яшнобод тумани",
             "check_address_line2": "Алимкент 1 тор 33/2",
             "check_phone": "Тел",

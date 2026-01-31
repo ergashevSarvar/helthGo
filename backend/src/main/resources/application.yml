@@ -27,7 +27,7 @@ telegram:
   bot:
     enabled: ${TELEGRAM_BOT_ENABLED:true}
     token: "${TELEGRAM_BOT_TOKEN:8543410559:AAFX9MppZ22tGmfo6ocqTfeYg_nBN8FXj8U}"
-    username: mermaid_clinics_bot
+    username: hadichamedical_bot
     webhook-url: https://www.mctac.uz/api/telegram/webhook
     web-app-url: www.mctac.uz
 

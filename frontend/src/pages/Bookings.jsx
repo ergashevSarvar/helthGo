@@ -4128,17 +4128,17 @@ export default function Bookings() {
                                             width: '100%',
                                             margin: '0 auto',
                                             fontFamily: 'monospace',
-                                            fontSize: '14px',
-                                            lineHeight: '1.4',
+                                            fontSize: '16px', // Increased from 14px
+                                            lineHeight: '1.5',
                                             textAlign: 'center',
                                             pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
                                             breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
                                             '@media print': {
                                                 maxWidth: '100%',
                                                 margin: 0,
-                                                fontSize: '16px !important',
-                                                fontWeight: '500',
-                                                lineHeight: '1.5 !important',
+                                                fontSize: '22px !important', // Increased from 16px
+                                                fontWeight: '600',
+                                                lineHeight: '1.4 !important',
                                                 pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
                                                 breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
                                                 display: 'block !important',
@@ -4148,7 +4148,7 @@ export default function Bookings() {
                                         }}
                                     >
                                         {/* Header with Date/Time */}
-                                        <Box sx={{ textAlign: 'center', mb: 2, fontSize: '14px' }}>
+                                        <Box sx={{ textAlign: 'center', mb: 2, fontSize: '16px' }}>
                                             {(() => {
                                                 const now = new Date();
                                                 const date = now.toLocaleDateString(checkLocale, {
@@ -4192,7 +4192,7 @@ export default function Bookings() {
                                                 textAlign: 'center',
                                                 fontWeight: 'bold',
                                                 mb: 2,
-                                                fontSize: '18px',
+                                                fontSize: '24px', // Increased from 18px
                                                 textTransform: 'uppercase'
                                             }}
                                         >
@@ -4200,22 +4200,22 @@ export default function Bookings() {
                                         </Typography>
 
                                         {/* Patient Information */}
-                                        <Box sx={{ mb: 2, textAlign: 'center' }}>
+                                        <Box sx={{ mb: 2, textAlign: 'left', display: 'inline-block', width: '100%' }}>
                                             {/* Identificator */}
-                                            <Typography variant="body1" sx={{ mb: 0.5 }}>
-                                                {i18n.language === 'ru' ? 'Идентификатор' : 'Identifikator'}: <Box component="span" sx={{ fontWeight: 'bold' }}>{checkBooking.unicod || '---'}</Box>
+                                            <Typography variant="body1" sx={{ mb: 1, fontSize: 'inherit' }}>
+                                                {t('queue_table_identifier')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{checkBooking.unicod || '---'}</Box>
                                             </Typography>
 
-                                            <Typography variant="body1" sx={{ mb: 0.5 }}>
+                                            <Typography variant="body1" sx={{ mb: 1, fontSize: 'inherit' }}>
                                                 {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientFullName(checkBooking.patientId)}</Box>
                                             </Typography>
-                                            <Typography variant="body1" sx={{ mb: 0.5 }}>
+                                            <Typography variant="body1" sx={{ mb: 1, fontSize: 'inherit' }}>
                                                 {t('check_visit_time')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{visitTime}</Box>
                                             </Typography>
-                                            <Typography variant="body1" sx={{ mb: 0.5 }}>
+                                            <Typography variant="body1" sx={{ mb: 1, fontSize: 'inherit' }}>
                                                 {t('check_room')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{roomText}</Box>
                                             </Typography>
-                                            <Typography variant="body1" sx={{ mb: 0.5 }}>
+                                            <Typography variant="body1" sx={{ mb: 1, fontSize: 'inherit' }}>
                                                 {t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getDoctorFullName(item.doctorId)}</Box>
                                             </Typography>
                                         </Box>
@@ -4230,13 +4230,13 @@ export default function Bookings() {
                                                 justifyContent: 'space-between',
                                                 mb: 1,
                                                 fontWeight: 'bold',
-                                                fontSize: '14px',
+                                                fontSize: '18px', // Increased from 14px
                                             }}
                                         >
-                                            <Typography variant="body2" sx={{ width: '40px' }}>{t('check_service_no')}</Typography>
-                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'center', ml: 1 }}>{t('check_service')}</Typography>
+                                            <Typography variant="body2" sx={{ width: '40px', fontSize: 'inherit' }}>{t('check_service_no')}</Typography>
+                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'center', ml: 1, fontSize: 'inherit' }}>{t('check_service')}</Typography>
                                             {/* Room column removed as requested */}
-                                            <Typography variant="body2" sx={{ width: '100px', textAlign: 'right' }}>{t('check_price')}</Typography>
+                                            <Typography variant="body2" sx={{ width: '100px', textAlign: 'right', fontSize: 'inherit' }}>{t('check_price')}</Typography>
                                         </Box>
 
                                         <Box
@@ -4244,19 +4244,19 @@ export default function Bookings() {
                                                 display: 'flex',
                                                 justifyContent: 'space-between',
                                                 mb: 1,
-                                                fontSize: '14px',
+                                                fontSize: 'inherit',
                                                 '@media print': {
                                                     display: 'flex !important',
                                                     visibility: 'visible !important',
                                                 },
                                             }}
                                         >
-                                            <Typography variant="body2" sx={{ width: '30px' }}>1</Typography>
-                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'center', ml: 1, fontWeight: 'bold' }}>
+                                            <Typography variant="body2" sx={{ width: '30px', fontSize: 'inherit' }}>1</Typography>
+                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'center', ml: 1, fontWeight: 'bold', fontSize: 'inherit' }}>
                                                 {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
                                             </Typography>
                                             {/* Room column removed */}
-                                            <Typography variant="body2" sx={{ width: '90px', textAlign: 'right' }}>
+                                            <Typography variant="body2" sx={{ width: '90px', textAlign: 'right', fontSize: 'inherit' }}>
                                                 {item.price ? item.price.toLocaleString() : '0'}
                                             </Typography>
                                         </Box>
@@ -4265,9 +4265,9 @@ export default function Bookings() {
                                         <Box sx={{ borderTop: '2px dashed #000', my: 2 }} />
 
                                         {/* Total */}
-                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '16px' }}>
-                                            <Typography variant="body2">{t('check_total')}:</Typography>
-                                            <Typography variant="body2">
+                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '24px' }}>
+                                            <Typography variant="body2" sx={{ fontSize: 'inherit' }}>{t('check_total')}:</Typography>
+                                            <Typography variant="body2" sx={{ fontSize: 'inherit' }}>
                                                 {item.price ? item.price.toLocaleString() : '0'} {t('sum')}
                                             </Typography>
                                         </Box>
