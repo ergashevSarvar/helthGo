@@ -883,6 +883,28 @@ export default function Bookings() {
         return '';
     };
 
+    /** "HH:mm" yoki "H:mm" formatidagi slotni daqiqaga (0–1439) aylantiradi */
+    const slotToMinutes = (slot) => {
+        if (!slot || typeof slot !== 'string') return null;
+        const parts = slot.trim().split(':');
+        if (parts.length < 2) return null;
+        const h = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10);
+        if (Number.isNaN(h) || Number.isNaN(m)) return null;
+        return h * 60 + m;
+    };
+
+    /** Bugun uchun faqat hozirgi vaqtdan keyingi slotlarni qaytaradi */
+    const filterSlotsFromCurrentTime = (slots) => {
+        if (!Array.isArray(slots) || slots.length === 0) return [];
+        const now = new Date();
+        const currentMinutes = now.getHours() * 60 + now.getMinutes();
+        return slots.filter((slot) => {
+            const m = slotToMinutes(slot);
+            return m !== null && m >= currentMinutes;
+        });
+    };
+
     const buildServiceRow = (lowCat, overrides = {}) => ({
         id: String(lowCat.id),
         name: getLowCategoryDisplayName(lowCat),
@@ -995,14 +1017,14 @@ export default function Bookings() {
         }
         setServicePickerLoading(true);
         const slots = await fetchAvailableTimeSlotsForRow(doctorId, rowId);
+        const futureSlots = filterSlotsFromCurrentTime(slots);
         const usedSlots = usedTimeSlotsByDoctor.get(String(doctorId)) || new Set();
-        const filteredSlots = slots.filter((slot) => !usedSlots.has(slot));
+        const filteredSlots = futureSlots.filter((slot) => !usedSlots.has(slot));
         setServicePickerTimes(filteredSlots);
         setServicePickerLoading(false);
 
         if (autoSelect && filteredSlots.length > 0) {
             updateServiceRow(rowId, { timeSlot: filteredSlots[0] });
-            // Automatically close picker since time is now selected
             skipServiceRemoveOnCloseRef.current = true;
             handleCloseServicePicker();
         }
@@ -1053,8 +1075,9 @@ export default function Bookings() {
         setTimeSlotRowId(row.id);
         setTimeSlotLoading(true);
         const slots = await fetchAvailableTimeSlotsForRow(row.doctorId, row.id);
+        const futureSlots = filterSlotsFromCurrentTime(slots);
         const usedSlots = usedTimeSlotsByDoctor.get(String(row.doctorId)) || new Set();
-        const filteredSlots = slots.filter((slot) => !usedSlots.has(slot) || slot === row.timeSlot);
+        const filteredSlots = futureSlots.filter((slot) => !usedSlots.has(slot) || slot === row.timeSlot);
         setTimeSlotOptions(filteredSlots);
         setTimeSlotLoading(false);
     };

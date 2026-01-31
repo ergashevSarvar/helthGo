@@ -223,20 +223,163 @@ const QrModal = ({ open, onClose, bookingId }) => {
   );
 };
 
+// ===================== IMAGE PREVIEW MODAL (shifokor rasmini katta ko'rsatish) =====================
+const ImagePreviewModal = ({ open, onClose, src, name }) => {
+  const lang = getTelegramLang();
+  const closeLabel = lang === "uz" ? "Yopish" : "Закрыть";
+  if (!src) return null;
+  return (
+    <Modal open={open} onClose={onClose}>
+      <Box
+        onClick={onClose}
+        sx={{
+          position: "fixed",
+          inset: 0,
+          bgcolor: "rgba(0,0,0,0.85)",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          p: 2,
+          zIndex: 1300,
+        }}
+      >
+        <Box
+          onClick={(e) => e.stopPropagation()}
+          sx={{
+            maxWidth: "95vw",
+            maxHeight: "85vh",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+          }}
+        >
+          <Box
+            component="img"
+            src={src}
+            alt={name || ""}
+            sx={{
+              maxWidth: "100%",
+              maxHeight: "75vh",
+              objectFit: "contain",
+              borderRadius: 2,
+              boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
+            }}
+          />
+          {name && (
+            <Typography sx={{ mt: 1.5, color: "#fff", fontWeight: 600, fontSize: "1rem", textAlign: "center" }}>
+              {name}
+            </Typography>
+          )}
+          <Button
+            variant="contained"
+            onClick={onClose}
+            sx={{
+              mt: 2,
+              borderRadius: 2,
+              textTransform: "none",
+              fontWeight: 700,
+              bgcolor: "#fff",
+              color: "#1e293b",
+              "&:hover": { bgcolor: "#f1f5f9" },
+            }}
+          >
+            {closeLabel}
+          </Button>
+        </Box>
+      </Box>
+    </Modal>
+  );
+};
+
 // ===================== DELETE CONFIRM MODAL =====================
 const DeleteConfirmModal = ({ open, onClose, onConfirm, booking }) => {
   const lang = getTelegramLang();
-  const doctorName = booking?.doctor ? `${booking.doctor.lastname} ${booking.doctor.firstname}` : "Shifokor";
+  const doctorName = booking?.doctor ? `${booking.doctor.lastname} ${booking.doctor.firstname}`.trim() : "Shifokor";
   return (
     <Modal open={open} onClose={onClose}>
-      <Box sx={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: { xs: "90%", sm: 400 }, bgcolor: "background.paper", borderRadius: 4, boxShadow: "0 30px 80px rgba(0,0,0,0.38)", p: 4, textAlign: "center", outline: "none" }}>
-        <Box sx={{ width: 90, height: 90, borderRadius: "50%", bgcolor: "rgba(239,68,68,0.12)", display: "flex", alignItems: "center", justifyContent: "center", mx: "auto", mb: 3 }}><DeleteRoundedIcon sx={{ fontSize: 52, color: "#ef4444" }} /></Box>
-        <Typography fontWeight={900} fontSize="1.6rem" color="#1e293b" mb={1}>{lang === "uz" ? "Bronni oʻchirish" : "Удалить запись"}</Typography>
-        <Typography color="#64748b" fontSize="1.1rem" mb={1}>{doctorName}</Typography>
-        <Typography fontSize="1rem" color="#475569" mb={4} lineHeight={1.5}>{lang === "uz" ? "Bu amalni ortga qaytarib boʻlmaydi. Davom etasizmi?" : "Это действие нельзя отменить. Продолжить?"}</Typography>
-        <Stack direction="row" spacing={2} justifyContent="center">
-          <Button onClick={onClose} sx={{ flex: 1, py: 1.8, borderRadius: 50, fontWeight: 700, fontSize: "1.05rem", bgcolor: "#f8fafc", color: "#475569", border: "1px solid #e2e8f0", "&:hover": { bgcolor: "#e2e8f0" } }}>{lang === "uz" ? "Bekor qilish" : "Отмена"}</Button>
-          <Button onClick={() => { onConfirm(); onClose(); }} variant="contained" sx={{ flex: 1, py: 1.8, borderRadius: 50, fontWeight: 900, fontSize: "1.05rem", bgcolor: "#1976d2", color: "white", boxShadow: "0 12px 30px rgba(239,68,68,0.35)", "&:hover": { bgcolor: "#1976d2", transform: "translateY(-2px)" } }}>{lang === "uz" ? "Oʻchirish" : "Удалить"}</Button>
+      <Box
+        sx={{
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
+          width: "calc(100% - 32px)",
+          maxWidth: 360,
+          bgcolor: "background.paper",
+          borderRadius: 3,
+          boxShadow: "0 24px 48px rgba(0,0,0,0.2)",
+          p: 2.5,
+          textAlign: "center",
+          outline: "none",
+        }}
+      >
+        <Box
+          sx={{
+            width: 56,
+            height: 56,
+            borderRadius: "50%",
+            bgcolor: "rgba(239,68,68,0.1)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            mx: "auto",
+            mb: 2,
+          }}
+        >
+          <DeleteRoundedIcon sx={{ fontSize: 28, color: "#ef4444" }} />
+        </Box>
+        <Typography fontWeight={700} fontSize="1.1rem" color="#1e293b" mb={0.75} sx={{ lineHeight: 1.3 }}>
+          {lang === "uz" ? "Bronni o'chirish" : "Удалить запись"}
+        </Typography>
+        <Typography color="#64748b" fontSize="0.95rem" mb={1} noWrap sx={{ overflow: "hidden", textOverflow: "ellipsis", px: 1 }}>
+          {doctorName}
+        </Typography>
+        <Typography fontSize="0.875rem" color="#475569" mb={2.5} sx={{ lineHeight: 1.5, px: 0.5 }}>
+          {lang === "uz" ? "Bu amalni ortga qaytarib bo'lmaydi. Davom etasizmi?" : "Это действие нельзя отменить. Продолжить?"}
+        </Typography>
+        <Stack direction="row" spacing={1.5} justifyContent="center">
+          <Button
+            onClick={onClose}
+            size="medium"
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              py: 1.25,
+              borderRadius: 2.5,
+              fontWeight: 600,
+              fontSize: "0.9rem",
+              textTransform: "none",
+              whiteSpace: "nowrap",
+              bgcolor: "#f1f5f9",
+              color: "#475569",
+              border: "1px solid #e2e8f0",
+              "&:hover": { bgcolor: "#e2e8f0" },
+            }}
+          >
+            {lang === "uz" ? "Bekor qilish" : "Отмена"}
+          </Button>
+          <Button
+            onClick={() => { onConfirm(); onClose(); }}
+            variant="contained"
+            size="medium"
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              py: 1.25,
+              borderRadius: 2.5,
+              fontWeight: 600,
+              fontSize: "0.9rem",
+              textTransform: "none",
+              whiteSpace: "nowrap",
+              bgcolor: "#dc2626",
+              color: "white",
+              boxShadow: "0 2px 8px rgba(220,38,38,0.35)",
+              "&:hover": { bgcolor: "#b91c1c", boxShadow: "0 4px 12px rgba(220,38,38,0.4)" },
+            }}
+          >
+            {lang === "uz" ? "O'chirish" : "Удалить"}
+          </Button>
         </Stack>
       </Box>
     </Modal>
@@ -321,7 +464,7 @@ export default function TelegramDashboard() {
     const saved = sessionStorage.getItem("tg_dashboard_sub_tab");
     return saved ? parseInt(saved, 10) : 0;
   });
-  const [doctorViewMode, setDoctorViewMode] = useState("list"); // 'list' | 'grid'
+  const [doctorViewMode, setDoctorViewMode] = useState("grid"); // 'list' | 'grid' — default: card (grid)
 
   const [doctors, setDoctors] = useState([]);
   const [servicesList, setServicesList] = useState([]);
@@ -349,6 +492,9 @@ export default function TelegramDashboard() {
   const [deletingId, setDeletingId] = useState(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [bookingToDelete, setBookingToDelete] = useState(null);
+  const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
+  const [imagePreviewSrc, setImagePreviewSrc] = useState("");
+  const [imagePreviewName, setImagePreviewName] = useState("");
 
   // Load Bookings
   useEffect(() => {
@@ -459,8 +605,8 @@ export default function TelegramDashboard() {
   };
 
   const filteredDoctors = useMemo(() => {
-    if (!localSearch) return doctors;
-    return doctors.filter(doc => smartMatch(doc.fullname, localSearch));
+    const list = !localSearch ? doctors : doctors.filter(doc => smartMatch(doc.fullname, localSearch));
+    return [...list].sort((a, b) => (a.fullname || "").localeCompare(b.fullname || "", undefined, { sensitivity: "base" }));
   }, [doctors, localSearch]);
 
   const filteredServices = useMemo(() => {
@@ -630,6 +776,15 @@ export default function TelegramDashboard() {
                       </Avatar>
                     );
 
+                    const openImagePreview = (e) => {
+                      if (doc.photo) {
+                        e.stopPropagation();
+                        setImagePreviewSrc(doc.photo);
+                        setImagePreviewName(doc.fullname);
+                        setImagePreviewOpen(true);
+                      }
+                    };
+
                     if (doctorViewMode === "list") {
                       // VARIATION 1: LIST
                       return (
@@ -642,7 +797,12 @@ export default function TelegramDashboard() {
                             transition: "0.2s", "&:hover": { transform: "translateY(-2px)", boxShadow: "0 8px 20px rgba(0,0,0,0.12)" }
                           }}
                         >
-                          <GenderAvatar />
+                          <Box
+                            onClick={openImagePreview}
+                            sx={{ cursor: doc.photo ? "pointer" : "default", flexShrink: 0 }}
+                          >
+                            <GenderAvatar />
+                          </Box>
                           <Box flex={1}>
                             <Typography fontWeight={700} color="#1e293b">{doc.fullname}</Typography>
                             <Typography fontSize="0.85rem" color="#64748b">{doc.specialityName}</Typography>
@@ -666,7 +826,7 @@ export default function TelegramDashboard() {
                             "&:hover": { transform: "translateY(-4px)", boxShadow: "0 10px 25px rgba(0,0,0,0.1)" }
                           }}
                         >
-                          <Box mb={2}>
+                          <Box mb={2} onClick={openImagePreview} sx={{ cursor: doc.photo ? "pointer" : "default" }}>
                             <GenderAvatar />
                           </Box>
                           <Typography
@@ -822,6 +982,12 @@ export default function TelegramDashboard() {
         onClose={() => { setDeleteConfirmOpen(false); setBookingToDelete(null); }}
         onConfirm={confirmDelete}
         booking={bookingToDelete}
+      />
+      <ImagePreviewModal
+        open={imagePreviewOpen}
+        onClose={() => setImagePreviewOpen(false)}
+        src={imagePreviewSrc}
+        name={imagePreviewName}
       />
     </Page>
   );

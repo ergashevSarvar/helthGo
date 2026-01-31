@@ -1256,9 +1256,9 @@ export default function TelegramBooking() {
         <Button
           fullWidth
           variant="contained"
-          disabled={!selectedDoctor || !selectedTime}
+          disabled={!lowId || !selectedDoctor || !selectedTime}
           onClick={async () => {
-            if (!selectedDoctor || !selectedTime) return;
+            if (!lowId || !selectedDoctor || !selectedTime) return;
 
             // localStorage’dan patientni olish
             let userData = null;
