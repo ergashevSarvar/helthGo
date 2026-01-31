@@ -196,7 +196,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
         chatLanguageMap.put(chatId, lang);
 
         SendMessage msg = new SendMessage(chatId,
-                lang.equals("ru") ? "📱 Отправьте ваш номер телефона:" : "📱 Telefon raqamingizni yuboring:");
+                lang.equals("ru") ? "📱 Отправьте ваш номер телефона через кнопку ниже:" : "📱 Telefon raqamingizni pastdagi tugma orqali yuboring:");
 
         KeyboardButton phone = new KeyboardButton(
                 lang.equals("ru") ? "📱 Отправить номер" : "📱 Telefonni yuborish");

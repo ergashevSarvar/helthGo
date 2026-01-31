@@ -12,6 +12,7 @@ import {
   Chip,
   InputBase,
   CircularProgress,
+  Modal,
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
 
@@ -38,6 +39,31 @@ import useTelegramBackButton from "../hooks/useTelegramBackButton";
 import useTelegramViewport from "../hooks/useTelegramViewport";
 import TelegramLanguageToggle from "../components/TelegramLanguageToggle";
 import { getTelegramLang } from "../utils/language";
+
+// ---------------------------------------------
+// SMART SEARCH (modal doctor list filter)
+// ---------------------------------------------
+const normalizeText = (text) => {
+  if (!text) return "";
+  return text.toLowerCase().trim().replace(/h/g, "x");
+};
+const latCyMap = { "o'": "ў", "g'": "ғ", ch: "ч", sh: "ш", yo: "ё", yu: "ю", ya: "я", a: "а", b: "б", v: "в", g: "г", d: "д", e: "е", j: "ж", z: "з", i: "и", y: "й", k: "к", l: "л", m: "м", n: "н", o: "о", p: "п", r: "р", s: "с", t: "т", u: "у", f: "ф", x: "х" };
+const cyLatMap = { ў: "o'", ғ: "g'", ч: "ch", ш: "sh", ё: "yo", ю: "yu", я: "ya", а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ж: "j", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "x" };
+const smartMatch = (target, search) => {
+  if (!target || !search) return false;
+  const nTarget = normalizeText(target);
+  let nSearch = normalizeText(search);
+  if (nTarget.includes(nSearch)) return true;
+  Object.keys(latCyMap).sort((a, b) => b.length - a.length).forEach((key) => {
+    nSearch = nSearch.split(key).join(latCyMap[key]);
+  });
+  if (nTarget.includes(nSearch)) return true;
+  let transLat = normalizeText(search);
+  Object.keys(cyLatMap).sort((a, b) => b.length - a.length).forEach((key) => {
+    transLat = transLat.split(key).join(cyLatMap[key]);
+  });
+  return nTarget.includes(transLat);
+};
 
 // ---------------------------------------------
 // STYLES
@@ -83,7 +109,7 @@ const bookingCopy = {
     header: "Жой банд қилиш",
     topCategory: "Юқори тоифа",
     category: "Категория",
-    lowCategory: "Қуйи категория",
+    lowCategory: "Xizmat turi",
     searchPlaceholder: "Шифокор Ф.И.Ш орқали қидириш",
     emptyState: "Шифокор топилмади",
     pickDay: "Кунни танланг",
@@ -93,6 +119,7 @@ const bookingCopy = {
     noSlots: "Vaqt topilmadi",
     selectDoctorHint: "Shifokorni tanlang",
     selectTimeHint: "Bu shifokor uchun vaqtlar yo'q",
+    selectServiceTypeHint: "Xizmat turini belgilang",
     resultsTitle: "Natijalar",
     button: "Брон қилиш",
     months: [
@@ -105,7 +132,7 @@ const bookingCopy = {
     header: "Бронирование визита",
     topCategory: "Верхняя категория",
     category: "Категория",
-    lowCategory: "Нижняя категория",
+    lowCategory: "Тип услуги",
     searchPlaceholder: "Поиск врача по Ф.И.О.",
     emptyState: "Врач не найден",
     pickDay: "Выберите день",
@@ -115,6 +142,7 @@ const bookingCopy = {
     noSlots: "Нет свободных времен",
     selectDoctorHint: "Выберите врача, чтобы увидеть время",
     selectTimeHint: "Для этого врача нет свободных времен",
+    selectServiceTypeHint: "Укажите тип услуги",
     resultsTitle: "Результаты",
     button: "Записаться",
     months: [
@@ -200,7 +228,7 @@ const calcFinishedTime = (date, time, treat = 20) => {
 export default function TelegramBooking() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const activeLang = getTelegramLang(i18n.language);
   const copy = bookingCopy[activeLang];
 
@@ -239,6 +267,12 @@ export default function TelegramBooking() {
 
   // New state for bidirectional filtering
   const [doctorServicesIds, setDoctorServicesIds] = useState(null); // null means no doctor selected, empty array means doctor has no services
+
+  // Doctor select modal (list + search like Dashboard)
+  const [doctorModalOpen, setDoctorModalOpen] = useState(false);
+  const [modalDoctorList, setModalDoctorList] = useState([]);
+  const [modalSearch, setModalSearch] = useState("");
+  const [modalLoadingDoctors, setModalLoadingDoctors] = useState(false);
 
   // -------------------- DERIVED HELPERS --------------------
   const getCategoryLabel = (item) => {
@@ -305,6 +339,13 @@ export default function TelegramBooking() {
     );
   }, [doctors, selectedTime]);
 
+  const filteredModalDoctors = useMemo(() => {
+    if (!modalSearch.trim()) return modalDoctorList;
+    return modalDoctorList.filter((doc) =>
+      smartMatch(getDoctorFISH(doc), modalSearch) || smartMatch(doc.specialityName || "", modalSearch)
+    );
+  }, [modalDoctorList, modalSearch]);
+
   const pickClosestTime = useCallback((slots) => {
     if (!Array.isArray(slots) || slots.length === 0) return "";
     const sorted = slots.slice().sort((a, b) => {
@@ -322,6 +363,13 @@ export default function TelegramBooking() {
     [doctor?.firstname, doctor?.lastname].filter(Boolean).join(" ").trim() ||
     doctor?.doctorName ||
     doctor?.name ||
+    "";
+
+  /** FISH: Familiya Ism Sharif (lastname firstname middlename) for select display */
+  const getDoctorFISH = (doctor) =>
+    [doctor?.lastname, doctor?.firstname, doctor?.middlename].filter(Boolean).join(" ").trim() ||
+    doctor?.fullname ||
+    getDoctorName(doctor) ||
     "";
 
   const getDoctorSpeciality = (doctor) =>
@@ -388,6 +436,46 @@ export default function TelegramBooking() {
       setLowId(null);
     }
   }, [filteredLowCategories, lowId]);
+
+  // 4b) Doctor modal ochilganda shifokorlar ro‘yxatini yuklash
+  useEffect(() => {
+    if (!doctorModalOpen) {
+      setModalSearch("");
+      return;
+    }
+    let active = true;
+    setModalLoadingDoctors(true);
+    (async () => {
+      try {
+        const payload = { searchingText: "" };
+        if (lowId) payload.lowCategoryId = lowId;
+        const res = await api.post("/api/doctor/search", payload);
+        if (!active) return;
+        if (res.data?.resultCode === 0) {
+          const list = Array.isArray(res.data.data) ? res.data.data : [];
+          const normalized = list.map((d) => ({
+            id: d.id,
+            firstname: d.firstname,
+            lastname: d.lastname,
+            middlename: d.middlename,
+            fullname: [d.lastname, d.firstname, d.middlename].filter(Boolean).join(" ").trim() || [d.firstname, d.lastname].filter(Boolean).join(" ").trim(),
+            doctorName: [d.firstname, d.lastname].filter(Boolean).join(" ").trim(),
+            specialityName: d.specialityName || d.description?.split("|").pop() || "",
+            photo: d.photo,
+            lowCategoryId: d.lowCategoryId,
+          }));
+          setModalDoctorList(normalized);
+        } else {
+          setModalDoctorList([]);
+        }
+      } catch (e) {
+        if (active) setModalDoctorList([]);
+      } finally {
+        if (active) setModalLoadingDoctors(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [doctorModalOpen, lowId]);
 
   // 5) V2 API orqali slotlar va shifokorlar (ikkala MODE uchun ham)
   useEffect(() => {
@@ -669,16 +757,17 @@ export default function TelegramBooking() {
         doctor.doctorName ||
         doctor.name ||
         "";
+      const fish = getDoctorFISH(doctor);
 
       const locked = {
         ...doctor,
         id: doctor.id,
-        doctorName: name,
+        doctorName: fish || name,
       };
 
       setLockedDoctor(locked);
       setSelectedDoctor(locked);
-      setSearch(name);
+      setSearch(fish || name);
       setSelectedTime("");
 
       // Agar doctor.lowCategoryId bor bo‘lsa, mos top/category/low ni avtomatik tanlaymiz
@@ -694,6 +783,14 @@ export default function TelegramBooking() {
       }
     },
     [lowCategories]
+  );
+
+  const handleSelectDoctorFromModal = useCallback(
+    (doctor) => {
+      setDoctorModalOpen(false);
+      handleDoctorSelect(doctor);
+    },
+    [handleDoctorSelect]
   );
 
   // New Effect: Fetch services when lockedDoctor changes
@@ -838,7 +935,7 @@ export default function TelegramBooking() {
                   <TextField
                     {...params}
                     variant="standard"
-                    placeholder={copy.lowCategory}
+                    placeholder={t("telegram_booking_service_type") || copy.lowCategory}
                     InputProps={{ ...params.InputProps, disableUnderline: true }}
                   />
                 )}
@@ -848,45 +945,54 @@ export default function TelegramBooking() {
           </Stack>
         </FilterCard>
 
-        {/* SEARCH DOCTOR */}
-        <FilterCard>
+        {/* SEARCH DOCTOR — bosilganda modal ochiladi, ro‘yxatdan tanlash */}
+        <FilterCard
+          onClick={() => !lockedDoctor && setDoctorModalOpen(true)}
+          sx={{
+            cursor: lockedDoctor ? "default" : "pointer",
+          }}
+        >
           <Stack direction="row" alignItems="center" spacing={1.5}>
             <FilterIcon>
               <SearchIcon />
             </FilterIcon>
-            <Box sx={{ flex: 1, display: "flex", alignItems: "center", gap: 1 }}>
+            <Box
+              sx={{ flex: 1, display: "flex", alignItems: "center", gap: 1 }}
+              onClick={(e) => {
+                if (lockedDoctor) e.stopPropagation();
+                else setDoctorModalOpen(true);
+              }}
+            >
               <InputBase
                 fullWidth
+                readOnly
                 placeholder={copy.searchPlaceholder}
                 value={search}
-                onChange={handleSearchChange}
-                sx={{ fontWeight: 600, color: "#1f2937" }}
+                sx={{ fontWeight: 600, color: "#1f2937", cursor: lockedDoctor ? "default" : "pointer" }}
                 endAdornment={
-                  searchLoading ? (
-                    <CircularProgress size={16} sx={{ color: "#2563eb" }} />
+                  lockedDoctor ? (
+                    <IconButton
+                      size="small"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setLockedDoctor(null);
+                        setSelectedDoctor(null);
+                        setSearch("");
+                        setDoctors([]);
+                        setSelectedTime("");
+                        setAvailableTimesFromApi([]);
+                      }}
+                      sx={{
+                        backgroundColor: "#e5e7eb",
+                        color: "#111827",
+                        "&:hover": { backgroundColor: "#d1d5db" },
+                      }}
+                    >
+                      <CloseRoundedIcon fontSize="small" />
+                    </IconButton>
                   ) : null
                 }
               />
-              {lockedDoctor && (
-                <IconButton
-                  size="small"
-                  onClick={() => {
-                    setLockedDoctor(null);
-                    setSelectedDoctor(null);
-                    setSearch("");
-                    setDoctors([]);
-                    setSelectedTime("");
-                    setAvailableTimesFromApi([]);
-                  }}
-                  sx={{
-                    backgroundColor: "#e5e7eb",
-                    color: "#111827",
-                    "&:hover": { backgroundColor: "#d1d5db" },
-                  }}
-                >
-                  <CloseRoundedIcon fontSize="small" />
-                </IconButton>
-              )}
             </Box>
             <Box
               sx={{
@@ -898,6 +1004,11 @@ export default function TelegramBooking() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                cursor: lockedDoctor ? "default" : "pointer",
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!lockedDoctor) setDoctorModalOpen(true);
               }}
             >
               <SearchIcon fontSize="small" />
@@ -905,6 +1016,109 @@ export default function TelegramBooking() {
           </Stack>
         </FilterCard>
       </Stack>
+
+      {/* DOCTOR SELECT MODAL — Dashboard kabi ro‘yxat + qidiruv */}
+      <Modal
+        open={doctorModalOpen}
+        onClose={() => setDoctorModalOpen(false)}
+        sx={{ display: "flex", alignItems: "flex-start", justifyContent: "center", p: 2, overflow: "auto" }}
+      >
+        <Paper
+          sx={{
+            width: "100%",
+            maxWidth: 440,
+            maxHeight: "85vh",
+            borderRadius: 3,
+            overflow: "hidden",
+            display: "flex",
+            flexDirection: "column",
+            mt: 2,
+            mb: 2,
+          }}
+        >
+          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ p: 2, borderBottom: "1px solid #e2e8f0" }}>
+            <Typography fontWeight={800} fontSize="1.1rem">
+              {copy.selectDoctorHint}
+            </Typography>
+            <IconButton size="small" onClick={() => setDoctorModalOpen(false)}>
+              <CloseRoundedIcon />
+            </IconButton>
+          </Stack>
+          <Box sx={{ p: 2, borderBottom: "1px solid #e2e8f0" }}>
+            <Paper variant="outlined" sx={{ borderRadius: 2, px: 1.5, py: 0.5, display: "flex", alignItems: "center" }}>
+              <SearchIcon sx={{ color: "#94a3b8", mr: 1 }} />
+              <InputBase
+                fullWidth
+                placeholder={copy.searchPlaceholder}
+                value={modalSearch}
+                onChange={(e) => setModalSearch(e.target.value)}
+                sx={{ fontSize: "1rem", fontWeight: 500 }}
+              />
+            </Paper>
+          </Box>
+          <Box sx={{ flex: 1, overflow: "auto", p: 2 }}>
+            {modalLoadingDoctors ? (
+              <Stack alignItems="center" py={4}>
+                <CircularProgress size={32} />
+              </Stack>
+            ) : filteredModalDoctors.length === 0 ? (
+              <Typography textAlign="center" color="#64748b" py={4}>
+                {copy.emptyState}
+              </Typography>
+            ) : (
+              <Stack spacing={1.5}>
+                {filteredModalDoctors.map((doc) => {
+                  const isFemale = doc.firstname?.slice(-1) === "a" || doc.firstname?.slice(-1) === "o";
+                  const avatarBg = isFemale ? "#fce7f3" : "#e0f2fe";
+                  const avatarColor = isFemale ? "#db2777" : "#0284c7";
+                  return (
+                    <Paper
+                      key={doc.id}
+                      onClick={() => handleSelectDoctorFromModal(doc)}
+                      sx={{
+                        p: 2,
+                        borderRadius: 2,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 2,
+                        cursor: "pointer",
+                        boxShadow: "0 4px 15px rgba(0,0,0,0.08)",
+                        transition: "0.2s",
+                        "&:hover": { transform: "translateY(-2px)", boxShadow: "0 8px 20px rgba(0,0,0,0.12)" },
+                      }}
+                    >
+                      <Avatar
+                        src={doc.photo}
+                        sx={{
+                          width: 56,
+                          height: 56,
+                          bgcolor: avatarBg,
+                          color: avatarColor,
+                          fontSize: "1.25rem",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {!doc.photo && (doc.fullname || doc.doctorName || "?")[0]}
+                      </Avatar>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography fontWeight={700} color="#1e293b" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {getDoctorFISH(doc) || doc.doctorName}
+                        </Typography>
+                        {doc.specialityName ? (
+                          <Typography fontSize="0.85rem" color="#64748b" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {doc.specialityName}
+                          </Typography>
+                        ) : null}
+                      </Box>
+                      <ArrowForwardIosRoundedIcon sx={{ fontSize: 16, color: "#cbd5e1" }} />
+                    </Paper>
+                  );
+                })}
+              </Stack>
+            )}
+          </Box>
+        </Paper>
+      </Modal>
 
       {/* BOOKING - DATE & TIME */}
       <Card
@@ -975,7 +1189,11 @@ export default function TelegramBooking() {
           {copy.timesLabel}
         </Typography>
 
-        {displayedTimeOptions.length === 0 ? (
+        {!lowId ? (
+          <Typography color="#1d4ed8" fontSize="0.9rem">
+            {t("telegram_booking_select_service_type") || copy.selectServiceTypeHint}
+          </Typography>
+        ) : displayedTimeOptions.length === 0 ? (
           <Typography color="#1d4ed8" fontSize="0.9rem">
             {copy.noSlots}
           </Typography>
