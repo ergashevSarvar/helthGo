@@ -658,7 +658,17 @@ export default function TelegramBooking() {
     if (doctorFromState) {
       handleDoctorSelect(doctorFromState);
     }
-  }, [location.state, handleDoctorSelect]);
+
+    const serviceFromState = location.state?.service;
+    if (serviceFromState && lowCategories.length) {
+      // Service (low category) avtomatik tanlanishi
+      setTopId(serviceFromState.topCategoryId ?? null);
+      setCatId(serviceFromState.categoryId ?? null);
+      setLowId(serviceFromState.id ?? null);
+      setSelectedDoctor(null);
+      setSelectedTime("");
+    }
+  }, [location.state, handleDoctorSelect, lowCategories]);
 
   // 13) Agar vaqt tanlangan, lekin selectedDoctor uni o‘z ichiga olmasa – fallback doctor
   useEffect(() => {
@@ -929,7 +939,7 @@ export default function TelegramBooking() {
       </Card>
 
       {/* RESULTS */}
-      <Box sx={{ mt: 3, mb:3 }}>
+      <Box sx={{ mt: 3, mb: 3 }}>
         <Typography fontWeight={800} fontSize="1.05rem" mb={1}>
           {copy.resultsTitle}
         </Typography>
@@ -1003,7 +1013,7 @@ export default function TelegramBooking() {
                   <Stack direction="row" alignItems="center" spacing={1} mt={0.5}>
                     <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#1e1b4b" }} />
                     <Typography fontWeight={700} color="#1e1b4b">
-                      {doctorWorkingHours} 
+                      {doctorWorkingHours}
                     </Typography>
                   </Stack>
 
@@ -1043,7 +1053,7 @@ export default function TelegramBooking() {
                     </Typography>
                   </Stack>
 
-                </Box>           
+                </Box>
               </Paper>
             );
           })}
@@ -1163,8 +1173,8 @@ export default function TelegramBooking() {
               if (res.data?.resultCode === 0) {
                 navigate("/telegram/booking/accept", {
                   state: {
-                    booking: res.data.data,     
-                    doctor: selectedDoctor,     
+                    booking: res.data.data,
+                    doctor: selectedDoctor,
                     date,
                     time: selectedTime,
                     price,

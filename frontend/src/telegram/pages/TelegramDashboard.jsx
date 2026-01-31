@@ -117,16 +117,17 @@ const Header = styled(Box)({
 const LocalSearchBar = styled(Paper)({
   display: "flex",
   alignItems: "center",
-  padding: "8px 14px",
-  borderRadius: 14,
-  background: "#f8fafc",
-  border: "1px solid #e2e8f0",
+  padding: "10px 16px",
+  borderRadius: 16,
+  background: "#ffffff",
+  border: "1px solid rgba(226, 232, 240, 0.8)",
   marginBottom: 16,
-  transition: "0.2s",
+  transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+  boxShadow: "0 10px 30px rgba(0, 0, 0, 0.06)",
   "&:focus-within": {
     borderColor: "#3b82f6",
-    background: "#ffffff",
-    boxShadow: "0 0 0 3px rgba(59,130,246,0.1)",
+    boxShadow: "0 15px 35px rgba(59, 130, 246, 0.12)",
+    transform: "translateY(-1px)",
   },
 });
 
@@ -172,7 +173,6 @@ const roundedTabSx = {
   fontSize: "0.95rem",
   zIndex: 2,
   color: "#64748b",
-  transition: "all 0.25s",
   "&.Mui-selected": {
     color: "#3b82f6",
     bgcolor: "#ffffff",
@@ -638,14 +638,14 @@ export default function TelegramDashboard() {
 
           {/* SEARCH BAR (For both nested tabs) */}
           <LocalSearchBar>
-            <SearchIcon sx={{ color: "#94a3b8", fontSize: 24 }} />
             <InputBase
               fullWidth
               placeholder={t.searchPlaceholder}
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              sx={{ ml: 1.5, fontSize: "1rem" }}
+              sx={{ ml: 0.5, fontSize: "1rem", fontWeight: 500 }}
             />
+            <SearchIcon sx={{ color: "#94a3b8", fontSize: 24, ml: 1 }} />
           </LocalSearchBar>
 
           {/* DOCTORS LIST */}
@@ -656,8 +656,24 @@ export default function TelegramDashboard() {
               ) : filteredDoctors.length === 0 ? (
                 <Typography textAlign="center" color="#94a3b8" py={4}>{t.noDoctors}</Typography>
               ) : (
-                <Box sx={doctorViewMode === "grid" ? { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 2 } : {}}>
+                <Box sx={doctorViewMode === "grid" ? { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: 2 } : {}}>
                   {filteredDoctors.map(doc => {
+                    // Simple gender check based on name ending (heuristic)
+                    const isFemale = doc.firstname?.slice(-1) === 'a' || doc.firstname?.slice(-1) === 'o' || doc.firstname?.toLowerCase().includes("gul");
+                    // Random variation for official look (blue/slate/teal)
+                    const avatarBg = isFemale ? "#fce7f3" : "#e0f2fe";
+                    const avatarColor = isFemale ? "#db2777" : "#0284c7";
+
+                    const GenderAvatar = () => (
+                      <Avatar src={doc.photo} sx={{ width: doctorViewMode === "grid" ? 70 : 56, height: doctorViewMode === "grid" ? 70 : 56, bgcolor: avatarBg, color: avatarColor, fontSize: "1.5rem", fontWeight: 700 }}>
+                        {!doc.photo && (
+                          <svg width="60%" height="60%" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 12C14.21 12 16 10.21 16 8C16 5.79 14.21 4 12 4C9.79 4 8 5.79 8 8C8 10.21 9.79 12 12 12ZM12 14C9.33 14 4 15.34 4 18V20H20V18C20 15.34 14.67 14 12 14Z" fill="currentColor" />
+                          </svg>
+                        )}
+                      </Avatar>
+                    );
+
                     if (doctorViewMode === "list") {
                       // VARIATION 1: LIST
                       return (
@@ -666,11 +682,11 @@ export default function TelegramDashboard() {
                           sx={{
                             p: 2, mb: 1.5, borderRadius: 3,
                             display: "flex", alignItems: "center", gap: 2,
-                            cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-                            transition: "0.2s", "&:hover": { transform: "translateY(-2px)", boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }
+                            cursor: "pointer", boxShadow: "0 4px 15px rgba(0,0,0,0.08)",
+                            transition: "0.2s", "&:hover": { transform: "translateY(-2px)", boxShadow: "0 8px 20px rgba(0,0,0,0.12)" }
                           }}
                         >
-                          <Avatar src={doc.photo} sx={{ width: 56, height: 56, bgcolor: "#e0f2fe", color: "#0284c7" }}>{doc.fullname[0]}</Avatar>
+                          <GenderAvatar />
                           <Box flex={1}>
                             <Typography fontWeight={700} color="#1e293b">{doc.fullname}</Typography>
                             <Typography fontSize="0.85rem" color="#64748b">{doc.specialityName}</Typography>
@@ -680,26 +696,51 @@ export default function TelegramDashboard() {
                       );
                     } else {
                       // VARIATION 2: GRID
+                      const isLongName = doc.fullname.length > 20;
                       return (
                         <Paper key={doc.id}
                           onClick={() => navigate("/telegram/booking", { state: { doctor: doc } })}
                           sx={{
                             p: 2, borderRadius: 4,
                             display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center",
-                            cursor: "pointer", boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
-                            transition: "0.2s", "&:hover": { transform: "translateY(-4px)", boxShadow: "0 8px 16px rgba(0,0,0,0.08)" }
+                            cursor: "pointer", boxShadow: "0 6px 18px rgba(0,0,0,0.07)",
+                            transition: "0.2s",
+                            height: 190, // Fixed height
+                            justifyContent: "center",
+                            "&:hover": { transform: "translateY(-4px)", boxShadow: "0 10px 25px rgba(0,0,0,0.1)" }
                           }}
                         >
-                          <Avatar src={doc.photo} sx={{ width: 70, height: 70, mb: 1.5, bgcolor: "#ecfdf5", color: "#10b981", fontSize: "1.5rem", fontWeight: 700 }}>{doc.fullname[0]}</Avatar>
-                          <Typography fontWeight={700} fontSize="0.95rem" lineHeight={1.2} mb={0.5} color="#1e293b">
+                          <Box mb={2}>
+                            <GenderAvatar />
+                          </Box>
+                          <Typography
+                            fontWeight={700}
+                            fontSize={isLongName ? "0.85rem" : "0.95rem"}
+                            lineHeight={1.2}
+                            mb={0.5}
+                            color="#1e293b"
+                            sx={{
+                              display: "-webkit-box",
+                              overflow: "hidden",
+                              WebkitBoxOrient: "vertical",
+                              WebkitLineClamp: 2,
+                              minHeight: isLongName ? "2.1em" : "2.3em"
+                            }}
+                          >
                             {doc.fullname}
                           </Typography>
-                          <Typography fontSize="0.8rem" color="#64748b" mb={2}>
+                          <Typography
+                            fontSize="0.75rem"
+                            color="#64748b"
+                            sx={{
+                              display: "-webkit-box",
+                              overflow: "hidden",
+                              WebkitBoxOrient: "vertical",
+                              WebkitLineClamp: 1
+                            }}
+                          >
                             {doc.specialityName}
                           </Typography>
-                          <Button variant="outlined" size="small" fullWidth sx={{ borderRadius: 20, textTransform: "none", fontSize: "0.75rem", py: 0.5 }}>
-                            {t.book}
-                          </Button>
                         </Paper>
                       );
                     }
@@ -731,22 +772,21 @@ export default function TelegramDashboard() {
                         <Stack direction="row" alignItems="center" spacing={1} color="#64748b" fontSize="0.9rem">
                           <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#94a3b8" }} />
                           <Typography fontWeight={500}>{item.treatTime + item.breakTime} {t.min}</Typography>
+                          <Button
+                            variant="contained"
+                            size="small"
+                            onClick={() => navigate("/telegram/booking", { state: { service: item } })}
+                            sx={{
+                              borderRadius: 10,
+                              textTransform: "none",
+                              px: 3,
+                              background: "linear-gradient(90deg, #3b82f6, #2563eb)",
+                              boxShadow: "0 4px 12px rgba(37, 99, 235, 0.2)"
+                            }}
+                          >
+                            {t.book}
+                          </Button>
                         </Stack>
-
-                        <Button
-                          variant="contained"
-                          size="small"
-                          onClick={() => navigate("/telegram/booking")}
-                          sx={{
-                            borderRadius: 10,
-                            textTransform: "none",
-                            px: 3,
-                            background: "linear-gradient(90deg, #3b82f6, #2563eb)",
-                            boxShadow: "0 4px 12px rgba(37, 99, 235, 0.2)"
-                          }}
-                        >
-                          {t.book}
-                        </Button>
                       </Stack>
                     </Paper>
                   ))}
@@ -812,10 +852,6 @@ export default function TelegramDashboard() {
       )}
 
       {closestConfirmed && <Box mt={4}><NearestBookingCountdown booking={closestConfirmed} lang={lang} setQrOpen={setQrOpen} setQrId={setQrId} /></Box>}
-
-      <Box sx={{ position: "fixed", bottom: 16, left: 0, right: 0, px: 2, zIndex: 10 }}>
-        <PrimaryButton onClick={() => navigate("/telegram/booking")}>{t.bron}</PrimaryButton>
-      </Box>
 
       <QrModal open={qrOpen} onClose={() => setQrOpen(false)} bookingId={qrId} />
       <DeleteConfirmModal
