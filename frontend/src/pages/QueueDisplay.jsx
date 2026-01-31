@@ -89,6 +89,15 @@ export default function QueueDisplay() {
     const statsAnimationRef = useRef(null);
     const fetchBookingsRef = useRef(() => { });
     const stompClientRef = useRef(null);
+    const [currentTime, setCurrentTime] = useState(new Date());
+
+    // Update current time every 30 seconds
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setCurrentTime(new Date());
+        }, 30000);
+        return () => clearInterval(timer);
+    }, []);
 
     // Get current user for filtering
     const userData = JSON.parse(localStorage.getItem('userData') || '{}');
@@ -828,116 +837,126 @@ export default function QueueDisplay() {
                                         </TableCell>
                                     </TableRow>
                                 ) : (
-                                    bookings.map((booking, rowIndex) => (
-                                        <Grow
-                                            key={booking.id}
-                                            in={true}
-                                            timeout={500}
-                                            style={{ transformOrigin: '0 0 0' }}
-                                        >
-                                            <TableRow
-                                                sx={{
-                                                    '&:nth-of-type(odd)': {
-                                                        backgroundColor: isDark
-                                                            ? hexToRgba(theme.colors.primary, 0.03)
-                                                            : hexToRgba(theme.colors.primary, 0.02),
-                                                    },
-                                                    '&:hover': {
-                                                        backgroundColor: isDark
-                                                            ? hexToRgba(theme.colors.primary, 0.08)
-                                                            : hexToRgba(theme.colors.primary, 0.05),
-                                                    },
-                                                    transition: 'background-color 0.2s ease',
-                                                    ...(newBookingIds.has(booking.id) && {
-                                                        backgroundColor: isDark
-                                                            ? hexToRgba('#388e3c', 0.2) + ' !important'
-                                                            : '#e8f5e8 !important',
-                                                        animation: 'newBookingHighlight 3s ease-in-out',
-                                                        '@keyframes newBookingHighlight': {
-                                                            '0%': {
-                                                                backgroundColor: isDark
-                                                                    ? hexToRgba('#388e3c', 0.2)
-                                                                    : '#e8f5e8'
-                                                            },
-                                                            '50%': {
-                                                                backgroundColor: isDark
-                                                                    ? hexToRgba('#388e3c', 0.3)
-                                                                    : '#c8e6c9'
-                                                            },
-                                                            '100%': {
-                                                                backgroundColor: isDark
-                                                                    ? hexToRgba(theme.colors.primary, 0.03)
-                                                                    : hexToRgba(theme.colors.primary, 0.02)
-                                                            },
-                                                        },
-                                                    }),
-                                                }}
+                                    bookings
+                                        .filter(booking => {
+                                            // Show if status is NOT 'Created' (0) (meaning arrived, completed, etc.)
+                                            if (booking.status !== 0) return true;
+
+                                            // For 'Created' status, show only if start time is in the future
+                                            if (!booking.startTime) return false;
+                                            const startTime = new Date(booking.startTime);
+                                            return startTime > currentTime;
+                                        })
+                                        .map((booking, rowIndex) => (
+                                            <Grow
+                                                key={booking.id}
+                                                in={true}
+                                                timeout={500}
+                                                style={{ transformOrigin: '0 0 0' }}
                                             >
-                                                <TableCell sx={{
-                                                    fontSize: '1rem',
-                                                    py: 2,
-                                                    fontWeight: 600,
-                                                    textAlign: 'center',
-                                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                                }}>
-                                                    {rowIndex + 1}
-                                                </TableCell>
-                                                <TableCell sx={{
-                                                    fontSize: '0.95rem',
-                                                    py: 2,
-                                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                                }}>
-                                                    {booking.unicod ? (
-                                                        <Box component="span" sx={{
-                                                            fontWeight: 'bold',
-                                                            color: theme.colors.primary,
-                                                            mr: 1,
-                                                            backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
-                                                            padding: '2px 6px',
-                                                            borderRadius: '4px',
-                                                            fontSize: '0.85rem'
-                                                        }}>
-                                                            {booking.unicod}
-                                                        </Box>
-                                                    ) : null}
-                                                    {getPatientName(booking.patientId)}
-                                                </TableCell>
-                                                <TableCell sx={{
-                                                    fontSize: '0.95rem',
-                                                    py: 2,
-                                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                                }}>
-                                                    {getDoctorName(booking.doctorId)}
-                                                </TableCell>
-                                                <TableCell sx={{
-                                                    fontSize: '0.95rem',
-                                                    py: 2,
-                                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                                }}>
-                                                    {booking.topCategoryName}
-                                                </TableCell>
-                                                <TableCell sx={{
-                                                    fontSize: '0.95rem',
-                                                    py: 2,
-                                                    color: isDark ? '#ffffff' : '#1a1a1a',
-                                                }}>
-                                                    {booking.lowCategoryName}
-                                                </TableCell>
-                                                <TableCell sx={{ py: 2 }}>
-                                                    <Chip
-                                                        label={getStatusText(booking)}
-                                                        color={getStatusColor(booking)}
-                                                        sx={{
-                                                            fontSize: '0.875rem',
-                                                            fontWeight: 600,
-                                                            px: 2,
-                                                            py: 0.5,
-                                                        }}
-                                                    />
-                                                </TableCell>
-                                            </TableRow>
-                                        </Grow>
-                                    ))
+                                                <TableRow
+                                                    sx={{
+                                                        '&:nth-of-type(odd)': {
+                                                            backgroundColor: isDark
+                                                                ? hexToRgba(theme.colors.primary, 0.03)
+                                                                : hexToRgba(theme.colors.primary, 0.02),
+                                                        },
+                                                        '&:hover': {
+                                                            backgroundColor: isDark
+                                                                ? hexToRgba(theme.colors.primary, 0.08)
+                                                                : hexToRgba(theme.colors.primary, 0.05),
+                                                        },
+                                                        transition: 'background-color 0.2s ease',
+                                                        ...(newBookingIds.has(booking.id) && {
+                                                            backgroundColor: isDark
+                                                                ? hexToRgba('#388e3c', 0.2) + ' !important'
+                                                                : '#e8f5e8 !important',
+                                                            animation: 'newBookingHighlight 3s ease-in-out',
+                                                            '@keyframes newBookingHighlight': {
+                                                                '0%': {
+                                                                    backgroundColor: isDark
+                                                                        ? hexToRgba('#388e3c', 0.2)
+                                                                        : '#e8f5e8'
+                                                                },
+                                                                '50%': {
+                                                                    backgroundColor: isDark
+                                                                        ? hexToRgba('#388e3c', 0.3)
+                                                                        : '#c8e6c9'
+                                                                },
+                                                                '100%': {
+                                                                    backgroundColor: isDark
+                                                                        ? hexToRgba(theme.colors.primary, 0.03)
+                                                                        : hexToRgba(theme.colors.primary, 0.02)
+                                                                },
+                                                            },
+                                                        }),
+                                                    }}
+                                                >
+                                                    <TableCell sx={{
+                                                        fontSize: '1rem',
+                                                        py: 2,
+                                                        fontWeight: 600,
+                                                        textAlign: 'center',
+                                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                                    }}>
+                                                        {rowIndex + 1}
+                                                    </TableCell>
+                                                    <TableCell sx={{
+                                                        fontSize: '0.95rem',
+                                                        py: 2,
+                                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                                    }}>
+                                                        {booking.unicod ? (
+                                                            <Box component="span" sx={{
+                                                                fontWeight: 'bold',
+                                                                color: theme.colors.primary,
+                                                                mr: 1,
+                                                                backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
+                                                                padding: '2px 6px',
+                                                                borderRadius: '4px',
+                                                                fontSize: '0.85rem'
+                                                            }}>
+                                                                {booking.unicod}
+                                                            </Box>
+                                                        ) : null}
+                                                        {getPatientName(booking.patientId)}
+                                                    </TableCell>
+                                                    <TableCell sx={{
+                                                        fontSize: '0.95rem',
+                                                        py: 2,
+                                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                                    }}>
+                                                        {getDoctorName(booking.doctorId)}
+                                                    </TableCell>
+                                                    <TableCell sx={{
+                                                        fontSize: '0.95rem',
+                                                        py: 2,
+                                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                                    }}>
+                                                        {booking.topCategoryName}
+                                                    </TableCell>
+                                                    <TableCell sx={{
+                                                        fontSize: '0.95rem',
+                                                        py: 2,
+                                                        color: isDark ? '#ffffff' : '#1a1a1a',
+                                                    }}>
+                                                        {booking.lowCategoryName}
+                                                    </TableCell>
+                                                    <TableCell sx={{ py: 2 }}>
+                                                        <Chip
+                                                            label={getStatusText(booking)}
+                                                            color={getStatusColor(booking)}
+                                                            sx={{
+                                                                fontSize: '0.875rem',
+                                                                fontWeight: 600,
+                                                                px: 2,
+                                                                py: 0.5,
+                                                            }}
+                                                        />
+                                                    </TableCell>
+                                                </TableRow>
+                                            </Grow>
+                                        ))
                                 )}
                             </TableBody>
                         </Table>
