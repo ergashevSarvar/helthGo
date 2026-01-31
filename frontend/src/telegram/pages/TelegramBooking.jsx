@@ -325,7 +325,7 @@ export default function TelegramBooking() {
     if (selectedDate !== today) return availableTimeOptions;
     const now = new Date();
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
-    const cutoff = currentMinutes + 30;
+    const cutoff = currentMinutes;
     return availableTimeOptions.filter((slot) => {
       const m = slotToMinutes(slot);
       return m !== null && m >= cutoff;
