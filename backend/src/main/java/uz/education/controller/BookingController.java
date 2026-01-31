@@ -395,7 +395,8 @@ public class BookingController {
                         request.getTopCategoryId(),
                         request.getCategoryId(),
                         request.getLowCategoryId(),
-                        request.getLang());
+                        request.getLang(),
+                        request.getDoctorId());
 
                 return ResponseEntity.ok(ApiResponse.success(
                         result,

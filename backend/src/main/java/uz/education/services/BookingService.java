@@ -2036,18 +2036,69 @@ public class BookingService {
      * @return Map with dates, times, doctor info, and categories data
      */
     public Map<String, Object> getAvailableTimeSlotsByCategoriesV2(
-            LocalDate date, String time, Long topCategoryId, Long categoryId, Long lowCategoryId, String lang) {
+            LocalDate date, String time, Long topCategoryId, Long categoryId, Long lowCategoryId, String lang,
+            String doctorIdFilter) {
 
         Map<String, Object> result = new HashMap<>();
         List<DoctorAvailableTimesResponse> doctorsList = new ArrayList<>();
         Set<String> allTimesSet = new HashSet<>(); // For distinct times
 
         // Generate dates list: from current date to 5 days ahead
+        // IF doctorIdFilter is provided, use their specific working days
         List<String> dates = new ArrayList<>();
         LocalDate today = LocalDate.now();
-        for (int i = 0; i < 5; i++) {
-            LocalDate currentDate = today.plusDays(i);
-            dates.add(currentDate.toString());
+
+        if (doctorIdFilter != null && !doctorIdFilter.trim().isEmpty()) {
+            // Fetch working hours first to determine valid dates for this specific doctor
+            Optional<DoctorsWH> doctorsWHOptInit = doctorsWHRepository.findByUserId(doctorIdFilter.trim());
+            int daysFound = 0;
+            int daysChecked = 0;
+            // Check up to 30 days ahead to find 5 working days (prevent infinite loop)
+            while (daysFound < 5 && daysChecked < 30) {
+                LocalDate currentDate = today.plusDays(daysChecked);
+                boolean isWorkingDay = true; // Default to true if no WH found (fallback)
+
+                if (doctorsWHOptInit.isPresent()) {
+                    DoctorsWH wh = doctorsWHOptInit.get();
+                    DayOfWeek dow = currentDate.getDayOfWeek();
+                    switch (dow) {
+                        case MONDAY:
+                            isWorkingDay = wh.getMonday() != null && wh.getMonday() > 0;
+                            break;
+                        case TUESDAY:
+                            isWorkingDay = wh.getTuesday() != null && wh.getTuesday() > 0;
+                            break;
+                        case WEDNESDAY:
+                            isWorkingDay = wh.getWednesday() != null && wh.getWednesday() > 0;
+                            break;
+                        case THURSDAY:
+                            isWorkingDay = wh.getThursday() != null && wh.getThursday() > 0;
+                            break;
+                        case FRIDAY:
+                            isWorkingDay = wh.getFriday() != null && wh.getFriday() > 0;
+                            break;
+                        case SATURDAY:
+                            isWorkingDay = wh.getSaturday() != null && wh.getSaturday() > 0;
+                            break;
+                        case SUNDAY:
+                            isWorkingDay = wh.getSunday() != null && wh.getSunday() > 0;
+                            break;
+                    }
+                }
+
+                if (isWorkingDay) {
+                    dates.add(currentDate.toString());
+                    daysFound++;
+                }
+                daysChecked++;
+            }
+        } else {
+            // Default 5 days regardless of doctor working hours (original behavior for
+            // category search)
+            for (int i = 0; i < 5; i++) {
+                LocalDate currentDate = today.plusDays(i);
+                dates.add(currentDate.toString());
+            }
         }
         result.put("dates", dates);
 
@@ -2059,6 +2110,17 @@ public class BookingService {
         long queryStartTime = System.currentTimeMillis();
         List<String> doctorIds = doctorServicesRepository.findDistinctUserIdsByCategories(
                 topCatStr, catStr, lowCatStr);
+
+        // Apply doctorIdFilter if provided
+        if (doctorIdFilter != null && !doctorIdFilter.trim().isEmpty()) {
+            String targetId = doctorIdFilter.trim();
+            if (doctorIds.contains(targetId)) {
+                doctorIds = java.util.Collections.singletonList(targetId);
+            } else {
+                // Doctor doesn't provide this service!
+                doctorIds = new ArrayList<>();
+            }
+        }
         long queryEndTime = System.currentTimeMillis();
 
         System.out.println("Found " + doctorIds.size() + " doctors for categories: top=" + topCategoryId + ", cat="

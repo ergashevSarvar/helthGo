@@ -8,10 +8,9 @@ import uz.education.dto.ApiResponse;
 import uz.education.entity.User;
 import uz.education.services.UserService;
 
-import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
-import java.util.ArrayList;
+import java.util.*;
+import java.util.stream.Collectors;
+import uz.education.repository.DoctorServicesRepository;
 
 @RestController
 @RequestMapping("/api/doctor")
@@ -22,6 +21,7 @@ import java.util.ArrayList;
 public class DoctorController {
 
     private final UserService userService;
+    private final DoctorServicesRepository doctorServicesRepository;
 
     @PostMapping("/all")
     public ResponseEntity<ApiResponse<List<User>>> getAllDoctors() {
@@ -134,27 +134,13 @@ public class DoctorController {
 
             // 3. Filter by lowCategoryId if provided
             if (lowCategoryIdFilter != null) {
-                // We need to check if each doctor provides this specific service
-                // This might be expensive if list is huge, but usually search results are small
-                // Better approach: Get all doctors for this service first if search text is
-                // empty?
-                // For now, let's filter the existing list
+                List<String> doctorIdsForService = doctorServicesRepository.findDistinctUserIdsByCategories(
+                        null, null, String.valueOf(lowCategoryIdFilter));
 
-                List<User> filteredByService = new ArrayList<>();
-                for (User doc : doctors) {
-                    List<Map<String, Object>> services = userService.getDoctorServicesWithNames(doc.getId());
-                    boolean hasService = services.stream().anyMatch(s -> {
-                        Map<String, Object> lowCat = (Map<String, Object>) s.get("lowCategory");
-                        if (lowCat == null)
-                            return false;
-                        Object idObj = lowCat.get("id");
-                        return idObj != null && idObj.toString().equals(String.valueOf(lowCategoryIdFilter));
-                    });
-                    if (hasService) {
-                        filteredByService.add(doc);
-                    }
-                }
-                doctors = filteredByService;
+                Set<String> serviceDoctorIds = new HashSet<>(doctorIdsForService);
+                doctors = doctors.stream()
+                        .filter(doc -> serviceDoctorIds.contains(doc.getId()))
+                        .collect(Collectors.toList());
             }
 
             // 4. Prepare response

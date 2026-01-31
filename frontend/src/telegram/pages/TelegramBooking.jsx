@@ -256,8 +256,13 @@ export default function TelegramBooking() {
     );
 
     // 2. If a doctor is locked/selected, filter by their services
-    if (lockedDoctor && doctorServicesIds) {
-      result = result.filter(l => doctorServicesIds.has(String(l.id)));
+    if (lockedDoctor) {
+      if (doctorServicesIds) {
+        result = result.filter(l => doctorServicesIds.has(String(l.id)));
+      } else {
+        // While services are loading for the locked doctor, show nothing to avoid wrong choices
+        return [];
+      }
     }
 
     return result;
@@ -382,6 +387,7 @@ export default function TelegramBooking() {
     const payload = {
       date: selectedDate,
       lang: activeLang,
+      doctorId: lockedDoctor?.id || null,
     };
 
     // Faqat lowId bo'lsa ham ishlaydi, topId va catId ixtiyoriy
