@@ -421,7 +421,12 @@ public class BookingController {
             if (request.getId() == null || request.getId().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(77, "Booking ID kiritilishi shart"));
             }
-            boolean deleted = bookingService.deleteBooking(request.getId());
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            User currentUser = null;
+            if (authentication != null && authentication.getPrincipal() instanceof User) {
+                currentUser = (User) authentication.getPrincipal();
+            }
+            boolean deleted = bookingService.deleteBooking(request.getId(), currentUser);
             if (deleted) {
                 return ResponseEntity.ok(ApiResponse.success("Booking muvaffaqiyatli o'chirildi"));
             } else {

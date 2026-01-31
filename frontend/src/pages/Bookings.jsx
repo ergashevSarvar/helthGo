@@ -193,6 +193,8 @@ export default function Bookings() {
     const isSuperAdmin = [userData?.userType, userData?.user_type, userData?.role].some(
         (v) => String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim() === 'superadmin'
     );
+    // Debug: tekshirish uchun console da userData va isSuperAdmin ni ko'ring
+    console.log('[Bookings] userData:', userData, 'isSuperAdmin:', isSuperAdmin, 'userType:', userData?.userType, 'user_type:', userData?.user_type, 'role:', userData?.role);
     const isViewMode = dialogMode === 'view';
     const checkLocale = i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ';
 
@@ -2425,20 +2427,22 @@ export default function Bookings() {
                     </IconButton>
                     <IconButton
                         size="small"
-                        onClick={() => isSuperAdmin && params.row.statusPayment !== 1 && handleDeleteClick(params.row)}
-                        disabled={!isSuperAdmin || params.row.statusPayment === 1}
+                        onClick={() => {
+                            if (isSuperAdmin) handleDeleteClick(params.row);
+                        }}
+                        disabled={!isSuperAdmin}
                         sx={{
-                            color: (!isSuperAdmin || params.row.statusPayment === 1) ? 'grey.500' : 'error.main',
-                            bgcolor: (!isSuperAdmin || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
+                            color: !isSuperAdmin ? 'grey.500' : 'error.main',
+                            bgcolor: !isSuperAdmin ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
                             '&:hover': {
-                                bgcolor: (!isSuperAdmin || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
+                                bgcolor: !isSuperAdmin ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
                             },
                             '&.Mui-disabled': {
                                 color: 'grey.500',
                                 bgcolor: 'rgba(158, 158, 158, 0.1)',
                             },
                         }}
-                        title={!isSuperAdmin ? (t('delete_only_superadmin') || 'O\'chirish faqat Super Admin uchun') : (params.row.statusPayment === 1 ? 'To\'lov to\'langan, bronni ochirib bo\'lmaydi' : 'Bronni ochirish')}
+                        title={!isSuperAdmin ? (t('delete_only_superadmin') || 'O\'chirish faqat Super Admin uchun') : (params.row.statusPayment === 1 ? 'Bronni ochirish (Super Admin)' : 'Bronni ochirish')}
                     >
                         <DeleteIcon fontSize="small" />
                     </IconButton>

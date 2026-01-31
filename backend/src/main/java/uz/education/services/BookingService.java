@@ -1133,14 +1133,17 @@ public class BookingService {
         return null;
     }
 
-    public boolean deleteBooking(String id) {
+    public boolean deleteBooking(String id, User currentUser) {
         Optional<Booking> optionalBooking = bookingRepository.findActiveById(id);
         if (optionalBooking.isPresent()) {
             Booking booking = optionalBooking.get();
 
-            // Check if booking is paid (statusPayment = 1)
-            if (booking.getStatusPayment() != null && booking.getStatusPayment() == 1) {
-                // Cannot delete paid bookings
+            boolean isSuperAdmin = currentUser != null
+                    && currentUser.getUserType() != null
+                    && "superadmin".equalsIgnoreCase(currentUser.getUserType().trim());
+
+            // Check if booking is paid (statusPayment = 1) — superadmin can delete any
+            if (!isSuperAdmin && booking.getStatusPayment() != null && booking.getStatusPayment() == 1) {
                 throw new RuntimeException("To'lov to'langan bronlarni o'chirib bo'lmaydi");
             }
 
