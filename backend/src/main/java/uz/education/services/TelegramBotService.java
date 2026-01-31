@@ -354,7 +354,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
             user.setLang(lang);
             user.setFirstname(firstName);
             user.setLastname(lastName);
-            user.setUserType("user");
+            user.setUserType("patient");
             user.setState(0);
             user.setEmailConfirmed(0);
         }

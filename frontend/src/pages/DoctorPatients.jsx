@@ -1166,10 +1166,18 @@ export default function DoctorPatients() {
             }
             const safeFileBase = fileBase.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_');
 
-            // Ko'rinadigan vaqtinchalik konteyner — html2canvas yashirin elementlardan oq sahifa qaytaradi
+            // Ko'rinadigan vaqtinchalik konteyner — previewdagidek alignment va yuqori sifat
             const tempContainer = document.createElement('div');
             tempContainer.id = 'pdf-export-temp';
             tempContainer.style.cssText = 'position:absolute;left:-9999px;top:0;z-index:99999;background:#fff;visibility:visible;width:210mm;pointer-events:none;';
+            const styleEl = document.createElement('style');
+            styleEl.textContent = `
+                #pdf-export-temp .ql-align-center { text-align: center !important; }
+                #pdf-export-temp .ql-align-right { text-align: right !important; }
+                #pdf-export-temp .ql-align-justify { text-align: justify !important; }
+                #pdf-export-temp [data-content-block] { width: 100%; box-sizing: border-box; }
+            `;
+            tempContainer.appendChild(styleEl);
             for (let i = 0; i < pageCount; i += 1) {
                 const pageEl = previewPageRefs.current[i];
                 let pageNode;
@@ -1186,28 +1194,35 @@ export default function DoctorPatients() {
             }
             document.body.appendChild(tempContainer);
 
-            await new Promise((r) => setTimeout(r, 150));
+            await new Promise((r) => setTimeout(r, 200));
 
             const pdf = new jsPDF({
                 orientation: 'p',
                 unit: 'mm',
                 format: 'a4',
-                compress: true
+                compress: false
             });
 
+            // Yuqori sifat va ~5–6 MB hajm uchun scale oshirildi (PNG, compress: false)
+            const scale = 3.2;
+            let pageIndex = 0;
             for (let i = 0; i < tempContainer.children.length; i += 1) {
+                if (tempContainer.children[i].tagName === 'STYLE') continue;
                 const pageNode = tempContainer.children[i];
                 const canvas = await html2canvas(pageNode, {
-                    scale: 1.5,
+                    scale,
                     useCORS: true,
+                    allowTaint: true,
                     backgroundColor: '#ffffff',
                     logging: false,
+                    imageTimeout: 0,
                 });
-                const imgData = canvas.toDataURL('image/jpeg', 0.8);
-                if (i > 0) {
+                const imgData = canvas.toDataURL('image/png');
+                if (pageIndex > 0) {
                     pdf.addPage();
                 }
-                pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+                pdf.addImage(imgData, 'PNG', 0, 0, 210, 297, undefined, 'NONE');
+                pageIndex += 1;
             }
 
             if (tempContainer.parentNode) {
@@ -2152,7 +2167,7 @@ export default function DoctorPatients() {
                                                 <Divider sx={{ mb: 2 }} />
                                             </>
                                         )}
-                                        <Box data-content-block sx={{ fontSize: '12px', lineHeight: 1.5, minHeight: index === 0 ? '145mm' : '190mm', paddingBottom: '40px', textAlign: 'justify', '& p': { margin: '0 0 1.5mm 0' }, '& p + p': { marginTop: 0 } }} dangerouslySetInnerHTML={{ __html: pageContent }} />
+                                        <Box data-content-block sx={{ fontSize: '12px', lineHeight: 1.5, minHeight: index === 0 ? '145mm' : '190mm', paddingBottom: '40px', textAlign: 'justify', '& .ql-align-center': { textAlign: 'center' }, '& .ql-align-right': { textAlign: 'right' }, '& .ql-align-justify': { textAlign: 'justify' }, '& p': { margin: '0 0 1.5mm 0' }, '& p + p': { marginTop: 0 } }} dangerouslySetInnerHTML={{ __html: pageContent }} />
                                         {index === previewPages.length - 1 && (
                                             <Box sx={{ mt: 0, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0', minHeight: '44px' }}>
                                                 <Typography sx={{ fontSize: '12px' }}><strong>{t('report_time') || 'Вақт'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}</Typography>
