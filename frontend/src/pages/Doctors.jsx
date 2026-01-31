@@ -1868,6 +1868,15 @@ export default function Doctors() {
 
     // Registratorlar bo'yicha filter
 
+    const doctorUsers = useMemo(
+        () => (allUsers || []).filter((u) => {
+            const type = (u.userType || u.user_type || '').toLowerCase();
+            const isDeleted = u.isDeleted === 1 || u.is_deleted === 1;
+            return type === 'doctor' && !isDeleted;
+        }),
+        [allUsers]
+    );
+
     // Foydalanuvchilar bo'yicha statistika (doctor va registratorlar soni)
     const nurseUsers = useMemo(
         () => (allUsers || []).filter((u) => {
