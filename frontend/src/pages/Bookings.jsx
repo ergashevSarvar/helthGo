@@ -768,6 +768,16 @@ export default function Bookings() {
         return `998${timestamp.toString().slice(-6)}${random.toString().padStart(3, '0')}`;
     };
 
+    /** Har bir so'z bosh harfini katta qiladi (masalan: nodirov komil o'g'li → Nodirov Komil O'g'li) */
+    const capitalizeEachWord = (text) => {
+        if (!text || typeof text !== 'string') return text;
+        return text
+            .trim()
+            .split(/\s+/)
+            .map((word) => (word.length ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : ''))
+            .join(' ');
+    };
+
     const parseUzbekName = (fullName) => {
         if (!fullName || !fullName.trim()) {
             return { firstname: '', lastname: '', middlename: '' };
@@ -2929,14 +2939,15 @@ export default function Bookings() {
                                                     value={formData.patientId ? patients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) : patientSearchValue}
                                                     inputValue={patientSearchValue}
                                                     onInputChange={(event, newInputValue, reason) => {
-                                                        setPatientSearchValue(newInputValue);
+                                                        const capitalized = capitalizeEachWord(newInputValue);
+                                                        setPatientSearchValue(capitalized);
                                                         // Always update patient name when user types, unless selecting from list
                                                         if (reason !== 'reset') {
                                                             if (newInputValue && newInputValue.trim()) {
                                                                 setFormData(prev => ({
                                                                     ...prev,
                                                                     patientId: '', // Clear patient ID when typing free text
-                                                                    patientName: newInputValue.trim()
+                                                                    patientName: capitalized.trim()
                                                                 }));
                                                             } else {
                                                                 // If user clears the input, reset patient data
@@ -2966,18 +2977,19 @@ export default function Bookings() {
                                                             }));
                                                             setPatientSearchValue(patientName || '');
                                                         } else if (typeof newValue === 'string') {
+                                                            const capitalized = capitalizeEachWord(newValue);
                                                             // User typed a new name - keep it for creating new patient
                                                             setFormData(prev => ({
                                                                 ...prev,
                                                                 patientId: '',
-                                                                patientName: newValue,
+                                                                patientName: capitalized,
                                                                 // Keep phone if already entered, otherwise leave empty
                                                                 patientPhone: prev.patientPhone || '',
                                                                 // Clear gender and birthDate for new patient
                                                                 patientGender: '',
                                                                 patientBirthDate: ''
                                                             }));
-                                                            setPatientSearchValue(newValue);
+                                                            setPatientSearchValue(capitalized);
                                                         } else {
                                                             // User cleared selection
                                                             setFormData(prev => ({

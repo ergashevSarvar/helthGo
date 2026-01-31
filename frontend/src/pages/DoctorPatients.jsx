@@ -2138,6 +2138,9 @@ export default function DoctorPatients() {
                                                     <Typography sx={{ fontSize: '12px' }}>
                                                         <strong>{t('report_visit_date') || 'Ташриф санаси'}:</strong> {reportBooking?.startTime ? formatDate(reportBooking.startTime) : '—'}
                                                     </Typography>
+                                                    <Typography sx={{ fontSize: '12px' }}>
+                                                        <strong>{t('report_birth_date') || 'Туғилган сана'}:</strong> {(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) ? formatDate(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) : '—'}
+                                                    </Typography>
                                                 </Box>
                                             </Box>
 
