@@ -133,7 +133,7 @@ export default function Doctors() {
     const [lightboxImageUrl, setLightboxImageUrl] = useState(null);
     const [doctorReportSummaries, setDoctorReportSummaries] = useState({}); // {doctorId: {total, cash, electronic}}
     const [allUsers, setAllUsers] = useState([]); // Barcha foydalanuvchilar (user_type bo'yicha filter qilish uchun)
-    const [activeTab, setActiveTab] = useState('doctors'); // 'doctors' | 'registrars'
+    const [activeTab, setActiveTab] = useState('doctors'); // 'doctors' | 'nurses' | 'registrars'
 
     useEffect(() => {
         // Set favicon
@@ -188,12 +188,21 @@ export default function Doctors() {
 
             if (response.data.resultCode === 0) {
                 // API allaqachon faqat doctorlarni qaytaradi
-                const doctorsData = response.data.data;
+                const allData = response.data.data || [];
+                // Shifokorlar va hamshiralarni ajratib olamiz
+                const doctorsData = allData.filter(u => (u.userType || u.user_type)?.toLowerCase() === 'doctor');
+                const nursesData = allData.filter(u => (u.userType || u.user_type)?.toLowerCase() === 'nurse');
+
                 setDoctors(doctorsData);
+                // Hamshiralarni alohida saqlashimiz kerak bo'lishi mumkin, 
+                // lekin hozircha doctors state'ini filter orqali ishlatamiz yoki yangi state qoshish kerak
+                // User so'roviga ko'ra Shifokorlardan keyin Hamshira tab qo'shiladi.
+                // Shifokorlar ichidagi Hamshira olib tashlanadi.
+
                 // Refresh statistics after fetching doctors
                 fetchDoctorStatistics();
                 // Superadmin uchun hisobot summalarini olish
-                fetchAllDoctorReportSummaries(doctorsData);
+                fetchAllDoctorReportSummaries(allData);
             } else {
                 toast.error(response.data.resultNote || t('error_loading_doctors'));
             }
@@ -294,6 +303,7 @@ export default function Doctors() {
             if (response.data.resultCode === 0) {
                 const statsData = response.data.data
                     .filter(stat => stat.doctorCount > 0) // Hide specialities with 0 doctors
+                    .filter(stat => stat.specialityNameUz?.toLowerCase() !== 'hamshira') // Hamshirani bu yerdan olib tashlaymiz
                     .map(stat => ({
                         specialityId: stat.specialityId,
                         specialityName: stat.specialityNameUz,
@@ -390,6 +400,7 @@ export default function Doctors() {
                 };
             })
             .filter(stat => stat.count > 0) // Hide specialities with 0 doctors
+            .filter(stat => stat.specialityName?.toLowerCase() !== 'hamshira') // Hamshirani bu yerdan olib tashlaymiz
             .sort((a, b) => b.count - a.count);
 
         setDoctorStats(statsArray);
@@ -1856,49 +1867,58 @@ export default function Doctors() {
     });
 
     // Registratorlar bo'yicha filter
+
+    // Foydalanuvchilar bo'yicha statistika (doctor va registratorlar soni)
+    const nurseUsers = useMemo(
+        () => (allUsers || []).filter((u) => {
+            const type = (u.userType || u.user_type || '').toLowerCase();
+            const isDeleted = u.isDeleted === 1 || u.is_deleted === 1;
+            return type === 'nurse' && !isDeleted;
+        }),
+        [allUsers]
+    );
+
     const registrarUsers = useMemo(
         () => (allUsers || []).filter((u) => {
             const type = (u.userType || u.user_type || '').toLowerCase();
             const isDeleted = u.isDeleted === 1 || u.is_deleted === 1;
-            return type === 'admin' && !isDeleted;
+            // Registratorlar odatda 'registrar' yoki 'admin' roli bilan bo'lishi mumkin
+            return (type === 'registrar' || type === 'admin') && !isDeleted;
         }),
         [allUsers]
     );
-
-    const filteredRegistrarsWithSearch = registrarUsers.filter((registrar) => {
-        if (!searchText) return true;
-
-        const searchLower = searchText.toLowerCase();
-        const fullName = [registrar.lastname, registrar.firstname, registrar.middlename]
-            .filter(Boolean)
-            .join(' ')
-            .toLowerCase();
-
-        return (
-            fullName.includes(searchLower) ||
-            (registrar.login || '').toLowerCase().includes(searchLower) ||
-            (registrar.email || '').toLowerCase().includes(searchLower) ||
-            (registrar.phone || '').toLowerCase().includes(searchLower) ||
-            (registrar.description || '').toLowerCase().includes(searchLower)
-        );
-    });
-
-    // Foydalanuvchilar bo'yicha statistika (doctor va registratorlar soni)
-    const doctorUsers = useMemo(
-        () => (allUsers || []).filter((u) => {
-            const type = (u.userType || u.user_type || '').toLowerCase();
-            const isDeleted = u.isDeleted === 1 || u.is_deleted === 1;
-            return type === 'doctor' && !isDeleted;
-        }),
-        [allUsers]
-    );
-
-
-
-    // registrarUsers definition moved up to be used in search filter
 
     const doctorCount = doctorUsers.length;
+    const nurseCount = nurseUsers.length;
     const registrarCount = registrarUsers.length;
+
+    const filteredNursesWithSearch = useMemo(() => {
+        return nurseUsers.filter((nurse) => {
+            if (!searchText) return true;
+            const searchLower = searchText.toLowerCase();
+            const fullName = [nurse.lastname, nurse.firstname, nurse.middlename].filter(Boolean).join(' ').toLowerCase();
+            return (
+                fullName.includes(searchLower) ||
+                (nurse.login || '').toLowerCase().includes(searchLower) ||
+                (nurse.phone || '').toLowerCase().includes(searchLower) ||
+                (nurse.email || '').toLowerCase().includes(searchLower)
+            );
+        });
+    }, [nurseUsers, searchText]);
+
+    const filteredRegistrarsWithSearch = useMemo(() => {
+        return registrarUsers.filter((registrar) => {
+            if (!searchText) return true;
+            const searchLower = searchText.toLowerCase();
+            const fullName = [registrar.lastname, registrar.firstname, registrar.middlename].filter(Boolean).join(' ').toLowerCase();
+            return (
+                fullName.includes(searchLower) ||
+                (registrar.login || '').toLowerCase().includes(searchLower) ||
+                (registrar.phone || '').toLowerCase().includes(searchLower) ||
+                (registrar.email || '').toLowerCase().includes(searchLower)
+            );
+        });
+    }, [registrarUsers, searchText]);
 
 
     if (loading) {
@@ -1987,7 +2007,49 @@ export default function Doctors() {
                             </Box>
                         </Button>
 
-                        {/* Registratorlar tab (user_type = admin) */}
+                        {/* Hamshiralar tab */}
+                        <Button
+                            onClick={() => setActiveTab('nurses')}
+                            sx={{
+                                textTransform: 'none',
+                                fontWeight: activeTab === 'nurses' ? 600 : 500,
+                                fontSize: '0.875rem',
+                                minHeight: '36px',
+                                px: 2,
+                                py: 0.75,
+                                borderRadius: '10px',
+                                whiteSpace: 'nowrap',
+                                color: activeTab === 'nurses'
+                                    ? theme.colors.primary
+                                    : 'text.primary',
+                                backgroundColor: activeTab === 'nurses'
+                                    ? `${theme.colors.primary}15`
+                                    : 'transparent',
+                            }}
+                        >
+                            {i18n.language === 'ru' ? 'Медсестры' : 'Ҳамширалар'}
+                            <Box
+                                sx={{
+                                    ml: 1,
+                                    minWidth: 24,
+                                    height: 24,
+                                    borderRadius: '999px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 700,
+                                    backgroundColor: activeTab === 'nurses'
+                                        ? theme.colors.primary
+                                        : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)'),
+                                    color: activeTab === 'nurses' ? '#ffffff' : 'text.secondary',
+                                }}
+                            >
+                                {nurseCount}
+                            </Box>
+                        </Button>
+
+                        {/* Registratorlar tab */}
                         <Button
                             onClick={() => setActiveTab('registrars')}
                             sx={{
@@ -2172,7 +2234,7 @@ export default function Doctors() {
                             gap: 2,
                         }}>
                             <Typography variant="h6" fontWeight="600" color="text.primary">
-                                {activeTab === 'doctors' ? (t('doctors_list') || 'Shifokorlar ro\'yxati') : (t('registrars_list') || 'Registratorlar ro\'yxati')}
+                                {activeTab === 'doctors' ? (t('doctors_list') || 'Shifokorlar ro\'yxati') : activeTab === 'nurses' ? (i18n.language === 'ru' ? 'Список медсестер' : 'Ҳамширалар рўйхати') : (t('registrars_list') || 'Registratorlar ro\'yxati')}
                             </Typography>
                             <Box sx={{ width: { xs: '45%', md: '35%', lg: '30%' } }}>
                                 <TextField
@@ -2215,7 +2277,7 @@ export default function Doctors() {
                             minHeight: 400,
                         }}>
                             <DataGrid
-                                rows={activeTab === 'doctors' ? filteredDoctorsWithSearch : filteredRegistrarsWithSearch}
+                                rows={activeTab === 'doctors' ? filteredDoctorsWithSearch : activeTab === 'nurses' ? filteredNursesWithSearch : filteredRegistrarsWithSearch}
                                 columns={activeTab === 'doctors' ? columns : registrarColumns}
                                 paginationModel={paginationModel}
                                 onPaginationModelChange={setPaginationModel}
@@ -2449,8 +2511,9 @@ export default function Doctors() {
                                                         label={t('user_role') || 'Foydalanuvchi ro‘lini tanlang'}
                                                     >
                                                         <MenuItem value="doctor">{t('role_doctor') || 'Доктор'}</MenuItem>
-                                                        <MenuItem value="nurse">{t('role_nurse') || 'Hamshira'}</MenuItem>
-                                                        <MenuItem value="admin">{t('role_registrar') || 'Регистратор'}</MenuItem>
+                                                        <MenuItem value="nurse">{t('role_nurse') || 'Ҳамшира'}</MenuItem>
+                                                        <MenuItem value="registrar">{t('role_registrar') || 'Регистратор'}</MenuItem>
+                                                        <MenuItem value="admin">{t('role_admin') || 'Админ'}</MenuItem>
                                                     </Select>
                                                 </FormControl>
                                             </Box>

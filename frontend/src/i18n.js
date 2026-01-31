@@ -1136,6 +1136,7 @@ const resources = {
             "no_registrars": "Регистраторы не найдены",
             "user_role": "Роль пользователя",
             "role_doctor": "Врач",
+            "role_nurse": "Медсестра",
             "role_registrar": "Регистратор",
 
             // Bookings

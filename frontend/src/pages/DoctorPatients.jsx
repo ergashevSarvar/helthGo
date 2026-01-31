@@ -1018,47 +1018,41 @@ export default function DoctorPatients() {
 
     // A4 sahifaga sig'adigan hajm: paragraf chegarasida bo'linadi, matn kesilmasin (Word kabi)
     // Footer dan 30–40px qolganda keyingi sahifa — maxBlocks/maxChars shunga mos (footerga yopishmasin)
-    const splitContentIntoPages = (html, maxChars = 3600, maxBlocks = 32) => {
+    const splitContentIntoPages = (html, maxChars = 3600) => {
         if (!html) return [''];
-        const rawParts = html
-            .split(/<\/p>/i)
-            .map((part) => part.trim())
-            .filter(Boolean)
-            .map((part) => (part.endsWith('</p>') ? part : `${part}</p>`));
 
-        const parts = [];
-        rawParts.forEach((part) => {
-            const body = part.replace(/^<p>/i, '').replace(/<\/p>$/i, '');
-            const lines = body.split(/<br\s*\/?>/i).map((line) => line.trim()).filter(Boolean);
-            if (lines.length <= 1) {
-                parts.push(part);
-            } else {
-                lines.forEach((line) => {
-                    parts.push(`<p>${line}</p>`);
-                });
-            }
-        });
+        // Create a temporary container to parse HTML
+        const container = document.createElement('div');
+        container.innerHTML = html;
+        const children = Array.from(container.children);
 
-        if (parts.length <= maxBlocks && html.length <= maxChars) {
-            return [parts.join('')];
+        if (children.length === 0) {
+            // It might be just text without top-level tags
+            return [html];
         }
 
         const pages = [];
-        let current = '';
-        let blocks = 0;
-        parts.forEach((part) => {
-            const wouldExceedChars = (current + part).length > maxChars;
-            const wouldExceedBlocks = blocks >= maxBlocks;
-            if ((wouldExceedChars || wouldExceedBlocks) && current) {
-                pages.push(current);
-                current = part;
-                blocks = 1;
+        let currentPageContent = '';
+        let currentPageChars = 0;
+
+        children.forEach((child) => {
+            const childHtml = child.outerHTML;
+            const childChars = childHtml.length;
+
+            if (currentPageChars + childChars > maxChars && currentPageContent !== '') {
+                pages.push(currentPageContent);
+                currentPageContent = childHtml;
+                currentPageChars = childChars;
             } else {
-                current += part;
-                blocks += 1;
+                currentPageContent += childHtml;
+                currentPageChars += childChars;
             }
         });
-        if (current) pages.push(current);
+
+        if (currentPageContent) {
+            pages.push(currentPageContent);
+        }
+
         return pages.length ? pages : [''];
     };
 
@@ -1127,8 +1121,8 @@ export default function DoctorPatients() {
         }
         try {
             const arrayBuffer = await file.arrayBuffer();
-            const result = await mammoth.extractRawText({ arrayBuffer });
-            const htmlContent = plainTextToHtml(result.value || '');
+            const result = await mammoth.convertToHtml({ arrayBuffer });
+            const htmlContent = result.value || '';
             setReportContent(htmlContent);
             toast.success('Word matni yuklandi', {
                 position: 'top-right',
