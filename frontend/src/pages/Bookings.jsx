@@ -1481,8 +1481,14 @@ export default function Bookings() {
         return statusPayment === 1 ? 'success' : 'warning';
     };
 
-    const getPaymentTypeText = (paymentType) => {
-        if (!paymentType || typeof paymentType !== 'string') return '—';
+    const getPaymentTypeText = (paymentType, bookType) => {
+        // book_type=TG (Telegram) — avtomatik Elektron
+        if (bookType && String(bookType).toUpperCase() === 'TG') {
+            return t('payment_method_electronic');
+        }
+        if (!paymentType || typeof paymentType !== 'string' || !paymentType.trim()) {
+            return t('payment_not_selected') || 'Tanlanmagan';
+        }
         const v = paymentType.trim().toLowerCase();
         if (v === 'cash') return t('payment_method_cash');
         if (v === 'card') return t('payment_method_card');
@@ -2087,7 +2093,7 @@ export default function Bookings() {
 
         const comment = (deleteComment || '').trim();
         if (comment.length < 10) {
-            setDeleteCommentError(i18n.language === 'ru' ? 'Введите причину удаления (минимум 10 символов)' : 'O\'chirish sababini kiriting (kamida 10 ta belgi)');
+            setDeleteCommentError(t('booking_delete_reason_error'));
             return;
         }
         setDeleteCommentError('');
@@ -2304,7 +2310,7 @@ export default function Bookings() {
             minWidth: 120,
             renderCell: (params) => (
                 <Typography variant="body2">
-                    {getPaymentTypeText(params.value)}
+                    {getPaymentTypeText(params.value, params.row?.bookType)}
                 </Typography>
             ),
         },
@@ -4008,15 +4014,15 @@ export default function Bookings() {
                         required
                         multiline
                         minRows={2}
-                        label={i18n.language === 'ru' ? 'Причина удаления (обязательно, мин. 10 символов)' : 'O\'chirish sababi (majburiy, kamida 10 belgi)'}
-                        placeholder={i18n.language === 'ru' ? 'Укажите причину удаления бронирования...' : 'O\'chirish sababini kiriting...'}
+                        label={t('booking_delete_reason_label')}
+                        placeholder={t('booking_delete_reason_placeholder')}
                         value={deleteComment}
                         onChange={(e) => {
                             setDeleteComment(e.target.value);
                             if (deleteCommentError && (e.target.value || '').trim().length >= 10) setDeleteCommentError('');
                         }}
                         error={!!deleteCommentError}
-                        helperText={deleteCommentError || (i18n.language === 'ru' ? 'Минимум 10 символов' : 'Kamida 10 ta belgi')}
+                        helperText={deleteCommentError || t('booking_delete_reason_hint')}
                         sx={{
                             '& .MuiOutlinedInput-root': {
                                 borderRadius: '10px',

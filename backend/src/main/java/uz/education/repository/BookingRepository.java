@@ -87,6 +87,9 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.status = ?1")
        long countByStatus(Integer status);
 
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.status IN ?1")
+       long countByStatusIn(java.util.List<Integer> statuses);
+
        @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
        long sumPaidPrice();
 

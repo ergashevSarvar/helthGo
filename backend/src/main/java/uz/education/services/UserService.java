@@ -803,6 +803,8 @@ public class UserService implements UserDetailsService {
             user.setPhone(cleanPhone);
             user.setPassword(passwordEncoder.encode(expectedPassword));
             user.setTelegramId(request.telegramId());
+            // TelegramProfile orqali to'ldirilganda har doim patient
+            user.setUserType("patient");
             applyProfileFromRequest(user, request);
             return userRepository.save(user);
         }

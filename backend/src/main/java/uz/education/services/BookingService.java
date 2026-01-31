@@ -150,7 +150,8 @@ public class BookingService {
      * Returns enhanced booking data with patient, doctor, categories, and partner
      * information
      */
-    public List<Map<String, Object>> getAllBookingsWithFilters(String doctorId, Integer status, Integer statusPayment,
+    public List<Map<String, Object>> getAllBookingsWithFilters(String doctorId, Integer status,
+            java.util.List<Integer> statuses, Integer statusPayment,
             LocalDate dateFrom, LocalDate dateTo, String searchText,
             Long topCategoryId, Long categoryId, Long lowCategoryId, String partnerId, String patientId) {
         return bookingRepository.findAllActive().stream()
@@ -163,8 +164,13 @@ public class BookingService {
                         }
                     }
 
-                    // Filter by status
-                    if (status != null) {
+                    // Filter by status (multiple statuses for reports: e.g. 1=completed, 3=arrived)
+                    if (statuses != null && !statuses.isEmpty()) {
+                        Integer bookingStatus = booking.getStatus();
+                        if (bookingStatus == null || !statuses.contains(bookingStatus)) {
+                            return false;
+                        }
+                    } else if (status != null) {
                         Integer bookingStatus = booking.getStatus();
                         if (bookingStatus == null || !bookingStatus.equals(status)) {
                             return false;

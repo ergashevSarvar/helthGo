@@ -1,6 +1,7 @@
 package uz.education.dto;
 
 import java.time.LocalDate;
+import java.util.List;
 
 public class BookingRequest {
     private String id;
@@ -10,6 +11,8 @@ public class BookingRequest {
     private Long topCategoryId;
     private Long categoryId;
     private Integer status;
+    /** For reports: include multiple statuses (e.g. 1=completed, 3=arrived). When set, overrides single status. */
+    private List<Integer> statuses;
     private Integer statusPayment;
     private String description;
     private Integer price;
@@ -78,6 +81,14 @@ public class BookingRequest {
 
     public void setStatus(Integer status) {
         this.status = status;
+    }
+
+    public List<Integer> getStatuses() {
+        return statuses;
+    }
+
+    public void setStatuses(List<Integer> statuses) {
+        this.statuses = statuses;
     }
 
     public Integer getStatusPayment() {

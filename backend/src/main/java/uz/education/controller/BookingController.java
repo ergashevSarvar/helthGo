@@ -93,6 +93,7 @@ public class BookingController {
                 bookings = bookingService.getAllBookingsWithFilters(
                         request.getDoctorId(),
                         request.getStatus(),
+                        request.getStatuses(),
                         request.getStatusPayment(),
                         request.getDateFrom(),
                         request.getDateTo(),
@@ -114,6 +115,7 @@ public class BookingController {
             }
             // If only filters are provided (without dates), filter by those
             else if (request != null && (request.getDoctorId() != null || request.getStatus() != null ||
+                    (request.getStatuses() != null && !request.getStatuses().isEmpty()) ||
                     request.getStatusPayment() != null
                     || (request.getSearchText() != null && !request.getSearchText().trim().isEmpty()) ||
                     request.getTopCategoryId() != null || request.getCategoryId() != null
@@ -122,6 +124,7 @@ public class BookingController {
                 bookings = bookingService.getAllBookingsWithFilters(
                         request.getDoctorId(),
                         request.getStatus(),
+                        request.getStatuses(),
                         request.getStatusPayment(),
                         null, // dateFrom
                         null, // dateTo

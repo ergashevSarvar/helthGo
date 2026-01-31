@@ -331,7 +331,7 @@ export default function Reports() {
             const { start, end } = getMonthRange(stats2Year, stats2Month);
             setStats2Range({ start, end });
             const requestData = {
-                status: 1,
+                statuses: [1, 3], // 1=completed, 3=arrived
                 dateFrom: toDateKey(start),
                 dateTo: toDateKey(end),
             };
@@ -398,7 +398,7 @@ export default function Reports() {
         try {
             setLoadingBookings(true);
             const requestData = {
-                status: 1, // Only completed bookings
+                statuses: [1, 3], // 1=completed, 3=arrived — hisobotda ikkalasini ham ko'rsatamiz
                 dateFrom: dateFrom || null,
                 dateTo: dateTo || null,
             };
@@ -500,7 +500,7 @@ export default function Reports() {
         try {
             setLoadingSummaryBookings(true);
             const requestData = {
-                status: 1,
+                statuses: [1, 3], // 1=completed, 3=arrived
                 statusPayment: 1,
                 dateFrom: summaryDateFrom || null,
                 dateTo: summaryDateTo || null,

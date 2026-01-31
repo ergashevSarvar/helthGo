@@ -19,6 +19,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -220,7 +221,8 @@ public class StatisticsService {
         long totalRevenue = bookingRepository.sumPaidPrice();
         long cashRevenue = bookingRepository.sumPaidPriceByPaymmentTypeCash();
         long electronicRevenue = bookingRepository.sumPaidPriceByPaymmentTypeElectronic();
-        long completedServices = bookingRepository.countByStatus(1);
+        // status 1=completed, 3=arrived — both count as "rendered" services
+        long completedServices = bookingRepository.countByStatusIn(Arrays.asList(1, 3));
         long cancelledBookings = bookingRepository.countByStatus(2);
         long totalBookings = bookingRepository.countAllActive();
 
