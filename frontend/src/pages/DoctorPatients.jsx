@@ -1144,15 +1144,15 @@ export default function DoctorPatients() {
     };
 
     const handleExportPdf = async () => {
+        const pageCount = previewPages.length;
+        if (pageCount === 0) {
+            toast.error('PDF tayyorlash uchun sahifa topilmadi', {
+                position: 'top-right',
+                autoClose: 3000,
+            });
+            return;
+        }
         try {
-            const pages = previewPageRefs.current.filter(Boolean);
-            if (pages.length === 0) {
-                toast.error('PDF tayyorlash uchun sahifa topilmadi', {
-                    position: 'top-right',
-                    autoClose: 3000,
-                });
-                return;
-            }
             const patient = reportBooking?.patient || {};
             const lastName = (patient.lastname || '').trim();
             const firstName = (patient.firstname || '').trim();
@@ -1166,6 +1166,28 @@ export default function DoctorPatients() {
             }
             const safeFileBase = fileBase.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_');
 
+            // Ko'rinadigan vaqtinchalik konteyner — html2canvas yashirin elementlardan oq sahifa qaytaradi
+            const tempContainer = document.createElement('div');
+            tempContainer.id = 'pdf-export-temp';
+            tempContainer.style.cssText = 'position:absolute;left:-9999px;top:0;z-index:99999;background:#fff;visibility:visible;width:210mm;pointer-events:none;';
+            for (let i = 0; i < pageCount; i += 1) {
+                const pageEl = previewPageRefs.current[i];
+                let pageNode;
+                if (pageEl) {
+                    pageNode = pageEl.cloneNode(true);
+                    pageNode.style.boxShadow = 'none';
+                    pageNode.style.margin = '0';
+                } else {
+                    pageNode = document.createElement('div');
+                    pageNode.style.cssText = 'width:210mm;min-height:297mm;margin:0 auto;padding:20mm;padding-bottom:calc(20mm + 40px);box-sizing:border-box;background:white;font-family:Times New Roman,serif;font-size:12px;line-height:1.5;';
+                    pageNode.innerHTML = previewPages[i] || '';
+                }
+                tempContainer.appendChild(pageNode);
+            }
+            document.body.appendChild(tempContainer);
+
+            await new Promise((r) => setTimeout(r, 150));
+
             const pdf = new jsPDF({
                 orientation: 'p',
                 unit: 'mm',
@@ -1173,21 +1195,23 @@ export default function DoctorPatients() {
                 compress: true
             });
 
-            for (let i = 0; i < pages.length; i += 1) {
-                const canvas = await html2canvas(pages[i], {
+            for (let i = 0; i < tempContainer.children.length; i += 1) {
+                const pageNode = tempContainer.children[i];
+                const canvas = await html2canvas(pageNode, {
                     scale: 1.5,
                     useCORS: true,
                     backgroundColor: '#ffffff',
                     logging: false,
                 });
-
                 const imgData = canvas.toDataURL('image/jpeg', 0.8);
-
                 if (i > 0) {
                     pdf.addPage();
                 }
-
                 pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+            }
+
+            if (tempContainer.parentNode) {
+                tempContainer.parentNode.removeChild(tempContainer);
             }
             pdf.save(`${safeFileBase}.pdf`);
         } catch (error) {
