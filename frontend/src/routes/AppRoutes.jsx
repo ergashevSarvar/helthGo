@@ -18,6 +18,7 @@ import Bookings from '../pages/Bookings';
 import DoctorPatients from '../pages/DoctorPatients';
 import DoctorReports from '../pages/DoctorReports';
 import QueueDisplay from '../pages/QueueDisplay';
+import InfoDisplay from '../pages/InfoDisplay';
 import Partners from '../pages/Partners';
 import Reports from '../pages/Reports';
 import FinancialRevenueReport from '../pages/reports/FinancialRevenueReport';
@@ -112,6 +113,11 @@ export default function AppRoutes() {
             <Route path="/navbatlar-display" element={
                 <ProtectedRoute>
                     <QueueDisplay />
+                </ProtectedRoute>
+            } />
+            <Route path="/info-display" element={
+                <ProtectedRoute>
+                    <InfoDisplay />
                 </ProtectedRoute>
             } />
             <Route path="/partners" element={
