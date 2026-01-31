@@ -237,6 +237,9 @@ export default function TelegramBooking() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [slotsLoading, setSlotsLoading] = useState(false);
 
+  // New state for bidirectional filtering
+  const [doctorServicesIds, setDoctorServicesIds] = useState(null); // null means no doctor selected, empty array means doctor has no services
+
   // -------------------- DERIVED HELPERS --------------------
   const getCategoryLabel = (item) => {
     if (!item) return "";
@@ -247,11 +250,18 @@ export default function TelegramBooking() {
 
   const filteredLowCategories = useMemo(() => {
     const source = lowCategories || [];
-    // Faqat show=1 bo'lganlarigina ko'rinishi kerak
-    return source.filter(
+    // 1. Filter by show=1
+    let result = source.filter(
       (l) => l.show === 1 || l.show === "1"
     );
-  }, [lowCategories]);
+
+    // 2. If a doctor is locked/selected, filter by their services
+    if (lockedDoctor && doctorServicesIds) {
+      result = result.filter(l => doctorServicesIds.has(String(l.id)));
+    }
+
+    return result;
+  }, [lowCategories, lockedDoctor, doctorServicesIds]);
 
   const trimmedSearch = search.trim();
   const isSearchActive = trimmedSearch.length >= 2;
@@ -513,9 +523,15 @@ export default function TelegramBooking() {
     const handler = setTimeout(() => {
       (async () => {
         try {
-          const res = await api.post("/api/doctor/search", {
+          // Pass lowCategoryId if selected (Service -> Doctor filtering)
+          const payload = {
             searchingText: trimmedSearch,
-          });
+          };
+          if (lowId) {
+            payload.lowCategoryId = lowId;
+          }
+
+          const res = await api.post("/api/doctor/search", payload);
 
           if (!active) return;
 
@@ -555,7 +571,7 @@ export default function TelegramBooking() {
       active = false;
       clearTimeout(handler);
     };
-  }, [isSearchActive, trimmedSearch, lockedDoctor]);
+  }, [isSearchActive, trimmedSearch, lockedDoctor, lowId]);
 
   // 7) Agar lockedDoctor yo'q bo'lsa va filterlar o'zgarsa – tanlangan doktorni reset
   useEffect(() => {
@@ -652,6 +668,41 @@ export default function TelegramBooking() {
     },
     [lowCategories]
   );
+
+  // New Effect: Fetch services when lockedDoctor changes
+  useEffect(() => {
+    if (!lockedDoctor) {
+      setDoctorServicesIds(null);
+      return;
+    }
+
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.post("/api/doctor/services", { doctorId: lockedDoctor.id });
+        if (!active) return;
+
+        if (res.data?.resultCode === 0) {
+          const services = res.data.data || [];
+          const ids = new Set();
+          services.forEach(s => {
+            if (s.lowCategory?.id) ids.add(String(s.lowCategory.id));
+          });
+          setDoctorServicesIds(ids);
+
+          // Auto-select category if only one exists? Optional.
+          // For now, if the currently selected category is NOT in the doctor's list, clear it
+          if (lowId && !ids.has(String(lowId))) {
+            setLowId(null);
+          }
+        }
+      } catch (e) {
+        console.error("Error fetching doctor services", e);
+      }
+    })();
+
+    return () => { active = false; };
+  }, [lockedDoctor, lowId]);
 
   useEffect(() => {
     const doctorFromState = location.state?.doctor;

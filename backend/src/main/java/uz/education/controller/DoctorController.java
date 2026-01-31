@@ -82,28 +82,94 @@ public class DoctorController {
         }
     }
 
+    @PostMapping("/services")
+    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getDoctorServices(
+            @RequestBody DoctorServicesRequest request) {
+        try {
+            if (request.doctorId() == null || request.doctorId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(1, "Shifokor ID kiritilishi shart"));
+            }
+
+            List<Map<String, Object>> services = userService.getDoctorServicesWithNames(request.doctorId());
+            return ResponseEntity.ok(ApiResponse.success(services, "Shifokor xizmatlari muvaffaqiyatli olindi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(1, "Shifokor xizmatlarini olishda xatolik: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/search")
     public ResponseEntity<ApiResponse<List<Object>>> searchDoctors(@RequestBody SearchRequest request) {
         try {
             String searchingText = request.searchingText();
+            String doctorTypeFilter = request.doctorType(); // "hybrid", "online", etc.
+            Long lowCategoryIdFilter = request.lowCategoryId();
 
-            // Check if this is primarily a doctor name search
+            // 1. Get base list of doctors (either by search text or all)
+            List<User> doctors;
+
             boolean isDoctorNameSearch = userService.isDoctorNameSearch(searchingText);
 
             if (isDoctorNameSearch) {
-                // Search by doctor name only and return doctors with all their services
-                List<User> doctors = userService.searchDoctorsByNameOnly(searchingText);
+                doctors = userService.searchDoctorsByNameOnly(searchingText);
+            } else {
+                doctors = userService.searchDoctorsByName(searchingText);
+            }
 
-                // Convert to response format with services
+            // 2. Filter by doctorType if provided
+            if (doctorTypeFilter != null && !doctorTypeFilter.trim().isEmpty()) {
+                String[] types = doctorTypeFilter.split(",");
+                doctors = doctors.stream()
+                        .filter(d -> {
+                            String dt = d.getDoctorType();
+                            if (dt == null)
+                                return false;
+                            for (String t : types) {
+                                if (dt.equalsIgnoreCase(t.trim()))
+                                    return true;
+                            }
+                            return false;
+                        })
+                        .collect(java.util.stream.Collectors.toList());
+            }
+
+            // 3. Filter by lowCategoryId if provided
+            if (lowCategoryIdFilter != null) {
+                // We need to check if each doctor provides this specific service
+                // This might be expensive if list is huge, but usually search results are small
+                // Better approach: Get all doctors for this service first if search text is
+                // empty?
+                // For now, let's filter the existing list
+
+                List<User> filteredByService = new ArrayList<>();
+                for (User doc : doctors) {
+                    List<Map<String, Object>> services = userService.getDoctorServicesWithNames(doc.getId());
+                    boolean hasService = services.stream().anyMatch(s -> {
+                        Map<String, Object> lowCat = (Map<String, Object>) s.get("lowCategory");
+                        if (lowCat == null)
+                            return false;
+                        Object idObj = lowCat.get("id");
+                        return idObj != null && idObj.toString().equals(String.valueOf(lowCategoryIdFilter));
+                    });
+                    if (hasService) {
+                        filteredByService.add(doc);
+                    }
+                }
+                doctors = filteredByService;
+            }
+
+            // 4. Prepare response
+            if (isDoctorNameSearch && (lowCategoryIdFilter == null)) {
+                // Return with services structure if it was a name search AND no specific
+                // service filter was applied
+                // (Preserving original logic for name-only search where we want to show what
+                // services they have)
+
                 List<Map<String, Object>> responseDoctors = new ArrayList<>();
                 for (User doctor : doctors) {
                     User responseDoctor = userService.createResponseUserForList(doctor);
                     Map<String, Object> doctorMap = convertUserToMap(responseDoctor);
-
-                    // Get all services for this doctor
                     List<Map<String, Object>> services = userService.getDoctorServicesWithNames(doctor.getId());
                     doctorMap.put("services", services);
-
                     responseDoctors.add(doctorMap);
                 }
 
@@ -112,16 +178,13 @@ public class DoctorController {
                         : responseDoctors.size() + " ta shifokor topildi";
 
                 return ResponseEntity.ok(ApiResponse.success(new ArrayList<>(responseDoctors), message));
-            } else {
-                // Search by services (current behavior)
-                List<User> doctors = userService.searchDoctorsByName(searchingText);
 
-                // Convert photos to base64 for all doctors
+            } else {
+                // Return simple list (or list filtered by strict service/type)
                 List<User> responseDoctors = doctors.stream()
                         .map(doctor -> userService.createResponseUserForList(doctor))
                         .toList();
 
-                // Convert to List<Object> for consistent return type
                 List<Object> responseDoctorsAsObjects = new ArrayList<>(responseDoctors);
 
                 String message = responseDoctorsAsObjects.isEmpty()
@@ -130,6 +193,7 @@ public class DoctorController {
 
                 return ResponseEntity.ok(ApiResponse.success(responseDoctorsAsObjects, message));
             }
+
         } catch (Exception e) {
             System.err.println("Search doctors error: " + e.getMessage());
             e.printStackTrace();
@@ -155,6 +219,7 @@ public class DoctorController {
         map.put("passport_no", user.getPassport_no());
         map.put("pinfl", user.getPinfl());
         map.put("userType", user.getUserType());
+        map.put("doctorType", user.getDoctorType()); // Added doctorType
         map.put("description", user.getDescription());
         map.put("lang", user.getLang());
         map.put("passwordOpen", user.getPasswordOpen());
@@ -184,6 +249,9 @@ public class DoctorController {
     public record DeleteRequest(String id) {
     }
 
-    public record SearchRequest(String searchingText) {
+    public record SearchRequest(String searchingText, String doctorType, Long lowCategoryId) {
+    }
+
+    public record DoctorServicesRequest(String doctorId) {
     }
 }

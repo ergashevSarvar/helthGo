@@ -375,7 +375,10 @@ export default function TelegramDashboard() {
       setLoadingDoctors(true);
       try {
         const token = localStorage.getItem("token");
-        const res = await api.post("/api/doctor/search", { searchingText: "" }, {
+        const res = await api.post("/api/doctor/search", {
+          searchingText: "",
+          doctorType: "hybrid,online"
+        }, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.data.resultCode === 0) {
