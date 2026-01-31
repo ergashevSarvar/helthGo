@@ -821,12 +821,16 @@ export default function TelegramBooking() {
     [handleDoctorSelect]
   );
 
-  // New Effect: Fetch services when lockedDoctor changes
+  // Doctor/services: Xizmat turi yoki Shifokor tanlanganda/yangilanganda avval shu so‘rov ketadi.
+  // U tugagach getAvailableTimeSlotsV2 (effect 5) avtomatik ishga tushadi (doctorServicesIds dependency orqali).
   useEffect(() => {
     if (!lockedDoctor) {
       setDoctorServicesIds(null);
       return;
     }
+
+    // Yangi shifokor tanlanganida eski xizmatlar ro‘yxatini tozalaymiz – getAvailableTimeSlotsV2 shu so‘rov tugaguncha kutmasi uchun
+    setDoctorServicesIds(null);
 
     let active = true;
     (async () => {
@@ -842,11 +846,12 @@ export default function TelegramBooking() {
           });
           setDoctorServicesIds(ids);
 
-          // Auto-select category if only one exists? Optional.
-          // For now, if the currently selected category is NOT in the doctor's list, clear it
+          // Agar tanlangan xizmat turi shu shifokor xizmatlarida yo‘q bo‘lsa, lowId ni tozalaymiz
           if (lowId && !ids.has(String(lowId))) {
             setLowId(null);
           }
+        } else {
+          setDoctorServicesIds(new Set());
         }
       } catch (e) {
         console.error("Error fetching doctor services", e);
@@ -855,7 +860,7 @@ export default function TelegramBooking() {
     })();
 
     return () => { active = false; };
-  }, [lockedDoctor, lowId]);
+  }, [lockedDoctor?.id]);
 
   useEffect(() => {
     const doctorFromState = location.state?.doctor;
