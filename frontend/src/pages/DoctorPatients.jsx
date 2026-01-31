@@ -1017,8 +1017,8 @@ export default function DoctorPatients() {
     };
 
     // A4 sahifaga sig'adigan hajm: paragraf chegarasida bo'linadi, matn kesilmasin (Word kabi)
-    // maxChars/maxBlocks kattaroq — sahifa to'lguncha matn bir sahifada qoladi, orqasidan keyingi sahifaga
-    const splitContentIntoPages = (html, maxChars = 4500, maxBlocks = 42) => {
+    // Footer dan 30px qolganda keyingi sahifa — maxBlocks/maxChars shunga mos (ortiqcha to'ldirmaslik)
+    const splitContentIntoPages = (html, maxChars = 3800, maxBlocks = 35) => {
         if (!html) return [''];
         const rawParts = html
             .split(/<\/p>/i)
@@ -1228,7 +1228,7 @@ export default function DoctorPatients() {
             } else {
                 pageNode = document.createElement('div');
                 pageNode.className = 'print-page-fallback';
-                pageNode.style.cssText = 'width:210mm;min-height:297mm;margin:0 auto;padding:20mm;box-sizing:border-box;background:white;font-family:Times New Roman,serif;font-size:12px;line-height:1.5;';
+                pageNode.style.cssText = 'width:210mm;min-height:297mm;margin:0 auto;padding:20mm;padding-bottom:calc(20mm + 30px);box-sizing:border-box;background:white;font-family:Times New Roman,serif;font-size:12px;line-height:1.5;';
                 pageNode.innerHTML = previewPages[i] || '';
             }
             printContainer.appendChild(pageNode);
@@ -2125,12 +2125,13 @@ export default function DoctorPatients() {
                                         </>
                                     )}
 
-                                    {/* Body Content — ixcham: kichik paragraf oraliq, sahifa to'lguncha bir sahifada */}
+                                    {/* Body Content — footer dan 30px qolganda keyingi sahifa: pastki rezerv 30px */}
                                     <Box
                                         sx={{
                                             fontSize: '12px',
                                             lineHeight: 1.5,
                                             minHeight: index === 0 ? '145mm' : '190mm',
+                                            paddingBottom: '30px',
                                             overflow: 'visible',
                                             textAlign: 'justify',
                                             '& .ql-align-center': { textAlign: 'center' },
@@ -2143,7 +2144,7 @@ export default function DoctorPatients() {
                                     />
 
                                     {index === previewPages.length - 1 && (
-                                        <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0' }}>
+                                        <Box sx={{ mt: 0, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0', minHeight: '44px' }}>
                                             <Typography sx={{ fontSize: '12px' }}>
                                                 <strong>{t('report_time') || 'Вақт'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}
                                             </Typography>

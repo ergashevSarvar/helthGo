@@ -23,8 +23,6 @@ import {
     Fade,
     Grow,
     Autocomplete,
-    Checkbox,
-    FormControlLabel,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -152,8 +150,7 @@ export default function Reports() {
     const [stats2Range, setStats2Range] = useState(null);
     const [stats2Year, setStats2Year] = useState(new Date().getFullYear());
     const [stats2Month, setStats2Month] = useState(new Date().getMonth() + 1);
-    const [useFakeData, setUseFakeData] = useState(true);
-    
+
     // Report 1 - Bookings
     const [bookings, setBookings] = useState([]);
     const [loadingBookings, setLoadingBookings] = useState(false);
@@ -341,13 +338,6 @@ export default function Reports() {
     };
 
     const fetchStats2Bookings = async () => {
-        if (useFakeData) {
-            const { start, end } = getMonthRange(stats2Year, stats2Month);
-            setStats2Range({ start, end });
-            setStats2Bookings([]);
-            setLoadingStats2(false);
-            return;
-        }
         try {
             setLoadingStats2(true);
             const { start, end } = getMonthRange(stats2Year, stats2Month);
@@ -557,7 +547,7 @@ export default function Reports() {
             fetchStats2Bookings();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [stats2Year, stats2Month, activeTab, useFakeData]);
+    }, [stats2Year, stats2Month, activeTab]);
 
     useEffect(() => {
         if (activeTab === 2) {
@@ -599,16 +589,6 @@ export default function Reports() {
             cursor.setDate(cursor.getDate() + 1);
         }
 
-        if (useFakeData) {
-            Array.from(dayMap.values()).forEach((entry) => {
-                entry.cashRevenue = Math.floor(Math.random() * 600000);
-                entry.electronicRevenue = Math.floor(Math.random() * 800000);
-                entry.liveQueue = Math.floor(Math.random() * 40);
-                entry.electronicQueue = Math.floor(Math.random() * 35);
-            });
-            return Array.from(dayMap.values());
-        }
-
         stats2Bookings.forEach((booking) => {
             const rawDate = booking.insTime || booking.bookingTime || booking.startTime;
             if (!rawDate) return;
@@ -641,7 +621,7 @@ export default function Reports() {
         });
 
         return Array.from(dayMap.values());
-    }, [stats2Bookings, stats2Range, useFakeData]);
+    }, [stats2Bookings, stats2Range]);
 
     const renderStatsTooltip = ({ active, payload, label }) => {
         if (!active || !payload || payload.length === 0) return null;
@@ -1683,16 +1663,6 @@ export default function Reports() {
                                     <Typography variant="body2" color="text.secondary">
                                         {t('one_month_range') || '1 ойлик динамика'}
                                     </Typography>
-                                    <FormControlLabel
-                                        control={
-                                            <Checkbox
-                                                checked={useFakeData}
-                                                onChange={(e) => setUseFakeData(e.target.checked)}
-                                                size="small"
-                                            />
-                                        }
-                                        label={t('fake_data') || 'Fake data'}
-                                    />
                                 </Box>
                             </Paper>
 
