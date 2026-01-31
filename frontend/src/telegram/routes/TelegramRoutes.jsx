@@ -12,6 +12,25 @@ const TelegramBooking = lazy(() => import('../pages/TelegramBooking'));
 const TelegramBookingAccept = lazy(() => import('../pages/TelegramBookingAccept'));
 const TelegramBookingSuccess = lazy(() => import('../pages/TelegramBookingSuccess'));
 
+// Profile can be opened without token when state has phone+telegramId (deleted user flow)
+const TelegramProfileRoute = () => {
+  const location = useLocation();
+  const state = location.state || {};
+  const hasPhoneAndTelegramId = state.phone && state.telegramId;
+  const token = localStorage.getItem('token');
+  if (token) {
+    return (
+      <TelegramProtectedRoute redirectIfComplete>
+        <TelegramProfile />
+      </TelegramProtectedRoute>
+    );
+  }
+  if (hasPhoneAndTelegramId) {
+    return <TelegramProfile />;
+  }
+  return <Navigate to="/telegram/login" replace />;
+};
+
 // Protected Route
 const TelegramProtectedRoute = ({ children, requireProfileComplete = false, redirectIfComplete = false }) => {
   const isTelegramUser = localStorage.getItem('telegramUser');
@@ -134,14 +153,7 @@ export default function TelegramRoutes() {
           <Routes>
             <Route path="/login" element={<TelegramLogin />} />
 
-            <Route
-              path="/profile"
-              element={
-                <TelegramProtectedRoute redirectIfComplete>
-                  <TelegramProfile />
-                </TelegramProtectedRoute>
-              }
-            />
+            <Route path="/profile" element={<TelegramProfileRoute />} />
 
             <Route
               path="/dashboard"

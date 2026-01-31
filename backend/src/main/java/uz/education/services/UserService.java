@@ -9,7 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import uz.education.dto.DoctorStatisticsResponse;
+import uz.education.dto.TelegramCompleteProfileRequest;
 import uz.education.entity.DoctorType;
+import uz.education.exception.UserDeletedException;
 import uz.education.entity.User;
 import uz.education.entity.DoctorServices;
 import uz.education.repository.UserRepository;
@@ -656,6 +658,9 @@ public class UserService implements UserDetailsService {
         if (existingUserByPhone.isPresent()) {
             // User exists by phone
             user = existingUserByPhone.get();
+            if (user.getIsDeleted() == 1) {
+                throw new UserDeletedException();
+            }
 
             // Ensure login is set to phone number
             if (!cleanPhone.equals(user.getLogin())) {
@@ -681,6 +686,9 @@ public class UserService implements UserDetailsService {
         } else if (existingUserByTelegramId.isPresent()) {
             // User exists by telegram_id
             user = existingUserByTelegramId.get();
+            if (user.getIsDeleted() == 1) {
+                throw new UserDeletedException();
+            }
 
             // Ensure phone and login are set
             if (!cleanPhone.equals(user.getPhone())) {
@@ -701,6 +709,9 @@ public class UserService implements UserDetailsService {
         } else if (existingUserByLogin.isPresent()) {
             // User exists by login (phone number)
             user = existingUserByLogin.get();
+            if (user.getIsDeleted() == 1) {
+                throw new UserDeletedException();
+            }
 
             // Ensure phone is set
             if (!cleanPhone.equals(user.getPhone())) {
@@ -749,6 +760,69 @@ public class UserService implements UserDetailsService {
         }
 
         return user;
+    }
+
+    /**
+     * Complete profile for Telegram user: reactivate deleted user or create new.
+     * Used when user was deleted (isDeleted=1) and opens web app — they fill profile and submit here.
+     * Login is set to phone (telegram phone number).
+     */
+    @Transactional
+    public User completeTelegramProfile(TelegramCompleteProfileRequest request) {
+        String cleanPhone = request.phone().replaceAll("[^0-9]", "");
+        String expectedPassword = cleanPhone + "*";
+        Optional<User> byPhone = userRepository.findByPhone(cleanPhone);
+        Optional<User> byTelegramId = userRepository.findByTelegramId(request.telegramId());
+
+        User user = null;
+        if (byPhone.isPresent()) {
+            user = byPhone.get();
+        } else if (byTelegramId.isPresent()) {
+            user = byTelegramId.get();
+        }
+
+        if (user != null) {
+            // Reactivate if deleted
+            if (user.getIsDeleted() == 1) {
+                user.setIsDeleted(0);
+                user.setState(0);
+            }
+            user.setLogin(cleanPhone);
+            user.setPhone(cleanPhone);
+            user.setPassword(passwordEncoder.encode(expectedPassword));
+            user.setTelegramId(request.telegramId());
+            applyProfileFromRequest(user, request);
+            return userRepository.save(user);
+        }
+
+        // New user
+        user = User.builder()
+                .login(cleanPhone)
+                .password(passwordEncoder.encode(expectedPassword))
+                .phone(cleanPhone)
+                .telegramId(request.telegramId() != null ? request.telegramId() : "")
+                .firstname(request.firstname() != null ? request.firstname() : "")
+                .lastname(request.lastname() != null ? request.lastname() : "")
+                .middlename(request.middlename() != null ? request.middlename() : "")
+                .userType("patient")
+                .state(0)
+                .emailConfirmed(0)
+                .lang("uz")
+                .build();
+        applyProfileFromRequest(user, request);
+        return userRepository.save(user);
+    }
+
+    private void applyProfileFromRequest(User user, TelegramCompleteProfileRequest request) {
+        if (request.firstname() != null) user.setFirstname(request.firstname());
+        if (request.lastname() != null) user.setLastname(request.lastname());
+        if (request.middlename() != null) user.setMiddlename(request.middlename());
+        if (request.gender() != null) user.setGender(request.gender());
+        if (request.email() != null) user.setEmail(request.email());
+        if (request.address() != null) user.setAddress(request.address());
+        if (request.birthDate() != null) user.setBirthDate(request.birthDate());
+        if (request.phone1() != null) user.setPhone1(request.phone1());
+        if (request.phone2() != null) user.setPhone2(request.phone2());
     }
 
     @Transactional

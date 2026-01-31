@@ -153,7 +153,25 @@ export default function TelegramLogin() {
                 console.log('Full response:', res.data);
                 console.log('Token:', res.data.token?.substring(0, 50) + '...');
                 console.log('User from backend:', res.data.user);
-                
+
+                // User was deleted (isDeleted=1) — redirect to profile to complete/reactivate, no token
+                if (res.data.profileRequired === true) {
+                    setStatusKey(StatusKeys.PROFILE_INCOMPLETE);
+                    toast.info(lang === 'uz' ? 'Профиль маълумотларини тўлдиринг' : 'Заполните данные профиля');
+                    setTimeout(() => {
+                        navigate('/telegram/profile', {
+                            state: {
+                                phone: urlParams.phone,
+                                telegramId: urlParams.telegram_id,
+                                profileRequired: true,
+                                firstName: telegramUser?.first_name || '',
+                                lastName: telegramUser?.last_name || ''
+                            }
+                        });
+                    }, 800);
+                    return;
+                }
+
                 localStorage.setItem('token', res.data.token);
                 localStorage.setItem('user', res.data.fullName || res.data.firstName || 'User');
                 localStorage.setItem('telegramUser', 'true');

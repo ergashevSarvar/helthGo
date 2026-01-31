@@ -14,7 +14,7 @@ import {
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import api from '../../api/axios';
@@ -113,6 +113,7 @@ const languageCopy = {
 
 export default function TelegramProfile() {
     const navigate = useNavigate();
+    const location = useLocation();
     const { i18n } = useTranslation();
     const lang = getTelegramLang(i18n.language);
     const copy = languageCopy[lang];
@@ -134,6 +135,9 @@ export default function TelegramProfile() {
 
     useEffect(() => {
         const storedUserData = localStorage.getItem('userData');
+        const state = location.state || {};
+        const hasPhoneAndTelegramId = state.phone && state.telegramId;
+
         if (storedUserData) {
             const user = JSON.parse(storedUserData);
             
@@ -169,8 +173,18 @@ export default function TelegramProfile() {
                 birthDate: user.birthDate || user.birth_date || '',
                 phone1: user.phone1 || '',
             }));
+        } else if (hasPhoneAndTelegramId) {
+            // Deleted user flow: no token, came from login with phone+telegramId in state
+            const phoneNorm = (state.phone || '').replace(/\D/g, '');
+            const phoneDisplay = phoneNorm.startsWith('998') ? '+' + phoneNorm : (phoneNorm ? '+998' + phoneNorm : state.phone || '');
+            setFormData((prev) => ({
+                ...prev,
+                phone: phoneDisplay,
+                firstname: state.firstName || prev.firstname,
+                lastname: state.lastName || prev.lastname,
+            }));
         }
-    }, [navigate]);
+    }, [navigate, location.state]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -237,11 +251,8 @@ export default function TelegramProfile() {
 
         try {
             const token = localStorage.getItem('token');
-            if (!token) {
-                toast.error(copy.tokenError);
-                navigate('/telegram/login');
-                return;
-            }
+            const state = location.state || {};
+            const isCompleteProfileFlow = !token && state.phone && state.telegramId;
 
             // Validate phone1 if provided
             if (formData.phone1 && formData.phone1.trim() !== '') {
@@ -268,7 +279,44 @@ export default function TelegramProfile() {
                 }
             }
 
-            // Prepare the request data matching UserUpdateRequest DTO
+            if (isCompleteProfileFlow) {
+                // Deleted user: complete profile (reactivate or new user), no token yet
+                const phoneClean = (formData.phone || state.phone || '').replace(/\D/g, '');
+                const phoneForApi = phoneClean.startsWith('998') ? phoneClean : '998' + phoneClean;
+                const completeData = {
+                    phone: phoneForApi.startsWith('+') ? phoneForApi : '+' + phoneForApi,
+                    telegramId: state.telegramId,
+                    firstname: formData.firstname || null,
+                    lastname: formData.lastname || null,
+                    middlename: formData.middlename || null,
+                    gender: formData.gender || null,
+                    email: formData.email || null,
+                    address: formData.address || null,
+                    birthDate: formData.birthDate || null,
+                    phone1: formData.phone1 || null,
+                    phone2: formData.phone2 || null,
+                };
+                const response = await api.post('/api/auth/telegram-complete-profile', completeData);
+                const user = response.data.user;
+                const newToken = response.data.token;
+                const fullName = response.data.fullName || 'User';
+                localStorage.setItem('token', newToken);
+                localStorage.setItem('user', fullName);
+                localStorage.setItem('telegramUser', 'true');
+                localStorage.setItem('userData', JSON.stringify(user || {}));
+                window.dispatchEvent(new Event('userDataUpdated'));
+                toast.success(copy.success);
+                setTimeout(() => navigate('/telegram/dashboard'), 1500);
+                return;
+            }
+
+            if (!token) {
+                toast.error(copy.tokenError);
+                navigate('/telegram/login');
+                return;
+            }
+
+            // Normal profile update (has token)
             const updateData = {
                 firstname: formData.firstname || null,
                 lastname: formData.lastname || null,
@@ -284,18 +332,9 @@ export default function TelegramProfile() {
 
             console.log('=== Profile Update Request ===');
             console.log('API baseURL:', api.defaults.baseURL);
-            console.log('Current hostname:', window.location.hostname);
-            console.log('Current origin:', window.location.origin);
-            console.log('Token:', localStorage.getItem('token')?.substring(0, 50) + '...');
             console.log('Update data:', updateData);
             
             const response = await api.put('/api/user/profile', updateData);
-            
-            console.log('=== Profile Update Response ===');
-            console.log('Response status:', response.status);
-            console.log('Response data:', response.data);
-
-            // Update localStorage with updated user data
             const updatedUser = response.data;
             localStorage.setItem('userData', JSON.stringify(updatedUser));
             localStorage.setItem(
@@ -303,9 +342,7 @@ export default function TelegramProfile() {
                 `${updatedUser.firstname || ''} ${updatedUser.lastname || ''}`.trim() || 'User'
             );
 
-            console.log('localStorage updated, navigating to dashboard...');
             toast.success(copy.success);
-            // Toast xabarni ko'rish uchun 1.5 soniya kutamiz, keyin dashboard'ga o'tamiz
             setTimeout(() => {
                 navigate('/telegram/dashboard');
             }, 1500);
