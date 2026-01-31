@@ -190,7 +190,9 @@ export default function Bookings() {
     const [checkDialogOpen, setCheckDialogOpen] = useState(false);
     const [checkBooking, setCheckBooking] = useState(null);
     const { t, i18n } = useTranslation();
-    const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
+    const isSuperAdmin = [userData?.userType, userData?.user_type, userData?.role].some(
+        (v) => String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim() === 'superadmin'
+    );
     const isViewMode = dialogMode === 'view';
     const checkLocale = i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ';
 
@@ -2423,7 +2425,7 @@ export default function Bookings() {
                     </IconButton>
                     <IconButton
                         size="small"
-                        onClick={() => isSuperAdmin && handleDeleteClick(params.row)}
+                        onClick={() => isSuperAdmin && params.row.statusPayment !== 1 && handleDeleteClick(params.row)}
                         disabled={!isSuperAdmin || params.row.statusPayment === 1}
                         sx={{
                             color: (!isSuperAdmin || params.row.statusPayment === 1) ? 'grey.500' : 'error.main',
