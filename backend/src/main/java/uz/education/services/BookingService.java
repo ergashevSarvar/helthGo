@@ -1204,6 +1204,11 @@ public class BookingService {
      *         "9:25", "15:30")
      */
     public List<String> getAvailableTimeSlots(String doctorId, LocalDate date, String time) {
+        return getAvailableTimeSlots(doctorId, date, time, null, null);
+    }
+
+    public List<String> getAvailableTimeSlots(String doctorId, LocalDate date, String time, Integer treatTime,
+            Integer breakTime) {
         List<String> availableSlots = new ArrayList<>();
 
         // 1. Check if doctor has working hours configured
@@ -1326,7 +1331,11 @@ public class BookingService {
             }
         }
 
-        // 7. Generate time slots (every 25 minutes: 20 min appointment + 5 min break)
+        // 7. Generate time slots
+        int treatTimeVal = (treatTime != null && treatTime > 0) ? treatTime : 20;
+        int breakTimeVal = (breakTime != null && breakTime >= 0) ? breakTime : 5;
+        int step = treatTimeVal + breakTimeVal;
+
         LocalTime currentTime = adjustedStartTime;
         LocalTime lunchStart = LocalTime.of(13, 0);
         LocalTime lunchEnd = LocalTime.of(14, 0);
@@ -1335,7 +1344,7 @@ public class BookingService {
         while (currentTime.isBefore(adjustedEndTime)) {
             // Skip slots that have already passed for today
             if (date.equals(LocalDate.now()) && currentTime.isBefore(LocalTime.now())) {
-                currentTime = currentTime.plusMinutes(25);
+                currentTime = currentTime.plusMinutes(step);
                 continue;
             }
 
@@ -1352,12 +1361,35 @@ public class BookingService {
                 LocalTime filterStart = timeFilter.minusMinutes(12);
                 LocalTime filterEnd = timeFilter.plusMinutes(12);
                 if (currentTime.isBefore(filterStart) || currentTime.isAfter(filterEnd)) {
-                    currentTime = currentTime.plusMinutes(25);
+                    currentTime = currentTime.plusMinutes(step);
                     continue;
                 }
             }
 
             LocalDateTime slotDateTime = date.atTime(currentTime);
+            LocalDateTime slotEndCalc = slotDateTime.plusMinutes(treatTimeVal);
+
+            // Check if this slot falls into any holiday (partial day holidays)
+            boolean isHolidayConflict = false;
+            for (Holiday holiday : holidays) {
+                if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
+                    LocalDateTime holStart = holiday.getStartDateTime();
+                    LocalDateTime holEnd = holiday.getEndDateTime();
+
+                    // Check overlap
+                    if ((!slotDateTime.isBefore(holStart) && slotDateTime.isBefore(holEnd)) ||
+                            (slotEndCalc.isAfter(holStart) && !slotEndCalc.isAfter(holEnd)) ||
+                            (!slotDateTime.isAfter(holStart) && !slotEndCalc.isBefore(holEnd)) ||
+                            (!holStart.isAfter(slotDateTime) && !holEnd.isBefore(slotEndCalc))) {
+                        isHolidayConflict = true;
+                        break;
+                    }
+                }
+            }
+            if (isHolidayConflict) {
+                currentTime = currentTime.plusMinutes(step);
+                continue;
+            }
 
             // Check if this slot conflicts with any booking
             boolean isBooked = false;
@@ -1370,7 +1402,7 @@ public class BookingService {
                 if (booking.getStartTime() != null && booking.getFinishTime() != null) {
                     LocalDateTime bookingStart = booking.getStartTime();
                     LocalDateTime bookingEnd = booking.getFinishTime();
-                    LocalDateTime slotEnd = slotDateTime.plusMinutes(20);
+                    LocalDateTime slotEnd = slotDateTime.plusMinutes(treatTimeVal);
 
                     // Check if slot overlaps with booking in any way:
                     // 1. Slot starts within booking: slotStart in [bookingStart, bookingEnd)
@@ -1398,8 +1430,8 @@ public class BookingService {
                 availableSlots.add(formattedTime);
             }
 
-            // Move to next slot (25 minutes later)
-            currentTime = currentTime.plusMinutes(25);
+            // Move to next slot
+            currentTime = currentTime.plusMinutes(step);
 
             // If we're about to enter lunch break, skip it
             if (currentTime.isAfter(lunchStart) && currentTime.isBefore(lunchEnd)) {
@@ -1407,7 +1439,8 @@ public class BookingService {
             }
         }
 
-        // Final filter for today: do not return any slot before current time (no past-time booking)
+        // Final filter for today: do not return any slot before current time (no
+        // past-time booking)
         if (date.equals(LocalDate.now()) && !availableSlots.isEmpty()) {
             LocalTime now = LocalTime.now();
             availableSlots = availableSlots.stream()
@@ -1430,7 +1463,8 @@ public class BookingService {
      */
     private List<String> getAvailableTimeSlotsOptimized(
             String doctorId, LocalDate date, String time,
-            DoctorsWH doctorsWH, List<Holiday> holidays, List<BookingServiceItem> allBookings) {
+            DoctorsWH doctorsWH, List<Holiday> holidays, List<BookingServiceItem> allBookings, Integer treatTime,
+            Integer breakTime) {
 
         List<String> availableSlots = new ArrayList<>();
 
@@ -1556,7 +1590,11 @@ public class BookingService {
             }
         }
 
-        // 6. Generate time slots (every 25 minutes: 20 min appointment + 5 min break)
+        // 5. Generate time slots
+        int treatTimeVal = (treatTime != null && treatTime > 0) ? treatTime : 20;
+        int breakTimeVal = (breakTime != null && breakTime >= 0) ? breakTime : 5;
+        int step = treatTimeVal + breakTimeVal;
+
         LocalTime currentTime = adjustedStartTime;
         LocalTime lunchStart = LocalTime.of(13, 0);
         LocalTime lunchEnd = LocalTime.of(14, 0);
@@ -1565,7 +1603,7 @@ public class BookingService {
         while (currentTime.isBefore(adjustedEndTime)) {
             // Skip slots that have already passed for today
             if (date.equals(LocalDate.now()) && currentTime.isBefore(LocalTime.now())) {
-                currentTime = currentTime.plusMinutes(25);
+                currentTime = currentTime.plusMinutes(step);
                 continue;
             }
 
@@ -1582,15 +1620,37 @@ public class BookingService {
                 LocalTime filterStart = timeFilter.minusMinutes(12);
                 LocalTime filterEnd = timeFilter.plusMinutes(12);
                 if (currentTime.isBefore(filterStart) || currentTime.isAfter(filterEnd)) {
-                    currentTime = currentTime.plusMinutes(25);
+                    currentTime = currentTime.plusMinutes(step);
                     continue;
                 }
             }
 
-            // Check if this time slot is booked
+            // Check if this slot conflicts with any booking
             boolean isBooked = false;
             LocalDateTime slotDateTime = date.atTime(currentTime);
-            LocalDateTime slotEnd = slotDateTime.plusMinutes(20);
+            LocalDateTime slotEnd = slotDateTime.plusMinutes(treatTimeVal);
+
+            // Check if this slot falls into any holiday (partial day holidays)
+            boolean isHolidayConflict = false;
+            for (Holiday holiday : holidays) {
+                if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
+                    LocalDateTime holStart = holiday.getStartDateTime();
+                    LocalDateTime holEnd = holiday.getEndDateTime();
+
+                    // Check overlap
+                    if ((!slotDateTime.isBefore(holStart) && slotDateTime.isBefore(holEnd)) ||
+                            (slotEnd.isAfter(holStart) && !slotEnd.isAfter(holEnd)) ||
+                            (!slotDateTime.isAfter(holStart) && !slotEnd.isBefore(holEnd)) ||
+                            (!holStart.isAfter(slotDateTime) && !holEnd.isBefore(slotEnd))) {
+                        isHolidayConflict = true;
+                        break;
+                    }
+                }
+            }
+            if (isHolidayConflict) {
+                currentTime = currentTime.plusMinutes(step);
+                continue;
+            }
 
             // OPTIMIZATION: Use sorted bookings for faster lookup with early exit
             for (BookingServiceItem booking : sortedBookings) {
@@ -1629,8 +1689,8 @@ public class BookingService {
                 availableSlots.add(formattedTime);
             }
 
-            // Move to next slot (25 minutes later)
-            currentTime = currentTime.plusMinutes(25);
+            // Move to next slot
+            currentTime = currentTime.plusMinutes(step);
 
             // If we're about to enter lunch break, skip it
             if (currentTime.isAfter(lunchStart) && currentTime.isBefore(lunchEnd)) {
@@ -1638,7 +1698,8 @@ public class BookingService {
             }
         }
 
-        // Final filter for today: do not return any slot before current time (no past-time booking)
+        // Final filter for today: do not return any slot before current time (no
+        // past-time booking)
         if (date.equals(LocalDate.now()) && !availableSlots.isEmpty()) {
             LocalTime now = LocalTime.now();
             availableSlots = availableSlots.stream()
@@ -1692,7 +1753,22 @@ public class BookingService {
 
         // Get available times for each doctor
         for (String doctorId : doctorIds) {
-            List<String> availableTimes = getAvailableTimeSlots(doctorId, date, time);
+            // Get treatTime and price1 from LowCategory (use first matching lowCategoryId
+            // if available)
+            Integer treatTime = null;
+            Integer price1 = null;
+            Integer breakTime = null;
+            if (lowCategoryId != null) {
+                Optional<LowCategory> lowCategoryOpt = lowCategoryService.getLowCategoryById(lowCategoryId);
+                if (lowCategoryOpt.isPresent()) {
+                    LowCategory lowCategory = lowCategoryOpt.get();
+                    treatTime = lowCategory.getTreatTime();
+                    breakTime = lowCategory.getBreakTime();
+                    price1 = lowCategory.getPrice1();
+                }
+            }
+
+            List<String> availableTimes = getAvailableTimeSlots(doctorId, date, time, treatTime, breakTime);
 
             // Add all times to distinct set
             allTimesSet.addAll(availableTimes);
@@ -1765,18 +1841,9 @@ public class BookingService {
                 }
             }
 
-            // Get treatTime and price1 from LowCategory (use first matching lowCategoryId
-            // if available)
-            Integer treatTime = null;
-            Integer price1 = null;
-            if (lowCategoryId != null) {
-                Optional<LowCategory> lowCategoryOpt = lowCategoryService.getLowCategoryById(lowCategoryId);
-                if (lowCategoryOpt.isPresent()) {
-                    LowCategory lowCategory = lowCategoryOpt.get();
-                    treatTime = lowCategory.getTreatTime();
-                    price1 = lowCategory.getPrice1();
-                }
-            }
+            // Note: We moved the treatTime retrieval up to use it in getAvailableTimeSlots
+            // So we don't need to re-fetch it here unless necessary, but existing logic
+            // used it here.
 
             if (!availableTimes.isEmpty()) {
                 doctorsList.add(new DoctorAvailableTimesResponse(
@@ -1875,7 +1942,8 @@ public class BookingService {
         result.put("dates", dates);
 
         // Get available times
-        List<String> availableTimes = getAvailableTimeSlots(doctorId, date, time);
+        // Get available times
+        List<String> availableTimes = getAvailableTimeSlots(doctorId, date, time, null, null);
         result.put("times", availableTimes);
 
         // Get doctor info
@@ -2172,14 +2240,16 @@ public class BookingService {
             return result;
         }
 
-        // Get treatTime and price1 from LowCategory once (outside loop)
+        // Get treatTime and price1 and breakTime from LowCategory once (outside loop)
         Integer treatTime = null;
+        Integer breakTime = null;
         Integer price1 = null;
         if (lowCategoryId != null) {
             Optional<LowCategory> lowCategoryOpt = lowCategoryService.getLowCategoryById(lowCategoryId);
             if (lowCategoryOpt.isPresent()) {
                 LowCategory lowCategory = lowCategoryOpt.get();
                 treatTime = lowCategory.getTreatTime();
+                breakTime = lowCategory.getBreakTime();
                 price1 = lowCategory.getPrice1();
             }
         }
@@ -2272,7 +2342,7 @@ public class BookingService {
                         doctorId, date, time,
                         workingHoursMap.get(doctorId),
                         holidaysMap.getOrDefault(doctorId, new ArrayList<>()),
-                        doctorBookings);
+                        doctorBookings, treatTime, breakTime);
                 long doctorEndTime = System.currentTimeMillis();
 
                 if (doctorEndTime - doctorStartTime > 1000) {

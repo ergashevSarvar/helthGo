@@ -495,6 +495,8 @@ public class UserService implements UserDetailsService {
             existing.setExperience(user.getExperience() != null ? user.getExperience() : existing.getExperience());
             existing.setRoom(user.getRoom() != null ? user.getRoom() : existing.getRoom());
             existing.setDoctorType(user.getDoctorType() != null ? user.getDoctorType() : existing.getDoctorType());
+            existing.setSpeciality(user.getSpeciality() != null ? user.getSpeciality() : existing.getSpeciality());
+            existing.setSmena(user.getSmena() != null ? user.getSmena() : existing.getSmena());
 
             // Update updTime to current timestamp
             existing.setUpdTime(new java.util.Date());
@@ -764,7 +766,8 @@ public class UserService implements UserDetailsService {
 
     /**
      * Complete profile for Telegram user: reactivate deleted user or create new.
-     * Used when user was deleted (isDeleted=1) and opens web app — they fill profile and submit here.
+     * Used when user was deleted (isDeleted=1) and opens web app — they fill
+     * profile and submit here.
      * Login is set to phone (telegram phone number).
      */
     @Transactional
@@ -814,15 +817,24 @@ public class UserService implements UserDetailsService {
     }
 
     private void applyProfileFromRequest(User user, TelegramCompleteProfileRequest request) {
-        if (request.firstname() != null) user.setFirstname(request.firstname());
-        if (request.lastname() != null) user.setLastname(request.lastname());
-        if (request.middlename() != null) user.setMiddlename(request.middlename());
-        if (request.gender() != null) user.setGender(request.gender());
-        if (request.email() != null) user.setEmail(request.email());
-        if (request.address() != null) user.setAddress(request.address());
-        if (request.birthDate() != null) user.setBirthDate(request.birthDate());
-        if (request.phone1() != null) user.setPhone1(request.phone1());
-        if (request.phone2() != null) user.setPhone2(request.phone2());
+        if (request.firstname() != null)
+            user.setFirstname(request.firstname());
+        if (request.lastname() != null)
+            user.setLastname(request.lastname());
+        if (request.middlename() != null)
+            user.setMiddlename(request.middlename());
+        if (request.gender() != null)
+            user.setGender(request.gender());
+        if (request.email() != null)
+            user.setEmail(request.email());
+        if (request.address() != null)
+            user.setAddress(request.address());
+        if (request.birthDate() != null)
+            user.setBirthDate(request.birthDate());
+        if (request.phone1() != null)
+            user.setPhone1(request.phone1());
+        if (request.phone2() != null)
+            user.setPhone2(request.phone2());
     }
 
     @Transactional
