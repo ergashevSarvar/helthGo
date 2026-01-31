@@ -1371,6 +1371,20 @@ export default function Bookings() {
         return parts.join(' ') || 'Noma\'lum';
     };
 
+    /** Check da shifokor: Familiya I.O. (masalan Юлдашева Ф.М.) */
+    const getDoctorShortNameForCheck = (doctorId) => {
+        const doctor = doctors.find(d => d.id === doctorId);
+        if (!doctor) return 'Noma\'lum';
+        const ln = (doctor.lastname || '').trim();
+        const fn = (doctor.firstname || '').trim();
+        const mn = (doctor.middlename || '').trim();
+        if (!ln && !fn) return 'Noma\'lum';
+        const fi = fn ? fn.charAt(0).toUpperCase() + '.' : '';
+        const mi = mn ? mn.charAt(0).toUpperCase() + '.' : '';
+        const inits = [fi, mi].filter(Boolean).join('');
+        return inits ? `${ln} ${inits}`.trim() : ln || fn;
+    };
+
     const getPatientFullName = (patientId) => {
         const patient = patients.find(p => p.id === patientId);
         if (!patient) return 'Noma\'lum';
@@ -4221,7 +4235,7 @@ export default function Bookings() {
                                                 {t('check_room')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{roomText}</Box>
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getDoctorFullName(item.doctorId)}</Box>
+                                                {t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getDoctorShortNameForCheck(item.doctorId)}</Box>
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {i18n.language === 'ru' ? 'Регистратор' : 'Registrator'}: <Box component="span" sx={{ fontWeight: 'bold' }}>
