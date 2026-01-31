@@ -853,6 +853,16 @@ export default function TelegramBooking() {
 
   // 13) Agar vaqt tanlangan, lekin selectedDoctor uni o‘z ichiga olmasa – fallback doctor
   useEffect(() => {
+    if (lockedDoctor && !selectedDoctor && doctors.length > 0) {
+      const match = doctors.find(d => String(d.id) === String(lockedDoctor.id));
+      if (match) {
+        setSelectedDoctor(match);
+      }
+    }
+  }, [lockedDoctor, selectedDoctor, doctors]);
+
+  // 14) Agar vaqt tanlangan, lekin selectedDoctor uni o‘z ichiga olmasa – fallback doctor
+  useEffect(() => {
     if (!selectedTime) return;
     if (selectedDoctor && (selectedDoctor.availableTimes || []).includes(selectedTime)) {
       return;
@@ -933,7 +943,11 @@ export default function TelegramBooking() {
                   // va pastdagi qidirish qismiga chiqib qoladi (getAvailableTimeSlotsV2 API orqali)
                   if (val?.id) {
                     // lowId o'zgarganda useEffect avtomatik shifokorlarni yuklaydi
-                    setSelectedDoctor(null);
+
+                    // Agar shifokor ALLAQACHON qulfangan bo'lsa (Doctor Mode), uni reset qilmaymiz!
+                    if (!lockedDoctor) {
+                      setSelectedDoctor(null);
+                    }
                     setSelectedTime("");
                   }
                 }}

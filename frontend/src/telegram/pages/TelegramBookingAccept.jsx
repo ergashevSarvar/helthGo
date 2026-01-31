@@ -107,7 +107,13 @@ export default function TelegramBookingAccept() {
             if (data?.resultCode !== 0) return alert(data?.resultNote || "Xatolik");
 
             const url = data?.data?.paymentUrl;
-            if (url) window.Telegram?.WebApp?.openLink?.(url) || (window.location.href = url);
+            if (url) {
+                if (window.Telegram?.WebApp?.openLink) {
+                    window.Telegram.WebApp.openLink(url, { try_instant_view: false });
+                } else {
+                    window.open(url, '_blank');
+                }
+            }
         } catch {
             alert("Internet aloqasi yo'q");
         }
