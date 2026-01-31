@@ -1193,17 +1193,17 @@ export default function TelegramBooking() {
           })}
         </Box>
 
-        {/* TIME SELECT */}
+        {/* TIME SELECT — vaqtlar faqat Xizmat turi va Shifokor ikkalasi tanlanganida ko‘rinadi */}
         <Typography fontWeight={800} fontSize="1rem" sx={{ mt: 3, mb: 1 }}>
           {copy.timesLabel}
         </Typography>
 
         {!lowId || !selectedDoctor ? (
-          <Typography color="#1d4ed8" fontSize="0.9rem">
+          <Typography color="#1d4ed8" fontSize="1.1rem" fontWeight={600} sx={{ lineHeight: 1.5 }}>
             {copy.selectServiceAndDoctorHint}
           </Typography>
         ) : displayedTimeOptions.length === 0 ? (
-          <Typography color="#1d4ed8" fontSize="0.9rem">
+          <Typography color="#1d4ed8" fontSize="0.95rem">
             {copy.noSlots}
           </Typography>
         ) : (
