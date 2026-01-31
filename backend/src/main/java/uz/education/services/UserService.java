@@ -495,8 +495,17 @@ public class UserService implements UserDetailsService {
             existing.setExperience(user.getExperience() != null ? user.getExperience() : existing.getExperience());
             existing.setRoom(user.getRoom() != null ? user.getRoom() : existing.getRoom());
             existing.setDoctorType(user.getDoctorType() != null ? user.getDoctorType() : existing.getDoctorType());
-            existing.setSpeciality(user.getSpeciality() != null ? user.getSpeciality() : existing.getSpeciality());
-            existing.setSmena(user.getSmena() != null ? user.getSmena() : existing.getSmena());
+
+            System.out.println("DEBUG: Updating speciality. Input: '" + user.getSpeciality() + "', Existing: '"
+                    + existing.getSpeciality() + "'");
+            if (user.getSpeciality() != null) {
+                existing.setSpeciality(user.getSpeciality().trim());
+            }
+            System.out.println("DEBUG: Updated speciality to: '" + existing.getSpeciality() + "'");
+
+            if (user.getSmena() != null) {
+                existing.setSmena(user.getSmena().trim());
+            }
 
             // Update updTime to current timestamp
             existing.setUpdTime(new java.util.Date());
