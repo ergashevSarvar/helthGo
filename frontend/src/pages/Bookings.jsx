@@ -1029,13 +1029,19 @@ export default function Bookings() {
     const toggleServiceRow = (lowCat) => {
         if (!lowCat) return;
         const rowId = String(lowCat.id);
+        const isPaidEdit = dialogMode === 'edit' && formData.statusPayment === 1;
         shouldAutoScrollRef.current = true;
         setSelectedServiceRows((prev) => {
             const exists = prev.some((row) => row.id === rowId);
             if (exists) {
                 return prev.filter((row) => row.id !== rowId);
             }
-            return [...prev, buildServiceRow(lowCat)];
+            const overrides = { partnerId: formData.partnerId || '' };
+            if (isPaidEdit && prev.length > 0) {
+                overrides.timeSlot = prev[0].timeSlot;
+                overrides.doctorId = prev[0].doctorId;
+            }
+            return [...prev, buildServiceRow(lowCat, overrides)];
         });
     };
 
@@ -1059,6 +1065,7 @@ export default function Bookings() {
         shouldAutoScrollRef.current = true;
 
         const isLab = String(lowCat.topCategoryId) === '2';
+        const isPaidEdit = dialogMode === 'edit' && formData.statusPayment === 1;
 
         setSelectedServiceRows((prev) => {
             if (alreadySelected) {
@@ -1070,12 +1077,17 @@ export default function Bookings() {
                 overrides.doctorId = 'f75082e3-eebf-458e-b005-b6bb945f03c0';
                 const now = new Date();
                 overrides.timeSlot = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            } else if (isPaidEdit && prev.length > 0) {
+                // Yangi xizmat qoshilsa va to'langan edit bo'lsa, 1-tanlangan xizmatdagi vaqt va shifokorni olamiz
+                overrides.timeSlot = prev[0].timeSlot;
+                overrides.doctorId = prev[0].doctorId;
             }
 
             return [...prev, buildServiceRow(lowCat, overrides)];
         });
 
-        if (!alreadySelected && !isLab) {
+        // Agar to'langan edit bo'lsa va allaqachon biror xizmat bo'lsa (vaqt avtomatik tushadi), servis pickerni ochmaymiz
+        if (!alreadySelected && !isLab && (!isPaidEdit || selectedServiceRows.length === 0)) {
             setServicePickerAnchor(event.currentTarget);
             setServicePickerRowId(rowId);
             await ensureDoctorIdsForLowCategory(rowId);
