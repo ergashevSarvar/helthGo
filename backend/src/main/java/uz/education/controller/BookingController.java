@@ -25,6 +25,21 @@ public class BookingController {
     @Autowired
     private BookingService bookingService;
 
+    private Boolean sanitizeExtendedFlag(Boolean isExtended) {
+        if (!Boolean.TRUE.equals(isExtended)) {
+            return false;
+        }
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof User) {
+            User user = (User) authentication.getPrincipal();
+            String type = user.getUserType();
+            if (type != null && (type.equals("admin") || type.equals("superadmin"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @PostMapping("/save")
     public ResponseEntity<ApiResponse<Map<String, Object>>> saveBooking(@RequestBody Booking booking) {
         try {
@@ -308,7 +323,7 @@ public class BookingController {
                         request.getDoctorId(),
                         request.getDate(),
                         request.getTime(),
-                        request.getIsExtended());
+                        sanitizeExtendedFlag(request.getIsExtended()));
 
                 return ResponseEntity.ok(ApiResponse.success(
                         result,
@@ -339,7 +354,7 @@ public class BookingController {
                     request.getTopCategoryId(),
                     request.getCategoryId(),
                     request.getLowCategoryId(),
-                    request.getIsExtended());
+                    sanitizeExtendedFlag(request.getIsExtended()));
 
             return ResponseEntity.ok(ApiResponse.success(
                     result,
@@ -375,7 +390,7 @@ public class BookingController {
                         request.getDoctorId(),
                         request.getDate(),
                         request.getTime(),
-                        request.getIsExtended());
+                        sanitizeExtendedFlag(request.getIsExtended()));
 
                 return ResponseEntity.ok(ApiResponse.success(
                         result,
@@ -423,7 +438,7 @@ public class BookingController {
                         request.getLowCategoryId(),
                         request.getLang(),
                         request.getDoctorId(),
-                        request.getIsExtended());
+                        sanitizeExtendedFlag(request.getIsExtended()));
 
                 return ResponseEntity.ok(ApiResponse.success(
                         result,
