@@ -1162,6 +1162,11 @@ public class BookingService {
             }
             Booking updated = bookingRepository.save(booking);
 
+            // Update service items if present in bookingDetails
+            if (bookingDetails.getServiceItems() != null) {
+                replaceBookingServiceItems(updated, bookingDetails.getServiceItems());
+            }
+
             // Doctor yoki startTime o'zgarganda conflicting unpaid bronlarni bekor qilish
             // (status/statusPayment edit da o'zgartirilmaydi)
             boolean doctorOrTimeChanged = (oldDoctorId != null && !oldDoctorId.equals(updated.getDoctorId())) ||
