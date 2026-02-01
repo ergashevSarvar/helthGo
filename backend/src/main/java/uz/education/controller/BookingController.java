@@ -307,7 +307,8 @@ public class BookingController {
                 java.util.Map<String, Object> result = bookingService.getAvailableTimeSlotsByDoctorId(
                         request.getDoctorId(),
                         request.getDate(),
-                        request.getTime());
+                        request.getTime(),
+                        request.getIsExtended());
 
                 return ResponseEntity.ok(ApiResponse.success(
                         result,
@@ -337,7 +338,8 @@ public class BookingController {
                     request.getTime(),
                     request.getTopCategoryId(),
                     request.getCategoryId(),
-                    request.getLowCategoryId());
+                    request.getLowCategoryId(),
+                    request.getIsExtended());
 
             return ResponseEntity.ok(ApiResponse.success(
                     result,
@@ -372,7 +374,8 @@ public class BookingController {
                 java.util.Map<String, Object> result = bookingService.getAvailableTimeSlotsByDoctorId(
                         request.getDoctorId(),
                         request.getDate(),
-                        request.getTime());
+                        request.getTime(),
+                        request.getIsExtended());
 
                 return ResponseEntity.ok(ApiResponse.success(
                         result,
@@ -419,7 +422,8 @@ public class BookingController {
                         request.getCategoryId(),
                         request.getLowCategoryId(),
                         request.getLang(),
-                        request.getDoctorId());
+                        request.getDoctorId(),
+                        request.getIsExtended());
 
                 return ResponseEntity.ok(ApiResponse.success(
                         result,

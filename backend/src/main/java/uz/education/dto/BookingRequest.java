@@ -11,21 +11,25 @@ public class BookingRequest {
     private Long topCategoryId;
     private Long categoryId;
     private Integer status;
-    /** For reports: include multiple statuses (e.g. 1=completed, 3=arrived). When set, overrides single status. */
+    /**
+     * For reports: include multiple statuses (e.g. 1=completed, 3=arrived). When
+     * set, overrides single status.
+     */
     private List<Integer> statuses;
     private Integer statusPayment;
     private String description;
     private Integer price;
     private String notes;
-    private String partnerId;    // Optional partner ID
+    private String partnerId; // Optional partner ID
     private LocalDate startDate; // For date range filtering
-    private LocalDate endDate;   // For date range filtering
-    private LocalDate dateFrom;  // For created date (insTime) range filtering
-    private LocalDate dateTo;    // For created date (insTime) range filtering
-    private LocalDate date;      // For single date filtering (e.g., available time slots)
-    private String time;         // For time filtering (24 hourly format, e.g., "9:30", "15:25")
-    private String lang;         // Language parameter for category names (uz/ru)
-    private String searchText;   // For search text filtering
+    private LocalDate endDate; // For date range filtering
+    private LocalDate dateFrom; // For created date (insTime) range filtering
+    private LocalDate dateTo; // For created date (insTime) range filtering
+    private LocalDate date; // For single date filtering (e.g., available time slots)
+    private String time; // For time filtering (24 hourly format, e.g., "9:30", "15:25")
+    private String lang; // Language parameter for category names (uz/ru)
+    private String searchText; // For search text filtering
+    private Boolean isExtended; // To extend doctor availability by 6 hours
 
     public String getId() {
         return id;
@@ -194,5 +198,12 @@ public class BookingRequest {
     public void setSearchText(String searchText) {
         this.searchText = searchText;
     }
-}
 
+    public Boolean getIsExtended() {
+        return isExtended;
+    }
+
+    public void setIsExtended(Boolean isExtended) {
+        this.isExtended = isExtended;
+    }
+}

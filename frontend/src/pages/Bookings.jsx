@@ -254,7 +254,8 @@ export default function Bookings() {
     });
 
     const isPaymentPaidForEdit = dialogMode === 'edit' && formData.statusPayment === 1;
-    const isServicesReadOnly = isViewMode || isPaymentPaidForEdit;
+    // Superadmin uchun to'langan bo'lsa ham xizmatlar readonly bo'lmasligi kerak
+    const isServicesReadOnly = isViewMode || (isPaymentPaidForEdit && !isSuperAdmin);
     // Superadmin edit rejimida to'lov usulini ham o'zgartira oladi
     const isPaymentMethodEditable = !isViewMode && (isSuperAdmin || !isPaymentPaidForEdit);
 
@@ -1110,6 +1111,25 @@ export default function Bookings() {
     };
 
     const handleSelectDoctorForService = async (rowId, doctorId, autoSelect = true) => {
+        const isPaidEdit = dialogMode === 'edit' && formData.statusPayment === 1;
+        // 1-xizmatdagi vaqtni topamiz (agar u hozirgi qator bo'lmasa)
+        const firstRowWithTime = selectedServiceRows.find(r => r.timeSlot && String(r.id) !== String(rowId));
+        const inheritedTime = (isPaidEdit && firstRowWithTime) ? firstRowWithTime.timeSlot : '';
+
+        if (inheritedTime) {
+            // Agar to'langan bo'lsa, vaqtni 1-xizmatdan meros olamiz (faqat doctorId bo'lsa)
+            updateServiceRow(rowId, {
+                doctorId: doctorId || '',
+                timeSlot: doctorId ? inheritedTime : ''
+            });
+            if (autoSelect && doctorId) {
+                skipServiceRemoveOnCloseRef.current = true;
+                handleCloseServicePicker();
+            }
+            // Agar vaqt meros olinsa, fetchAvailableTimeSlots ni chaqirishga hojat yo'q (vaqt baribir override bo'ladi)
+            if (doctorId) return;
+        }
+
         if (autoSelect) {
             updateServiceRow(rowId, { doctorId: doctorId || '', timeSlot: '' });
         }
@@ -1126,10 +1146,16 @@ export default function Bookings() {
         setServicePickerTimes(filteredSlots);
         setServicePickerLoading(false);
 
-        if (autoSelect && filteredSlots.length > 0) {
-            updateServiceRow(rowId, { timeSlot: filteredSlots[0] });
-            skipServiceRemoveOnCloseRef.current = true;
-            handleCloseServicePicker();
+        // statusPayment=0 bo'lsa (yoki to'langan lekin meros olinmasa), 1-bo'sh vaqtni tanlaymiz
+        if (filteredSlots.length > 0) {
+            // Agar autoSelect true bo'lsa (Popover) yoki superadmin table Autocomplete dan tanlayotgan bo'lsa
+            if (autoSelect || isSuperAdmin) {
+                updateServiceRow(rowId, { timeSlot: filteredSlots[0] });
+                if (autoSelect) {
+                    skipServiceRemoveOnCloseRef.current = true;
+                    handleCloseServicePicker();
+                }
+            }
         }
     };
 
@@ -3966,7 +3992,7 @@ export default function Bookings() {
                                 <TableCell sx={{ fontWeight: 600 }}>Hamkor</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Vaqt</TableCell>
                                 <TableCell sx={{ fontWeight: 600, textAlign: 'center' }}>
-                                    {!isViewMode && !isPaymentPaidForEdit && (
+                                    {!isViewMode && (isSuperAdmin || !isPaymentPaidForEdit) && (
                                         <DeleteIcon fontSize="small" sx={{ color: 'text.primary' }} />
                                     )}
                                 </TableCell>
@@ -4159,7 +4185,7 @@ export default function Bookings() {
                                             </Button>
                                         </TableCell>
                                         <TableCell sx={{ width: 44 }}>
-                                            {!isViewMode && !isPaymentPaidForEdit && (
+                                            {!isViewMode && (isSuperAdmin || !isPaymentPaidForEdit) && (
                                                 <IconButton
                                                     size="small"
                                                     onClick={() => updateServiceRow(row.id, { remove: true })}
