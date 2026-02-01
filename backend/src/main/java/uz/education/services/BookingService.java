@@ -558,6 +558,7 @@ public class BookingService {
         if (currentStatus == 3) {
             // Change from arrived (3) to created (0)
             booking.setStatus(0);
+            booking.setArrivedTime(null);
         } else if (currentStatus == 0) {
             // Change from created (0) to arrived (3)
             // Only if payment is paid
@@ -565,10 +566,40 @@ public class BookingService {
                 throw new IllegalStateException("PAYMENT_NOT_PAID");
             }
             booking.setStatus(3);
+            booking.setArrivedTime(LocalDateTime.now());
         } else {
             // Other statuses cannot be toggled
             throw new IllegalStateException("INVALID_STATUS_FOR_TOGGLE");
         }
+
+        Booking updated = bookingRepository.save(booking);
+        publishBookingChange("BOOKING_UPDATED", updated.getId());
+        return createEnhancedBookingResponse(updated);
+    }
+
+    /**
+     * Finish booking treatment (set status to 1 and realFinishedTime to now)
+     */
+    public Map<String, Object> finishBookingTreatment(String bookingId) {
+        if (bookingId == null)
+            return null;
+        bookingId = bookingId.trim();
+        if (bookingId.isEmpty())
+            return null;
+
+        Optional<Booking> bookingOpt = bookingRepository.findById(bookingId);
+        if (!bookingOpt.isPresent())
+            return null;
+
+        Booking booking = bookingOpt.get();
+
+        // Status must be 3 (arrived) to finish treatment
+        if (booking.getStatus() != 3) {
+            throw new IllegalStateException("BOOKING_NOT_ARRIVED");
+        }
+
+        booking.setStatus(1); // Completed
+        booking.setRealFinishedTime(LocalDateTime.now());
 
         Booking updated = bookingRepository.save(booking);
         publishBookingChange("BOOKING_UPDATED", updated.getId());
@@ -897,6 +928,7 @@ public class BookingService {
         bookingData.put("notes", booking.getNotes());
         bookingData.put("partnerId", booking.getPartnerId());
         bookingData.put("unicod", booking.getUnicod());
+        bookingData.put("arrivedTime", booking.getArrivedTime());
 
         // Audit fields
         bookingData.put("insUser", booking.getInsUser());
@@ -1094,7 +1126,8 @@ public class BookingService {
         if (optionalBooking.isPresent()) {
             Booking booking = optionalBooking.get();
 
-            // Store old values to check if they changed (doctor/time for conflict cancellation)
+            // Store old values to check if they changed (doctor/time for conflict
+            // cancellation)
             String oldDoctorId = booking.getDoctorId();
             LocalDateTime oldStartTime = booking.getStartTime();
 
@@ -1160,7 +1193,8 @@ public class BookingService {
             // O'chirish sababi (izoh) description ga yoziladi
             if (deleteComment != null && !deleteComment.trim().isEmpty()) {
                 String existing = booking.getDescription() != null ? booking.getDescription().trim() : "";
-                String combined = existing.isEmpty() ? deleteComment.trim() : (existing + "\n[O'chirish izohi] " + deleteComment.trim());
+                String combined = existing.isEmpty() ? deleteComment.trim()
+                        : (existing + "\n[O'chirish izohi] " + deleteComment.trim());
                 booking.setDescription(combined.length() > 1000 ? combined.substring(0, 1000) : combined);
             }
 

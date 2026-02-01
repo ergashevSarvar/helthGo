@@ -47,6 +47,7 @@ import * as mammoth from 'mammoth/mammoth.browser';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import ModernLayout from '../components/ModernLayout';
+import ActivePatientBox from '../components/ActivePatientBox';
 import api from '../api/axios';
 import { companyDetailsAPI } from '../api/companyDetails';
 import { setFavicon } from '../utils/favicon';
@@ -77,12 +78,18 @@ export default function DoctorPatients() {
     const [bookings, setBookings] = useState([]);
     const [filteredBookings, setFilteredBookings] = useState([]);
     const [searchText, setSearchText] = useState('');
-    const [statusFilter, setStatusFilter] = useState('all');
-    const [paymentFilter, setPaymentFilter] = useState('all');
+    const [statusFilter, setStatusFilter] = useState(() => localStorage.getItem('doctorPatients_statusFilter') || 'all');
+    const [paymentFilter, setPaymentFilter] = useState(() => localStorage.getItem('doctorPatients_paymentFilter') || 'all');
     const [doctorFilter, setDoctorFilter] = useState(null); // For admin/superadmin doctor filter
     const [doctors, setDoctors] = useState([]); // List of all doctors for admin/superadmin
-    const [dateFrom, setDateFrom] = useState(''); // Yaratilgan sana "dan"
-    const [dateTo, setDateTo] = useState(''); // Yaratilgan sana "gacha"
+    const [dateFrom, setDateFrom] = useState(() => {
+        const saved = localStorage.getItem('doctorPatients_dateFrom');
+        return saved !== null ? saved : new Date().toISOString().split('T')[0];
+    });
+    const [dateTo, setDateTo] = useState(() => {
+        const saved = localStorage.getItem('doctorPatients_dateTo');
+        return saved !== null ? saved : new Date().toISOString().split('T')[0];
+    });
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
     const [selectedBooking, setSelectedBooking] = useState(null);
     const [updatingStatus, setUpdatingStatus] = useState(false);
@@ -245,6 +252,23 @@ export default function DoctorPatients() {
     useEffect(() => {
         filterBookings();
     }, [bookings, searchText, statusFilter, paymentFilter, doctorFilter, dateFrom, dateTo]);
+
+    // Persist filters to localStorage
+    useEffect(() => {
+        localStorage.setItem('doctorPatients_statusFilter', statusFilter);
+    }, [statusFilter]);
+
+    useEffect(() => {
+        localStorage.setItem('doctorPatients_paymentFilter', paymentFilter);
+    }, [paymentFilter]);
+
+    useEffect(() => {
+        if (dateFrom) localStorage.setItem('doctorPatients_dateFrom', dateFrom);
+    }, [dateFrom]);
+
+    useEffect(() => {
+        if (dateTo) localStorage.setItem('doctorPatients_dateTo', dateTo);
+    }, [dateTo]);
 
     const filterBookings = () => {
         let filtered = [...bookings];
@@ -672,6 +696,8 @@ export default function DoctorPatients() {
         }
     };
 
+
+
     const handleConfirmArrival = () => {
         if (selectedBooking) {
             toggleArrivalStatus(selectedBooking.id, true);
@@ -683,6 +709,44 @@ export default function DoctorPatients() {
     const handleCancelConfirm = () => {
         setConfirmDialogOpen(false);
         setSelectedBooking(null);
+    };
+
+    // Filter active bookings (status === 3)
+    const activeBookings = useMemo(() => {
+        return bookings.filter(b => b.status === 3);
+    }, [bookings]);
+
+    const handleFinishTreatment = async (booking) => {
+        try {
+            setUpdatingStatus(true);
+            const response = await api.post('/api/booking/finishTreatment', {
+                id: booking.id
+            });
+
+            if (response.data.resultCode === 0) {
+                // Refresh bookings list
+                await fetchBookings();
+
+                toast.success(t('treatment_finished_success') || 'Qabul yakunlandi', {
+                    position: 'top-right',
+                    autoClose: 3000,
+                });
+            } else {
+                toast.error(response.data.resultNote || t('error_occurred') || 'Xatolik yuz berdi', {
+                    position: 'top-right',
+                    autoClose: 3000,
+                });
+            }
+        } catch (error) {
+            console.error('Error finishing treatment:', error);
+            const errorMessage = error.response?.data?.resultNote || error.message || t('error_occurred') || 'Xatolik yuz berdi';
+            toast.error(errorMessage, {
+                position: 'top-right',
+                autoClose: 3000,
+            });
+        } finally {
+            setUpdatingStatus(false);
+        }
     };
 
     const toggleArrivalStatus = async (bookingId, showSuccessMessage = true) => {
@@ -2217,6 +2281,11 @@ export default function DoctorPatients() {
                     </Button>
                 </DialogActions>
             </Dialog>
+            {/* Active Patient Box */}
+            <ActivePatientBox
+                activeBookings={activeBookings}
+                onFinishTreatment={handleFinishTreatment}
+            />
         </ModernLayout>
     );
 }

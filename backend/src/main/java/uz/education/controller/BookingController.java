@@ -268,6 +268,26 @@ public class BookingController {
         }
     }
 
+    @PostMapping("/finishTreatment")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> finishTreatment(@RequestBody BookingRequest request) {
+        try {
+            if (request.getId() == null || request.getId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(94, "Booking ID kiritilishi shart"));
+            }
+            String bookingId = request.getId().trim();
+            Map<String, Object> booking = bookingService.finishBookingTreatment(bookingId);
+            if (booking != null) {
+                return ResponseEntity.ok(ApiResponse.success(booking, "Treatment finished successfully"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(95, "Booking not found or not in arrived status"));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.ok(ApiResponse.error(96, "Error finishing treatment: " + e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity
+                    .ok(ApiResponse.error(97, "Error finishing treatment: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/getAvailableTimeSlots")
     public ResponseEntity<ApiResponse<?>> getAvailableTimeSlots(@RequestBody BookingRequest request) {
         try {
