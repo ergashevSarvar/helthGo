@@ -250,18 +250,21 @@ export default function ModernHeader({ user, title }) {
                     {/* Language Switcher - Date/Time yonida */}
                     <LanguageSwitcher />
 
-                    {/* Info Display (Monitor) Icon */}
-                    <IconButton
-                        onClick={() => window.open('/info-display', '_blank')}
-                        sx={{
-                            '&:hover': {
-                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
-                            },
-                        }}
-                        title={t('info_display') || 'Info Monitor'}
-                    >
-                        <MonitorIcon sx={{ fontSize: '24px', color: 'text.primary' }} />
-                    </IconButton>
+                    {/* Info Display (Monitor) Icon - Only for admin/superadmin */}
+                    {(user?.userType?.toLowerCase() === 'admin' || user?.userType?.toLowerCase() === 'superadmin' ||
+                        user?.user_type?.toLowerCase() === 'admin' || user?.user_type?.toLowerCase() === 'superadmin') && (
+                            <IconButton
+                                onClick={() => window.open('/info-display', '_blank')}
+                                sx={{
+                                    '&:hover': {
+                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                }}
+                                title={t('info_display') || 'Info Monitor'}
+                            >
+                                <MonitorIcon sx={{ fontSize: '24px', color: 'text.primary' }} />
+                            </IconButton>
+                        )}
 
                     {/* Navbatlar (Queues) Icon */}
                     <IconButton

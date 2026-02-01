@@ -173,7 +173,7 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
                                 <Typography
                                     variant="body1"
                                     sx={{
-                                        color: timer.isOverdue ? 'error.main' : 'primary.main',
+                                        color: 'error.main',
                                         fontWeight: 800,
                                         fontSize: '1.2rem',
                                         display: 'block',
@@ -185,9 +185,9 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
                                 </Typography>
                             </Box>
 
-                            <Tooltip title={t('end_treatment') || 'Qabulni yakunlash'}>
+                            <Tooltip title={t('end_treatment') || 'Yakunlash'}>
                                 <IconButton
-                                    size="medium"
+                                    size="small"
                                     className="finish-btn"
                                     onClick={() => onFinishTreatment(booking)}
                                     color="success"
@@ -195,11 +195,11 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
                                         bgcolor: 'success.light',
                                         color: 'success.contrastText',
                                         '&:hover': { bgcolor: 'success.main' },
-                                        width: 50,
-                                        height: 50
+                                        width: 38,
+                                        height: 38
                                     }}
                                 >
-                                    <CheckCircleIcon fontSize="medium" />
+                                    <CheckCircleIcon fontSize="small" />
                                 </IconButton>
                             </Tooltip>
                         </Box>

@@ -504,9 +504,27 @@ export default function Bookings() {
 
     const fetchDoctors = async () => {
         try {
-            const response = await api.post('/api/doctor/all', {});
-            if (response.data.resultCode === 0) {
-                setDoctors(response.data.data || []);
+            const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
+                userData?.user_type?.toLowerCase() === 'superadmin';
+
+            if (isSuperAdmin) {
+                // For superadmin, fetch all users and filter for both doctors and nurses
+                const response = await api.post('/api/user/all', {});
+                if (response.data.resultCode === 0) {
+                    const doctorAndNurseList = (response.data.data || []).filter(
+                        user => {
+                            const userType = (user.userType || user.user_type || '').toLowerCase();
+                            return userType === 'doctor' || userType === 'nurse';
+                        }
+                    );
+                    setDoctors(doctorAndNurseList);
+                }
+            } else {
+                // For other users, keep original behavior
+                const response = await api.post('/api/doctor/all', {});
+                if (response.data.resultCode === 0) {
+                    setDoctors(response.data.data || []);
+                }
             }
         } catch (error) {
             console.error('Error fetching doctors:', error);
@@ -820,6 +838,53 @@ export default function Bookings() {
         if (['f', 'female', 'ayol', 'woman', 'ж', 'ayollar'].includes(normalized)) return 'Ayol';
         return value || '';
     };
+
+    /** Bazadan kelayotgan har xil formatdagi tug'ilgan kunni YYYY-MM-DD formatiga o'tkazadi 
+     *  Formatlar: DD/MM/YYYY, DD.MM.YYYY, YYYY-MM-DD */
+    const normalizeBirthDate = (dateStr) => {
+        if (!dateStr) return '';
+        const s = String(dateStr).trim();
+        if (!s) return '';
+
+        // Case 1: YYYY-MM-DD (already correct)
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+            return s.substring(0, 10);
+        }
+
+        // Case 2: DD.MM.YYYY or DD/MM/YYYY
+        const dmyMatch = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+        if (dmyMatch) {
+            const day = dmyMatch[1].padStart(2, '0');
+            const month = dmyMatch[2].padStart(2, '0');
+            const year = dmyMatch[3];
+            return `${year}-${month}-${day}`;
+        }
+
+        // Case 3: YYYY.MM.DD or YYYY/MM/DD
+        const ymdMatch = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+        if (ymdMatch) {
+            const year = ymdMatch[1];
+            const month = ymdMatch[2].padStart(2, '0');
+            const day = ymdMatch[3].padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Fallback: try standard Date parsing
+        try {
+            const date = new Date(s);
+            if (!isNaN(date.getTime())) {
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                const d = String(date.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+        } catch (e) {
+            console.error('Error parsing date:', s, e);
+        }
+
+        return '';
+    };
+
 
     useEffect(() => {
         if (!formData.patientId) return;
@@ -3066,7 +3131,7 @@ export default function Bookings() {
                                                             }
                                                             const patientName = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
                                                             const patientGender = normalizeGenderValue(newValue.gender || '');
-                                                            const patientBirthDate = newValue.birthDate || '';
+                                                            const patientBirthDate = normalizeBirthDate(newValue.birthDate || '');
 
                                                             setFormData(prev => ({
                                                                 ...prev,
@@ -3899,8 +3964,39 @@ export default function Bookings() {
                                 selectedServiceRows.map((row, index) => (
                                     <TableRow key={row.id}>
                                         <TableCell>{index + 1}</TableCell>
-                                        <TableCell>
-                                            <Typography variant="body2">{row.name}</Typography>
+                                        <TableCell sx={{ minWidth: 300 }}>
+                                            {isSuperAdmin && !isViewMode ? (
+                                                <Autocomplete
+                                                    size="small"
+                                                    options={lowCategories}
+                                                    getOptionLabel={(option) => {
+                                                        if (typeof option === 'string') return option;
+                                                        const isRu = i18n.language === 'ru';
+                                                        return isRu
+                                                            ? (option.nameRu || option.nameUz || '')
+                                                            : (option.nameUz || option.nameRu || '');
+                                                    }}
+                                                    value={lowCategories.find(lc => String(lc.id) === String(row.id)) || null}
+                                                    onChange={(event, newValue) => {
+                                                        if (newValue) {
+                                                            const isRu = i18n.language === 'ru';
+                                                            const price = isRu ? (newValue.price2 || newValue.price1) : (newValue.price1 || newValue.price2);
+                                                            updateServiceRow(row.id, {
+                                                                id: String(newValue.id),
+                                                                name: isRu ? (newValue.nameRu || newValue.nameUz) : (newValue.nameUz || newValue.nameRu),
+                                                                price: Number(price || 0),
+                                                                topCategoryId: newValue.topCategoryId,
+                                                                categoryId: newValue.categoryId,
+                                                            });
+                                                        }
+                                                    }}
+                                                    renderInput={(params) => (
+                                                        <TextField {...params} placeholder="Xizmatni tanlang" />
+                                                    )}
+                                                />
+                                            ) : (
+                                                <Typography variant="body2">{row.name}</Typography>
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             {isServicesReadOnly ? (
