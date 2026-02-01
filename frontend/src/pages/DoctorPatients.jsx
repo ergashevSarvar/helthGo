@@ -314,11 +314,12 @@ export default function DoctorPatients() {
                 filtered = filtered.filter(booking => booking.statusPayment === parseInt(paymentFilter));
             }
 
-            // Date filter (Yaratilgan sana bo'yicha)
+            // Date filter (Qabul sanasi bo'yicha)
             if (dateFrom || dateTo) {
                 filtered = filtered.filter(booking => {
-                    if (!booking.insTime) return false;
-                    const bookingDate = new Date(booking.insTime).toISOString().split('T')[0];
+                    const bookingTime = booking.startTime || booking.start_time;
+                    if (!bookingTime) return false;
+                    const bookingDate = new Date(bookingTime).toISOString().split('T')[0];
                     if (dateFrom && dateTo) {
                         return bookingDate >= dateFrom && bookingDate <= dateTo;
                     } else if (dateFrom) {
@@ -1417,7 +1418,80 @@ export default function DoctorPatients() {
                 <Box sx={{ display: 'flex', gap: 2.5, mb: 3, flexWrap: 'wrap', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
                     {/* Left side - 3 Select inputs and date filters */}
                     <Box sx={{ display: 'flex', gap: 2, flex: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <FormControl size="small" sx={{ minWidth: 180, flexShrink: 0 }}>
+                        {/* Date Filters - Visible to all */}
+                        <TextField
+                            type="date"
+                            label={t('from_date') || 'Dan'}
+                            size="small"
+                            value={dateFrom}
+                            onChange={handleDateFromChange}
+                            InputLabelProps={{
+                                shrink: true,
+                            }}
+                            sx={{
+                                minWidth: 160,
+                                flexShrink: 0,
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.primary, 0.05)
+                                        : 'rgba(255, 255, 255, 0.9)',
+                                    border: isDark
+                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                    '&:hover': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                },
+                                '& .MuiInputBase-input': {
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                },
+                                '& .MuiInputLabel-root': {
+                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                },
+                            }}
+                        />
+                        <TextField
+                            type="date"
+                            label={t('to_date') || 'Gacha'}
+                            size="small"
+                            value={dateTo}
+                            onChange={handleDateToChange}
+                            inputProps={{
+                                min: dateFrom || undefined, // Set minimum date to dateFrom
+                            }}
+                            InputLabelProps={{
+                                shrink: true,
+                            }}
+                            sx={{
+                                minWidth: 160,
+                                flexShrink: 0,
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.primary, 0.05)
+                                        : 'rgba(255, 255, 255, 0.9)',
+                                    border: isDark
+                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                    '&:hover': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                },
+                                '& .MuiInputBase-input': {
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
+                                },
+                                '& .MuiInputLabel-root': {
+                                    color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                },
+                            }}
+                        />
+
+                        <FormControl size="small" sx={{ minWidth: 150, flexShrink: 0 }}>
                             <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
                                 {t('status') || 'Holat'}
                             </InputLabel>
@@ -1499,6 +1573,7 @@ export default function DoctorPatients() {
                                 <MenuItem value="1">{t('booking_payment_paid')}</MenuItem>
                             </Select>
                         </FormControl>
+
                         {/* Doctor Filter - Only for admin and superadmin */}
                         {(userData?.userType?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'admin' ||
                             userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
@@ -1554,83 +1629,6 @@ export default function DoctorPatients() {
                                     isOptionEqualToValue={(option, value) => option.id === value?.id}
                                     noOptionsText={t('no_doctors_found') || 'Shifokorlar topilmadi'}
                                 />
-                            )}
-                        {/* Date Filters - Only for admin and superadmin */}
-                        {(userData?.userType?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'admin' ||
-                            userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
-                                <>
-                                    <TextField
-                                        type="date"
-                                        label={t('from_date') || 'Dan'}
-                                        size="small"
-                                        value={dateFrom}
-                                        onChange={handleDateFromChange}
-                                        InputLabelProps={{
-                                            shrink: true,
-                                        }}
-                                        sx={{
-                                            minWidth: 160,
-                                            flexShrink: 0,
-                                            '& .MuiOutlinedInput-root': {
-                                                backgroundColor: isDark
-                                                    ? hexToRgba(theme.colors.primary, 0.05)
-                                                    : 'rgba(255, 255, 255, 0.9)',
-                                                border: isDark
-                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
-                                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                                '&:hover': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                                '&.Mui-focused': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '& .MuiInputBase-input': {
-                                                color: isDark ? '#ffffff' : '#1a1a1a',
-                                            },
-                                            '& .MuiInputLabel-root': {
-                                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                            },
-                                        }}
-                                    />
-                                    <TextField
-                                        type="date"
-                                        label={t('to_date') || 'Gacha'}
-                                        size="small"
-                                        value={dateTo}
-                                        onChange={handleDateToChange}
-                                        inputProps={{
-                                            min: dateFrom || undefined, // Set minimum date to dateFrom
-                                        }}
-                                        InputLabelProps={{
-                                            shrink: true,
-                                        }}
-                                        sx={{
-                                            minWidth: 160,
-                                            flexShrink: 0,
-                                            '& .MuiOutlinedInput-root': {
-                                                backgroundColor: isDark
-                                                    ? hexToRgba(theme.colors.primary, 0.05)
-                                                    : 'rgba(255, 255, 255, 0.9)',
-                                                border: isDark
-                                                    ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
-                                                    : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                                '&:hover': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                                '&.Mui-focused': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '& .MuiInputBase-input': {
-                                                color: isDark ? '#ffffff' : '#1a1a1a',
-                                            },
-                                            '& .MuiInputLabel-root': {
-                                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                            },
-                                        }}
-                                    />
-                                </>
                             )}
                     </Box>
 
