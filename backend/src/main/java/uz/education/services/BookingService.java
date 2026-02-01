@@ -36,6 +36,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 
 @Service
 public class BookingService {
@@ -455,6 +457,7 @@ public class BookingService {
      *                               "ALREADY_CANCELLED" - if status = 2
      *                               "ALREADY_USED" - if status = 3
      */
+    @CacheEvict(value = "timeSlots", allEntries = true)
     public Map<String, Object> markBookingAsUsed(String bookingId) {
         // Trim and validate booking ID
         if (bookingId == null) {
@@ -642,6 +645,7 @@ public class BookingService {
         return false;
     }
 
+    @CacheEvict(value = "timeSlots", allEntries = true)
     public Map<String, Object> saveBooking(Booking booking) {
         if (booking.getServiceItems() != null && !booking.getServiceItems().isEmpty()) {
             booking.setPrice(calculateServiceItemsTotal(booking.getServiceItems()));
@@ -1121,6 +1125,7 @@ public class BookingService {
         return bookingData;
     }
 
+    @CacheEvict(value = "timeSlots", allEntries = true)
     public Map<String, Object> updateBooking(String id, Booking bookingDetails) {
         Optional<Booking> optionalBooking = bookingRepository.findActiveById(id);
         if (optionalBooking.isPresent()) {
@@ -1181,6 +1186,7 @@ public class BookingService {
         return null;
     }
 
+    @CacheEvict(value = "timeSlots", allEntries = true)
     public boolean deleteBooking(String id, String deleteComment, User currentUser) {
         Optional<Booking> optionalBooking = bookingRepository.findActiveById(id);
         if (optionalBooking.isPresent()) {
@@ -1789,6 +1795,7 @@ public class BookingService {
      * @return Map with "dates" list, "times" list, and date keys containing list of
      *         doctors with available times
      */
+    @Cacheable(value = "timeSlots", key = "'cat-' + #date + '-' + (#time != null ? #time : '') + '-' + #topCategoryId + '-' + #categoryId + '-' + #lowCategoryId + '-' + #isExtended")
     public Map<String, Object> getAvailableTimeSlotsByCategories(
             LocalDate date, String time, Long topCategoryId, Long categoryId, Long lowCategoryId, Boolean isExtended) {
 
@@ -1948,6 +1955,7 @@ public class BookingService {
      * @param time     Optional time filter (24 hourly format)
      * @return Map with dates, times, doctor info, and services by category
      */
+    @Cacheable(value = "timeSlots", key = "'doc-' + #doctorId + '-' + #date + '-' + (#time != null ? #time : '') + '-' + #isExtended")
     public Map<String, Object> getAvailableTimeSlotsByDoctorId(String doctorId, LocalDate date, String time,
             Boolean isExtended) {
         Map<String, Object> result = new HashMap<>();
@@ -2199,6 +2207,7 @@ public class BookingService {
      * @param lang          Language parameter for category names (uz/ru)
      * @return Map with dates, times, doctor info, and categories data
      */
+    @Cacheable(value = "timeSlots", key = "'catv2-' + #date + '-' + (#time != null ? #time : '') + '-' + #topCategoryId + '-' + #categoryId + '-' + #lowCategoryId + '-' + #lang + '-' + (#doctorIdFilter != null ? #doctorIdFilter : '') + '-' + #isExtended")
     public Map<String, Object> getAvailableTimeSlotsByCategoriesV2(
             LocalDate date, String time, Long topCategoryId, Long categoryId, Long lowCategoryId, String lang,
             String doctorIdFilter, Boolean isExtended) {

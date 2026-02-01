@@ -35,6 +35,7 @@ import {
     FormLabel,
 } from '@mui/material';
 import { DataGrid, useGridApiRef } from '@mui/x-data-grid';
+import { useQuery } from '@tanstack/react-query';
 import {
     Add as AddIcon,
     Edit as EditIcon,
@@ -123,8 +124,54 @@ export default function Bookings() {
     };
     const [bookings, setBookings] = useState([]);
     const [filteredBookings, setFilteredBookings] = useState([]);
-    const [doctors, setDoctors] = useState([]);
-    const [patients, setPatients] = useState([]);
+
+    // FETCH DOCTORS with React Query
+    const { data: doctors = [] } = useQuery({
+        queryKey: ['doctors', userData?.userType, userData?.id],
+        queryFn: async () => {
+            const user = userData;
+            const isRefSuperAdmin = [user?.userType, user?.user_type, user?.role].some(
+                (v) => String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim() === 'superadmin'
+            );
+
+            if (isRefSuperAdmin) {
+                const response = await api.post('/api/user/all', {});
+                if (response.data.resultCode === 0) {
+                    return (response.data.data || []).filter(
+                        u => {
+                            const uType = (u.userType || u.user_type || '').toLowerCase();
+                            return uType === 'doctor' || uType === 'nurse';
+                        }
+                    );
+                }
+            } else {
+                const response = await api.post('/api/doctor/all', {});
+                if (response.data.resultCode === 0) {
+                    return response.data.data || [];
+                }
+            }
+            return [];
+        },
+        enabled: !!userData, // Only run if user data is loaded
+        staleTime: 1000 * 60 * 5, // 5 minutes fresh
+    });
+    // FETCH PATIENTS with React Query
+    const { data: patients = [] } = useQuery({
+        queryKey: ['patients'],
+        queryFn: async () => {
+            const response = await api.post('/api/user/all', {});
+            if (response.data.resultCode === 0) {
+                return (response.data.data || []).filter(
+                    user => {
+                        const userType = user.userType || user.user_type || '';
+                        return userType.toLowerCase() === 'patient';
+                    }
+                );
+            }
+            return [];
+        },
+        staleTime: 1000 * 60 * 5,
+    });
     const [partners, setPartners] = useState([]);
     const [rooms, setRooms] = useState([]);
     const [topCategories, setTopCategories] = useState([]);
@@ -323,8 +370,8 @@ export default function Bookings() {
             }
         }
         fetchBookings(user);
-        fetchDoctors(user);
-        fetchPatients();
+        // fetchDoctors(user); // Replaced by useQuery
+        // fetchPatients(); // Replaced by useQuery
         fetchPartners();
         fetchRooms();
         fetchCategories();
@@ -510,36 +557,7 @@ export default function Bookings() {
         };
     }, []);
 
-    const fetchDoctors = async (currentUser = null) => {
-        try {
-            const user = currentUser || userData;
-            const isSuperAdmin = [user?.userType, user?.user_type, user?.role].some(
-                (v) => String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim() === 'superadmin'
-            );
-
-            if (isSuperAdmin) {
-                // For superadmin, fetch all users and filter for both doctors and nurses
-                const response = await api.post('/api/user/all', {});
-                if (response.data.resultCode === 0) {
-                    const doctorAndNurseList = (response.data.data || []).filter(
-                        u => {
-                            const uType = (u.userType || u.user_type || '').toLowerCase();
-                            return uType === 'doctor' || uType === 'nurse';
-                        }
-                    );
-                    setDoctors(doctorAndNurseList);
-                }
-            } else {
-                // For other users, keep original behavior
-                const response = await api.post('/api/doctor/all', {});
-                if (response.data.resultCode === 0) {
-                    setDoctors(response.data.data || []);
-                }
-            }
-        } catch (error) {
-            console.error('Error fetching doctors:', error);
-        }
-    };
+    // fetchDoctors replaced by useQuery
 
     const fetchPartners = async () => {
         try {
@@ -563,25 +581,7 @@ export default function Bookings() {
         }
     };
 
-    const fetchPatients = async () => {
-        try {
-            // Fetch all users and filter only patients (user_type = 'patient')
-            const response = await api.post('/api/user/all', {});
-            if (response.data.resultCode === 0) {
-                // Filter only patients (userType === 'patient' or user_type === 'patient')
-                const patientList = (response.data.data || []).filter(
-                    user => {
-                        const userType = user.userType || user.user_type || '';
-                        return userType.toLowerCase() === 'patient';
-                    }
-                );
-                console.log('Fetched patients:', patientList.length);
-                setPatients(patientList);
-            }
-        } catch (error) {
-            console.error('Error fetching patients:', error);
-        }
-    };
+    // fetchPatients replaced by useQuery
 
     const fetchCategories = async () => {
         try {
