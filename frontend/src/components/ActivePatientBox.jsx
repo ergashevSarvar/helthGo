@@ -22,15 +22,21 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
             activeBookings.forEach(booking => {
                 if (!booking.arrivedTime) return;
 
-                const arrived = new Date(booking.arrivedTime);
+                // Parse arrivedTime and ensure it is treated as UTC if no offset is present
+                let arrivedStr = booking.arrivedTime;
+                if (!arrivedStr.includes('Z') && !arrivedStr.includes('+')) {
+                    arrivedStr += 'Z';
+                }
+                const arrived = new Date(arrivedStr);
+
                 // Calculate total time: treatTime + breakTime (minutes)
-                // Default to 15 min if not set
                 let treatTime = 20;
                 let breakTime = 5;
 
-                if (booking.categories && booking.categories.lowCategory) {
-                    treatTime = booking.categories.lowCategory.treatTime || 20;
-                    breakTime = booking.categories.lowCategory.breakTime || 5;
+                const cat = booking.categories?.lowCategory || booking.lowCategory;
+                if (cat) {
+                    treatTime = cat.treatTime || 20;
+                    breakTime = cat.breakTime || 5;
                 }
 
                 const totalMinutes = treatTime + breakTime;
@@ -101,7 +107,7 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
                 position: 'fixed',
                 left: position.x,
                 top: position.y,
-                width: 300,
+                width: 320,
                 zIndex: 1300,
                 borderRadius: 2,
                 overflow: 'hidden',
@@ -124,14 +130,14 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
                     userSelect: 'none'
                 }}
             >
-                <Typography variant="subtitle2" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
                     <DragIcon fontSize="small" />
                     {t('active_patients') || 'Aktiv bemorlar'} ({activeBookings.length})
                 </Typography>
             </Box>
 
             {/* List */}
-            <Box sx={{ maxHeight: 300, overflowY: 'auto' }}>
+            <Box sx={{ maxHeight: 400, overflowY: 'auto' }}>
                 <style>
                     {`
                         @keyframes blink {
@@ -151,7 +157,7 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
                         <Box
                             key={booking.id}
                             sx={{
-                                p: 1.5,
+                                p: 2,
                                 borderBottom: `1px solid ${theme.palette.divider}`,
                                 display: 'flex',
                                 alignItems: 'center',
@@ -161,14 +167,15 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
                             }}
                         >
                             <Box sx={{ flex: 1, mr: 1, overflow: 'hidden' }}>
-                                <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
+                                <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.1rem', lineHeight: 1.2 }} noWrap>
                                     {patientName}
                                 </Typography>
                                 <Typography
-                                    variant="caption"
+                                    variant="body1"
                                     sx={{
                                         color: timer.isOverdue ? 'error.main' : 'primary.main',
-                                        fontWeight: 'bold',
+                                        fontWeight: 800,
+                                        fontSize: '1.2rem',
                                         display: 'block',
                                         mt: 0.5,
                                         animation: timer.isOverdue ? 'blink 1s linear infinite' : 'none'
@@ -180,17 +187,19 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
 
                             <Tooltip title={t('end_treatment') || 'Qabulni yakunlash'}>
                                 <IconButton
-                                    size="small"
+                                    size="medium"
                                     className="finish-btn"
                                     onClick={() => onFinishTreatment(booking)}
                                     color="success"
                                     sx={{
                                         bgcolor: 'success.light',
                                         color: 'success.contrastText',
-                                        '&:hover': { bgcolor: 'success.main' }
+                                        '&:hover': { bgcolor: 'success.main' },
+                                        width: 50,
+                                        height: 50
                                     }}
                                 >
-                                    <CheckCircleIcon fontSize="small" />
+                                    <CheckCircleIcon fontSize="medium" />
                                 </IconButton>
                             </Tooltip>
                         </Box>

@@ -226,6 +226,8 @@ const resources = {
             "view_all": "Ҳаммасини кўриш",
             "dashboard_welcome_message": "Hadicha Medical тиббий марказига хуш келибсиз",
             "activity": "Фаолият",
+            "active_patients": "Фаол беморлар",
+            "end_treatment": "Қабулни якунлаш",
             "name_course": "Исм / Курс",
             "date": "Сана",
             "status": "Ҳолат",
