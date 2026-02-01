@@ -132,6 +132,15 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
 
             {/* List */}
             <Box sx={{ maxHeight: 300, overflowY: 'auto' }}>
+                <style>
+                    {`
+                        @keyframes blink {
+                            0% { opacity: 1; }
+                            50% { opacity: 0.5; }
+                            100% { opacity: 1; }
+                        }
+                    `}
+                </style>
                 {activeBookings.map((booking) => {
                     const timer = timers[booking.id] || { minutes: 0, seconds: '00', isOverdue: false };
                     const patientName = booking.patient
@@ -161,7 +170,8 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
                                         color: timer.isOverdue ? 'error.main' : 'primary.main',
                                         fontWeight: 'bold',
                                         display: 'block',
-                                        mt: 0.5
+                                        mt: 0.5,
+                                        animation: timer.isOverdue ? 'blink 1s linear infinite' : 'none'
                                     }}
                                 >
                                     {timer.isOverdue ? '-' : ''}{timer.minutes}:{timer.seconds}
