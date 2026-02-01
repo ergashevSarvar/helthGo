@@ -312,11 +312,17 @@ export default function Bookings() {
         setFavicon('/logo_main.png');
 
         const storedUserData = localStorage.getItem('userData');
+        let user = null;
         if (storedUserData) {
-            setUserData(JSON.parse(storedUserData));
+            try {
+                user = JSON.parse(storedUserData);
+                setUserData(user);
+            } catch (e) {
+                console.error('Error parsing userData from localStorage:', e);
+            }
         }
-        fetchBookings();
-        fetchDoctors();
+        fetchBookings(user);
+        fetchDoctors(user);
         fetchPatients();
         fetchPartners();
         fetchRooms();
@@ -414,16 +420,17 @@ export default function Bookings() {
         localStorage.setItem('bookingsFilters', JSON.stringify(filters));
     }, [filters]);
 
-    const fetchBookings = async () => {
+    const fetchBookings = async (currentUser = null) => {
         try {
             setLoading(true);
-            const userType = userData?.userType || userData?.user_type;
+            const user = currentUser || userData;
+            const userType = user?.userType || user?.user_type;
             let response;
 
             // If user is a doctor, fetch only their bookings
-            if (userType?.toLowerCase() === 'doctor' && userData?.id) {
+            if (userType?.toLowerCase() === 'doctor' && user?.id) {
                 response = await api.post('/api/booking/getAllByDoctorId', {
-                    doctorId: userData.id,
+                    doctorId: user.id,
                 });
             } else {
                 // For admin/superadmin, fetch all bookings with date filter
@@ -502,19 +509,21 @@ export default function Bookings() {
         };
     }, []);
 
-    const fetchDoctors = async () => {
+    const fetchDoctors = async (currentUser = null) => {
         try {
-            const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
-                userData?.user_type?.toLowerCase() === 'superadmin';
+            const user = currentUser || userData;
+            const isSuperAdmin = [user?.userType, user?.user_type, user?.role].some(
+                (v) => String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim() === 'superadmin'
+            );
 
             if (isSuperAdmin) {
                 // For superadmin, fetch all users and filter for both doctors and nurses
                 const response = await api.post('/api/user/all', {});
                 if (response.data.resultCode === 0) {
                     const doctorAndNurseList = (response.data.data || []).filter(
-                        user => {
-                            const userType = (user.userType || user.user_type || '').toLowerCase();
-                            return userType === 'doctor' || userType === 'nurse';
+                        u => {
+                            const uType = (u.userType || u.user_type || '').toLowerCase();
+                            return uType === 'doctor' || uType === 'nurse';
                         }
                     );
                     setDoctors(doctorAndNurseList);
@@ -852,7 +861,7 @@ export default function Bookings() {
         }
 
         // Case 2: DD.MM.YYYY or DD/MM/YYYY
-        const dmyMatch = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+        const dmyMatch = s.match(/^(\d{1,2})[./\-\s](\d{1,2})[./\-\s](\d{4})/);
         if (dmyMatch) {
             const day = dmyMatch[1].padStart(2, '0');
             const month = dmyMatch[2].padStart(2, '0');
@@ -861,7 +870,7 @@ export default function Bookings() {
         }
 
         // Case 3: YYYY.MM.DD or YYYY/MM/DD
-        const ymdMatch = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+        const ymdMatch = s.match(/^(\d{4})[./\-\s](\d{1,2})[./\-\s](\d{1,2})/);
         if (ymdMatch) {
             const year = ymdMatch[1];
             const month = ymdMatch[2].padStart(2, '0');
@@ -3131,7 +3140,7 @@ export default function Bookings() {
                                                             }
                                                             const patientName = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
                                                             const patientGender = normalizeGenderValue(newValue.gender || '');
-                                                            const patientBirthDate = normalizeBirthDate(newValue.birthDate || '');
+                                                            const patientBirthDate = normalizeBirthDate(newValue.birthDate || newValue.birth_date || '');
 
                                                             setFormData(prev => ({
                                                                 ...prev,
@@ -3617,7 +3626,7 @@ export default function Bookings() {
                                     {(() => {
                                         if (!servicePickerRowId) return null;
                                         const allowedDoctorIds = doctorIdsByLowCategory[String(servicePickerRowId)];
-                                        const doctorOptions = allowedDoctorIds
+                                        const doctorOptions = (allowedDoctorIds && !isSuperAdmin)
                                             ? doctors.filter((doc) => allowedDoctorIds.includes(String(doc.id)))
                                             : doctors;
                                         const currentRow = selectedServiceRows.find((row) => row.id === String(servicePickerRowId));
