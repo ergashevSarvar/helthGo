@@ -684,7 +684,8 @@ export default function Bookings() {
                 topCategoryId: lowCat.topCategoryId ? String(lowCat.topCategoryId) : null,
                 categoryId: lowCat.categoryId ? String(lowCat.categoryId) : null,
                 lowCategoryId: String(lowCategoryId),
-                lang: i18n.language || 'uz'
+                lang: i18n.language || 'uz',
+                isExtended: true
             }, {
                 timeout: 30000 // 30 seconds timeout
             });
@@ -749,6 +750,7 @@ export default function Bookings() {
                 categoryId: lowCat.categoryId ? String(lowCat.categoryId) : null,
                 lowCategoryId: String(lowCategoryId),
                 lang: i18n.language || 'uz',
+                isExtended: true,
             }, { timeout: 30000 });
 
             if (response.data.resultCode === 0) {
@@ -986,14 +988,24 @@ export default function Bookings() {
         return h * 60 + m;
     };
 
-    /** Bugun uchun faqat hozirgi vaqtdan keyingi slotlarni qaytaradi */
+    /** Bugun uchun faqat hozirgi vaqtdan keyingi slotlarni qaytaradi 
+     * 6 soatlik extension orqali midnightdan keyingi slotlar ham kelishi mumkin (masalan 01:00).
+     * Agar slot vaqti hozirgi vaqtdan kichik bo'lsa (masalan hozir 22:00, slot 01:00),
+     * va u keyingi yarim tungacha bo'lgan extension ga tegishli deb hisoblansa, uni filtrlamaymiz.
+     */
     const filterSlotsFromCurrentTime = (slots) => {
         if (!Array.isArray(slots) || slots.length === 0) return [];
         const now = new Date();
         const currentMinutes = now.getHours() * 60 + now.getMinutes();
         return slots.filter((slot) => {
             const m = slotToMinutes(slot);
-            return m !== null && m >= currentMinutes;
+            if (m === null) return false;
+            // Agar m < currentMinutes bo'lsa, u yoki o'tib ketgan vaqt, yoki yarim tundan keyingi vaqt.
+            // Bizning extension 6 soat. Agar (m + 1440) - currentMinutes <= 360 (6 soat) bo'lsa, demak bu extension.
+            if (m < currentMinutes) {
+                return (m + 1440) - currentMinutes <= 360;
+            }
+            return m >= currentMinutes;
         });
     };
 

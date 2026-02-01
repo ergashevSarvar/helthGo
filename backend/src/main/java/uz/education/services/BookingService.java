@@ -1520,21 +1520,6 @@ public class BookingService {
             }
         }
 
-        // Final filter for today: do not return any slot before current time (no
-        // past-time booking)
-        if (date.equals(LocalDate.now()) && !availableSlots.isEmpty()) {
-            LocalTime now = LocalTime.now();
-            availableSlots = availableSlots.stream()
-                    .filter(slot -> {
-                        try {
-                            LocalTime slotTime = LocalTime.parse(slot, formatter);
-                            return !slotTime.isBefore(now);
-                        } catch (Exception e) {
-                            return true;
-                        }
-                    })
-                    .collect(Collectors.toList());
-        }
         return availableSlots;
     }
 
@@ -1790,21 +1775,6 @@ public class BookingService {
             }
         }
 
-        // Final filter for today: do not return any slot before current time (no
-        // past-time booking)
-        if (date.equals(LocalDate.now()) && !availableSlots.isEmpty()) {
-            LocalTime now = LocalTime.now();
-            availableSlots = availableSlots.stream()
-                    .filter(slot -> {
-                        try {
-                            LocalTime slotTime = LocalTime.parse(slot, formatter);
-                            return !slotTime.isBefore(now);
-                        } catch (Exception e) {
-                            return true;
-                        }
-                    })
-                    .collect(Collectors.toList());
-        }
         return availableSlots;
     }
 
