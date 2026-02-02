@@ -173,7 +173,7 @@ export default function Reports() {
     const [summaryPartnerFilter, setSummaryPartnerFilter] = useState(null);
     const [summaryBookings, setSummaryBookings] = useState([]);
     const [loadingSummaryBookings, setLoadingSummaryBookings] = useState(false);
-    
+
     // Filters
     const [topCategoryFilter, setTopCategoryFilter] = useState(null); // AutoComplete uchun object
     const [categoryFilter, setCategoryFilter] = useState(null); // AutoComplete uchun object
@@ -183,7 +183,7 @@ export default function Reports() {
     const [partnerFilter, setPartnerFilter] = useState(null); // AutoComplete uchun object
     const [paymentStatusFilter, setPaymentStatusFilter] = useState('all'); // To'lov holati
     const [paymentTypeFilter, setPaymentTypeFilter] = useState('all'); // To'lov turi (naqd, elektron)
-    
+
     // Umumiy qidiruv funksiyasi (latin va kirill)
     const createLatinCyrillicFilter = () => {
         // Latin to Cyrillic and Cyrillic to Latin conversion maps
@@ -194,7 +194,7 @@ export default function Reports() {
             'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
             'o\'': 'ў', 'g\'': 'ғ'
         };
-        
+
         const cyrillicToLatin = {
             'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
             'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
@@ -202,24 +202,24 @@ export default function Reports() {
             'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
             'ў': 'o\'', 'ғ': 'g\''
         };
-        
+
         return (options, params) => {
             const { inputValue } = params;
             const searchTerm = (inputValue || '').toLowerCase().trim();
-            
+
             // If no search term, return all options
             if (!searchTerm) {
                 return options;
             }
-            
+
             // Convert search term to both Latin and Cyrillic
             let searchLatin = '';
             let searchCyrillic = '';
-            
+
             // Check if search term is Latin or Cyrillic
             const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
             const hasLatin = /[a-z]/.test(searchTerm);
-            
+
             if (hasCyrillic) {
                 // Convert Cyrillic to Latin
                 searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
@@ -232,7 +232,7 @@ export default function Reports() {
                 searchLatin = searchTerm;
                 searchCyrillic = searchTerm;
             }
-            
+
             // Filter options based on search term (both Latin and Cyrillic)
             return options.filter(option => {
                 // Get searchable text from option (can be customized per option type)
@@ -249,17 +249,17 @@ export default function Reports() {
                 } else if (typeof option === 'string') {
                     searchableText = option.toLowerCase();
                 }
-                
+
                 // Search in text (both Latin and Cyrillic)
                 return searchableText.includes(searchTerm) ||
-                       searchableText.includes(searchLatin) ||
-                       searchableText.includes(searchCyrillic);
+                    searchableText.includes(searchLatin) ||
+                    searchableText.includes(searchCyrillic);
             });
         };
     };
-    
+
     const latinCyrillicFilter = createLatinCyrillicFilter();
-    
+
     // Filter options
     const [topCategories, setTopCategories] = useState([]);
     const [categories, setCategories] = useState([]);
@@ -365,31 +365,31 @@ export default function Reports() {
             if (topCatsResponse.data.resultCode === 0) {
                 setTopCategories(topCatsResponse.data.data || []);
             }
-            
+
             // Fetch categories
             const catsResponse = await api.post('/api/cat/all', {});
             if (catsResponse.data.resultCode === 0) {
                 setCategories(catsResponse.data.data || []);
             }
-            
+
             // Fetch low categories
             const lowCatsResponse = await api.post('/api/lowcat/all', {});
             if (lowCatsResponse.data.resultCode === 0) {
                 setLowCategories(lowCatsResponse.data.data || []);
             }
-            
+
             // Fetch doctors
             const doctorsResponse = await api.post('/api/doctor/all', {});
             if (doctorsResponse.data.resultCode === 0) {
                 setDoctors(doctorsResponse.data.data || []);
             }
-            
+
             // Fetch partners
             const partnersResponse = await partnerAPI.getAll();
             if (partnersResponse.data.resultCode === 0) {
                 setPartners(partnersResponse.data.data || []);
             }
-            
+
             // Fetch patients (user_type = 'patient')
             const patientsResponse = await api.post('/api/user/all', {});
             if (patientsResponse.data.resultCode === 0) {
@@ -414,7 +414,7 @@ export default function Reports() {
                 dateFrom: dateFrom || null,
                 dateTo: dateTo || null,
             };
-            
+
             // Add category filters
             if (topCategoryFilter && topCategoryFilter.id) {
                 requestData.topCategoryId = topCategoryFilter.id;
@@ -425,35 +425,35 @@ export default function Reports() {
             if (lowCategoryFilter && lowCategoryFilter.id) {
                 requestData.lowCategoryId = lowCategoryFilter.id;
             }
-            
+
             // Add doctor filter
             if (doctorFilter && doctorFilter.id) {
                 requestData.doctorId = doctorFilter.id;
             }
-            
+
             // Add patient filter
             if (patientFilter && patientFilter.id) {
                 requestData.patientId = patientFilter.id;
             }
-            
+
             // Add payment status filter (To'lov holati)
             if (paymentStatusFilter !== 'all') {
                 requestData.statusPayment = paymentStatusFilter === 'paid' ? 1 : 0;
             }
-            
+
             // Add partner filter
             if (partnerFilter && partnerFilter.id) {
                 requestData.partnerId = partnerFilter.id;
             }
-            
+
             // Add payment type filter (To'lov turi: naqd, elektron)
             // Note: This will be handled on frontend after fetching, as backend doesn't have this filter yet
             // We'll filter by paymmentType field: 'cash' for naqd, 'card' or 'payme' for elektron
-            
+
             const response = await api.post('/api/booking/getAll', requestData);
             if (response.data.resultCode === 0) {
                 let bookingsData = response.data.data || [];
-                
+
                 // Enrich bookings with all related information
                 bookingsData = bookingsData.map((booking) => {
                     // Backend returns categories in a nested structure: booking.categories.topCategory, etc.
@@ -469,12 +469,12 @@ export default function Reports() {
                             booking.lowCategory = booking.categories.lowCategory;
                         }
                     }
-                    
+
                     // Map paymentType to paymmentType for consistency
                     if (booking.paymentType && !booking.paymmentType) {
                         booking.paymmentType = booking.paymentType;
                     }
-                    
+
                     // Enrich partner information
                     if (booking.partner && typeof booking.partner === 'object') {
                         // Partner already included
@@ -484,21 +484,21 @@ export default function Reports() {
                             booking.partner = partner;
                         }
                     }
-                    
+
                     return booking;
                 });
-                
+
                 // Filter by payment type (naqd, elektron) on frontend
                 if (paymentTypeFilter !== 'all') {
                     if (paymentTypeFilter === 'naqd') {
                         bookingsData = bookingsData.filter(booking => booking.paymmentType === 'cash');
                     } else if (paymentTypeFilter === 'elektron') {
-                        bookingsData = bookingsData.filter(booking => 
+                        bookingsData = bookingsData.filter(booking =>
                             booking.paymmentType === 'card' || booking.paymmentType === 'payme'
                         );
                     }
                 }
-                
+
                 setBookings(bookingsData);
             }
         } catch (error) {
@@ -781,6 +781,26 @@ export default function Reports() {
         }));
     }, [paidCompletedSummary, doctors]);
 
+    const partnerTotals = useMemo(() => {
+        return partnerReportRows.reduce(
+            (acc, row) => ({
+                partnerShare: acc.partnerShare + (row.partnerShare || 0),
+                patientsCount: acc.patientsCount + (row.patientsCount || 0),
+            }),
+            { partnerShare: 0, patientsCount: 0 }
+        );
+    }, [partnerReportRows]);
+
+    const doctorTotals = useMemo(() => {
+        return doctorReportRows.reduce(
+            (acc, row) => ({
+                totalSum: acc.totalSum + (row.totalSum || 0),
+                patientsCount: acc.patientsCount + (row.patientsCount || 0),
+            }),
+            { totalSum: 0, patientsCount: 0 }
+        );
+    }, [doctorReportRows]);
+
     const exportSummaryReport = async ({ rows, columns, filename, sheetName }) => {
         if (!rows || rows.length === 0) return;
         try {
@@ -837,10 +857,10 @@ export default function Reports() {
     // Filter data based on search and filters
     const filteredData = useMemo(() => {
         return dummyData.filter((row) => {
-            const matchesSearch = searchText === '' || 
+            const matchesSearch = searchText === '' ||
                 row.ruleSet.toLowerCase().includes(searchText.toLowerCase()) ||
                 row.binding.toLowerCase().includes(searchText.toLowerCase());
-            
+
             const matchesRuleStatus = ruleStatusFilter === 'all' || row.ruleStatus === ruleStatusFilter;
             const matchesRuleType = ruleTypeFilter === 'all' || row.ruleType === ruleTypeFilter;
 
@@ -929,7 +949,7 @@ export default function Reports() {
                 const isUp = params.row.deltaDirection === 'up';
                 const isDown = params.row.deltaDirection === 'down';
                 const isNoChange = params.value === 'No change';
-                
+
                 return (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         {isUp && <ArrowUpIcon sx={{ fontSize: '16px', color: '#4caf50' }} />}
@@ -993,25 +1013,25 @@ export default function Reports() {
                         booking.patient.middlename
                     ].filter(Boolean);
                     patientName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
-                    
+
                     // Get patient phone
                     patientPhone = booking.patient.phone || booking.patient.phone1 || '-';
-                    
+
                     // Get patient birth date — dd.mm.yyyy
                     const birthRaw = booking.patient.birthDate || booking.patient.birth_date;
                     if (birthRaw) {
                         patientBirthDate = formatReportDate(birthRaw) || patientBirthDate;
                     }
                 }
-                
+
                 // Get category names
-                const topCategoryName = booking.topCategory?.nameUz || booking.topCategory?.nameRu || 
-                                      (booking.categories?.topCategory?.nameUz || booking.categories?.topCategory?.nameRu) || 'Noma\'lum';
-                const categoryName = booking.category?.nameUz || booking.category?.nameRu || 
-                                    (booking.categories?.category?.nameUz || booking.categories?.category?.nameRu) || 'Noma\'lum';
-                const lowCategoryName = booking.lowCategory?.nameUz || booking.lowCategory?.nameRu || 
-                                       (booking.categories?.lowCategory?.nameUz || booking.categories?.lowCategory?.nameRu) || 'Noma\'lum';
-                
+                const topCategoryName = booking.topCategory?.nameUz || booking.topCategory?.nameRu ||
+                    (booking.categories?.topCategory?.nameUz || booking.categories?.topCategory?.nameRu) || 'Noma\'lum';
+                const categoryName = booking.category?.nameUz || booking.category?.nameRu ||
+                    (booking.categories?.category?.nameUz || booking.categories?.category?.nameRu) || 'Noma\'lum';
+                const lowCategoryName = booking.lowCategory?.nameUz || booking.lowCategory?.nameRu ||
+                    (booking.categories?.lowCategory?.nameUz || booking.categories?.lowCategory?.nameRu) || 'Noma\'lum';
+
                 // Get doctor name
                 let doctorName = 'Noma\'lum';
                 if (booking.doctor) {
@@ -1022,7 +1042,7 @@ export default function Reports() {
                     ].filter(Boolean);
                     doctorName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
                 }
-                
+
                 // Get partner name
                 let partnerName = '-';
                 let partnerShare = 0;
@@ -1033,7 +1053,7 @@ export default function Reports() {
                         booking.partner.middlename
                     ].filter(Boolean);
                     partnerName = parts.length > 0 ? parts.join(' ') : '-';
-                    
+
                     // Calculate partner share (bonus percent) - if partner has FISH, calculate share
                     // bonusPercent is a Double in Partner.java, so we need to handle it properly
                     const bonusPercent = booking.partner.bonusPercent;
@@ -1050,7 +1070,7 @@ export default function Reports() {
                             partner.middlename
                         ].filter(Boolean);
                         partnerName = parts.length > 0 ? parts.join(' ') : '-';
-                        
+
                         // Calculate partner share
                         const bonusPercent = partner.bonusPercent;
                         if (partnerName !== '-' && bonusPercent != null && !isNaN(bonusPercent) && bonusPercent > 0 && booking.price) {
@@ -1058,15 +1078,15 @@ export default function Reports() {
                         }
                     }
                 }
-                
+
                 // Get payment type
                 const paymentType = booking.paymmentType || booking.paymentType || '';
-                const paymentTypeText = paymentType === 'cash' 
+                const paymentTypeText = paymentType === 'cash'
                     ? (t('naqd') || 'Нақд')
                     : paymentType === 'card' || paymentType === 'payme'
-                    ? (t('elektron') || 'Электрон')
-                    : 'Noma\'lum';
-                
+                        ? (t('elektron') || 'Электрон')
+                        : 'Noma\'lum';
+
                 // Yaratilgan sana — dd.mm.yyyy soat:minute
                 const createdAt = booking.insTime ? formatReportDateTime(booking.insTime) : 'Noma\'lum';
 
@@ -1089,7 +1109,7 @@ export default function Reports() {
 
             // Export only booking data, without summary statistics
             const allData = exportData;
-            
+
             // Create workbook and worksheet using ExcelJS
             const workbook = new ExcelJS.Workbook();
             const worksheet = workbook.addWorksheet(t('report') || 'Ҳисобот');
@@ -1116,7 +1136,7 @@ export default function Reports() {
             // Style header row - only for columns with data
             const headerRow = worksheet.getRow(1);
             headerRow.height = 25;
-            
+
             // Don't apply fill to the entire row - only individual cells
             // This ensures background color only appears in data columns
 
@@ -1174,7 +1194,7 @@ export default function Reports() {
                         bottom: { style: 'thin', color: { argb: 'FF000000' } },
                         right: { style: 'thin', color: { argb: 'FF000000' } }
                     };
-                    
+
                     // Alternate row colors for better readability
                     if (rowIndex % 2 === 0) {
                         cell.fill = {
@@ -1189,7 +1209,7 @@ export default function Reports() {
             // Add footer row with total sum
             const totalSum = allData.reduce((sum, row) => sum + (row[t('summa') || 'Сумма'] || 0), 0);
             const totalPartnerShare = allData.reduce((sum, row) => sum + (row[t('partner_share') || 'Ҳамкор улуши'] || 0), 0);
-            
+
             const totalRow = worksheet.addRow({
                 number: t('summa') || 'Сумма',
                 patient: '',
@@ -1213,7 +1233,7 @@ export default function Reports() {
             // Style footer cells - only for columns with data (same as header)
             columns.forEach((col, colIndex) => {
                 const cell = totalRow.getCell(colIndex + 1);
-                
+
                 // Style footer cells with header-like background (only for data columns)
                 // Font styling
                 cell.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
@@ -1274,7 +1294,7 @@ export default function Reports() {
 
     const StatCard = ({ title, value, icon: Icon, color, isRevenue = false, infoKey, showNumber = false, number }) => {
         const infoText = infoKey ? t(infoKey) : '';
-        
+
         return (
             <Card
                 sx={{
@@ -1424,7 +1444,7 @@ export default function Reports() {
             user={userData}
             activeItem="reports"
             title={t('reports') || 'Hisobotlar'}
-            onMenuItemClick={() => {}}
+            onMenuItemClick={() => { }}
         >
             <Box sx={{ p: 3, pr: 6, pl: 2 }}>
                 {/* Header Section */}
@@ -1485,132 +1505,132 @@ export default function Reports() {
                         <Box>
                             {/* Umumiy tab - Statistics */}
                             <Grid container spacing={3}>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <StatCard
-                                    title={t('total_revenue') || 'Ундирилган сумма'}
-                                    value={generalStatistics?.totalRevenue || 0}
-                                    icon={MoneyIcon}
-                                    color={theme.colors.primary}
-                                    isRevenue={true}
-                                    infoKey="total_revenue_info"
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <StatCard
-                                    title={t('cash_revenue') || 'Нақд ундирилган сумма'}
-                                    value={generalStatistics?.cashRevenue || 0}
-                                    icon={CashIcon}
-                                    color="#4caf50"
-                                    isRevenue={true}
-                                    infoKey="cash_revenue_info"
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <StatCard
-                                    title={t('electronic_revenue') || 'Электрон ундирилган сумма'}
-                                    value={generalStatistics?.electronicRevenue || 0}
-                                    icon={CardIcon}
-                                    color="#2196f3"
-                                    isRevenue={true}
-                                    infoKey="electronic_revenue_info"
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <StatCard
-                                    title={t('completed_services') || 'Кўрсатилган хизматлар'}
-                                    value={generalStatistics?.completedServices || 0}
-                                    icon={ServiceIcon}
-                                    color="#ff9800"
-                                    isRevenue={false}
-                                    infoKey="completed_services_info"
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <StatCard
-                                    title={t('total_doctors') || 'Докторлар'}
-                                    value={generalStatistics?.totalDoctors || 0}
-                                    icon={DoctorIcon}
-                                    color="#9c27b0"
-                                    isRevenue={false}
-                                    infoKey="total_doctors_info"
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <StatCard
-                                    title={t('top_categories') || 'Юқори категориялар'}
-                                    value={generalStatistics?.topCategories || 0}
-                                    icon={CategoryIcon}
-                                    color="#f44336"
-                                    isRevenue={false}
-                                    showNumber={true}
-                                    number={1}
-                                    infoKey="top_categories_info"
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <StatCard
-                                    title={t('categories') || 'Категориялар'}
-                                    value={generalStatistics?.categories || 0}
-                                    icon={LabelIcon}
-                                    color="#00bcd4"
-                                    isRevenue={false}
-                                    showNumber={true}
-                                    number={2}
-                                    infoKey="categories_info"
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <StatCard
-                                    title={t('low_categories') || 'Қуйи категориялар'}
-                                    value={generalStatistics?.lowCategories || 0}
-                                    icon={FolderIcon}
-                                    color="#795548"
-                                    isRevenue={false}
-                                    showNumber={true}
-                                    number={3}
-                                    infoKey="low_categories_info"
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <StatCard
-                                    title={t('cancelled_bookings') || 'Бекор қилинганлар'}
-                                    value={generalStatistics?.cancelledBookings || 0}
-                                    icon={CancelIcon}
-                                    color="#e91e63"
-                                    isRevenue={false}
-                                    infoKey="cancelled_bookings_info"
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <StatCard
-                                    title={t('total_bookings') || 'Жами бронлар'}
-                                    value={generalStatistics?.totalBookings || 0}
-                                    icon={BookingIcon}
-                                    color="#607d8b"
-                                    isRevenue={false}
-                                    infoKey="total_bookings_info"
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <StatCard
-                                    title={t('total_holidays') || 'Жами таътиллар'}
-                                    value={generalStatistics?.totalHolidays || 0}
-                                    icon={HolidayIcon}
-                                    color="#ff5722"
-                                    isRevenue={false}
-                                    infoKey="total_holidays_info"
-                                />
-                            </Grid>
-                            <Grid item xs={12} sm={6} md={3}>
-                                <StatCard
-                                    title={t('total_medical_reports') || 'Жами хулосалар'}
-                                    value={generalStatistics?.totalMedicalReports || 0}
-                                    icon={ReportIcon}
-                                    color="#009688"
-                                    isRevenue={false}
-                                    infoKey="total_medical_reports_info"
-                                />
-                            </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('total_revenue') || 'Ундирилган сумма'}
+                                        value={generalStatistics?.totalRevenue || 0}
+                                        icon={MoneyIcon}
+                                        color={theme.colors.primary}
+                                        isRevenue={true}
+                                        infoKey="total_revenue_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('cash_revenue') || 'Нақд ундирилган сумма'}
+                                        value={generalStatistics?.cashRevenue || 0}
+                                        icon={CashIcon}
+                                        color="#4caf50"
+                                        isRevenue={true}
+                                        infoKey="cash_revenue_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('electronic_revenue') || 'Электрон ундирилган сумма'}
+                                        value={generalStatistics?.electronicRevenue || 0}
+                                        icon={CardIcon}
+                                        color="#2196f3"
+                                        isRevenue={true}
+                                        infoKey="electronic_revenue_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('completed_services') || 'Кўрсатилган хизматлар'}
+                                        value={generalStatistics?.completedServices || 0}
+                                        icon={ServiceIcon}
+                                        color="#ff9800"
+                                        isRevenue={false}
+                                        infoKey="completed_services_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('total_doctors') || 'Докторлар'}
+                                        value={generalStatistics?.totalDoctors || 0}
+                                        icon={DoctorIcon}
+                                        color="#9c27b0"
+                                        isRevenue={false}
+                                        infoKey="total_doctors_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('top_categories') || 'Юқори категориялар'}
+                                        value={generalStatistics?.topCategories || 0}
+                                        icon={CategoryIcon}
+                                        color="#f44336"
+                                        isRevenue={false}
+                                        showNumber={true}
+                                        number={1}
+                                        infoKey="top_categories_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('categories') || 'Категориялар'}
+                                        value={generalStatistics?.categories || 0}
+                                        icon={LabelIcon}
+                                        color="#00bcd4"
+                                        isRevenue={false}
+                                        showNumber={true}
+                                        number={2}
+                                        infoKey="categories_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('low_categories') || 'Қуйи категориялар'}
+                                        value={generalStatistics?.lowCategories || 0}
+                                        icon={FolderIcon}
+                                        color="#795548"
+                                        isRevenue={false}
+                                        showNumber={true}
+                                        number={3}
+                                        infoKey="low_categories_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('cancelled_bookings') || 'Бекор қилинганлар'}
+                                        value={generalStatistics?.cancelledBookings || 0}
+                                        icon={CancelIcon}
+                                        color="#e91e63"
+                                        isRevenue={false}
+                                        infoKey="cancelled_bookings_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('total_bookings') || 'Жами бронлар'}
+                                        value={generalStatistics?.totalBookings || 0}
+                                        icon={BookingIcon}
+                                        color="#607d8b"
+                                        isRevenue={false}
+                                        infoKey="total_bookings_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('total_holidays') || 'Жами таътиллар'}
+                                        value={generalStatistics?.totalHolidays || 0}
+                                        icon={HolidayIcon}
+                                        color="#ff5722"
+                                        isRevenue={false}
+                                        infoKey="total_holidays_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('total_medical_reports') || 'Жами хулосалар'}
+                                        value={generalStatistics?.totalMedicalReports || 0}
+                                        icon={ReportIcon}
+                                        color="#009688"
+                                        isRevenue={false}
+                                        infoKey="total_medical_reports_info"
+                                    />
+                                </Grid>
                             </Grid>
                         </Box>
                     </Fade>
@@ -1819,1002 +1839,1002 @@ export default function Reports() {
                     <Fade in={activeTab === 2} timeout={300}>
                         <Box>
                             {/* Report 1 - Bookings Table */}
-                        {/* Filters */}
-                        <Paper
-                            sx={{
-                                p: 3,
-                                mb: 3,
-                                backgroundColor: isDark
-                                    ? hexToRgba(theme.colors.surface, 0.6)
-                                    : '#ffffff',
-                                borderRadius: '16px',
-                                boxShadow: isDark
-                                    ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
-                                    : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
-                                width: '100%',
-                                maxWidth: '100%',
-                                boxSizing: 'border-box',
-                            }}
-                        >
-                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%' }}>
-                                {/* First Row - Category filters, Payment filters, Export button */}
-                                <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'space-between', width: '100%' }}>
-                                    <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
-                                        {/* Date Range */}
-                                        <TextField
-                                            label={t('from_date') || 'Дан'}
-                                            type="date"
-                                            value={dateFrom}
-                                            onChange={(e) => setDateFrom(e.target.value)}
-                                            InputLabelProps={{ shrink: true }}
-                                            size="small"
-                                            sx={{ minWidth: 160 }}
-                                        />
-                                        <TextField
-                                            label={t('to_date') || 'Гача'}
-                                            type="date"
-                                            value={dateTo}
-                                            onChange={(e) => setDateTo(e.target.value)}
-                                            InputLabelProps={{ shrink: true }}
-                                            size="small"
-                                            sx={{ minWidth: 160 }}
-                                        />
-                                        
-                                        {/* Top Category Filter - AutoComplete */}
-                                        <Autocomplete
-                                            size="small"
-                                            options={topCategories}
-                                            getOptionLabel={(option) => {
-                                                if (!option || typeof option === 'string') return '';
-                                                return option.nameUz || option.nameRu || `ID: ${option.id}`;
-                                            }}
-                                            value={topCategoryFilter}
-                                            onChange={(event, newValue) => {
-                                                setTopCategoryFilter(newValue);
-                                            }}
-                                            filterOptions={latinCyrillicFilter}
-                                            renderInput={(params) => (
-                                                <TextField
-                                                    {...params}
-                                                    label={t('top_categories') || 'Юқори категория'}
-                                                    size="small"
-                                                    sx={{ minWidth: 200 }}
-                                                />
-                                            )}
-                                            sx={{ minWidth: 200 }}
-                                        />
-                                        
-                                        {/* Category Filter - AutoComplete */}
-                                        <Autocomplete
-                                            size="small"
-                                            options={categories}
-                                            getOptionLabel={(option) => {
-                                                if (!option || typeof option === 'string') return '';
-                                                return option.nameUz || option.nameRu || `ID: ${option.id}`;
-                                            }}
-                                            value={categoryFilter}
-                                            onChange={(event, newValue) => {
-                                                setCategoryFilter(newValue);
-                                            }}
-                                            filterOptions={latinCyrillicFilter}
-                                            renderInput={(params) => (
-                                                <TextField
-                                                    {...params}
-                                                    label={t('categories') || 'Категория'}
-                                                    size="small"
-                                                    sx={{ minWidth: 200 }}
-                                                />
-                                            )}
-                                            sx={{ minWidth: 200 }}
-                                        />
-                                        
-                                        {/* Low Category Filter - AutoComplete */}
-                                        <Autocomplete
-                                            size="small"
-                                            options={lowCategories}
-                                            getOptionLabel={(option) => {
-                                                if (!option || typeof option === 'string') return '';
-                                                return option.nameUz || option.nameRu || `ID: ${option.id}`;
-                                            }}
-                                            value={lowCategoryFilter}
-                                            onChange={(event, newValue) => {
-                                                setLowCategoryFilter(newValue);
-                                            }}
-                                            filterOptions={latinCyrillicFilter}
-                                            renderInput={(params) => (
-                                                <TextField
-                                                    {...params}
-                                                    label={t('low_categories') || 'Қуйи категория'}
-                                                    size="small"
-                                                    sx={{ minWidth: 200 }}
-                                                />
-                                            )}
-                                            sx={{ minWidth: 200 }}
-                                        />
-                                        
-                                        {/* Payment Status Filter (To'lov holati) */}
-                                        <FormControl size="small" sx={{ minWidth: 200 }}>
-                                            <InputLabel>{t('payment_status') || 'Тўлов ҳолати'}</InputLabel>
-                                            <Select
-                                                value={paymentStatusFilter}
-                                                onChange={(e) => setPaymentStatusFilter(e.target.value)}
-                                                label={t('payment_status') || 'Тўлов ҳолати'}
-                                            >
-                                                <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
-                                                <MenuItem value="paid">{t('booking_payment_paid') || 'Тўланган'}</MenuItem>
-                                                <MenuItem value="not_paid">{t('booking_payment_not_paid') || 'Тўланмаган'}</MenuItem>
-                                            </Select>
-                                        </FormControl>
-                                        
-                                        {/* Payment Type Filter (To'lov turi: naqd, elektron) */}
-                                        <FormControl size="small" sx={{ minWidth: 200 }}>
-                                            <InputLabel>{t('tolov_turi') || 'Тўлов тури'}</InputLabel>
-                                            <Select
-                                                value={paymentTypeFilter}
-                                                onChange={(e) => setPaymentTypeFilter(e.target.value)}
-                                                label={t('tolov_turi') || 'Тўлов тури'}
-                                            >
-                                                <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
-                                                <MenuItem value="naqd">{t('naqd') || 'Нақд'}</MenuItem>
-                                                <MenuItem value="elektron">{t('elektron') || 'Электрон'}</MenuItem>
-                                            </Select>
-                                        </FormControl>
-                                        
-                                        {/* Doctor Filter - AutoComplete */}
-                                        <Autocomplete
-                                            size="small"
-                                            options={doctors}
-                                            getOptionLabel={(option) => {
-                                                if (!option || typeof option === 'string') return '';
-                                                const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
-                                                return name || `ID: ${option.id}`;
-                                            }}
-                                            value={doctorFilter}
-                                            onChange={(event, newValue) => {
-                                                setDoctorFilter(newValue);
-                                            }}
-                                            filterOptions={(options, params) => {
-                                                const { inputValue } = params;
-                                                const searchTerm = (inputValue || '').toLowerCase().trim();
-                                                
-                                                if (!searchTerm) {
-                                                    return options;
-                                                }
-                                                
-                                                // Use the same Latin/Cyrillic conversion logic
-                                                const latinToCyrillic = {
-                                                    'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
-                                                    'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
-                                                    'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
-                                                    'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
-                                                    'o\'': 'ў', 'g\'': 'ғ'
-                                                };
-                                                
-                                                const cyrillicToLatin = {
-                                                    'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
-                                                    'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
-                                                    'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
-                                                    'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
-                                                    'ў': 'o\'', 'ғ': 'g\''
-                                                };
-                                                
-                                                let searchLatin = '';
-                                                let searchCyrillic = '';
-                                                
-                                                const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
-                                                const hasLatin = /[a-z]/.test(searchTerm);
-                                                
-                                                if (hasCyrillic) {
-                                                    searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
-                                                    searchCyrillic = searchTerm;
-                                                } else if (hasLatin) {
-                                                    searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
-                                                    searchLatin = searchTerm;
-                                                } else {
-                                                    searchLatin = searchTerm;
-                                                    searchCyrillic = searchTerm;
-                                                }
-                                                
-                                                return options.filter(option => {
-                                                    const lastname = (option.lastname || '').toLowerCase();
-                                                    const firstname = (option.firstname || '').toLowerCase();
-                                                    const middlename = (option.middlename || '').toLowerCase();
-                                                    const fullName = [option.lastname, option.firstname, option.middlename]
-                                                        .filter(Boolean)
-                                                        .join(' ')
-                                                        .toLowerCase();
-                                                    
-                                                    return fullName.includes(searchTerm) ||
-                                                           fullName.includes(searchLatin) ||
-                                                           fullName.includes(searchCyrillic) ||
-                                                           lastname.includes(searchTerm) ||
-                                                           lastname.includes(searchLatin) ||
-                                                           lastname.includes(searchCyrillic) ||
-                                                           firstname.includes(searchTerm) ||
-                                                           firstname.includes(searchLatin) ||
-                                                           firstname.includes(searchCyrillic) ||
-                                                           middlename.includes(searchTerm) ||
-                                                           middlename.includes(searchLatin) ||
-                                                           middlename.includes(searchCyrillic);
-                                                });
-                                            }}
-                                            renderInput={(params) => (
-                                                <TextField
-                                                    {...params}
-                                                    label={t('doctor') || 'Доктор'}
-                                                    size="small"
-                                                    sx={{ minWidth: 280 }}
-                                                />
-                                            )}
-                                            sx={{ minWidth: 280 }}
-                                        />
-                                        
-                                        {/* Patient Filter (Bemorlar) - AutoComplete */}
-                                        <Autocomplete
-                                            size="small"
-                                            options={patients}
-                                            getOptionLabel={(option) => {
-                                                if (!option || typeof option === 'string') return '';
-                                                const phone = option.phone || option.phone1 || '';
-                                                const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
-                                                return phone ? `${phone} - ${name}` : name || '';
-                                            }}
-                                            value={patientFilter}
-                                            onChange={(event, newValue) => {
-                                                setPatientFilter(newValue);
-                                            }}
-                                            filterOptions={(options, params) => {
-                                                const { inputValue } = params;
-                                                const searchTerm = (inputValue || '').toLowerCase().trim();
-                                                
-                                                // If no search term, return all options
-                                                if (!searchTerm) {
-                                                    return options;
-                                                }
-                                                
-                                                // Latin to Cyrillic and Cyrillic to Latin conversion maps
-                                                const latinToCyrillic = {
-                                                    'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
-                                                    'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
-                                                    'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
-                                                    'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
-                                                    'o\'': 'ў', 'g\'': 'ғ'
-                                                };
-                                                
-                                                const cyrillicToLatin = {
-                                                    'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
-                                                    'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
-                                                    'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
-                                                    'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
-                                                    'ў': 'o\'', 'ғ': 'g\''
-                                                };
-                                                
-                                                // Convert search term to both Latin and Cyrillic
-                                                let searchLatin = '';
-                                                let searchCyrillic = '';
-                                                
-                                                // Check if search term is Latin or Cyrillic
-                                                const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
-                                                const hasLatin = /[a-z]/.test(searchTerm);
-                                                
-                                                if (hasCyrillic) {
-                                                    // Convert Cyrillic to Latin
-                                                    searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
-                                                    searchCyrillic = searchTerm;
-                                                } else if (hasLatin) {
-                                                    // Convert Latin to Cyrillic
-                                                    searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
-                                                    searchLatin = searchTerm;
-                                                } else {
-                                                    searchLatin = searchTerm;
-                                                    searchCyrillic = searchTerm;
-                                                }
-                                                
-                                                // Filter options based on search term (both Latin and Cyrillic)
-                                                return options.filter(option => {
-                                                    const phone = (option.phone || option.phone1 || '').toLowerCase();
-                                                    const lastname = (option.lastname || '').toLowerCase();
-                                                    const firstname = (option.firstname || '').toLowerCase();
-                                                    const middlename = (option.middlename || '').toLowerCase();
-                                                    const fullName = [option.lastname, option.firstname, option.middlename]
-                                                        .filter(Boolean)
-                                                        .join(' ')
-                                                        .toLowerCase();
-                                                    
-                                                    // Search in phone, full name, or individual name parts (both Latin and Cyrillic)
-                                                    return phone.includes(searchTerm) || 
-                                                           phone.includes(searchLatin) ||
-                                                           phone.includes(searchCyrillic) ||
-                                                           fullName.includes(searchTerm) ||
-                                                           fullName.includes(searchLatin) ||
-                                                           fullName.includes(searchCyrillic) ||
-                                                           lastname.includes(searchTerm) ||
-                                                           lastname.includes(searchLatin) ||
-                                                           lastname.includes(searchCyrillic) ||
-                                                           firstname.includes(searchTerm) ||
-                                                           firstname.includes(searchLatin) ||
-                                                           firstname.includes(searchCyrillic) ||
-                                                           middlename.includes(searchTerm) ||
-                                                           middlename.includes(searchLatin) ||
-                                                           middlename.includes(searchCyrillic);
-                                                });
-                                            }}
-                                            renderInput={(params) => (
-                                                <TextField
-                                                    {...params}
-                                                    label={t('patients') || 'Беморлар'}
-                                                    size="small"
-                                                    sx={{ minWidth: 280 }}
-                                                />
-                                            )}
-                                            sx={{ minWidth: 280 }}
-                                        />
-                                        
-                                        {/* Partner Filter (Hamkorlar) - AutoComplete */}
-                                        <Autocomplete
-                                            size="small"
-                                            options={partners}
-                                            getOptionLabel={(option) => {
-                                                if (!option || typeof option === 'string') return '';
-                                                const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
-                                                return name || `ID: ${option.id}`;
-                                            }}
-                                            value={partnerFilter}
-                                            onChange={(event, newValue) => {
-                                                setPartnerFilter(newValue);
-                                            }}
-                                            filterOptions={(options, params) => {
-                                                const { inputValue } = params;
-                                                const searchTerm = (inputValue || '').toLowerCase().trim();
-                                                
-                                                if (!searchTerm) {
-                                                    return options;
-                                                }
-                                                
-                                                // Use the same Latin/Cyrillic conversion logic
-                                                const latinToCyrillic = {
-                                                    'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
-                                                    'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
-                                                    'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
-                                                    'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
-                                                    'o\'': 'ў', 'g\'': 'ғ'
-                                                };
-                                                
-                                                const cyrillicToLatin = {
-                                                    'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
-                                                    'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
-                                                    'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
-                                                    'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
-                                                    'ў': 'o\'', 'ғ': 'g\''
-                                                };
-                                                
-                                                let searchLatin = '';
-                                                let searchCyrillic = '';
-                                                
-                                                const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
-                                                const hasLatin = /[a-z]/.test(searchTerm);
-                                                
-                                                if (hasCyrillic) {
-                                                    searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
-                                                    searchCyrillic = searchTerm;
-                                                } else if (hasLatin) {
-                                                    searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
-                                                    searchLatin = searchTerm;
-                                                } else {
-                                                    searchLatin = searchTerm;
-                                                    searchCyrillic = searchTerm;
-                                                }
-                                                
-                                                return options.filter(option => {
-                                                    const lastname = (option.lastname || '').toLowerCase();
-                                                    const firstname = (option.firstname || '').toLowerCase();
-                                                    const middlename = (option.middlename || '').toLowerCase();
-                                                    const fullName = [option.lastname, option.firstname, option.middlename]
-                                                        .filter(Boolean)
-                                                        .join(' ')
-                                                        .toLowerCase();
-                                                    
-                                                    return fullName.includes(searchTerm) ||
-                                                           fullName.includes(searchLatin) ||
-                                                           fullName.includes(searchCyrillic) ||
-                                                           lastname.includes(searchTerm) ||
-                                                           lastname.includes(searchLatin) ||
-                                                           lastname.includes(searchCyrillic) ||
-                                                           firstname.includes(searchTerm) ||
-                                                           firstname.includes(searchLatin) ||
-                                                           firstname.includes(searchCyrillic) ||
-                                                           middlename.includes(searchTerm) ||
-                                                           middlename.includes(searchLatin) ||
-                                                           middlename.includes(searchCyrillic);
-                                                });
-                                            }}
-                                            renderInput={(params) => (
-                                                <TextField
-                                                    {...params}
-                                                    label={t('partners') || 'Ҳамкорлар'}
-                                                    size="small"
-                                                    sx={{ minWidth: 280 }}
-                                                />
-                                            )}
-                                            sx={{ minWidth: 280 }}
-                                        />
-                                    </Box>
-                                    
-                                    {/* Export Button - Filtr qatorida */}
-                                    <Button
-                                        variant="contained"
-                                        startIcon={<DownloadIcon />}
-                                        onClick={handleDownload}
-                                        disabled={bookings.length === 0 || loadingBookings}
-                                        sx={{
-                                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                                            '&:hover': {
-                                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
-                                            },
-                                            '&:disabled': {
-                                                background: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                                                color: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                                            },
-                                            minWidth: 'auto',
-                                            whiteSpace: 'nowrap',
-                                        }}
-                                    >
-                                        {t('export_excel') || 'EXCELГА ЭКСПОРТ'}
-                                    </Button>
-                                </Box>
-                            </Box>
-                        </Paper>
-
-                        {/* Bookings Table */}
-                        <Paper
-                            sx={{
-                                p: 3,
-                                backgroundColor: isDark
-                                    ? hexToRgba(theme.colors.surface, 0.6)
-                                    : '#ffffff',
-                                borderRadius: '16px',
-                                boxShadow: isDark
-                                    ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
-                                    : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
-                                width: '100%',
-                                maxWidth: '100%',
-                                boxSizing: 'border-box',
-                                overflow: 'hidden',
-                            }}
-                        >
-                            {/* Statistics Banner */}
-                            <Grid container spacing={2} sx={{ mb: 2 }}>
-                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
-                                    <Box
-                                        sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 1,
-                                            px: 2,
-                                            py: 1.5,
-                                            borderRadius: '8px',
-                                            backgroundColor: '#e8f5e9',
-                                            border: '1px solid #4caf50',
-                                            width: '100%',
-                                            minHeight: '48px',
-                                        }}
-                                    >
-                                        <Typography
-                                            variant="body2"
-                                            sx={{
-                                                fontWeight: 600,
-                                                color: '#2e7d32',
-                                                textAlign: 'center',
-                                            }}
-                                        >
-                                            {t('total_revenue') || 'Жами сумма'}:{' '}
-                                            <span style={{ fontWeight: 700 }}>
-                                                {new Intl.NumberFormat('uz-UZ').format(
-                                                    bookings.reduce((sum, booking) => sum + (booking.price || 0), 0)
-                                                )} {t('sum') || 'сўм'}
-                                            </span>
-                                        </Typography>
-                                    </Box>
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
-                                    <Box
-                                        sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 1,
-                                            px: 2,
-                                            py: 1.5,
-                                            borderRadius: '8px',
-                                            backgroundColor: '#e8f5e9',
-                                            border: '1px solid #4caf50',
-                                            width: '100%',
-                                            minHeight: '48px',
-                                        }}
-                                    >
-                                        <Typography
-                                            variant="body2"
-                                            sx={{
-                                                fontWeight: 600,
-                                                color: '#2e7d32',
-                                                textAlign: 'center',
-                                            }}
-                                        >
-                                            {t('naqd') || 'Нақд'}:{' '}
-                                            <span style={{ fontWeight: 700 }}>
-                                                {new Intl.NumberFormat('uz-UZ').format(
-                                                    bookings
-                                                        .filter(booking => booking.paymmentType === 'cash')
-                                                        .reduce((sum, booking) => sum + (booking.price || 0), 0)
-                                                )} {t('sum') || 'сўм'}
-                                            </span>
-                                        </Typography>
-                                    </Box>
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
-                                    <Box
-                                        sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 1,
-                                            px: 2,
-                                            py: 1.5,
-                                            borderRadius: '8px',
-                                            backgroundColor: '#e8f5e9',
-                                            border: '1px solid #4caf50',
-                                            width: '100%',
-                                            minHeight: '48px',
-                                        }}
-                                    >
-                                        <Typography
-                                            variant="body2"
-                                            sx={{
-                                                fontWeight: 600,
-                                                color: '#2e7d32',
-                                                textAlign: 'center',
-                                            }}
-                                        >
-                                            {t('elektron') || 'Электрон'}:{' '}
-                                            <span style={{ fontWeight: 700 }}>
-                                                {new Intl.NumberFormat('uz-UZ').format(
-                                                    bookings
-                                                        .filter(booking => booking.paymmentType === 'card' || booking.paymmentType === 'payme')
-                                                        .reduce((sum, booking) => sum + (booking.price || 0), 0)
-                                                )} {t('sum') || 'сўм'}
-                                            </span>
-                                        </Typography>
-                                    </Box>
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
-                                    <Box
-                                        sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 1,
-                                            px: 2,
-                                            py: 1.5,
-                                            borderRadius: '8px',
-                                            backgroundColor: '#e8f5e9',
-                                            border: '1px solid #4caf50',
-                                            width: '100%',
-                                            minHeight: '48px',
-                                        }}
-                                    >
-                                        <Typography
-                                            variant="body2"
-                                            sx={{
-                                                fontWeight: 600,
-                                                color: '#2e7d32',
-                                                textAlign: 'center',
-                                            }}
-                                        >
-                                            {t('completed_services') || 'Хизматлар сони'}:{' '}
-                                            <span style={{ fontWeight: 700 }}>
-                                                {bookings.length} {t('ta') || 'та'}
-                                            </span>
-                                        </Typography>
-                                    </Box>
-                                </Grid>
-                            </Grid>
-
-                            <Box
+                            {/* Filters */}
+                            <Paper
                                 sx={{
+                                    p: 3,
+                                    mb: 3,
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.surface, 0.6)
+                                        : '#ffffff',
+                                    borderRadius: '16px',
+                                    boxShadow: isDark
+                                        ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
+                                        : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
                                     width: '100%',
-                                    overflowX: 'auto',
-                                    overflowY: 'hidden',
-                                    '&::-webkit-scrollbar': {
-                                        height: '8px',
-                                    },
-                                    '&::-webkit-scrollbar-track': {
-                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
-                                        borderRadius: '4px',
-                                    },
-                                    '&::-webkit-scrollbar-thumb': {
-                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                                        borderRadius: '4px',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                                        },
-                                    },
+                                    maxWidth: '100%',
+                                    boxSizing: 'border-box',
                                 }}
                             >
-                                <DataGrid
-                                rows={bookings.map((booking, index) => {
-                                    // Get patient name
-                                    let patientName = 'Noma\'lum';
-                                    let patientPhone = '-';
-                                    let patientBirthDate = '-';
-                                    if (booking.patient) {
-                                        const parts = [
-                                            booking.patient.lastname,
-                                            booking.patient.firstname,
-                                            booking.patient.middlename
-                                        ].filter(Boolean);
-                                        patientName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
-                                        
-                                        // Get patient phone
-                                        patientPhone = booking.patient.phone || booking.patient.phone1 || '-';
-                                        
-                                        // Get patient birth date — dd.mm.yyyy
-                                        const birthRaw = booking.patient.birthDate || booking.patient.birth_date;
-                                        if (birthRaw) {
-                                            patientBirthDate = formatReportDate(birthRaw) || patientBirthDate;
-                                        }
-                                    }
-                                    
-                                    // Get category names
-                                    const topCategoryName = booking.topCategory?.nameUz || booking.topCategory?.nameRu || 
-                                                          (booking.categories?.topCategory?.nameUz || booking.categories?.topCategory?.nameRu) || 'Noma\'lum';
-                                    const categoryName = booking.category?.nameUz || booking.category?.nameRu || 
-                                                        (booking.categories?.category?.nameUz || booking.categories?.category?.nameRu) || 'Noma\'lum';
-                                    const lowCategoryName = booking.lowCategory?.nameUz || booking.lowCategory?.nameRu || 
-                                                           (booking.categories?.lowCategory?.nameUz || booking.categories?.lowCategory?.nameRu) || 'Noma\'lum';
-                                    
-                                    // Get doctor name
-                                    let doctorName = 'Noma\'lum';
-                                    if (booking.doctor) {
-                                        const parts = [
-                                            booking.doctor.lastname,
-                                            booking.doctor.firstname,
-                                            booking.doctor.middlename
-                                        ].filter(Boolean);
-                                        doctorName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
-                                    }
-                                    
-                                    // Get partner name
-                                    let partnerName = '-';
-                                    let partnerShare = 0;
-                                    if (booking.partner) {
-                                        const parts = [
-                                            booking.partner.lastname,
-                                            booking.partner.firstname,
-                                            booking.partner.middlename
-                                        ].filter(Boolean);
-                                        partnerName = parts.length > 0 ? parts.join(' ') : '-';
-                                        
-                                        // Calculate partner share (bonus percent) - if partner has FISH, calculate share
-                                        // bonusPercent is a Double in Partner.java, so we need to handle it properly
-                                        const bonusPercent = booking.partner.bonusPercent;
-                                        if (partnerName !== '-' && bonusPercent != null && !isNaN(bonusPercent) && bonusPercent > 0 && booking.price) {
-                                            partnerShare = Math.round(booking.price * (Number(bonusPercent) / 100));
-                                        }
-                                    } else if (booking.partnerId && partners.length > 0) {
-                                        // If partner object is not included, try to find it from partners list
-                                        const partner = partners.find(p => p.id === booking.partnerId);
-                                        if (partner) {
-                                            const parts = [
-                                                partner.lastname,
-                                                partner.firstname,
-                                                partner.middlename
-                                            ].filter(Boolean);
-                                            partnerName = parts.length > 0 ? parts.join(' ') : '-';
-                                            
-                                            // Calculate partner share
-                                            const bonusPercent = partner.bonusPercent;
-                                            if (partnerName !== '-' && bonusPercent != null && !isNaN(bonusPercent) && bonusPercent > 0 && booking.price) {
-                                                partnerShare = Math.round(booking.price * (Number(bonusPercent) / 100));
-                                            }
-                                        }
-                                    }
-                                    
-                                    // Get payment type
-                                    const paymentType = booking.paymmentType || booking.paymentType || '';
-                                    const paymentTypeText = paymentType === 'cash' 
-                                        ? (t('naqd') || 'Нақд')
-                                        : paymentType === 'card' || paymentType === 'payme'
-                                        ? (t('elektron') || 'Электрон')
-                                        : 'Noma\'lum';
-                                    
-                                    return {
-                                        id: booking.id || index,
-                                        number: index + 1,
-                                        patient: patientName,
-                                        patientPhone: patientPhone,
-                                        patientBirthDate: patientBirthDate,
-                                        topCategory: topCategoryName,
-                                        category: categoryName,
-                                        lowCategory: lowCategoryName,
-                                        summa: booking.price || 0,
-                                        doctor: doctorName,
-                                        partner: partnerName,
-                                        partnerShare: partnerShare,
-                                        paymentType: paymentTypeText,
-                                        // Yaratilgan sana — dd.mm.yyyy soat:minute
-                                        createdAt: booking.insTime ? formatReportDateTime(booking.insTime) : 'Noma\'lum',
-                                    };
-                                })}
-                                columns={[
-                                    {
-                                        field: 'number',
-                                        headerName: '№',
-                                        width: 80,
-                                        headerAlign: 'center',
-                                        align: 'center',
-                                        resizable: false,
-                                    },
-                                    {
-                                        field: 'patient',
-                                        headerName: t('patient') || 'Бемор',
-                                        width: 250,
-                                        resizable: true,
-                                        renderCell: (params) => {
-                                            return (
-                                                <Box sx={{ 
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    fontSize: '0.8125rem', // 13px
-                                                }}>
-                                                    {params.value}
-                                                </Box>
-                                            );
-                                        },
-                                    },
-                                    {
-                                        field: 'patientPhone',
-                                        headerName: t('patient_phone') || 'Бемор тел.',
-                                        width: 150,
-                                        resizable: true,
-                                        renderCell: (params) => {
-                                            return (
-                                                <Box sx={{ 
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    fontSize: '0.8125rem', // 13px
-                                                }}>
-                                                    {params.value}
-                                                </Box>
-                                            );
-                                        },
-                                    },
-                                    {
-                                        field: 'patientBirthDate',
-                                        headerName: t('patient_birth_date') || 'Туғилган кун',
-                                        width: 150,
-                                        resizable: true,
-                                        renderCell: (params) => {
-                                            return (
-                                                <Box sx={{ 
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    fontSize: '0.8125rem', // 13px
-                                                }}>
-                                                    {params.value}
-                                                </Box>
-                                            );
-                                        },
-                                    },
-                                    {
-                                        field: 'topCategory',
-                                        headerName: t('top_categories') || 'Юқори',
-                                        width: 200,
-                                        resizable: true,
-                                        renderCell: (params) => {
-                                            return (
-                                                <Box sx={{ 
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    fontSize: '0.8125rem', // 13px
-                                                }}>
-                                                    {params.value}
-                                                </Box>
-                                            );
-                                        },
-                                    },
-                                    {
-                                        field: 'category',
-                                        headerName: t('categories') || 'О\'рта',
-                                        width: 200,
-                                        resizable: true,
-                                        renderCell: (params) => {
-                                            return (
-                                                <Box sx={{ 
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    fontSize: '0.8125rem', // 13px
-                                                }}>
-                                                    {params.value}
-                                                </Box>
-                                            );
-                                        },
-                                    },
-                                    {
-                                        field: 'lowCategory',
-                                        headerName: t('low_categories') || 'Қуйи',
-                                        width: 250,
-                                        resizable: true,
-                                        renderCell: (params) => {
-                                            return (
-                                                <Box sx={{ 
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    fontSize: '0.8125rem', // 13px
-                                                }}>
-                                                    {params.value}
-                                                </Box>
-                                            );
-                                        },
-                                    },
-                                    {
-                                        field: 'summa',
-                                        headerName: t('summa') || 'Сумма',
-                                        width: 140,
-                                        headerAlign: 'right',
-                                        align: 'right',
-                                        resizable: true,
-                                        renderCell: (params) => {
-                                            return (
-                                                <Box sx={{ 
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    textAlign: 'right',
-                                                    width: '100%',
-                                                    fontSize: '0.8125rem', // 13px
-                                                }}>
-                                                    {new Intl.NumberFormat('uz-UZ').format(params.value)}
-                                                </Box>
-                                            );
-                                        },
-                                    },
-                                    {
-                                        field: 'doctor',
-                                        headerName: t('doctor') || 'Доктор',
-                                        width: 280,
-                                        resizable: true,
-                                        renderCell: (params) => {
-                                            return (
-                                                <Box sx={{ 
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    fontSize: '0.8125rem', // 13px
-                                                }}>
-                                                    {params.value}
-                                                </Box>
-                                            );
-                                        },
-                                    },
-                                    {
-                                        field: 'partner',
-                                        headerName: t('partner') || 'Ҳамкор',
-                                        width: 280,
-                                        resizable: true,
-                                        renderCell: (params) => {
-                                            return (
-                                                <Box sx={{ 
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    fontSize: '0.8125rem', // 13px
-                                                }}>
-                                                    {params.value}
-                                                </Box>
-                                            );
-                                        },
-                                    },
-                                    {
-                                        field: 'partnerShare',
-                                        headerName: t('partner_share') || 'Ҳамкор улуши',
-                                        width: 150,
-                                        headerAlign: 'right',
-                                        align: 'right',
-                                        resizable: true,
-                                        renderCell: (params) => {
-                                            return (
-                                                <Box sx={{ 
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    textAlign: 'right',
-                                                    width: '100%',
-                                                    fontSize: '0.8125rem', // 13px
-                                                }}>
-                                                    {params.value > 0 ? new Intl.NumberFormat('uz-UZ').format(params.value) : '-'}
-                                                </Box>
-                                            );
-                                        },
-                                    },
-                                    {
-                                        field: 'paymentType',
-                                        headerName: t('tolov_turi') || 'Тўлов тури',
-                                        width: 150,
-                                        resizable: true,
-                                        renderCell: (params) => {
-                                            return (
-                                                <Box sx={{ 
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    fontSize: '0.8125rem', // 13px
-                                                }}>
-                                                    {params.value}
-                                                </Box>
-                                            );
-                                        },
-                                    },
-                                    {
-                                        field: 'createdAt',
-                                        headerName: t('yaratilgan_sana') || 'Яратилган вақт',
-                                        width: 200,
-                                        resizable: true,
-                                        renderCell: (params) => {
-                                            return (
-                                                <Box sx={{ 
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    fontSize: '0.8125rem', // 13px
-                                                }}>
-                                                    {params.value}
-                                                </Box>
-                                            );
-                                        },
-                                    },
-                                ]}
-                                loading={loadingBookings}
-                                disableRowSelectionOnClick
-                                autoHeight={true}
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%' }}>
+                                    {/* First Row - Category filters, Payment filters, Export button */}
+                                    <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'space-between', width: '100%' }}>
+                                        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
+                                            {/* Date Range */}
+                                            <TextField
+                                                label={t('from_date') || 'Дан'}
+                                                type="date"
+                                                value={dateFrom}
+                                                onChange={(e) => setDateFrom(e.target.value)}
+                                                InputLabelProps={{ shrink: true }}
+                                                size="small"
+                                                sx={{ minWidth: 160 }}
+                                            />
+                                            <TextField
+                                                label={t('to_date') || 'Гача'}
+                                                type="date"
+                                                value={dateTo}
+                                                onChange={(e) => setDateTo(e.target.value)}
+                                                InputLabelProps={{ shrink: true }}
+                                                size="small"
+                                                sx={{ minWidth: 160 }}
+                                            />
+
+                                            {/* Top Category Filter - AutoComplete */}
+                                            <Autocomplete
+                                                size="small"
+                                                options={topCategories}
+                                                getOptionLabel={(option) => {
+                                                    if (!option || typeof option === 'string') return '';
+                                                    return option.nameUz || option.nameRu || `ID: ${option.id}`;
+                                                }}
+                                                value={topCategoryFilter}
+                                                onChange={(event, newValue) => {
+                                                    setTopCategoryFilter(newValue);
+                                                }}
+                                                filterOptions={latinCyrillicFilter}
+                                                renderInput={(params) => (
+                                                    <TextField
+                                                        {...params}
+                                                        label={t('top_categories') || 'Юқори категория'}
+                                                        size="small"
+                                                        sx={{ minWidth: 200 }}
+                                                    />
+                                                )}
+                                                sx={{ minWidth: 200 }}
+                                            />
+
+                                            {/* Category Filter - AutoComplete */}
+                                            <Autocomplete
+                                                size="small"
+                                                options={categories}
+                                                getOptionLabel={(option) => {
+                                                    if (!option || typeof option === 'string') return '';
+                                                    return option.nameUz || option.nameRu || `ID: ${option.id}`;
+                                                }}
+                                                value={categoryFilter}
+                                                onChange={(event, newValue) => {
+                                                    setCategoryFilter(newValue);
+                                                }}
+                                                filterOptions={latinCyrillicFilter}
+                                                renderInput={(params) => (
+                                                    <TextField
+                                                        {...params}
+                                                        label={t('categories') || 'Категория'}
+                                                        size="small"
+                                                        sx={{ minWidth: 200 }}
+                                                    />
+                                                )}
+                                                sx={{ minWidth: 200 }}
+                                            />
+
+                                            {/* Low Category Filter - AutoComplete */}
+                                            <Autocomplete
+                                                size="small"
+                                                options={lowCategories}
+                                                getOptionLabel={(option) => {
+                                                    if (!option || typeof option === 'string') return '';
+                                                    return option.nameUz || option.nameRu || `ID: ${option.id}`;
+                                                }}
+                                                value={lowCategoryFilter}
+                                                onChange={(event, newValue) => {
+                                                    setLowCategoryFilter(newValue);
+                                                }}
+                                                filterOptions={latinCyrillicFilter}
+                                                renderInput={(params) => (
+                                                    <TextField
+                                                        {...params}
+                                                        label={t('low_categories') || 'Қуйи категория'}
+                                                        size="small"
+                                                        sx={{ minWidth: 200 }}
+                                                    />
+                                                )}
+                                                sx={{ minWidth: 200 }}
+                                            />
+
+                                            {/* Payment Status Filter (To'lov holati) */}
+                                            <FormControl size="small" sx={{ minWidth: 200 }}>
+                                                <InputLabel>{t('payment_status') || 'Тўлов ҳолати'}</InputLabel>
+                                                <Select
+                                                    value={paymentStatusFilter}
+                                                    onChange={(e) => setPaymentStatusFilter(e.target.value)}
+                                                    label={t('payment_status') || 'Тўлов ҳолати'}
+                                                >
+                                                    <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
+                                                    <MenuItem value="paid">{t('booking_payment_paid') || 'Тўланган'}</MenuItem>
+                                                    <MenuItem value="not_paid">{t('booking_payment_not_paid') || 'Тўланмаган'}</MenuItem>
+                                                </Select>
+                                            </FormControl>
+
+                                            {/* Payment Type Filter (To'lov turi: naqd, elektron) */}
+                                            <FormControl size="small" sx={{ minWidth: 200 }}>
+                                                <InputLabel>{t('tolov_turi') || 'Тўлов тури'}</InputLabel>
+                                                <Select
+                                                    value={paymentTypeFilter}
+                                                    onChange={(e) => setPaymentTypeFilter(e.target.value)}
+                                                    label={t('tolov_turi') || 'Тўлов тури'}
+                                                >
+                                                    <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
+                                                    <MenuItem value="naqd">{t('naqd') || 'Нақд'}</MenuItem>
+                                                    <MenuItem value="elektron">{t('elektron') || 'Электрон'}</MenuItem>
+                                                </Select>
+                                            </FormControl>
+
+                                            {/* Doctor Filter - AutoComplete */}
+                                            <Autocomplete
+                                                size="small"
+                                                options={doctors}
+                                                getOptionLabel={(option) => {
+                                                    if (!option || typeof option === 'string') return '';
+                                                    const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
+                                                    return name || `ID: ${option.id}`;
+                                                }}
+                                                value={doctorFilter}
+                                                onChange={(event, newValue) => {
+                                                    setDoctorFilter(newValue);
+                                                }}
+                                                filterOptions={(options, params) => {
+                                                    const { inputValue } = params;
+                                                    const searchTerm = (inputValue || '').toLowerCase().trim();
+
+                                                    if (!searchTerm) {
+                                                        return options;
+                                                    }
+
+                                                    // Use the same Latin/Cyrillic conversion logic
+                                                    const latinToCyrillic = {
+                                                        'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
+                                                        'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
+                                                        'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
+                                                        'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
+                                                        'o\'': 'ў', 'g\'': 'ғ'
+                                                    };
+
+                                                    const cyrillicToLatin = {
+                                                        'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
+                                                        'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+                                                        'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
+                                                        'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
+                                                        'ў': 'o\'', 'ғ': 'g\''
+                                                    };
+
+                                                    let searchLatin = '';
+                                                    let searchCyrillic = '';
+
+                                                    const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
+                                                    const hasLatin = /[a-z]/.test(searchTerm);
+
+                                                    if (hasCyrillic) {
+                                                        searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
+                                                        searchCyrillic = searchTerm;
+                                                    } else if (hasLatin) {
+                                                        searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
+                                                        searchLatin = searchTerm;
+                                                    } else {
+                                                        searchLatin = searchTerm;
+                                                        searchCyrillic = searchTerm;
+                                                    }
+
+                                                    return options.filter(option => {
+                                                        const lastname = (option.lastname || '').toLowerCase();
+                                                        const firstname = (option.firstname || '').toLowerCase();
+                                                        const middlename = (option.middlename || '').toLowerCase();
+                                                        const fullName = [option.lastname, option.firstname, option.middlename]
+                                                            .filter(Boolean)
+                                                            .join(' ')
+                                                            .toLowerCase();
+
+                                                        return fullName.includes(searchTerm) ||
+                                                            fullName.includes(searchLatin) ||
+                                                            fullName.includes(searchCyrillic) ||
+                                                            lastname.includes(searchTerm) ||
+                                                            lastname.includes(searchLatin) ||
+                                                            lastname.includes(searchCyrillic) ||
+                                                            firstname.includes(searchTerm) ||
+                                                            firstname.includes(searchLatin) ||
+                                                            firstname.includes(searchCyrillic) ||
+                                                            middlename.includes(searchTerm) ||
+                                                            middlename.includes(searchLatin) ||
+                                                            middlename.includes(searchCyrillic);
+                                                    });
+                                                }}
+                                                renderInput={(params) => (
+                                                    <TextField
+                                                        {...params}
+                                                        label={t('doctor') || 'Доктор'}
+                                                        size="small"
+                                                        sx={{ minWidth: 280 }}
+                                                    />
+                                                )}
+                                                sx={{ minWidth: 280 }}
+                                            />
+
+                                            {/* Patient Filter (Bemorlar) - AutoComplete */}
+                                            <Autocomplete
+                                                size="small"
+                                                options={patients}
+                                                getOptionLabel={(option) => {
+                                                    if (!option || typeof option === 'string') return '';
+                                                    const phone = option.phone || option.phone1 || '';
+                                                    const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
+                                                    return phone ? `${phone} - ${name}` : name || '';
+                                                }}
+                                                value={patientFilter}
+                                                onChange={(event, newValue) => {
+                                                    setPatientFilter(newValue);
+                                                }}
+                                                filterOptions={(options, params) => {
+                                                    const { inputValue } = params;
+                                                    const searchTerm = (inputValue || '').toLowerCase().trim();
+
+                                                    // If no search term, return all options
+                                                    if (!searchTerm) {
+                                                        return options;
+                                                    }
+
+                                                    // Latin to Cyrillic and Cyrillic to Latin conversion maps
+                                                    const latinToCyrillic = {
+                                                        'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
+                                                        'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
+                                                        'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
+                                                        'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
+                                                        'o\'': 'ў', 'g\'': 'ғ'
+                                                    };
+
+                                                    const cyrillicToLatin = {
+                                                        'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
+                                                        'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+                                                        'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
+                                                        'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
+                                                        'ў': 'o\'', 'ғ': 'g\''
+                                                    };
+
+                                                    // Convert search term to both Latin and Cyrillic
+                                                    let searchLatin = '';
+                                                    let searchCyrillic = '';
+
+                                                    // Check if search term is Latin or Cyrillic
+                                                    const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
+                                                    const hasLatin = /[a-z]/.test(searchTerm);
+
+                                                    if (hasCyrillic) {
+                                                        // Convert Cyrillic to Latin
+                                                        searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
+                                                        searchCyrillic = searchTerm;
+                                                    } else if (hasLatin) {
+                                                        // Convert Latin to Cyrillic
+                                                        searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
+                                                        searchLatin = searchTerm;
+                                                    } else {
+                                                        searchLatin = searchTerm;
+                                                        searchCyrillic = searchTerm;
+                                                    }
+
+                                                    // Filter options based on search term (both Latin and Cyrillic)
+                                                    return options.filter(option => {
+                                                        const phone = (option.phone || option.phone1 || '').toLowerCase();
+                                                        const lastname = (option.lastname || '').toLowerCase();
+                                                        const firstname = (option.firstname || '').toLowerCase();
+                                                        const middlename = (option.middlename || '').toLowerCase();
+                                                        const fullName = [option.lastname, option.firstname, option.middlename]
+                                                            .filter(Boolean)
+                                                            .join(' ')
+                                                            .toLowerCase();
+
+                                                        // Search in phone, full name, or individual name parts (both Latin and Cyrillic)
+                                                        return phone.includes(searchTerm) ||
+                                                            phone.includes(searchLatin) ||
+                                                            phone.includes(searchCyrillic) ||
+                                                            fullName.includes(searchTerm) ||
+                                                            fullName.includes(searchLatin) ||
+                                                            fullName.includes(searchCyrillic) ||
+                                                            lastname.includes(searchTerm) ||
+                                                            lastname.includes(searchLatin) ||
+                                                            lastname.includes(searchCyrillic) ||
+                                                            firstname.includes(searchTerm) ||
+                                                            firstname.includes(searchLatin) ||
+                                                            firstname.includes(searchCyrillic) ||
+                                                            middlename.includes(searchTerm) ||
+                                                            middlename.includes(searchLatin) ||
+                                                            middlename.includes(searchCyrillic);
+                                                    });
+                                                }}
+                                                renderInput={(params) => (
+                                                    <TextField
+                                                        {...params}
+                                                        label={t('patients') || 'Беморлар'}
+                                                        size="small"
+                                                        sx={{ minWidth: 280 }}
+                                                    />
+                                                )}
+                                                sx={{ minWidth: 280 }}
+                                            />
+
+                                            {/* Partner Filter (Hamkorlar) - AutoComplete */}
+                                            <Autocomplete
+                                                size="small"
+                                                options={partners}
+                                                getOptionLabel={(option) => {
+                                                    if (!option || typeof option === 'string') return '';
+                                                    const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || '';
+                                                    return name || `ID: ${option.id}`;
+                                                }}
+                                                value={partnerFilter}
+                                                onChange={(event, newValue) => {
+                                                    setPartnerFilter(newValue);
+                                                }}
+                                                filterOptions={(options, params) => {
+                                                    const { inputValue } = params;
+                                                    const searchTerm = (inputValue || '').toLowerCase().trim();
+
+                                                    if (!searchTerm) {
+                                                        return options;
+                                                    }
+
+                                                    // Use the same Latin/Cyrillic conversion logic
+                                                    const latinToCyrillic = {
+                                                        'a': 'а', 'b': 'б', 'd': 'д', 'e': 'е', 'f': 'ф', 'g': 'г', 'h': 'ҳ',
+                                                        'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о',
+                                                        'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в',
+                                                        'x': 'х', 'y': 'й', 'z': 'з', 'c': 'ц', 'ch': 'ч', 'sh': 'ш', 'ng': 'нг',
+                                                        'o\'': 'ў', 'g\'': 'ғ'
+                                                    };
+
+                                                    const cyrillicToLatin = {
+                                                        'а': 'a', 'б': 'b', 'д': 'd', 'е': 'e', 'ф': 'f', 'г': 'g', 'ҳ': 'h',
+                                                        'и': 'i', 'ж': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+                                                        'п': 'p', 'қ': 'q', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'в': 'v',
+                                                        'х': 'x', 'й': 'y', 'з': 'z', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'нг': 'ng',
+                                                        'ў': 'o\'', 'ғ': 'g\''
+                                                    };
+
+                                                    let searchLatin = '';
+                                                    let searchCyrillic = '';
+
+                                                    const hasCyrillic = /[а-яёўқғҳ]/.test(searchTerm);
+                                                    const hasLatin = /[a-z]/.test(searchTerm);
+
+                                                    if (hasCyrillic) {
+                                                        searchLatin = searchTerm.split('').map(char => cyrillicToLatin[char] || char).join('');
+                                                        searchCyrillic = searchTerm;
+                                                    } else if (hasLatin) {
+                                                        searchCyrillic = searchTerm.split('').map(char => latinToCyrillic[char] || char).join('');
+                                                        searchLatin = searchTerm;
+                                                    } else {
+                                                        searchLatin = searchTerm;
+                                                        searchCyrillic = searchTerm;
+                                                    }
+
+                                                    return options.filter(option => {
+                                                        const lastname = (option.lastname || '').toLowerCase();
+                                                        const firstname = (option.firstname || '').toLowerCase();
+                                                        const middlename = (option.middlename || '').toLowerCase();
+                                                        const fullName = [option.lastname, option.firstname, option.middlename]
+                                                            .filter(Boolean)
+                                                            .join(' ')
+                                                            .toLowerCase();
+
+                                                        return fullName.includes(searchTerm) ||
+                                                            fullName.includes(searchLatin) ||
+                                                            fullName.includes(searchCyrillic) ||
+                                                            lastname.includes(searchTerm) ||
+                                                            lastname.includes(searchLatin) ||
+                                                            lastname.includes(searchCyrillic) ||
+                                                            firstname.includes(searchTerm) ||
+                                                            firstname.includes(searchLatin) ||
+                                                            firstname.includes(searchCyrillic) ||
+                                                            middlename.includes(searchTerm) ||
+                                                            middlename.includes(searchLatin) ||
+                                                            middlename.includes(searchCyrillic);
+                                                    });
+                                                }}
+                                                renderInput={(params) => (
+                                                    <TextField
+                                                        {...params}
+                                                        label={t('partners') || 'Ҳамкорлар'}
+                                                        size="small"
+                                                        sx={{ minWidth: 280 }}
+                                                    />
+                                                )}
+                                                sx={{ minWidth: 280 }}
+                                            />
+                                        </Box>
+
+                                        {/* Export Button - Filtr qatorida */}
+                                        <Button
+                                            variant="contained"
+                                            startIcon={<DownloadIcon />}
+                                            onClick={handleDownload}
+                                            disabled={bookings.length === 0 || loadingBookings}
+                                            sx={{
+                                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                                '&:hover': {
+                                                    background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
+                                                },
+                                                '&:disabled': {
+                                                    background: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                                                    color: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                                                },
+                                                minWidth: 'auto',
+                                                whiteSpace: 'nowrap',
+                                            }}
+                                        >
+                                            {t('export_excel') || 'EXCELГА ЭКСПОРТ'}
+                                        </Button>
+                                    </Box>
+                                </Box>
+                            </Paper>
+
+                            {/* Bookings Table */}
+                            <Paper
                                 sx={{
-                                    border: 'none',
-                                    fontSize: '0.8125rem', // 13px (default 15px - 2px)
-                                    '& .MuiDataGrid-cell': {
-                                        borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                                        whiteSpace: 'nowrap',
-                                        padding: '6px 12px', // Reduced from 8px 16px
-                                        fontSize: '0.8125rem', // 13px
-                                    },
-                                    '& .MuiDataGrid-columnHeader': {
-                                        borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                                        whiteSpace: 'nowrap',
-                                        padding: '6px 12px', // Reduced padding
-                                        fontSize: '0.8125rem', // 13px
-                                    },
-                                    '& .MuiDataGrid-columnHeaders': {
-                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
-                                        borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                                    },
-                                    '& .MuiDataGrid-row:hover': {
-                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
-                                    },
-                                    '& .even-row': {
-                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-                                    },
-                                    '& .odd-row': {
-                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
-                                    },
+                                    p: 3,
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.surface, 0.6)
+                                        : '#ffffff',
+                                    borderRadius: '16px',
+                                    boxShadow: isDark
+                                        ? '0px 2px 8px rgba(0, 0, 0, 0.15), 0px 4px 16px rgba(0, 0, 0, 0.1)'
+                                        : '0px 2px 8px rgba(0, 0, 0, 0.06), 0px 4px 16px rgba(0, 0, 0, 0.04)',
+                                    width: '100%',
+                                    maxWidth: '100%',
+                                    boxSizing: 'border-box',
+                                    overflow: 'hidden',
                                 }}
-                            />
-                            </Box>
-                        </Paper>
+                            >
+                                {/* Statistics Banner */}
+                                <Grid container spacing={2} sx={{ mb: 2 }}>
+                                    <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                gap: 1,
+                                                px: 2,
+                                                py: 1.5,
+                                                borderRadius: '8px',
+                                                backgroundColor: '#e8f5e9',
+                                                border: '1px solid #4caf50',
+                                                width: '100%',
+                                                minHeight: '48px',
+                                            }}
+                                        >
+                                            <Typography
+                                                variant="body2"
+                                                sx={{
+                                                    fontWeight: 600,
+                                                    color: '#2e7d32',
+                                                    textAlign: 'center',
+                                                }}
+                                            >
+                                                {t('total_revenue') || 'Жами сумма'}:{' '}
+                                                <span style={{ fontWeight: 700 }}>
+                                                    {new Intl.NumberFormat('uz-UZ').format(
+                                                        bookings.reduce((sum, booking) => sum + (booking.price || 0), 0)
+                                                    )} {t('sum') || 'сўм'}
+                                                </span>
+                                            </Typography>
+                                        </Box>
+                                    </Grid>
+                                    <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                gap: 1,
+                                                px: 2,
+                                                py: 1.5,
+                                                borderRadius: '8px',
+                                                backgroundColor: '#e8f5e9',
+                                                border: '1px solid #4caf50',
+                                                width: '100%',
+                                                minHeight: '48px',
+                                            }}
+                                        >
+                                            <Typography
+                                                variant="body2"
+                                                sx={{
+                                                    fontWeight: 600,
+                                                    color: '#2e7d32',
+                                                    textAlign: 'center',
+                                                }}
+                                            >
+                                                {t('naqd') || 'Нақд'}:{' '}
+                                                <span style={{ fontWeight: 700 }}>
+                                                    {new Intl.NumberFormat('uz-UZ').format(
+                                                        bookings
+                                                            .filter(booking => booking.paymmentType === 'cash')
+                                                            .reduce((sum, booking) => sum + (booking.price || 0), 0)
+                                                    )} {t('sum') || 'сўм'}
+                                                </span>
+                                            </Typography>
+                                        </Box>
+                                    </Grid>
+                                    <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                gap: 1,
+                                                px: 2,
+                                                py: 1.5,
+                                                borderRadius: '8px',
+                                                backgroundColor: '#e8f5e9',
+                                                border: '1px solid #4caf50',
+                                                width: '100%',
+                                                minHeight: '48px',
+                                            }}
+                                        >
+                                            <Typography
+                                                variant="body2"
+                                                sx={{
+                                                    fontWeight: 600,
+                                                    color: '#2e7d32',
+                                                    textAlign: 'center',
+                                                }}
+                                            >
+                                                {t('elektron') || 'Электрон'}:{' '}
+                                                <span style={{ fontWeight: 700 }}>
+                                                    {new Intl.NumberFormat('uz-UZ').format(
+                                                        bookings
+                                                            .filter(booking => booking.paymmentType === 'card' || booking.paymmentType === 'payme')
+                                                            .reduce((sum, booking) => sum + (booking.price || 0), 0)
+                                                    )} {t('sum') || 'сўм'}
+                                                </span>
+                                            </Typography>
+                                        </Box>
+                                    </Grid>
+                                    <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                gap: 1,
+                                                px: 2,
+                                                py: 1.5,
+                                                borderRadius: '8px',
+                                                backgroundColor: '#e8f5e9',
+                                                border: '1px solid #4caf50',
+                                                width: '100%',
+                                                minHeight: '48px',
+                                            }}
+                                        >
+                                            <Typography
+                                                variant="body2"
+                                                sx={{
+                                                    fontWeight: 600,
+                                                    color: '#2e7d32',
+                                                    textAlign: 'center',
+                                                }}
+                                            >
+                                                {t('completed_services') || 'Хизматлар сони'}:{' '}
+                                                <span style={{ fontWeight: 700 }}>
+                                                    {bookings.length} {t('ta') || 'та'}
+                                                </span>
+                                            </Typography>
+                                        </Box>
+                                    </Grid>
+                                </Grid>
+
+                                <Box
+                                    sx={{
+                                        width: '100%',
+                                        overflowX: 'auto',
+                                        overflowY: 'hidden',
+                                        '&::-webkit-scrollbar': {
+                                            height: '8px',
+                                        },
+                                        '&::-webkit-scrollbar-track': {
+                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                                            borderRadius: '4px',
+                                        },
+                                        '&::-webkit-scrollbar-thumb': {
+                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                                            borderRadius: '4px',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                                            },
+                                        },
+                                    }}
+                                >
+                                    <DataGrid
+                                        rows={bookings.map((booking, index) => {
+                                            // Get patient name
+                                            let patientName = 'Noma\'lum';
+                                            let patientPhone = '-';
+                                            let patientBirthDate = '-';
+                                            if (booking.patient) {
+                                                const parts = [
+                                                    booking.patient.lastname,
+                                                    booking.patient.firstname,
+                                                    booking.patient.middlename
+                                                ].filter(Boolean);
+                                                patientName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
+
+                                                // Get patient phone
+                                                patientPhone = booking.patient.phone || booking.patient.phone1 || '-';
+
+                                                // Get patient birth date — dd.mm.yyyy
+                                                const birthRaw = booking.patient.birthDate || booking.patient.birth_date;
+                                                if (birthRaw) {
+                                                    patientBirthDate = formatReportDate(birthRaw) || patientBirthDate;
+                                                }
+                                            }
+
+                                            // Get category names
+                                            const topCategoryName = booking.topCategory?.nameUz || booking.topCategory?.nameRu ||
+                                                (booking.categories?.topCategory?.nameUz || booking.categories?.topCategory?.nameRu) || 'Noma\'lum';
+                                            const categoryName = booking.category?.nameUz || booking.category?.nameRu ||
+                                                (booking.categories?.category?.nameUz || booking.categories?.category?.nameRu) || 'Noma\'lum';
+                                            const lowCategoryName = booking.lowCategory?.nameUz || booking.lowCategory?.nameRu ||
+                                                (booking.categories?.lowCategory?.nameUz || booking.categories?.lowCategory?.nameRu) || 'Noma\'lum';
+
+                                            // Get doctor name
+                                            let doctorName = 'Noma\'lum';
+                                            if (booking.doctor) {
+                                                const parts = [
+                                                    booking.doctor.lastname,
+                                                    booking.doctor.firstname,
+                                                    booking.doctor.middlename
+                                                ].filter(Boolean);
+                                                doctorName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
+                                            }
+
+                                            // Get partner name
+                                            let partnerName = '-';
+                                            let partnerShare = 0;
+                                            if (booking.partner) {
+                                                const parts = [
+                                                    booking.partner.lastname,
+                                                    booking.partner.firstname,
+                                                    booking.partner.middlename
+                                                ].filter(Boolean);
+                                                partnerName = parts.length > 0 ? parts.join(' ') : '-';
+
+                                                // Calculate partner share (bonus percent) - if partner has FISH, calculate share
+                                                // bonusPercent is a Double in Partner.java, so we need to handle it properly
+                                                const bonusPercent = booking.partner.bonusPercent;
+                                                if (partnerName !== '-' && bonusPercent != null && !isNaN(bonusPercent) && bonusPercent > 0 && booking.price) {
+                                                    partnerShare = Math.round(booking.price * (Number(bonusPercent) / 100));
+                                                }
+                                            } else if (booking.partnerId && partners.length > 0) {
+                                                // If partner object is not included, try to find it from partners list
+                                                const partner = partners.find(p => p.id === booking.partnerId);
+                                                if (partner) {
+                                                    const parts = [
+                                                        partner.lastname,
+                                                        partner.firstname,
+                                                        partner.middlename
+                                                    ].filter(Boolean);
+                                                    partnerName = parts.length > 0 ? parts.join(' ') : '-';
+
+                                                    // Calculate partner share
+                                                    const bonusPercent = partner.bonusPercent;
+                                                    if (partnerName !== '-' && bonusPercent != null && !isNaN(bonusPercent) && bonusPercent > 0 && booking.price) {
+                                                        partnerShare = Math.round(booking.price * (Number(bonusPercent) / 100));
+                                                    }
+                                                }
+                                            }
+
+                                            // Get payment type
+                                            const paymentType = booking.paymmentType || booking.paymentType || '';
+                                            const paymentTypeText = paymentType === 'cash'
+                                                ? (t('naqd') || 'Нақд')
+                                                : paymentType === 'card' || paymentType === 'payme'
+                                                    ? (t('elektron') || 'Электрон')
+                                                    : 'Noma\'lum';
+
+                                            return {
+                                                id: booking.id || index,
+                                                number: index + 1,
+                                                patient: patientName,
+                                                patientPhone: patientPhone,
+                                                patientBirthDate: patientBirthDate,
+                                                topCategory: topCategoryName,
+                                                category: categoryName,
+                                                lowCategory: lowCategoryName,
+                                                summa: booking.price || 0,
+                                                doctor: doctorName,
+                                                partner: partnerName,
+                                                partnerShare: partnerShare,
+                                                paymentType: paymentTypeText,
+                                                // Yaratilgan sana — dd.mm.yyyy soat:minute
+                                                createdAt: booking.insTime ? formatReportDateTime(booking.insTime) : 'Noma\'lum',
+                                            };
+                                        })}
+                                        columns={[
+                                            {
+                                                field: 'number',
+                                                headerName: '№',
+                                                width: 80,
+                                                headerAlign: 'center',
+                                                align: 'center',
+                                                resizable: false,
+                                            },
+                                            {
+                                                field: 'patient',
+                                                headerName: t('patient') || 'Бемор',
+                                                width: 250,
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {params.value}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'patientPhone',
+                                                headerName: t('patient_phone') || 'Бемор тел.',
+                                                width: 150,
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {params.value}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'patientBirthDate',
+                                                headerName: t('patient_birth_date') || 'Туғилган кун',
+                                                width: 150,
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {params.value}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'topCategory',
+                                                headerName: t('top_categories') || 'Юқори',
+                                                width: 200,
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {params.value}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'category',
+                                                headerName: t('categories') || 'О\'рта',
+                                                width: 200,
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {params.value}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'lowCategory',
+                                                headerName: t('low_categories') || 'Қуйи',
+                                                width: 250,
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {params.value}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'summa',
+                                                headerName: t('summa') || 'Сумма',
+                                                width: 140,
+                                                headerAlign: 'right',
+                                                align: 'right',
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            textAlign: 'right',
+                                                            width: '100%',
+                                                            fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {new Intl.NumberFormat('uz-UZ').format(params.value)}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'doctor',
+                                                headerName: t('doctor') || 'Доктор',
+                                                width: 280,
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {params.value}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'partner',
+                                                headerName: t('partner') || 'Ҳамкор',
+                                                width: 280,
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {params.value}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'partnerShare',
+                                                headerName: t('partner_share') || 'Ҳамкор улуши',
+                                                width: 150,
+                                                headerAlign: 'right',
+                                                align: 'right',
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            textAlign: 'right',
+                                                            width: '100%',
+                                                            fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {params.value > 0 ? new Intl.NumberFormat('uz-UZ').format(params.value) : '-'}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'paymentType',
+                                                headerName: t('tolov_turi') || 'Тўлов тури',
+                                                width: 150,
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {params.value}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'createdAt',
+                                                headerName: t('yaratilgan_sana') || 'Яратилган вақт',
+                                                width: 200,
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {params.value}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                        ]}
+                                        loading={loadingBookings}
+                                        disableRowSelectionOnClick
+                                        autoHeight={true}
+                                        sx={{
+                                            border: 'none',
+                                            fontSize: '0.8125rem', // 13px (default 15px - 2px)
+                                            '& .MuiDataGrid-cell': {
+                                                borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+                                                whiteSpace: 'nowrap',
+                                                padding: '6px 12px', // Reduced from 8px 16px
+                                                fontSize: '0.8125rem', // 13px
+                                            },
+                                            '& .MuiDataGrid-columnHeader': {
+                                                borderRight: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+                                                whiteSpace: 'nowrap',
+                                                padding: '6px 12px', // Reduced padding
+                                                fontSize: '0.8125rem', // 13px
+                                            },
+                                            '& .MuiDataGrid-columnHeaders': {
+                                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                                                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                                            },
+                                            '& .MuiDataGrid-row:hover': {
+                                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                                            },
+                                            '& .even-row': {
+                                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
+                                            },
+                                            '& .odd-row': {
+                                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                                            },
+                                        }}
+                                    />
+                                </Box>
+                            </Paper>
                         </Box>
                     </Fade>
                 )}
@@ -2922,6 +2942,71 @@ export default function Reports() {
                                     </Button>
                                 </Box>
                             </Paper>
+
+                            <Grid container spacing={2} sx={{ mb: 3 }}>
+                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 1,
+                                            px: 2,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e8f5e9',
+                                            border: '1px solid #4caf50',
+                                            width: '100%',
+                                            minHeight: '48px',
+                                        }}
+                                    >
+                                        <Typography
+                                            variant="body2"
+                                            sx={{
+                                                fontWeight: 600,
+                                                color: '#2e7d32',
+                                                textAlign: 'center',
+                                            }}
+                                        >
+                                            {t('jami_hamkor_ulushi') || 'Жами ҳамкор улуши'}:{' '}
+                                            <span style={{ fontWeight: 700 }}>
+                                                {new Intl.NumberFormat('uz-UZ').format(partnerTotals.partnerShare)} {t('sum') || 'сўм'}
+                                            </span>
+                                        </Typography>
+                                    </Box>
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 1,
+                                            px: 2,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e8f5e9',
+                                            border: '1px solid #4caf50',
+                                            width: '100%',
+                                            minHeight: '48px',
+                                        }}
+                                    >
+                                        <Typography
+                                            variant="body2"
+                                            sx={{
+                                                fontWeight: 600,
+                                                color: '#2e7d32',
+                                                textAlign: 'center',
+                                            }}
+                                        >
+                                            {t('jami_yuborilgan_bemorlar_soni') || 'Жами юборилган беморлар сони'}:{' '}
+                                            <span style={{ fontWeight: 700 }}>
+                                                {partnerTotals.patientsCount} {t('ta') || 'та'}
+                                            </span>
+                                        </Typography>
+                                    </Box>
+                                </Grid>
+                            </Grid>
 
                             <Paper
                                 sx={{
@@ -3072,6 +3157,71 @@ export default function Reports() {
                                     </Button>
                                 </Box>
                             </Paper>
+
+                            <Grid container spacing={2} sx={{ mb: 3 }}>
+                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 1,
+                                            px: 2,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e8f5e9',
+                                            border: '1px solid #4caf50',
+                                            width: '100%',
+                                            minHeight: '48px',
+                                        }}
+                                    >
+                                        <Typography
+                                            variant="body2"
+                                            sx={{
+                                                fontWeight: 600,
+                                                color: '#2e7d32',
+                                                textAlign: 'center',
+                                            }}
+                                        >
+                                            {t('total_revenue') || 'Жами сумма'}:{' '}
+                                            <span style={{ fontWeight: 700 }}>
+                                                {new Intl.NumberFormat('uz-UZ').format(doctorTotals.totalSum)} {t('sum') || 'сўм'}
+                                            </span>
+                                        </Typography>
+                                    </Box>
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 1,
+                                            px: 2,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e8f5e9',
+                                            border: '1px solid #4caf50',
+                                            width: '100%',
+                                            minHeight: '48px',
+                                        }}
+                                    >
+                                        <Typography
+                                            variant="body2"
+                                            sx={{
+                                                fontWeight: 600,
+                                                color: '#2e7d32',
+                                                textAlign: 'center',
+                                            }}
+                                        >
+                                            {t('jami_koringan_bemorlar_soni') || 'Жами кўрилган беморлар сони'}:{' '}
+                                            <span style={{ fontWeight: 700 }}>
+                                                {doctorTotals.patientsCount} {t('ta') || 'та'}
+                                            </span>
+                                        </Typography>
+                                    </Box>
+                                </Grid>
+                            </Grid>
 
                             <Paper
                                 sx={{
