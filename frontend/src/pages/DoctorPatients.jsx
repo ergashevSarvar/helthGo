@@ -1068,10 +1068,11 @@ export default function DoctorPatients() {
             [{ align: [] }],
             [{ color: [] }, { background: [] }],
             ['link', 'image'],
-            [{ 'table': {} }],
+            // Table olib tashlandi: Quill table moduli ro'yxatdan o'tmagan bo'lsa "t is not a constructor" xatosi chiqadi.
+            // Keyinchalik quill-better-table yoki react-quill-with-table o'rnatib, table qayta qo'shish mumkin.
+            // [{ 'table': {} }],
             ['clean'],
         ],
-        table: true, // Enable table module
     }), []);
 
     const quillFormats = [
