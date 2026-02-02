@@ -123,7 +123,9 @@ export default function InfoDisplay() {
         const socketUrl = `${baseURL}/ws?${queryString}`;
 
         const client = new Client({
-            webSocketFactory: () => new SockJS(socketUrl),
+            webSocketFactory: () => new SockJS(socketUrl, null, {
+                transports: ['websocket', 'xhr-streaming', 'xhr-polling']
+            }),
             reconnectDelay: 5000,
             onConnect: () => {
                 console.log('InfoDisplay connected to WebSocket');
