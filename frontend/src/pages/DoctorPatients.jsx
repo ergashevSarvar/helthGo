@@ -1339,7 +1339,7 @@ export default function DoctorPatients() {
             return;
         }
 
-        const doPrint = () => {
+        const doPrint = async () => {
             const printContainer = document.createElement('div');
             printContainer.id = 'print-container';
             printContainer.style.position = 'absolute';
