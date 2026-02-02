@@ -2448,8 +2448,23 @@ export default function Bookings() {
             valueGetter: (params) => getDoctorName(params.row.doctorId),
         },
         {
-            field: 'startTime',
-            headerName: t('booking_start_time'),
+            field: 'orderNumber',
+            headerName: 'Navbat',
+            flex: 0.6,
+            minWidth: 80,
+            renderCell: (params) => (
+                <Chip
+                    label={params.value || '-'}
+                    size="small"
+                    color={params.value === 999 ? "warning" : "default"}
+                    variant={params.value === 999 ? "outlined" : "filled"}
+                    sx={{ fontWeight: 'bold' }}
+                />
+            ),
+        },
+        {
+            field: 'insTime',
+            headerName: 'Yaratilgan vaqt',
             flex: 1,
             minWidth: 150,
             renderCell: (params) => (
@@ -4634,7 +4649,21 @@ export default function Bookings() {
                                             />
                                         </Box>
 
-
+                                        {/* Navbat info */}
+                                        <Typography variant="h4" sx={{
+                                            textAlign: 'center',
+                                            fontWeight: '900',
+                                            mb: 1,
+                                            mt: 1,
+                                            fontSize: '24px',
+                                            '@media print': {
+                                                fontSize: '28px !important',
+                                                fontWeight: '900 !important',
+                                            }
+                                        }}>
+                                            Navbat - {checkBooking.orderNumber || (checkBooking.bookType === 'TG' ? 999 : '-')}
+                                        </Typography>
+                                        <Box sx={{ borderTop: '2px dashed #000', mb: 2, width: '100%' }} />
 
                                         {/* Receipt Title */}
                                         <Typography
@@ -4652,10 +4681,7 @@ export default function Bookings() {
 
                                         {/* Patient Information */}
                                         <Box sx={{ mb: 1.5, textAlign: 'left', display: 'inline-block', width: '100%' }}>
-                                            {/* Identificator */}
-                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('queue_table_identifier')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{checkBooking.unicod || '---'}</Box>
-                                            </Typography>
+                                            {/* Identificator removed */}
 
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientName(checkBooking.patientId)}</Box>
