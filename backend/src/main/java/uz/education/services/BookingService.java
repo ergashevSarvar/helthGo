@@ -703,6 +703,25 @@ public class BookingService {
             booking.setPrice(calculateServiceItemsTotal(booking.getServiceItems()));
         }
 
+        // Order Number Logic
+        if (booking.getOrderNumber() == null) {
+            String bookType = booking.getBookType();
+            if (bookType != null && bookType.equalsIgnoreCase("TG")) {
+                // Online bookings get 999
+                booking.setOrderNumber(999);
+            } else {
+                // Walk-in bookings get sequential number
+                if (booking.getStartTime() != null) {
+                    java.time.LocalDateTime startOfDay = booking.getStartTime().toLocalDate().atStartOfDay();
+                    java.time.LocalDateTime endOfDay = startOfDay.plusDays(1);
+                    // Count active bookings for this doctor today (excluding cancelled)
+                    long count = bookingRepository.countByDoctorIdAndStatusNotAndStartTimeBetween(
+                            booking.getDoctorId(), 2, startOfDay, endOfDay); // status 2 is cancelled
+                    booking.setOrderNumber((int) (count + 1));
+                }
+            }
+        }
+
         // Generate unique code if not present
         if (booking.getUnicod() == null || booking.getUnicod().isEmpty()) {
             Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
@@ -1236,6 +1255,43 @@ public class BookingService {
             return createEnhancedBookingResponse(updated);
         }
         return null;
+    }
+
+    @CacheEvict(value = "timeSlots", allEntries = true)
+    /**
+     * Activate booking method (e.g. for online bookings when patient arrives)
+     * Updates order_number from 999 to sequential number based on start time
+     */
+    public Map<String, Object> activateBooking(String bookingId) throws Exception {
+        Booking booking = bookingRepository.findActiveById(bookingId).orElse(null);
+        if (booking == null) {
+            throw new Exception("Booking not found");
+        }
+
+        // Only update if currently 999 or null
+        if (booking.getOrderNumber() == null || booking.getOrderNumber() == 999) {
+            if (booking.getStartTime() != null) {
+                java.time.LocalDateTime startOfDay = booking.getStartTime().toLocalDate().atStartOfDay();
+                java.time.LocalDateTime endOfDay = startOfDay.plusDays(1);
+
+                // Re-reading user request: "shu payti current bemorga keyingi tartib raqam
+                // berib ketilishi kerak"
+                // Means when they arrive, they get the NEXT number available.
+                // So we should find the MAX order_number for today (that isn't 999) and add 1.
+
+                Integer maxOrder = bookingRepository.findMaxOrderNumber(
+                        booking.getDoctorId(), 2, startOfDay, endOfDay);
+
+                int nextOrder = (maxOrder != null ? maxOrder : 0) + 1;
+                booking.setOrderNumber(nextOrder);
+
+                Booking saved = bookingRepository.save(booking);
+                publishBookingChange("BOOKING_UPDATED", saved.getId());
+                return createEnhancedBookingResponse(saved);
+            }
+        }
+
+        return createEnhancedBookingResponse(booking);
     }
 
     @CacheEvict(value = "timeSlots", allEntries = true)

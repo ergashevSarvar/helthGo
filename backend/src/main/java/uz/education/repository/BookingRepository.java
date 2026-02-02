@@ -101,5 +101,13 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
                      "AND LOWER(b.paymmentType) IN ('card', 'payme')")
        long sumPaidPriceByPaymmentTypeElectronic();
 
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = ?1 AND b.status != ?2 AND b.startTime >= ?3 AND b.startTime < ?4 AND b.isDeleted = 0")
+       long countByDoctorIdAndStatusNotAndStartTimeBetween(String doctorId, Integer status,
+                     java.time.LocalDateTime startOfDay, java.time.LocalDateTime endOfDay);
+
+       @Query("SELECT MAX(b.orderNumber) FROM Booking b WHERE b.doctorId = ?1 AND b.status != ?2 AND b.startTime >= ?3 AND b.startTime < ?4 AND b.isDeleted = 0 AND b.orderNumber < 999")
+       Integer findMaxOrderNumber(String doctorId, Integer status, java.time.LocalDateTime startOfDay,
+                     java.time.LocalDateTime endOfDay);
+
        boolean existsByUnicodAndInsTimeBetween(String unicod, Date startTime, Date endTime);
 }

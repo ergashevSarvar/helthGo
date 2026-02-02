@@ -2346,8 +2346,27 @@ export default function Bookings() {
         setQrCodeUrl('');
     };
 
-    const handleCheckClick = (booking) => {
-        setCheckBooking(booking);
+    const handleCheckClick = async (booking) => {
+        let currentBooking = booking;
+
+        // If order number is 999 (online placeholder), activate it to get real queue number
+        if (booking && booking.orderNumber === 999) {
+            try {
+                const response = await api.post('/api/booking/activate', { id: booking.id });
+                if (response.data.resultCode === 0 && response.data.data) {
+                    currentBooking = response.data.data;
+                    // Update the local list to reflect the new number
+                    setFilteredBookings(prev =>
+                        prev.map(b => b.id === currentBooking.id ? currentBooking : b)
+                    );
+                    toast.success('Navbat raqami yangilandi: ' + currentBooking.orderNumber);
+                }
+            } catch (error) {
+                console.error("Error activating booking:", error);
+            }
+        }
+
+        setCheckBooking(currentBooking);
         setCheckDialogOpen(true);
     };
 
@@ -3981,6 +4000,7 @@ export default function Bookings() {
                         <TableHead>
                             <TableRow>
                                 <TableCell sx={{ fontWeight: 600 }}>№</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>Navbat</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Xizmat turi</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Narxi</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Shifokor</TableCell>
@@ -4006,6 +4026,11 @@ export default function Bookings() {
                                 selectedServiceRows.map((row, index) => (
                                     <TableRow key={row.id}>
                                         <TableCell>{index + 1}</TableCell>
+                                        <TableCell>
+                                            <Typography variant="body2" fontWeight="bold" color="primary">
+                                                {selectedBooking?.orderNumber || (formData.bookType === 'TG' ? 999 : '-')}
+                                            </Typography>
+                                        </TableCell>
                                         <TableCell sx={{ minWidth: 300 }}>
                                             {isSuperAdmin && !isViewMode ? (
                                                 <Autocomplete
