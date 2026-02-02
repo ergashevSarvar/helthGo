@@ -115,11 +115,7 @@ export default function AppRoutes() {
                     <QueueDisplay />
                 </ProtectedRoute>
             } />
-            <Route path="/info-display" element={
-                <ProtectedRoute>
-                    <InfoDisplay />
-                </ProtectedRoute>
-            } />
+            <Route path="/info-display" element={<InfoDisplay />} />
             <Route path="/partners" element={
                 <RoleProtectedRoute roles={["admin", "superadmin"]}>
                     <Partners />
