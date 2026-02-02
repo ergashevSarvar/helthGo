@@ -48,6 +48,8 @@ import { lowCategoryAPI, categoryAPI, topCategoryAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
 import { useTheme } from '../context/ThemeContext';
 import { useTheme as useMuiTheme } from '@mui/material';
+import { useTopCategories, useCategories, useLowCategories } from '../hooks/useClassifierData';
+import { useQueryClient } from '@tanstack/react-query';
 
 const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
     const { t, i18n } = useTranslation();
@@ -57,7 +59,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();
-    
+
     // Helper function to convert hex to rgba
     const hexToRgba = (hex, alpha) => {
         if (!hex || typeof hex !== 'string') {
@@ -72,16 +74,13 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
         const b = parseInt(cleanHex.slice(5, 7), 16);
         return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
     };
-    const [lowCategories, setLowCategories] = useState([]);
-    const [categories, setCategories] = useState([]);
-    const [topCategories, setTopCategories] = useState([]);
     const [topCategoryFilter, setTopCategoryFilter] = useState(null);
     const [categoryFilter, setCategoryFilter] = useState(null);
     const [searchText, setSearchText] = useState('');
-    const [loading, setLoading] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState(null);
+    const [actionLoading, setActionLoading] = useState(false);
     const [formData, setFormData] = useState({
         nameUz: '',
         nameRu: '',
@@ -104,10 +103,15 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
         breakTime: ''
     });
 
+    const queryClient = useQueryClient();
+    const { data: topCategories = [] } = useTopCategories();
+    const { data: categories = [] } = useCategories();
+    const { data: lowCategories = [], isLoading: loading, error } = useLowCategories();
+
     useEffect(() => {
         // Set favicon
         setFavicon('/logo_main.png');
-        
+
         // Get user data from localStorage
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
@@ -117,49 +121,15 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                 console.error('Error parsing user data:', error);
             }
         }
-        loadLowCategories();
-        loadCategories();
-        loadTopCategories();
     }, []);
 
-    const loadLowCategories = async () => {
-        setLoading(true);
-        try {
-            const response = await lowCategoryAPI.getAll();
-            if (response.data.resultCode === 0) {
-                setLowCategories(response.data.data || []);
-            } else {
-                toast.error(response.data.resultNote || 'Xatolik yuz berdi');
-            }
-        } catch (error) {
-            console.error('Error loading low categories:', error);
-            toast.error('Quyi kategoriyalarni yuklashda xatolik');
-        } finally {
-            setLoading(false);
+    useEffect(() => {
+        if (error) {
+            toast.error(error.message || 'Quyi kategoriyalarni yuklashda xatolik');
         }
-    };
+    }, [error]);
 
-    const loadCategories = async () => {
-        try {
-            const response = await categoryAPI.getAll();
-            if (response.data.resultCode === 0) {
-                setCategories(response.data.data || []);
-            }
-        } catch (error) {
-            console.error('Error loading categories:', error);
-        }
-    };
-
-    const loadTopCategories = async () => {
-        try {
-            const response = await topCategoryAPI.getAll();
-            if (response.data.resultCode === 0) {
-                setTopCategories(response.data.data || []);
-            }
-        } catch (error) {
-            console.error('Error loading top categories:', error);
-        }
-    };
+    const loadLowCategories = () => queryClient.invalidateQueries({ queryKey: ['lowCategories'] });
 
     const handleMenuItemClick = (itemId) => {
         setActiveItem(itemId);
@@ -297,7 +267,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
             return;
         }
 
-        setLoading(true);
+        setActionLoading(true);
         try {
             let response;
             if (selectedCategory) {
@@ -326,7 +296,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
             if (response.data.resultCode === 0) {
                 toast.success(response.data.resultNote);
                 handleCloseDialog();
-                loadLowCategories();
+                queryClient.invalidateQueries({ queryKey: ['lowCategories'] });
                 // Errors'ni tozalash
                 setErrors({
                     nameUz: '',
@@ -345,21 +315,21 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
             console.error('Error saving category:', error);
             toast.error('Saqlashda xatolik yuz berdi');
         } finally {
-            setLoading(false);
+            setActionLoading(false);
         }
     };
 
     const handleDelete = async () => {
         if (!selectedCategory) return;
 
-        setLoading(true);
+        setActionLoading(true);
         try {
             const response = await lowCategoryAPI.delete(selectedCategory.id);
             if (response.data.resultCode === 0) {
                 toast.success(response.data.resultNote);
                 setDeleteDialogOpen(false);
                 setSelectedCategory(null);
-                loadLowCategories();
+                queryClient.invalidateQueries({ queryKey: ['lowCategories'] });
             } else {
                 toast.error(response.data.resultNote || 'Xatolik yuz berdi');
             }
@@ -367,7 +337,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
             console.error('Error deleting category:', error);
             toast.error('O\'chirishda xatolik yuz berdi');
         } finally {
-            setLoading(false);
+            setActionLoading(false);
         }
     };
 
@@ -502,25 +472,25 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
 
     const content = (
         <>
-                <Box sx={{ 
-                    display: 'flex',
-                    flexDirection: 'column',
-                    width: '100%'
-                }}>
-                    <Paper
-                        elevation={0}
-                        sx={{
-                            p: 3,
-                            borderRadius: 3,
-                            width: '100%',
-                            overflow: 'hidden',
-                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
-                            background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
-                            backdropFilter: 'blur(20px) saturate(180%)',
-                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                            boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
-                        }}
-                    >
+            <Box sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                width: '100%'
+            }}>
+                <Paper
+                    elevation={0}
+                    sx={{
+                        p: 3,
+                        borderRadius: 3,
+                        width: '100%',
+                        overflow: 'hidden',
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
+                        background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
+                    }}
+                >
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, gap: 2, flexWrap: 'wrap' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                             <LowCategoryIcon color="primary" />
@@ -598,62 +568,62 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                 <TableRow sx={{
                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                 }}>
-                                    <TableCell sx={{ 
+                                    <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }} align="center">№</TableCell>
-                                    <TableCell sx={{ 
+                                    <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }} align="center">ID</TableCell>
-                                    <TableCell sx={{ 
+                                    <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Nomi (UZ)</TableCell>
-                                    <TableCell sx={{ 
+                                    <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Nomi (RU)</TableCell>
-                                    <TableCell sx={{ 
+                                    <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Yuqori kategoriya</TableCell>
-                                    <TableCell sx={{ 
+                                    <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Kategoriya</TableCell>
-                                    <TableCell sx={{ 
+                                    <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Narx 1</TableCell>
-                                    <TableCell sx={{ 
+                                    <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Narx 2</TableCell>
-                                    <TableCell sx={{ 
+                                    <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>O'rtacha muolaja vaqti (daqiqa)</TableCell>
-                                    <TableCell sx={{ 
+                                    <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }}>Tanaffus vaqti (daqiqa)</TableCell>
-                                    <TableCell sx={{ 
+                                    <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
                                     }} align="center">Botda ko'rinishi</TableCell>
-                                    <TableCell sx={{ 
+                                    <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
@@ -664,8 +634,8 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                 {filteredLowCategories.map((category, index) => (
                                     <TableRow
                                         key={category.id}
-                                        sx={{ 
-                                            '&:hover': { 
+                                        sx={{
+                                            '&:hover': {
                                                 backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.1) : hexToRgba(theme.colors.primary, 0.05),
                                             },
                                             '&:nth-of-type(even)': {
@@ -764,35 +734,35 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                                     showValue === 'true' ||
                                                     Number(showValue) === 1;
                                                 return (
-                                            <Box
-                                                sx={{
-                                                    display: 'inline-flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    width: 28,
-                                                    height: 28,
-                                                    borderRadius: '6px',
-                                                backgroundColor: isVisibleInBot
-                                                        ? 'rgba(76, 175, 80, 0.1)' 
-                                                        : 'rgba(244, 67, 54, 0.1)',
-                                                }}
-                                            >
-                                            {isVisibleInBot ? (
-                                                    <VisibilityIcon 
-                                                        sx={{ 
-                                                            color: '#4caf50',
-                                                            fontSize: 18,
-                                                        }} 
-                                                    />
-                                                ) : (
-                                                    <VisibilityOffIcon 
-                                                        sx={{ 
-                                                            color: '#f44336',
-                                                            fontSize: 18,
-                                                        }} 
-                                                    />
-                                                )}
-                                            </Box>
+                                                    <Box
+                                                        sx={{
+                                                            display: 'inline-flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                            width: 28,
+                                                            height: 28,
+                                                            borderRadius: '6px',
+                                                            backgroundColor: isVisibleInBot
+                                                                ? 'rgba(76, 175, 80, 0.1)'
+                                                                : 'rgba(244, 67, 54, 0.1)',
+                                                        }}
+                                                    >
+                                                        {isVisibleInBot ? (
+                                                            <VisibilityIcon
+                                                                sx={{
+                                                                    color: '#4caf50',
+                                                                    fontSize: 18,
+                                                                }}
+                                                            />
+                                                        ) : (
+                                                            <VisibilityOffIcon
+                                                                sx={{
+                                                                    color: '#f44336',
+                                                                    fontSize: 18,
+                                                                }}
+                                                            />
+                                                        )}
+                                                    </Box>
                                                 );
                                             })()}
                                         </TableCell>
@@ -822,10 +792,10 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                 ))}
                                 {filteredLowCategories.length === 0 && !loading && (
                                     <TableRow>
-                                        <TableCell 
-                                            colSpan={11} 
-                                            align="center" 
-                                            sx={{ 
+                                        <TableCell
+                                            colSpan={11}
+                                            align="center"
+                                            sx={{
                                                 py: 4,
                                                 borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                                             }}
@@ -840,51 +810,51 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                         </Table>
                     </TableContainer>
                 </Paper>
-                </Box>
+            </Box>
 
-                {/* Floating Action Button - Only show when not in Classifier */}
-                {!hideLayout && (
-                    <DraggableFab
-                        color="primary"
-                        aria-label="add"
-                        sx={{
-                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                            boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
-                            '&:hover': {
-                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
-                                boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
-                                transform: 'scale(1.1)',
-                            },
-                            transition: 'all 0.3s ease'
-                        }}
-                        onClick={() => handleOpenDialog()}
-                    >
-                        <AddIcon sx={{ fontSize: 20 }} />
-                    </DraggableFab>
-                )}
-            
+            {/* Floating Action Button - Only show when not in Classifier */}
+            {!hideLayout && (
+                <DraggableFab
+                    color="primary"
+                    aria-label="add"
+                    sx={{
+                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                        boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
+                        '&:hover': {
+                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                            boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
+                            transform: 'scale(1.1)',
+                        },
+                        transition: 'all 0.3s ease'
+                    }}
+                    onClick={() => handleOpenDialog()}
+                >
+                    <AddIcon sx={{ fontSize: 20 }} />
+                </DraggableFab>
+            )}
+
             {/* Create/Edit Dialog */}
-            <Dialog 
-                open={dialogOpen} 
-                onClose={handleCloseDialog} 
-                maxWidth="md" 
+            <Dialog
+                open={dialogOpen}
+                onClose={handleCloseDialog}
+                maxWidth="md"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: '16px',
                         backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                         backgroundImage: 'none',
                     }
                 }}
             >
-                <DialogTitle sx={{ 
+                <DialogTitle sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                     borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
                     {selectedCategory ? 'Quyi kategoriyani tahrirlash' : 'Yangi quyi kategoriya'}
                 </DialogTitle>
-                <DialogContent sx={{ 
+                <DialogContent sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                 }}>
@@ -1255,7 +1225,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                         </Box>
                     </Stack>
                 </DialogContent>
-                <DialogActions sx={{ 
+                <DialogActions sx={{
                     p: 3,
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
@@ -1263,10 +1233,10 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                     <Button onClick={handleCloseDialog}>
                         {t('cancel')}
                     </Button>
-                    <Button 
-                        onClick={handleSave} 
+                    <Button
+                        onClick={handleSave}
                         variant="contained"
-                        disabled={loading}
+                        disabled={actionLoading}
                         sx={{
                             background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                             '&:hover': {
@@ -1274,17 +1244,17 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                             },
                         }}
                     >
-                        {loading ? <CircularProgress size={20} /> : t('save')}
+                        {actionLoading ? <CircularProgress size={20} /> : t('save')}
                     </Button>
                 </DialogActions>
             </Dialog>
 
             {/* Delete Confirmation Dialog */}
-            <Dialog 
-                open={deleteDialogOpen} 
+            <Dialog
+                open={deleteDialogOpen}
                 onClose={() => setDeleteDialogOpen(false)}
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: '16px',
                         boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
                         backgroundColor: isDark ? theme.colors.surface : '#ffffff',
@@ -1292,14 +1262,14 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                     }
                 }}
             >
-                <DialogTitle sx={{ 
+                <DialogTitle sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                     borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
                     O'chirishni tasdiqlash
                 </DialogTitle>
-                <DialogContent sx={{ 
+                <DialogContent sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                 }}>
@@ -1307,7 +1277,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                         "{selectedCategory?.nameUz}" kategoriyasini o'chirishni xohlaysizmi?
                     </Typography>
                 </DialogContent>
-                <DialogActions sx={{ 
+                <DialogActions sx={{
                     p: 3,
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
@@ -1315,11 +1285,11 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                     <Button onClick={() => setDeleteDialogOpen(false)}>
                         {t('cancel')}
                     </Button>
-                    <Button 
-                        onClick={handleDelete} 
-                        color="error" 
+                    <Button
+                        onClick={handleDelete}
+                        color="error"
                         variant="contained"
-                        disabled={loading}
+                        disabled={actionLoading}
                         sx={{
                             background: `linear-gradient(135deg, ${theme.colors.error} 0%, ${theme.colors.errorDark} 100%)`,
                             boxShadow: `0 4px 12px ${hexToRgba(theme.colors.error, 0.3)}`,
@@ -1329,7 +1299,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                             }
                         }}
                     >
-                        {loading ? <CircularProgress size={20} /> : t('delete')}
+                        {actionLoading ? <CircularProgress size={20} /> : t('delete')}
                     </Button>
                 </DialogActions>
             </Dialog>

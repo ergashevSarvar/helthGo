@@ -32,6 +32,8 @@ import { specializationAPI } from '../api/categories';
 import { setFavicon } from '../utils/favicon';
 import { useTheme } from '../context/ThemeContext';
 import { useTheme as useMuiTheme } from '@mui/material';
+import { useSpecializations } from '../hooks/useClassifierData';
+import { useQueryClient } from '@tanstack/react-query';
 
 const Specializations = forwardRef(({ hideLayout = false }, ref) => {
     const { t } = useTranslation();
@@ -43,7 +45,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
     const { theme } = useTheme();
     const containerRef = useRef(null);
     const [isVisible, setIsVisible] = useState(false);
-    
+
     // Helper function to convert hex to rgba
     const hexToRgba = (hex, alpha) => {
         if (!hex || typeof hex !== 'string') {
@@ -58,11 +60,10 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
         const b = parseInt(cleanHex.slice(5, 7), 16);
         return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
     };
-    const [specializations, setSpecializations] = useState([]);
-    const [loading, setLoading] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [selectedSpecialization, setSelectedSpecialization] = useState(null);
+    const [actionLoading, setActionLoading] = useState(false);
     const [formData, setFormData] = useState({
         nameUz: '',
         nameRu: ''
@@ -78,7 +79,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
         // Set favicon
         if (!hideLayout) {
             setFavicon('/logo_main.png');
-            
+
             // Get user data from localStorage
             const storedUserData = localStorage.getItem('userData');
             if (storedUserData) {
@@ -99,31 +100,14 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                 const rect = containerRef.current.getBoundingClientRect();
                 setIsVisible(rect.width > 0 && rect.height > 0);
             };
-            
+
             checkVisibility();
             const observer = new ResizeObserver(checkVisibility);
             observer.observe(containerRef.current);
-            
+
             return () => observer.disconnect();
         }
     }, []);
-
-    const loadSpecializations = async () => {
-        setLoading(true);
-        try {
-            const response = await specializationAPI.getAll();
-            if (response.data.resultCode === 0) {
-                setSpecializations(response.data.data || []);
-            } else {
-                toast.error(response.data.resultNote || 'Xatolik yuz berdi');
-            }
-        } catch (error) {
-            console.error('Error loading specializations:', error);
-            toast.error('Mutaxassisliklarni yuklashda xatolik');
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const handleMenuItemClick = (itemId) => {
         setActiveItem(itemId);
@@ -178,7 +162,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
             if (response.data.resultCode === 0) {
                 toast.success(response.data.resultNote);
                 handleCloseDialog();
-                loadSpecializations();
+                queryClient.invalidateQueries({ queryKey: ['specializations'] });
             } else {
                 toast.error(response.data.resultNote || 'Xatolik yuz berdi');
             }
@@ -186,21 +170,21 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
             console.error('Error saving specialization:', error);
             toast.error('Saqlashda xatolik yuz berdi');
         } finally {
-            setLoading(false);
+            setActionLoading(false);
         }
     };
 
     const handleDelete = async () => {
         if (!selectedSpecialization) return;
 
-        setLoading(true);
+        setActionLoading(true);
         try {
             const response = await specializationAPI.delete(selectedSpecialization.id);
             if (response.data.resultCode === 0) {
                 toast.success(response.data.resultNote);
                 setDeleteDialogOpen(false);
                 setSelectedSpecialization(null);
-                loadSpecializations();
+                queryClient.invalidateQueries({ queryKey: ['specializations'] });
             } else {
                 toast.error(response.data.resultNote || 'Xatolik yuz berdi');
             }
@@ -208,7 +192,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
             console.error('Error deleting specialization:', error);
             toast.error('O\'chirishda xatolik yuz berdi');
         } finally {
-            setLoading(false);
+            setActionLoading(false);
         }
     };
 
@@ -234,13 +218,13 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
     // Filter specializations based on search text
     const filteredSpecializations = useMemo(() => {
         if (!searchText) return specializations;
-        
+
         const searchLower = searchText.toLowerCase();
         return specializations.filter((spec) => {
             const nameUz = (spec.nameUz || '').toLowerCase();
             const nameRu = (spec.nameRu || '').toLowerCase();
             const id = String(spec.id || '').toLowerCase();
-            
+
             return (
                 nameUz.includes(searchLower) ||
                 nameRu.includes(searchLower) ||
@@ -264,11 +248,11 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                 // Find index in filteredSpecializations array
                 const index = filteredSpecializations.findIndex(row => {
                     // Compare IDs (handle both string and number types)
-                    return row.id === params.row.id || 
-                           String(row.id) === String(params.row.id) ||
-                           (row.id && params.row.id && String(row.id).trim() === String(params.row.id).trim());
+                    return row.id === params.row.id ||
+                        String(row.id) === String(params.row.id) ||
+                        (row.id && params.row.id && String(row.id).trim() === String(params.row.id).trim());
                 });
-                
+
                 if (index === -1) {
                     // If not found, try using API
                     try {
@@ -292,12 +276,12 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                         </Typography>
                     );
                 }
-                
+
                 // Calculate row number with pagination
                 const page = paginationModel.page;
                 const pageSize = paginationModel.pageSize;
                 const rowNumber = page * pageSize + index + 1;
-                
+
                 return (
                     <Typography variant="body2" fontWeight="600" color="text.secondary">
                         {rowNumber}
@@ -385,35 +369,35 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
 
     const content = (
         <>
-                <Box sx={{ 
-                    display: 'flex',
-                    flexDirection: 'column',
-                    width: '100%',
-                    minWidth: 0
-                }}>
-                    <Paper
-                        elevation={0}
-                        sx={{
-                            borderRadius: 3,
-                            width: '100%',
-                            minWidth: 0,
-                            overflow: 'hidden',
-                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
-                            background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
-                            backdropFilter: 'blur(20px) saturate(180%)',
-                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                            boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
-                        }}
-                    >
-                        <Box sx={{ 
-                            px: 3, 
-                            py: 2,
-                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
-                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between'
-                        }}>
+            <Box sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                width: '100%',
+                minWidth: 0
+            }}>
+                <Paper
+                    elevation={0}
+                    sx={{
+                        borderRadius: 3,
+                        width: '100%',
+                        minWidth: 0,
+                        overflow: 'hidden',
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
+                        background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
+                    }}
+                >
+                    <Box sx={{
+                        px: 3,
+                        py: 2,
+                        borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between'
+                    }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                             <WorkIcon color="primary" />
                             <Typography variant="h5" fontWeight="bold">
@@ -422,61 +406,61 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                         </Box>
                     </Box>
 
-                        {/* Search Field */}
-                        <Box sx={{ px: 3, py: 2, borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}` }}>
-                            <TextField
-                                fullWidth
-                                variant="outlined"
-                                placeholder={t('search_specializations') || "Mutaxassislik qidirish (nomi, ID...)"}
-                                value={searchText}
-                                onChange={(e) => setSearchText(e.target.value)}
-                                InputProps={{
-                                    startAdornment: (
-                                        <InputAdornment position="start">
-                                            <SearchIcon color="action" />
-                                        </InputAdornment>
-                                    ),
-                                }}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        borderRadius: 2.5,
-                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                        border: '2px solid transparent',
-                                        '&:hover': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.06),
-                                            border: isDark ? `2px solid ${hexToRgba(theme.colors.primary, 0.3)}` : `2px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
-                                        },
-                                        '&.Mui-focused': {
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#fff',
-                                            border: `2px solid ${theme.colors.primary}`,
-                                            boxShadow: isDark ? `0 4px 12px ${hexToRgba(theme.colors.primary, 0.3)}` : `0 4px 12px ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                        },
+                    {/* Search Field */}
+                    <Box sx={{ px: 3, py: 2, borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}` }}>
+                        <TextField
+                            fullWidth
+                            variant="outlined"
+                            placeholder={t('search_specializations') || "Mutaxassislik qidirish (nomi, ID...)"}
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon color="action" />
+                                    </InputAdornment>
+                                ),
+                            }}
+                            sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    borderRadius: 2.5,
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                    border: '2px solid transparent',
+                                    '&:hover': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.06),
+                                        border: isDark ? `2px solid ${hexToRgba(theme.colors.primary, 0.3)}` : `2px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
                                     },
-                                }}
-                            />
+                                    '&.Mui-focused': {
+                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#fff',
+                                        border: `2px solid ${theme.colors.primary}`,
+                                        boxShadow: isDark ? `0 4px 12px ${hexToRgba(theme.colors.primary, 0.3)}` : `0 4px 12px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                    },
+                                },
+                            }}
+                        />
+                    </Box>
+
+                    {/* DataGrid */}
+                    {loading ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+                            <CircularProgress />
                         </Box>
-                    
-                        {/* DataGrid */}
-                        {loading ? (
-                            <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
-                                <CircularProgress />
-                            </Box>
-                        ) : (
-                            <Box 
-                                ref={containerRef}
-                                sx={{ 
-                                    height: 'auto',
-                                    minHeight: 400,
-                                    maxHeight: 'calc(100vh - 400px)',
-                                    width: '100%',
-                                    minWidth: '100%',
-                                    overflowX: 'auto',
-                                    position: 'relative'
-                                }}
-                            >
-                                {isVisible && (
-                                    <DataGrid
-                                        apiRef={apiRef}
+                    ) : (
+                        <Box
+                            ref={containerRef}
+                            sx={{
+                                height: 'auto',
+                                minHeight: 400,
+                                maxHeight: 'calc(100vh - 400px)',
+                                width: '100%',
+                                minWidth: '100%',
+                                overflowX: 'auto',
+                                position: 'relative'
+                            }}
+                        >
+                            {isVisible && (
+                                <DataGrid
+                                    apiRef={apiRef}
                                     rows={filteredSpecializations}
                                     columns={columns}
                                     paginationModel={paginationModel}
@@ -551,60 +535,60 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                                         errorOverlayDefaultLabel: 'Xatolik yuz berdi',
                                         MuiTablePagination: {
                                             labelRowsPerPage: 'Sahifada:',
-                                            labelDisplayedRows: ({ from, to, count }) => 
+                                            labelDisplayedRows: ({ from, to, count }) =>
                                                 `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
                                         },
                                     }}
                                 />
-                                )}
-                            </Box>
-                        )}
-                    </Paper>
-                </Box>
+                            )}
+                        </Box>
+                    )}
+                </Paper>
+            </Box>
 
-                {/* Floating Action Button - Only show when not in Classifier */}
-                {!hideLayout && (
-                    <DraggableFab
-                        color="primary"
-                        aria-label="add"
-                        sx={{
-                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
-                            boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
-                            '&:hover': {
-                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
-                                boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
-                                transform: 'scale(1.1)',
-                            },
-                            transition: 'all 0.3s ease'
-                        }}
-                        onClick={() => handleOpenDialog()}
-                    >
-                        <AddIcon sx={{ fontSize: 20 }} />
-                    </DraggableFab>
-                )}
-            
+            {/* Floating Action Button - Only show when not in Classifier */}
+            {!hideLayout && (
+                <DraggableFab
+                    color="primary"
+                    aria-label="add"
+                    sx={{
+                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                        boxShadow: `0 8px 24px ${hexToRgba(theme.colors.primary, 0.4)}`,
+                        '&:hover': {
+                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                            boxShadow: `0 12px 32px ${hexToRgba(theme.colors.primary, 0.6)}`,
+                            transform: 'scale(1.1)',
+                        },
+                        transition: 'all 0.3s ease'
+                    }}
+                    onClick={() => handleOpenDialog()}
+                >
+                    <AddIcon sx={{ fontSize: 20 }} />
+                </DraggableFab>
+            )}
+
             {/* Create/Edit Dialog */}
-            <Dialog 
-                open={dialogOpen} 
-                onClose={handleCloseDialog} 
-                maxWidth="sm" 
+            <Dialog
+                open={dialogOpen}
+                onClose={handleCloseDialog}
+                maxWidth="sm"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: '16px',
                         backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                         backgroundImage: 'none',
                     }
                 }}
             >
-                <DialogTitle sx={{ 
+                <DialogTitle sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                     borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
                     {selectedSpecialization ? t('edit_specialization') : t('add_specialization')}
                 </DialogTitle>
-                <DialogContent sx={{ 
+                <DialogContent sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                 }}>
@@ -674,7 +658,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                         />
                     </Stack>
                 </DialogContent>
-                <DialogActions sx={{ 
+                <DialogActions sx={{
                     p: 3,
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
@@ -682,10 +666,10 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                     <Button onClick={handleCloseDialog}>
                         {t('cancel')}
                     </Button>
-                    <Button 
-                        onClick={handleSave} 
+                    <Button
+                        onClick={handleSave}
                         variant="contained"
-                        disabled={loading}
+                        disabled={actionLoading}
                         sx={{
                             background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                             '&:hover': {
@@ -693,17 +677,17 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                             },
                         }}
                     >
-                        {loading ? <CircularProgress size={20} /> : t('save')}
+                        {actionLoading ? <CircularProgress size={20} /> : t('save')}
                     </Button>
                 </DialogActions>
             </Dialog>
 
             {/* Delete Confirmation Dialog */}
-            <Dialog 
-                open={deleteDialogOpen} 
+            <Dialog
+                open={deleteDialogOpen}
                 onClose={() => setDeleteDialogOpen(false)}
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: '16px',
                         boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
                         backgroundColor: isDark ? theme.colors.surface : '#ffffff',
@@ -711,14 +695,14 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                     }
                 }}
             >
-                <DialogTitle sx={{ 
+                <DialogTitle sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                     borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
                     {t('confirm_delete')}
                 </DialogTitle>
-                <DialogContent sx={{ 
+                <DialogContent sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                 }}>
@@ -726,7 +710,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                         "{selectedSpecialization?.nameUz}" {t('confirm_delete_specialization')}?
                     </Typography>
                 </DialogContent>
-                <DialogActions sx={{ 
+                <DialogActions sx={{
                     p: 3,
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
@@ -734,11 +718,11 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                     <Button onClick={() => setDeleteDialogOpen(false)}>
                         {t('cancel')}
                     </Button>
-                    <Button 
-                        onClick={handleDelete} 
-                        color="error" 
+                    <Button
+                        onClick={handleDelete}
+                        color="error"
                         variant="contained"
-                        disabled={loading}
+                        disabled={actionLoading}
                         sx={{
                             background: `linear-gradient(135deg, ${theme.colors.error} 0%, ${theme.colors.errorDark} 100%)`,
                             boxShadow: `0 4px 12px ${hexToRgba(theme.colors.error, 0.3)}`,
@@ -748,7 +732,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                             }
                         }}
                     >
-                        {loading ? <CircularProgress size={20} /> : t('delete')}
+                        {actionLoading ? <CircularProgress size={20} /> : t('delete')}
                     </Button>
                 </DialogActions>
             </Dialog>

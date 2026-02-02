@@ -2,6 +2,7 @@ import { BrowserRouter as Router } from 'react-router-dom';
 import { useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AppRoutes from './routes/AppRoutes';
 import BarcodeScanner from './components/BarcodeScanner';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
@@ -98,19 +99,31 @@ function ScrollHandler() {
     return null;
 }
 
+// Initialize QueryClient
+const queryClient = new QueryClient({
+    defaultOptions: {
+        queries: {
+            refetchOnWindowFocus: false, // Don't refetch on window focus
+            staleTime: 5 * 60 * 1000, // 5 minutes by default
+        },
+    },
+});
+
 // Inner component to access theme context
 function AppContent() {
     const { muiTheme } = useTheme();
 
     return (
-        <MuiThemeProvider theme={muiTheme}>
-            <Router>
-                <InactivityHandler />
-                <ScrollHandler />
-                <BarcodeScanner />
-                <AppRoutes />
-            </Router>
-        </MuiThemeProvider>
+        <QueryClientProvider client={queryClient}>
+            <MuiThemeProvider theme={muiTheme}>
+                <Router>
+                    <InactivityHandler />
+                    <ScrollHandler />
+                    <BarcodeScanner />
+                    <AppRoutes />
+                </Router>
+            </MuiThemeProvider>
+        </QueryClientProvider>
     );
 }
 

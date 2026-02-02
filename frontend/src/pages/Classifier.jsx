@@ -25,7 +25,7 @@ export default function Classifier() {
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();
-    
+
     // Refs for child components
     const topCategoriesRef = useRef(null);
     const categoriesRef = useRef(null);
@@ -113,7 +113,7 @@ export default function Classifier() {
             user={userData}
             activeItem="classifier"
             title={t('classifier') || 'Таснифлагич'}
-            onMenuItemClick={() => {}}
+            onMenuItemClick={() => { }}
         >
             <Box sx={{ p: 3 }}>
                 {/* Tabs - Custom styled like Reports.jsx */}
@@ -166,47 +166,32 @@ export default function Classifier() {
                 </Box>
 
                 {/* Content based on active tab */}
-                <Box sx={{ position: 'relative', width: '100%', minWidth: 0 }}>
-                    <Box sx={{ 
-                        display: activeTab === 0 ? 'block' : 'none',
-                        width: '100%',
-                        minWidth: 0,
-                        overflow: 'hidden'
-                    }}>
-                        <TopCategories ref={topCategoriesRef} hideLayout={true} />
-                    </Box>
-                    <Box sx={{ 
-                        display: activeTab === 1 ? 'block' : 'none',
-                        width: '100%',
-                        minWidth: 0,
-                        overflow: 'hidden'
-                    }}>
-                        <Categories ref={categoriesRef} hideLayout={true} />
-                    </Box>
-                    <Box sx={{ 
-                        display: activeTab === 2 ? 'block' : 'none',
-                        width: '100%',
-                        minWidth: 0,
-                        overflow: 'hidden'
-                    }}>
-                        <LowCategories ref={lowCategoriesRef} hideLayout={true} />
-                    </Box>
-                    <Box sx={{ 
-                        display: activeTab === 3 ? 'block' : 'none',
-                        width: '100%',
-                        minWidth: 0,
-                        overflow: 'hidden'
-                    }}>
-                        <Specializations ref={specializationsRef} hideLayout={true} />
-                    </Box>
-                    <Box sx={{ 
-                        display: activeTab === 4 ? 'block' : 'none',
-                        width: '100%',
-                        minWidth: 0,
-                        overflow: 'hidden'
-                    }}>
-                        <Rooms ref={roomsRef} hideLayout={true} />
-                    </Box>
+                <Box sx={{ width: '100%', minWidth: 0 }}>
+                    {activeTab === 0 && (
+                        <Box sx={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
+                            <TopCategories ref={topCategoriesRef} hideLayout={true} />
+                        </Box>
+                    )}
+                    {activeTab === 1 && (
+                        <Box sx={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
+                            <Categories ref={categoriesRef} hideLayout={true} />
+                        </Box>
+                    )}
+                    {activeTab === 2 && (
+                        <Box sx={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
+                            <LowCategories ref={lowCategoriesRef} hideLayout={true} />
+                        </Box>
+                    )}
+                    {activeTab === 3 && (
+                        <Box sx={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
+                            <Specializations ref={specializationsRef} hideLayout={true} />
+                        </Box>
+                    )}
+                    {activeTab === 4 && (
+                        <Box sx={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
+                            <Rooms ref={roomsRef} hideLayout={true} />
+                        </Box>
+                    )}
                 </Box>
             </Box>
 
