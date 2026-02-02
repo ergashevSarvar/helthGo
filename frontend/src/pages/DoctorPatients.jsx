@@ -868,15 +868,6 @@ export default function DoctorPatients() {
 
         // Admin va superadmin uchun status tekshiruvini o'tkazib yuborish (faqat ko'rish uchun)
         // Doctor uchun status = 3 bo'lishi kerak
-        if (!isAdmin && booking.status !== 3) {
-            const patientName = getPatientFullNameForDialog(booking);
-            const message = `${patientName} ${t('patient_arrival_not_confirmed') || 'yetib kelganligi tasdiqlanmagan'}`;
-            toast.error(message, {
-                position: 'top-right',
-                autoClose: 3000,
-            });
-            return;
-        }
 
         // Admin va superadmin uchun faqat ko'rish rejimi
         setIsReadOnly(isAdmin);
@@ -1344,7 +1335,14 @@ export default function DoctorPatients() {
             printStyle.textContent = `
                 @media print {
                     @page { size: A4 portrait; margin: 0; }
-                    body { margin: 0 !important; padding: 0 !important; width: 100% !important; background: #fff !important; }
+                    html, body {
+                        height: auto !important;
+                        overflow: visible !important;
+                        width: 100% !important;
+                        background: #fff !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                    }
                     #root, .MuiDrawer-root, .MuiDialog-root, .MuiBackdrop-root { display: none !important; }
                     #print-container {
                         display: block !important; position: static !important; width: 100% !important;
