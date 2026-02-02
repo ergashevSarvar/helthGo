@@ -2213,61 +2213,81 @@ export default function DoctorPatients() {
                                         setReportContent(data);
                                     }}
                                     config={{
+                                        // Explicitly load only the plugins we need from the Super Build
+                                        // This fixes issues where 'all' plugins are loaded by default causing conflicts or inactive icons
+                                        plugins: [
+                                            window.CKEDITOR.Essentials,
+                                            window.CKEDITOR.Paragraph,
+                                            window.CKEDITOR.Heading,
+                                            window.CKEDITOR.Bold,
+                                            window.CKEDITOR.Italic,
+                                            window.CKEDITOR.Underline,
+                                            window.CKEDITOR.Strikethrough,
+                                            window.CKEDITOR.Subscript,
+                                            window.CKEDITOR.Superscript,
+                                            window.CKEDITOR.Code,
+                                            window.CKEDITOR.RemoveFormat,
+                                            window.CKEDITOR.List,
+                                            window.CKEDITOR.TodoList,
+                                            window.CKEDITOR.Indent,
+                                            window.CKEDITOR.IndentBlock,
+                                            window.CKEDITOR.BlockQuote,
+                                            window.CKEDITOR.Link,
+                                            window.CKEDITOR.Autoformat,
+                                            window.CKEDITOR.Table,
+                                            window.CKEDITOR.TableToolbar,
+                                            window.CKEDITOR.TableProperties,
+                                            window.CKEDITOR.TableCellProperties,
+                                            window.CKEDITOR.TableColumnResize,
+                                            window.CKEDITOR.TableCaption,
+                                            window.CKEDITOR.Alignment,
+                                            window.CKEDITOR.Font,
+                                            window.CKEDITOR.Highlight,
+                                            window.CKEDITOR.HorizontalLine,
+                                            window.CKEDITOR.PageBreak,
+                                            window.CKEDITOR.SpecialCharacters,
+                                            window.CKEDITOR.SpecialCharactersEssentials,
+                                            window.CKEDITOR.FindAndReplace,
+                                            window.CKEDITOR.SelectAll,
+                                            window.CKEDITOR.SourceEditing,
+                                            window.CKEDITOR.GeneralHtmlSupport,
+                                            window.CKEDITOR.PasteFromOffice,
+                                            window.CKEDITOR.Image,
+                                            window.CKEDITOR.ImageToolbar,
+                                            window.CKEDITOR.ImageUpload,
+                                            window.CKEDITOR.ImageCaption,
+                                            window.CKEDITOR.ImageStyle,
+                                            window.CKEDITOR.ImageResize,
+                                            window.CKEDITOR.HtmlEmbed,
+                                            window.CKEDITOR.MediaEmbed,
+                                            window.CKEDITOR.Base64UploadAdapter // Ensure images can be uploaded/pasted as base64
+                                        ].filter(Boolean),
                                         toolbar: {
                                             items: [
-                                                'exportPDF', 'exportWord', '|',
-                                                'findAndReplace', 'selectAll', '|',
                                                 'heading', '|',
-                                                'bold', 'italic', 'strikethrough', 'underline', 'code', 'subscript', 'superscript', 'removeFormat', '|',
+                                                'bold', 'italic', 'underline', 'strikethrough', 'removeFormat', '|',
                                                 'bulletedList', 'numberedList', 'todoList', '|',
-                                                'outdent', 'indent', '|',
-                                                'undo', 'redo',
-                                                '-',
+                                                'outdent', 'indent', 'alignment', '|',
+                                                'insertTable', 'blockQuote', 'horizontalLine', '|',
                                                 'fontSize', 'fontFamily', 'fontColor', 'fontBackgroundColor', 'highlight', '|',
-                                                'alignment', '|',
-                                                'link', 'uploadImage', 'blockQuote', 'insertTable', 'mediaEmbed', 'codeBlock', 'htmlEmbed', '|',
-                                                'specialCharacters', 'horizontalLine', 'pageBreak', '|',
-                                                'sourceEditing'
+                                                'link', 'uploadImage', 'mediaEmbed', 'htmlEmbed', '|',
+                                                'sourceEditing', 'findAndReplace', 'selectAll', '|',
+                                                'undo', 'redo'
                                             ],
                                             shouldNotGroupWhenFull: true
                                         },
-                                        // Super Build specific configuration
-                                        removePlugins: [
-                                            // These are premium features that require a license, removing to avoid warnings/errors
-                                            'AIAssistant',
-                                            'CKBox',
-                                            'CKFinder',
-                                            'EasyImage',
-                                            'RealTimeCollaborativeComments',
-                                            'RealTimeCollaborativeTrackChanges',
-                                            'RealTimeCollaborativeRevisionHistory',
-                                            'PresenceList',
-                                            'Comments',
-                                            'TrackChanges',
-                                            'TrackChangesData',
-                                            'RevisionHistory',
-                                            'Pagination',
-                                            'WProofreader',
-                                            'MathType',
-                                            'SlashCommand',
-                                            'Template',
-                                            'DocumentOutline',
-                                            'FormatPainter',
-                                            'TableOfContents',
-                                            'PasteFromOfficeEnhanced'
-                                        ],
                                         heading: {
                                             options: [
                                                 { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
                                                 { model: 'heading1', view: 'h1', title: 'Heading 1', class: 'ck-heading_heading1' },
                                                 { model: 'heading2', view: 'h2', title: 'Heading 2', class: 'ck-heading_heading2' },
-                                                { model: 'heading3', view: 'h3', title: 'Heading 3', class: 'ck-heading_heading3' },
-                                                { model: 'heading4', view: 'h4', title: 'Heading 4', class: 'ck-heading_heading4' },
-                                                { model: 'heading5', view: 'h5', title: 'Heading 5', class: 'ck-heading_heading5' },
-                                                { model: 'heading6', view: 'h6', title: 'Heading 6', class: 'ck-heading_heading6' }
+                                                { model: 'heading3', view: 'h3', title: 'Heading 3', class: 'ck-heading_heading3' }
                                             ]
                                         },
                                         placeholder: "Xulosa matnini kiriting...",
+                                        table: {
+                                            contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties']
+                                        },
                                         fontFamily: {
                                             options: [
                                                 'default',
@@ -2296,33 +2316,19 @@ export default function DoctorPatients() {
                                                 }
                                             ]
                                         },
-                                        htmlEmbed: {
-                                            showPreviews: true
-                                        },
                                         link: {
                                             decorators: {
-                                                addTargetToExternalLinks: true,
-                                                defaultProtocol: 'https://',
-                                                toggleDownloadable: {
+                                                openInNewTab: {
                                                     mode: 'manual',
-                                                    label: 'Downloadable',
+                                                    label: 'Open in a new tab',
+                                                    defaultValue: true,
                                                     attributes: {
-                                                        download: 'file'
+                                                        target: '_blank',
+                                                        rel: 'noopener noreferrer'
                                                     }
                                                 }
                                             }
-                                        },
-                                        mention: {
-                                            feeds: [
-                                                {
-                                                    marker: '@',
-                                                    feed: [
-                                                        '@apple', '@banks', '@brown', '@cola', '@pad', '@mode', '@quote',
-                                                    ],
-                                                    minimumCharacters: 1
-                                                }
-                                            ]
-                                        },
+                                        }
                                     }}
                                 />
                             </Paper>
