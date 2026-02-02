@@ -27,6 +27,8 @@ import {
     Autocomplete,
     Tooltip,
     Skeleton,
+    Tabs,
+    Tab,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import {
@@ -87,8 +89,8 @@ export default function DoctorPatients() {
         return saved !== null ? saved : new Date().toISOString().split('T')[0];
     });
     const [dateTo, setDateTo] = useState(() => {
-        const saved = localStorage.getItem('doctorPatients_dateTo');
-        return saved !== null ? saved : new Date().toISOString().split('T')[0];
+        // Force default to current date on refresh
+        return new Date().toISOString().split('T')[0];
     });
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
     const [selectedBooking, setSelectedBooking] = useState(null);
@@ -111,6 +113,7 @@ export default function DoctorPatients() {
     const [templatePreviewCache, setTemplatePreviewCache] = useState({});
     const [qrLogoData, setQrLogoData] = useState('');
     const [companyDetails, setCompanyDetails] = useState(null);
+    const [activeTab, setActiveTab] = useState(0); // 0: Barchasi, 1: Xizmat ko'rsatilayotganlar
     const { t, i18n } = useTranslation();
     const wordInputRef = useRef(null);
     const previewPageRefs = useRef([]);
@@ -251,7 +254,7 @@ export default function DoctorPatients() {
 
     useEffect(() => {
         filterBookings();
-    }, [bookings, searchText, statusFilter, paymentFilter, doctorFilter, dateFrom, dateTo]);
+    }, [bookings, searchText, statusFilter, paymentFilter, doctorFilter, dateFrom, dateTo, activeTab]);
 
     // Persist filters to localStorage
     useEffect(() => {
@@ -329,6 +332,28 @@ export default function DoctorPatients() {
                     }
                     return true;
                 });
+            }
+            // Date filter (Qabul sanasi bo'yicha)
+            if (dateFrom || dateTo) {
+                filtered = filtered.filter(booking => {
+                    const bookingTime = booking.startTime || booking.start_time;
+                    if (!bookingTime) return false;
+                    const bookingDate = new Date(bookingTime).toISOString().split('T')[0];
+                    if (dateFrom && dateTo) {
+                        return bookingDate >= dateFrom && bookingDate <= dateTo;
+                    } else if (dateFrom) {
+                        return bookingDate >= dateFrom;
+                    } else if (dateTo) {
+                        return bookingDate <= dateTo;
+                    }
+                    return true;
+                });
+            }
+        } else {
+            // Admin/Superadmin logic update for tabs
+            if (activeTab === 1) {
+                // Xizmat ko'rsatilayotganlar (status = 3)
+                filtered = filtered.filter(booking => booking.status === 3);
             }
         }
 
@@ -1042,9 +1067,11 @@ export default function DoctorPatients() {
             [{ list: 'ordered' }, { list: 'bullet' }],
             [{ align: [] }],
             [{ color: [] }, { background: [] }],
-            ['link'],
+            ['link', 'image'],
+            [{ 'table': {} }],
             ['clean'],
         ],
+        table: true, // Enable table module
     }), []);
 
     const quillFormats = [
@@ -1334,7 +1361,7 @@ export default function DoctorPatients() {
             printStyle.id = 'print-styles-doctor-patients';
             printStyle.textContent = `
                 @media print {
-                    @page { size: A4 portrait; margin: 0; }
+                    @page { size: A4 portrait; margin: 10mm 0; }
                     html, body {
                         height: auto !important;
                         overflow: visible !important;
@@ -1359,6 +1386,8 @@ export default function DoctorPatients() {
                     #print-container > *:last-child { page-break-after: auto !important; }
                     #print-container p { margin: 0 0 1.5mm 0 !important; line-height: 1.5 !important; }
                     #print-container [data-content-block] { padding-bottom: 40px !important; }
+                    #print-container table { width: 100% !important; border-collapse: collapse !important; margin-bottom: 10px !important; }
+                    #print-container th, #print-container td { border: 1px solid #000 !important; padding: 4px 8px !important; }
                     .print-page-fallback { page-break-after: always !important; }
                     .print-page-fallback p { margin: 0 0 1.5mm 0 !important; line-height: 1.5 !important; }
                     .print-page-fallback:last-child { page-break-after: auto !important; }
@@ -1409,8 +1438,23 @@ export default function DoctorPatients() {
                     boxSizing: 'border-box',
                     overflow: 'hidden',
                     position: 'relative',
+                    width: '100%',
+                    maxWidth: '100%',
+                    boxSizing: 'border-box',
+                    overflow: 'hidden',
+                    position: 'relative',
                 }}
             >
+                {/* Tabs for Admin/Superadmin - Only show if user is admin/superadmin */}
+                {(userData?.userType?.toLowerCase() === 'admin' || userData?.userType?.toLowerCase() === 'superadmin' ||
+                    userData?.user_type?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
+                        <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+                            <Tabs value={activeTab} onChange={(e, val) => setActiveTab(val)} aria-label="patient tabs">
+                                <Tab label={t('all') || "Barchasi"} />
+                                <Tab label="Xizmat ko'rsatilayotganlar" />
+                            </Tabs>
+                        </Box>
+                    )}
 
                 {/* Filters */}
                 <Box sx={{ display: 'flex', gap: 2.5, mb: 3, flexWrap: 'wrap', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
@@ -2278,10 +2322,24 @@ export default function DoctorPatients() {
                 </DialogActions>
             </Dialog>
             {/* Active Patient Box */}
-            <ActivePatientBox
-                activeBookings={activeBookings}
-                onFinishTreatment={handleFinishTreatment}
-            />
+            {/* Active Patient Box - Hide for Superadmin */}
+            {!(userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
+                <ActivePatientBox
+                    activeBookings={activeBookings}
+                    onFinishTreatment={handleFinishTreatment}
+                />
+            )}
+            <style>{`
+                .ql-editor table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-bottom: 10px;
+                }
+                .ql-editor th, .ql-editor td {
+                    border: 1px solid #ccc;
+                    padding: 4px 8px;
+                }
+            `}</style>
         </ModernLayout>
     );
 }

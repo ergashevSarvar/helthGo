@@ -7,11 +7,11 @@ import AppRoutes from './routes/AppRoutes';
 import BarcodeScanner from './components/BarcodeScanner';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 
-// Component to handle automatic logout after 30 minutes of inactivity
+// Component to handle automatic logout after 24 hours of inactivity
 function InactivityHandler() {
     const location = useLocation();
     const timeoutRef = useRef(null);
-    const INACTIVITY_TIMEOUT = 30 * 60 * 1000; // 30 minutes
+    const INACTIVITY_TIMEOUT = 24 * 60 * 60 * 1000; // 24 soat (24 hours)
 
     const handleLogout = useCallback(() => {
         const token = localStorage.getItem('token');

@@ -239,8 +239,12 @@ export default function Bookings() {
     const [checkDialogOpen, setCheckDialogOpen] = useState(false);
     const [checkBooking, setCheckBooking] = useState(null);
     const { t, i18n } = useTranslation();
+    // Fix: Treat 'admin' like 'superadmin' for doctor filtering purposes
     const isSuperAdmin = [userData?.userType, userData?.user_type, userData?.role].some(
-        (v) => String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim() === 'superadmin'
+        (v) => {
+            const role = String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim();
+            return role === 'superadmin' || role === 'admin';
+        }
     );
     // Debug: tekshirish uchun console da userData va isSuperAdmin ni ko'ring
     console.log('[Bookings] userData:', userData, 'isSuperAdmin:', isSuperAdmin, 'userType:', userData?.userType, 'user_type:', userData?.user_type, 'role:', userData?.role);
@@ -327,7 +331,8 @@ export default function Bookings() {
         if (savedFilters) {
             try {
                 const parsed = JSON.parse(savedFilters);
-                return { ...defaultFilters, ...parsed };
+                // Override dateTo to current date on refresh
+                return { ...defaultFilters, ...parsed, dateTo: getCurrentDate() };
             } catch (e) {
                 console.error('Error parsing saved filters:', e);
             }
@@ -4651,6 +4656,14 @@ export default function Bookings() {
 
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientName(checkBooking.patientId)}</Box>
+                                            </Typography>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
+                                                {i18n.language === 'ru' ? 'Туғилган кун' : 'Tug\'ilgan kun'}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
+                                                    const p = patients.find(u => u.id === checkBooking.patientId);
+                                                    const dob = p?.birthDate || p?.birth_date || p?.birthdate;
+                                                    if (!dob) return '---';
+                                                    return safeDateToISOString(dob, 'date').split('-').reverse().join('.');
+                                                })()}</Box>
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_visit_time')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{visitTime}</Box>
