@@ -705,19 +705,43 @@ public class BookingService {
 
         // Order Number Logic
         if (booking.getOrderNumber() == null) {
-            String bookType = booking.getBookType();
-            if (bookType != null && bookType.equalsIgnoreCase("TG")) {
-                // Online bookings get 999
-                booking.setOrderNumber(999);
+            // Check for Laboratory (TopCategory = 2)
+            Long topCatId = booking.getTopCategoryId();
+            if (topCatId == null && booking.getLowCategoryId() != null) {
+                // Try to find TopCategory from LowCategory
+                Optional<LowCategory> lc = lowCategoryService.getLowCategoryById(booking.getLowCategoryId());
+                if (lc.isPresent()) {
+                    String tcStr = lc.get().getTopCategoryId();
+                    if (tcStr != null) {
+                        try {
+                            topCatId = Long.valueOf(tcStr);
+                        } catch (NumberFormatException e) {
+                            // ignore or handle
+                        }
+                    }
+                    // Optionally set it back to booking for consistency
+                    booking.setTopCategoryId(topCatId);
+                }
+            }
+
+            if (topCatId != null && topCatId == 2L) {
+                // Laboratory services always get order number 1 (No queue)
+                booking.setOrderNumber(1);
             } else {
-                // Walk-in bookings get sequential number
-                if (booking.getStartTime() != null) {
-                    java.time.LocalDateTime startOfDay = booking.getStartTime().toLocalDate().atStartOfDay();
-                    java.time.LocalDateTime endOfDay = startOfDay.plusDays(1);
-                    // Count active bookings for this doctor today (excluding cancelled)
-                    long count = bookingRepository.countByDoctorIdAndStatusNotAndStartTimeBetween(
-                            booking.getDoctorId(), 2, startOfDay, endOfDay); // status 2 is cancelled
-                    booking.setOrderNumber((int) (count + 1));
+                String bookType = booking.getBookType();
+                if (bookType != null && bookType.equalsIgnoreCase("TG")) {
+                    // Online bookings get 999
+                    booking.setOrderNumber(999);
+                } else {
+                    // Walk-in bookings get sequential number
+                    if (booking.getStartTime() != null) {
+                        java.time.LocalDateTime startOfDay = booking.getStartTime().toLocalDate().atStartOfDay();
+                        java.time.LocalDateTime endOfDay = startOfDay.plusDays(1);
+                        // Count active bookings for this doctor today (excluding cancelled)
+                        long count = bookingRepository.countByDoctorIdAndStatusNotAndStartTimeBetween(
+                                booking.getDoctorId(), 2, startOfDay, endOfDay); // status 2 is cancelled
+                        booking.setOrderNumber((int) (count + 1));
+                    }
                 }
             }
         }
