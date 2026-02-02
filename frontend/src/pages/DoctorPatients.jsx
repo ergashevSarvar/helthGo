@@ -42,7 +42,7 @@ import {
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { CKEditor } from '@ckeditor/ckeditor5-react';
-import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
+// import ClassicEditor from '@ckeditor/ckeditor5-build-classic'; // Removed to avoid duplication with CDN Super Build
 import { QRCodeSVG } from 'qrcode.react';
 import logoImage from '../assets/logo_main.png';
 import * as mammoth from 'mammoth/mammoth.browser';
@@ -2201,7 +2201,7 @@ export default function DoctorPatients() {
                                 }}
                             >
                                 <CKEditor
-                                    editor={window.CKEDITOR?.ClassicEditor || ClassicEditor}
+                                    editor={window.CKEDITOR?.ClassicEditor}
                                     data={reportContent}
                                     onChange={(event, editor) => {
                                         const data = editor.getData();
