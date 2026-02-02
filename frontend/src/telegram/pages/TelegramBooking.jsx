@@ -309,19 +309,19 @@ export default function TelegramBooking() {
   // Keyinchalik quyidagi kodni qayta ishga tushirish kerak (commentdan chiqarib qo'yish).
   const availableTimeOptions = useMemo(() => {
     // ESA-777 START – vaqtinchalik hech qanday vaqt ko'rsatilmasin
-    return [];
+    // return [];
     // ESA-777 END – asl mantiq (qayta yoqish uchun commentdan chiqaring):
-    // const slotSet = new Set();
-    // (availableTimesFromApi || []).forEach((slot) => slot && slotSet.add(slot));
-    // doctors.forEach((doc) => {
-    //   (doc?.availableTimes || []).forEach((slot) => slotSet.add(slot));
-    // });
-    // return Array.from(slotSet).sort((a, b) => {
-    //   const aMinutes = slotToMinutes(a);
-    //   const bMinutes = slotToMinutes(b);
-    //   if (aMinutes === null || bMinutes === null) return (a || "").localeCompare(b || "");
-    //   return aMinutes - bMinutes;
-    // });
+    const slotSet = new Set();
+    (availableTimesFromApi || []).forEach((slot) => slot && slotSet.add(slot));
+    doctors.forEach((doc) => {
+      (doc?.availableTimes || []).forEach((slot) => slotSet.add(slot));
+    });
+    return Array.from(slotSet).sort((a, b) => {
+      const aMinutes = slotToMinutes(a);
+      const bMinutes = slotToMinutes(b);
+      if (aMinutes === null || bMinutes === null) return (a || "").localeCompare(b || "");
+      return aMinutes - bMinutes;
+    });
   }, [doctors, availableTimesFromApi]);
 
   // Bugun tanlanganida: faqat hozirgi vaqt + 30 daqiqadan keyingi vaqtlar ko‘rinadi

@@ -2943,83 +2943,6 @@ export default function Reports() {
                                 </Box>
                             </Paper>
 
-                            <Grid container spacing={2} sx={{ mb: 3 }}>
-                                <Grid item xs={12} sm={6} md={4} lg={3}>
-                                    <Paper
-                                        elevation={0}
-                                        sx={{
-                                            p: 2,
-                                            borderRadius: '16px',
-                                            background: isDark
-                                                ? `linear-gradient(135deg, ${hexToRgba(theme.colors.primary, 0.15)} 0%, ${hexToRgba(theme.colors.primaryDark, 0.25)} 100%)`
-                                                : `linear-gradient(135deg, ${hexToRgba(theme.colors.primary, 0.04)} 0%, ${hexToRgba(theme.colors.primary, 0.08)} 100%)`,
-                                            border: `1px solid ${isDark ? hexToRgba(theme.colors.primary, 0.2) : hexToRgba(theme.colors.primary, 0.1)}`,
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 0.5,
-                                            height: '100%',
-                                            position: 'relative',
-                                            overflow: 'hidden',
-                                            '&::before': {
-                                                content: '""',
-                                                position: 'absolute',
-                                                top: 0,
-                                                left: 0,
-                                                width: '100%',
-                                                height: '4px',
-                                                background: theme.colors.primary,
-                                            }
-                                        }}
-                                    >
-                                        <Typography variant="caption" sx={{ color: theme.colors.textSecondary, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                                            {t('jami_hamkor_ulushi') || 'Жами ҳамкор улуши'}
-                                        </Typography>
-                                        <Typography variant="h5" sx={{ color: theme.colors.text, fontWeight: 700, mt: 1 }}>
-                                            {new Intl.NumberFormat('uz-UZ').format(partnerTotals.partnerShare)} <span style={{ fontSize: '0.7em', opacity: 0.7, fontWeight: 500 }}>{t('sum') || 'сўм'}</span>
-                                        </Typography>
-                                    </Paper>
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={4} lg={3}>
-                                    <Paper
-                                        elevation={0}
-                                        sx={{
-                                            p: 2,
-                                            borderRadius: '16px',
-                                            background: isDark
-                                                ? `linear-gradient(135deg, ${hexToRgba(theme.colors.info, 0.15)} 0%, ${hexToRgba(theme.colors.info, 0.25)} 100%)`
-                                                : `linear-gradient(135deg, ${hexToRgba(theme.colors.info, 0.04)} 0%, ${hexToRgba(theme.colors.info, 0.08)} 100%)`,
-                                            border: `1px solid ${isDark ? hexToRgba(theme.colors.info, 0.2) : hexToRgba(theme.colors.info, 0.1)}`,
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 0.5,
-                                            height: '100%',
-                                            position: 'relative',
-                                            overflow: 'hidden',
-                                            '&::before': {
-                                                content: '""',
-                                                position: 'absolute',
-                                                top: 0,
-                                                left: 0,
-                                                width: '100%',
-                                                height: '4px',
-                                                background: theme.colors.info,
-                                            }
-                                        }}
-                                    >
-                                        <Typography variant="caption" sx={{ color: theme.colors.textSecondary, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                                            {t('jami_yuborilgan_bemorlar_soni') || 'Жами юборилган беморлар сони'}
-                                        </Typography>
-                                        <Typography variant="h5" sx={{ color: theme.colors.text, fontWeight: 700, mt: 1 }}>
-                                            {partnerTotals.patientsCount} <span style={{ fontSize: '0.7em', opacity: 0.7, fontWeight: 500 }}>{t('ta') || 'та'}</span>
-                                        </Typography>
-                                    </Paper>
-                                </Grid>
-                            </Grid>
-
                             <Paper
                                 sx={{
                                     p: 3,
@@ -3036,6 +2959,55 @@ export default function Reports() {
                                     overflow: 'hidden',
                                 }}
                             >
+                                {/* Statistics Box - Inside Table Container */}
+                                <Box sx={{ mb: 2, display: 'flex', gap: 2, overflowX: 'auto', pb: 1 }}>
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            px: 3,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e8f5e9',
+                                            border: '1px solid #4caf50',
+                                            minWidth: '200px',
+                                            flex: '1 1 auto',
+                                        }}
+                                    >
+                                        <Typography variant="caption" sx={{ color: '#2e7d32', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                            {t('jami_hamkor_ulushi') || 'ЖAMИ ҲАМКОР УЛУШИ'}
+                                        </Typography>
+                                        <Typography variant="h6" sx={{ color: '#1b5e20', fontWeight: 700, mt: 0.5 }}>
+                                            {new Intl.NumberFormat('uz-UZ').format(partnerTotals.partnerShare)} <span style={{ fontSize: '0.7em', fontWeight: 500 }}>{t('sum') || 'сўм'}</span>
+                                        </Typography>
+                                    </Box>
+
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            px: 3,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e0f2f1',
+                                            border: '1px solid #009688',
+                                            minWidth: '200px',
+                                            flex: '1 1 auto',
+                                        }}
+                                    >
+                                        <Typography variant="caption" sx={{ color: '#00695c', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                            {t('jami_yuborilgan_bemorlar_soni') || 'ЖАМИ ЮБОРИЛГАН БЕМОРЛАР СОНИ'}
+                                        </Typography>
+                                        <Typography variant="h6" sx={{ color: '#004d40', fontWeight: 700, mt: 0.5 }}>
+                                            {partnerTotals.patientsCount} <span style={{ fontSize: '0.7em', fontWeight: 500 }}>{t('ta') || 'та'}</span>
+                                        </Typography>
+                                    </Box>
+                                </Box>
+
                                 <DataGrid
                                     rows={partnerReportRows}
                                     columns={[
@@ -3170,83 +3142,6 @@ export default function Reports() {
                                 </Box>
                             </Paper>
 
-                            <Grid container spacing={2} sx={{ mb: 3 }}>
-                                <Grid item xs={12} sm={6} md={4} lg={3}>
-                                    <Paper
-                                        elevation={0}
-                                        sx={{
-                                            p: 2,
-                                            borderRadius: '16px',
-                                            background: isDark
-                                                ? `linear-gradient(135deg, ${hexToRgba(theme.colors.primary, 0.15)} 0%, ${hexToRgba(theme.colors.primaryDark, 0.25)} 100%)`
-                                                : `linear-gradient(135deg, ${hexToRgba(theme.colors.primary, 0.04)} 0%, ${hexToRgba(theme.colors.primary, 0.08)} 100%)`,
-                                            border: `1px solid ${isDark ? hexToRgba(theme.colors.primary, 0.2) : hexToRgba(theme.colors.primary, 0.1)}`,
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 0.5,
-                                            height: '100%',
-                                            position: 'relative',
-                                            overflow: 'hidden',
-                                            '&::before': {
-                                                content: '""',
-                                                position: 'absolute',
-                                                top: 0,
-                                                left: 0,
-                                                width: '100%',
-                                                height: '4px',
-                                                background: theme.colors.primary,
-                                            }
-                                        }}
-                                    >
-                                        <Typography variant="caption" sx={{ color: theme.colors.textSecondary, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                                            {t('total_sum') || 'Жами сумма'}
-                                        </Typography>
-                                        <Typography variant="h5" sx={{ color: theme.colors.text, fontWeight: 700, mt: 1 }}>
-                                            {new Intl.NumberFormat('uz-UZ').format(doctorTotals.totalSum)} <span style={{ fontSize: '0.7em', opacity: 0.7, fontWeight: 500 }}>{t('sum') || 'сўм'}</span>
-                                        </Typography>
-                                    </Paper>
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={4} lg={3}>
-                                    <Paper
-                                        elevation={0}
-                                        sx={{
-                                            p: 2,
-                                            borderRadius: '16px',
-                                            background: isDark
-                                                ? `linear-gradient(135deg, ${hexToRgba(theme.colors.info, 0.15)} 0%, ${hexToRgba(theme.colors.info, 0.25)} 100%)`
-                                                : `linear-gradient(135deg, ${hexToRgba(theme.colors.info, 0.04)} 0%, ${hexToRgba(theme.colors.info, 0.08)} 100%)`,
-                                            border: `1px solid ${isDark ? hexToRgba(theme.colors.info, 0.2) : hexToRgba(theme.colors.info, 0.1)}`,
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 0.5,
-                                            height: '100%',
-                                            position: 'relative',
-                                            overflow: 'hidden',
-                                            '&::before': {
-                                                content: '""',
-                                                position: 'absolute',
-                                                top: 0,
-                                                left: 0,
-                                                width: '100%',
-                                                height: '4px',
-                                                background: theme.colors.info,
-                                            }
-                                        }}
-                                    >
-                                        <Typography variant="caption" sx={{ color: theme.colors.textSecondary, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', textAlign: 'center' }}>
-                                            {t('jami_koringan_bemorlar_soni') || 'Жами кўрилган беморлар сони'}
-                                        </Typography>
-                                        <Typography variant="h5" sx={{ color: theme.colors.text, fontWeight: 700, mt: 1 }}>
-                                            {doctorTotals.patientsCount} <span style={{ fontSize: '0.7em', opacity: 0.7, fontWeight: 500 }}>{t('ta') || 'та'}</span>
-                                        </Typography>
-                                    </Paper>
-                                </Grid>
-                            </Grid>
-
                             <Paper
                                 sx={{
                                     p: 3,
@@ -3263,6 +3158,55 @@ export default function Reports() {
                                     overflow: 'hidden',
                                 }}
                             >
+                                {/* Statistics Box - Inside Table Container */}
+                                <Box sx={{ mb: 2, display: 'flex', gap: 2, overflowX: 'auto', pb: 1 }}>
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            px: 3,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e8f5e9',
+                                            border: '1px solid #4caf50',
+                                            minWidth: '200px',
+                                            flex: '1 1 auto',
+                                        }}
+                                    >
+                                        <Typography variant="caption" sx={{ color: '#2e7d32', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                            {t('total_sum') || 'ЖAMИ СУММА'}
+                                        </Typography>
+                                        <Typography variant="h6" sx={{ color: '#1b5e20', fontWeight: 700, mt: 0.5 }}>
+                                            {new Intl.NumberFormat('uz-UZ').format(doctorTotals.totalSum)} <span style={{ fontSize: '0.7em', fontWeight: 500 }}>{t('sum') || 'сўм'}</span>
+                                        </Typography>
+                                    </Box>
+
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            px: 3,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e0f2f1',
+                                            border: '1px solid #009688',
+                                            minWidth: '200px',
+                                            flex: '1 1 auto',
+                                        }}
+                                    >
+                                        <Typography variant="caption" sx={{ color: '#00695c', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                            {t('jami_koringan_bemorlar_soni') || 'ЖАМИ КЎРИЛГАН БЕМОРЛАР СОНИ'}
+                                        </Typography>
+                                        <Typography variant="h6" sx={{ color: '#004d40', fontWeight: 700, mt: 0.5 }}>
+                                            {doctorTotals.patientsCount} <span style={{ fontSize: '0.7em', fontWeight: 500 }}>{t('ta') || 'та'}</span>
+                                        </Typography>
+                                    </Box>
+                                </Box>
+
                                 <DataGrid
                                     rows={doctorReportRows}
                                     columns={[
