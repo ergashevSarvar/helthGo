@@ -428,6 +428,8 @@ const resources = {
             "booking_save_success": "Брон маълумотлари муваффақиятли сақланди!",
             "booking_save_error": "Сақлашда хатолик юз берди",
             "booking_delete_success": "Брон муваффақиятли ўчирилди!",
+            "booking_order": "Навбат",
+            "ta": "та",
             "booking_delete_error": "Ўчиришда хатолик юз берди",
             "booking_delete_reason_label": "Ўчириш сабаби (мажбурий, камида 10 белги)",
             "booking_delete_reason_placeholder": "Ўчириш сабабини киритинг...",

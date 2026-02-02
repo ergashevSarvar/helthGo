@@ -2453,7 +2453,7 @@ export default function Bookings() {
         },
         {
             field: 'orderNumber',
-            headerName: 'Navbat',
+            headerName: t('booking_order'),
             flex: 0.6,
             minWidth: 80,
             renderCell: (params) => (
