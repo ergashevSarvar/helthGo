@@ -41,8 +41,8 @@ import {
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import ReactQuill from 'react-quill';
-import 'react-quill/dist/quill.snow.css';
+import { CKEditor } from '@ckeditor/ckeditor5-react';
+import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
 import { QRCodeSVG } from 'qrcode.react';
 import logoImage from '../assets/logo_main.png';
 import * as mammoth from 'mammoth/mammoth.browser';
@@ -2163,14 +2163,28 @@ export default function DoctorPatients() {
                                     handleWordFileChange({ target: { files: [file] } });
                                 }}
                             >
-                                <ReactQuill
-                                    theme="snow"
-                                    value={reportContent}
-                                    onChange={setReportContent}
-                                    readOnly={isReadOnly}
-                                    modules={quillModules}
-                                    formats={quillFormats}
-                                    style={{ height: '100%' }}
+                                <CKEditor
+                                    editor={ClassicEditor}
+                                    data={reportContent}
+                                    onChange={(event, editor) => {
+                                        const data = editor.getData();
+                                        setReportContent(data);
+                                    }}
+                                    config={{
+                                        toolbar: [
+                                            'heading',
+                                            '|',
+                                            'bold', 'italic', 'link', 'bulletedList', 'numberedList', 'blockQuote',
+                                            '|',
+                                            'insertTable', 'tableColumn', 'tableRow', 'mergeTableCells',
+                                            '|',
+                                            'undo', 'redo'
+                                        ],
+                                        // Ensure table plugin is active in build
+                                        table: {
+                                            contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells']
+                                        }
+                                    }}
                                 />
                             </Paper>
                         </Box>
