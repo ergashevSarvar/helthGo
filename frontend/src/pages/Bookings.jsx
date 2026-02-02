@@ -35,6 +35,7 @@ import {
     FormLabel,
 } from '@mui/material';
 import { DataGrid, useGridApiRef } from '@mui/x-data-grid';
+import { useQuery } from '@tanstack/react-query';
 import {
     Add as AddIcon,
     Edit as EditIcon,
@@ -123,8 +124,54 @@ export default function Bookings() {
     };
     const [bookings, setBookings] = useState([]);
     const [filteredBookings, setFilteredBookings] = useState([]);
-    const [doctors, setDoctors] = useState([]);
-    const [patients, setPatients] = useState([]);
+
+    // FETCH DOCTORS with React Query
+    const { data: doctors = [] } = useQuery({
+        queryKey: ['doctors', userData?.userType, userData?.id],
+        queryFn: async () => {
+            const user = userData;
+            const isRefSuperAdmin = [user?.userType, user?.user_type, user?.role].some(
+                (v) => String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim() === 'superadmin'
+            );
+
+            if (isRefSuperAdmin) {
+                const response = await api.post('/api/user/all', {});
+                if (response.data.resultCode === 0) {
+                    return (response.data.data || []).filter(
+                        u => {
+                            const uType = (u.userType || u.user_type || '').toLowerCase();
+                            return uType === 'doctor' || uType === 'nurse';
+                        }
+                    );
+                }
+            } else {
+                const response = await api.post('/api/doctor/all', {});
+                if (response.data.resultCode === 0) {
+                    return response.data.data || [];
+                }
+            }
+            return [];
+        },
+        enabled: !!userData, // Only run if user data is loaded
+        staleTime: 1000 * 60 * 5, // 5 minutes fresh
+    });
+    // FETCH PATIENTS with React Query
+    const { data: patients = [] } = useQuery({
+        queryKey: ['patients'],
+        queryFn: async () => {
+            const response = await api.post('/api/user/all', {});
+            if (response.data.resultCode === 0) {
+                return (response.data.data || []).filter(
+                    user => {
+                        const userType = user.userType || user.user_type || '';
+                        return userType.toLowerCase() === 'patient';
+                    }
+                );
+            }
+            return [];
+        },
+        staleTime: 1000 * 60 * 5,
+    });
     const [partners, setPartners] = useState([]);
     const [rooms, setRooms] = useState([]);
     const [topCategories, setTopCategories] = useState([]);
@@ -254,7 +301,8 @@ export default function Bookings() {
     });
 
     const isPaymentPaidForEdit = dialogMode === 'edit' && formData.statusPayment === 1;
-    const isServicesReadOnly = isViewMode || isPaymentPaidForEdit;
+    // Superadmin uchun to'langan bo'lsa ham xizmatlar readonly bo'lmasligi kerak
+    const isServicesReadOnly = isViewMode || (isPaymentPaidForEdit && !isSuperAdmin);
     // Superadmin edit rejimida to'lov usulini ham o'zgartira oladi
     const isPaymentMethodEditable = !isViewMode && (isSuperAdmin || !isPaymentPaidForEdit);
 
@@ -312,12 +360,18 @@ export default function Bookings() {
         setFavicon('/logo_main.png');
 
         const storedUserData = localStorage.getItem('userData');
+        let user = null;
         if (storedUserData) {
-            setUserData(JSON.parse(storedUserData));
+            try {
+                user = JSON.parse(storedUserData);
+                setUserData(user);
+            } catch (e) {
+                console.error('Error parsing userData from localStorage:', e);
+            }
         }
-        fetchBookings();
-        fetchDoctors();
-        fetchPatients();
+        fetchBookings(user);
+        // fetchDoctors(user); // Replaced by useQuery
+        // fetchPatients(); // Replaced by useQuery
         fetchPartners();
         fetchRooms();
         fetchCategories();
@@ -414,16 +468,17 @@ export default function Bookings() {
         localStorage.setItem('bookingsFilters', JSON.stringify(filters));
     }, [filters]);
 
-    const fetchBookings = async () => {
+    const fetchBookings = async (currentUser = null) => {
         try {
             setLoading(true);
-            const userType = userData?.userType || userData?.user_type;
+            const user = currentUser || userData;
+            const userType = user?.userType || user?.user_type;
             let response;
 
             // If user is a doctor, fetch only their bookings
-            if (userType?.toLowerCase() === 'doctor' && userData?.id) {
+            if (userType?.toLowerCase() === 'doctor' && user?.id) {
                 response = await api.post('/api/booking/getAllByDoctorId', {
-                    doctorId: userData.id,
+                    doctorId: user.id,
                 });
             } else {
                 // For admin/superadmin, fetch all bookings with date filter
@@ -502,16 +557,7 @@ export default function Bookings() {
         };
     }, []);
 
-    const fetchDoctors = async () => {
-        try {
-            const response = await api.post('/api/doctor/all', {});
-            if (response.data.resultCode === 0) {
-                setDoctors(response.data.data || []);
-            }
-        } catch (error) {
-            console.error('Error fetching doctors:', error);
-        }
-    };
+    // fetchDoctors replaced by useQuery
 
     const fetchPartners = async () => {
         try {
@@ -535,25 +581,7 @@ export default function Bookings() {
         }
     };
 
-    const fetchPatients = async () => {
-        try {
-            // Fetch all users and filter only patients (user_type = 'patient')
-            const response = await api.post('/api/user/all', {});
-            if (response.data.resultCode === 0) {
-                // Filter only patients (userType === 'patient' or user_type === 'patient')
-                const patientList = (response.data.data || []).filter(
-                    user => {
-                        const userType = user.userType || user.user_type || '';
-                        return userType.toLowerCase() === 'patient';
-                    }
-                );
-                console.log('Fetched patients:', patientList.length);
-                setPatients(patientList);
-            }
-        } catch (error) {
-            console.error('Error fetching patients:', error);
-        }
-    };
+    // fetchPatients replaced by useQuery
 
     const fetchCategories = async () => {
         try {
@@ -656,7 +684,8 @@ export default function Bookings() {
                 topCategoryId: lowCat.topCategoryId ? String(lowCat.topCategoryId) : null,
                 categoryId: lowCat.categoryId ? String(lowCat.categoryId) : null,
                 lowCategoryId: String(lowCategoryId),
-                lang: i18n.language || 'uz'
+                lang: i18n.language || 'uz',
+                isExtended: true
             }, {
                 timeout: 30000 // 30 seconds timeout
             });
@@ -721,6 +750,7 @@ export default function Bookings() {
                 categoryId: lowCat.categoryId ? String(lowCat.categoryId) : null,
                 lowCategoryId: String(lowCategoryId),
                 lang: i18n.language || 'uz',
+                isExtended: true,
             }, { timeout: 30000 });
 
             if (response.data.resultCode === 0) {
@@ -821,6 +851,53 @@ export default function Bookings() {
         return value || '';
     };
 
+    /** Bazadan kelayotgan har xil formatdagi tug'ilgan kunni YYYY-MM-DD formatiga o'tkazadi 
+     *  Formatlar: DD/MM/YYYY, DD.MM.YYYY, YYYY-MM-DD */
+    const normalizeBirthDate = (dateStr) => {
+        if (!dateStr) return '';
+        const s = String(dateStr).trim();
+        if (!s) return '';
+
+        // Case 1: YYYY-MM-DD (already correct)
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+            return s.substring(0, 10);
+        }
+
+        // Case 2: DD.MM.YYYY or DD/MM/YYYY
+        const dmyMatch = s.match(/^(\d{1,2})[./\-\s](\d{1,2})[./\-\s](\d{4})/);
+        if (dmyMatch) {
+            const day = dmyMatch[1].padStart(2, '0');
+            const month = dmyMatch[2].padStart(2, '0');
+            const year = dmyMatch[3];
+            return `${year}-${month}-${day}`;
+        }
+
+        // Case 3: YYYY.MM.DD or YYYY/MM/DD
+        const ymdMatch = s.match(/^(\d{4})[./\-\s](\d{1,2})[./\-\s](\d{1,2})/);
+        if (ymdMatch) {
+            const year = ymdMatch[1];
+            const month = ymdMatch[2].padStart(2, '0');
+            const day = ymdMatch[3].padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Fallback: try standard Date parsing
+        try {
+            const date = new Date(s);
+            if (!isNaN(date.getTime())) {
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                const d = String(date.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+        } catch (e) {
+            console.error('Error parsing date:', s, e);
+        }
+
+        return '';
+    };
+
+
     useEffect(() => {
         if (!formData.patientId) return;
         const patient = patients.find((p) => String(p.id) === String(formData.patientId));
@@ -911,14 +988,24 @@ export default function Bookings() {
         return h * 60 + m;
     };
 
-    /** Bugun uchun faqat hozirgi vaqtdan keyingi slotlarni qaytaradi */
+    /** Bugun uchun faqat hozirgi vaqtdan keyingi slotlarni qaytaradi 
+     * 6 soatlik extension orqali midnightdan keyingi slotlar ham kelishi mumkin (masalan 01:00).
+     * Agar slot vaqti hozirgi vaqtdan kichik bo'lsa (masalan hozir 22:00, slot 01:00),
+     * va u keyingi yarim tungacha bo'lgan extension ga tegishli deb hisoblansa, uni filtrlamaymiz.
+     */
     const filterSlotsFromCurrentTime = (slots) => {
         if (!Array.isArray(slots) || slots.length === 0) return [];
         const now = new Date();
         const currentMinutes = now.getHours() * 60 + now.getMinutes();
         return slots.filter((slot) => {
             const m = slotToMinutes(slot);
-            return m !== null && m >= currentMinutes;
+            if (m === null) return false;
+            // Agar m < currentMinutes bo'lsa, u yoki o'tib ketgan vaqt, yoki yarim tundan keyingi vaqt.
+            // Bizning extension 6 soat. Agar (m + 1440) - currentMinutes <= 360 (6 soat) bo'lsa, demak bu extension.
+            if (m < currentMinutes) {
+                return (m + 1440) - currentMinutes <= 360;
+            }
+            return m >= currentMinutes;
         });
     };
 
@@ -955,13 +1042,19 @@ export default function Bookings() {
     const toggleServiceRow = (lowCat) => {
         if (!lowCat) return;
         const rowId = String(lowCat.id);
+        const isPaidEdit = dialogMode === 'edit' && formData.statusPayment === 1;
         shouldAutoScrollRef.current = true;
         setSelectedServiceRows((prev) => {
             const exists = prev.some((row) => row.id === rowId);
             if (exists) {
                 return prev.filter((row) => row.id !== rowId);
             }
-            return [...prev, buildServiceRow(lowCat)];
+            const overrides = { partnerId: formData.partnerId || '' };
+            if (isPaidEdit && prev.length > 0) {
+                overrides.timeSlot = prev[0].timeSlot;
+                overrides.doctorId = prev[0].doctorId;
+            }
+            return [...prev, buildServiceRow(lowCat, overrides)];
         });
     };
 
@@ -985,6 +1078,7 @@ export default function Bookings() {
         shouldAutoScrollRef.current = true;
 
         const isLab = String(lowCat.topCategoryId) === '2';
+        const isPaidEdit = dialogMode === 'edit' && formData.statusPayment === 1;
 
         setSelectedServiceRows((prev) => {
             if (alreadySelected) {
@@ -996,12 +1090,17 @@ export default function Bookings() {
                 overrides.doctorId = 'f75082e3-eebf-458e-b005-b6bb945f03c0';
                 const now = new Date();
                 overrides.timeSlot = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            } else if (isPaidEdit && prev.length > 0) {
+                // Yangi xizmat qoshilsa va to'langan edit bo'lsa, 1-tanlangan xizmatdagi vaqt va shifokorni olamiz
+                overrides.timeSlot = prev[0].timeSlot;
+                overrides.doctorId = prev[0].doctorId;
             }
 
             return [...prev, buildServiceRow(lowCat, overrides)];
         });
 
-        if (!alreadySelected && !isLab) {
+        // Agar to'langan edit bo'lsa va allaqachon biror xizmat bo'lsa (vaqt avtomatik tushadi), servis pickerni ochmaymiz
+        if (!alreadySelected && !isLab && (!isPaidEdit || selectedServiceRows.length === 0)) {
             setServicePickerAnchor(event.currentTarget);
             setServicePickerRowId(rowId);
             await ensureDoctorIdsForLowCategory(rowId);
@@ -1024,6 +1123,25 @@ export default function Bookings() {
     };
 
     const handleSelectDoctorForService = async (rowId, doctorId, autoSelect = true) => {
+        const isPaidEdit = dialogMode === 'edit' && formData.statusPayment === 1;
+        // 1-xizmatdagi vaqtni topamiz (agar u hozirgi qator bo'lmasa)
+        const firstRowWithTime = selectedServiceRows.find(r => r.timeSlot && String(r.id) !== String(rowId));
+        const inheritedTime = (isPaidEdit && firstRowWithTime) ? firstRowWithTime.timeSlot : '';
+
+        if (inheritedTime) {
+            // Agar to'langan bo'lsa, vaqtni 1-xizmatdan meros olamiz (faqat doctorId bo'lsa)
+            updateServiceRow(rowId, {
+                doctorId: doctorId || '',
+                timeSlot: doctorId ? inheritedTime : ''
+            });
+            if (autoSelect && doctorId) {
+                skipServiceRemoveOnCloseRef.current = true;
+                handleCloseServicePicker();
+            }
+            // Agar vaqt meros olinsa, fetchAvailableTimeSlots ni chaqirishga hojat yo'q (vaqt baribir override bo'ladi)
+            if (doctorId) return;
+        }
+
         if (autoSelect) {
             updateServiceRow(rowId, { doctorId: doctorId || '', timeSlot: '' });
         }
@@ -1040,10 +1158,16 @@ export default function Bookings() {
         setServicePickerTimes(filteredSlots);
         setServicePickerLoading(false);
 
-        if (autoSelect && filteredSlots.length > 0) {
-            updateServiceRow(rowId, { timeSlot: filteredSlots[0] });
-            skipServiceRemoveOnCloseRef.current = true;
-            handleCloseServicePicker();
+        // statusPayment=0 bo'lsa (yoki to'langan lekin meros olinmasa), 1-bo'sh vaqtni tanlaymiz
+        if (filteredSlots.length > 0) {
+            // Agar autoSelect true bo'lsa (Popover) yoki superadmin table Autocomplete dan tanlayotgan bo'lsa
+            if (autoSelect || isSuperAdmin) {
+                updateServiceRow(rowId, { timeSlot: filteredSlots[0] });
+                if (autoSelect) {
+                    skipServiceRemoveOnCloseRef.current = true;
+                    handleCloseServicePicker();
+                }
+            }
         }
     };
 
@@ -3066,7 +3190,7 @@ export default function Bookings() {
                                                             }
                                                             const patientName = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
                                                             const patientGender = normalizeGenderValue(newValue.gender || '');
-                                                            const patientBirthDate = newValue.birthDate || '';
+                                                            const patientBirthDate = normalizeBirthDate(newValue.birthDate || newValue.birth_date || '');
 
                                                             setFormData(prev => ({
                                                                 ...prev,
@@ -3552,7 +3676,7 @@ export default function Bookings() {
                                     {(() => {
                                         if (!servicePickerRowId) return null;
                                         const allowedDoctorIds = doctorIdsByLowCategory[String(servicePickerRowId)];
-                                        const doctorOptions = allowedDoctorIds
+                                        const doctorOptions = (allowedDoctorIds && !isSuperAdmin)
                                             ? doctors.filter((doc) => allowedDoctorIds.includes(String(doc.id)))
                                             : doctors;
                                         const currentRow = selectedServiceRows.find((row) => row.id === String(servicePickerRowId));
@@ -3880,7 +4004,7 @@ export default function Bookings() {
                                 <TableCell sx={{ fontWeight: 600 }}>Hamkor</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Vaqt</TableCell>
                                 <TableCell sx={{ fontWeight: 600, textAlign: 'center' }}>
-                                    {!isViewMode && !isPaymentPaidForEdit && (
+                                    {!isViewMode && (isSuperAdmin || !isPaymentPaidForEdit) && (
                                         <DeleteIcon fontSize="small" sx={{ color: 'text.primary' }} />
                                     )}
                                 </TableCell>
@@ -3899,8 +4023,39 @@ export default function Bookings() {
                                 selectedServiceRows.map((row, index) => (
                                     <TableRow key={row.id}>
                                         <TableCell>{index + 1}</TableCell>
-                                        <TableCell>
-                                            <Typography variant="body2">{row.name}</Typography>
+                                        <TableCell sx={{ minWidth: 300 }}>
+                                            {isSuperAdmin && !isViewMode ? (
+                                                <Autocomplete
+                                                    size="small"
+                                                    options={lowCategories}
+                                                    getOptionLabel={(option) => {
+                                                        if (typeof option === 'string') return option;
+                                                        const isRu = i18n.language === 'ru';
+                                                        return isRu
+                                                            ? (option.nameRu || option.nameUz || '')
+                                                            : (option.nameUz || option.nameRu || '');
+                                                    }}
+                                                    value={lowCategories.find(lc => String(lc.id) === String(row.id)) || null}
+                                                    onChange={(event, newValue) => {
+                                                        if (newValue) {
+                                                            const isRu = i18n.language === 'ru';
+                                                            const price = isRu ? (newValue.price2 || newValue.price1) : (newValue.price1 || newValue.price2);
+                                                            updateServiceRow(row.id, {
+                                                                id: String(newValue.id),
+                                                                name: isRu ? (newValue.nameRu || newValue.nameUz) : (newValue.nameUz || newValue.nameRu),
+                                                                price: Number(price || 0),
+                                                                topCategoryId: newValue.topCategoryId,
+                                                                categoryId: newValue.categoryId,
+                                                            });
+                                                        }
+                                                    }}
+                                                    renderInput={(params) => (
+                                                        <TextField {...params} placeholder="Xizmatni tanlang" />
+                                                    )}
+                                                />
+                                            ) : (
+                                                <Typography variant="body2">{row.name}</Typography>
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             {isServicesReadOnly ? (
@@ -4042,7 +4197,7 @@ export default function Bookings() {
                                             </Button>
                                         </TableCell>
                                         <TableCell sx={{ width: 44 }}>
-                                            {!isViewMode && !isPaymentPaidForEdit && (
+                                            {!isViewMode && (isSuperAdmin || !isPaymentPaidForEdit) && (
                                                 <IconButton
                                                     size="small"
                                                     onClick={() => updateServiceRow(row.id, { remove: true })}

@@ -13,14 +13,14 @@ const getBaseURL = () => {
             hostname.startsWith('192.168.') ||
             hostname.startsWith('10.') ||
             hostname.startsWith('172.')) {
-            console.log('🔧 LOCAL DEVELOPMENT: Using localhost backend');
-            return 'http://localhost:8080'; // Force localhost for development
+            console.log(`🔧 LOCAL DEVELOPMENT: Using ${hostname} backend`);
+            return `http://${hostname}:8080`; // Use the current hostname for development
         }
-        
+
         // Check if running in Telegram WebApp context (hostname might be telegram's domain)
         // In this case, use the production API
-        if (hostname.includes('telegram') || 
-            hostname.includes('t.me') || 
+        if (hostname.includes('telegram') ||
+            hostname.includes('t.me') ||
             hostname.includes('web.telegram.org') ||
             hostname.includes('tdesktop')) {
             console.log('Detected Telegram WebApp context, using production API');
@@ -42,26 +42,26 @@ const getBaseURL = () => {
     // Production: Use same origin (Nginx will proxy /api/ to backend)
     if (typeof window !== 'undefined') {
         const hostname = window.location.hostname;
-        
+
         // If accessing via external IP address, use same origin (Nginx will handle /api/ proxy)
-        if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) && 
-            !hostname.startsWith('192.168.') && 
-            !hostname.startsWith('10.') && 
+        if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) &&
+            !hostname.startsWith('192.168.') &&
+            !hostname.startsWith('10.') &&
             !hostname.startsWith('172.')) {
             // External IP address - use Nginx proxy at same origin
             return window.location.origin;
         }
-        
+
         // If on mctac.uz domain, use same origin (Nginx will handle /api/ proxy)
         if (hostname === 'mctac.uz' || hostname === 'www.mctac.uz') {
             return window.location.origin;
         }
-        
+
         // If on mermaid.uz domain, use same origin (Nginx will handle /api/ proxy)
         if (hostname === 'mermaid.uz' || hostname === 'www.mermaid.uz') {
             return window.location.origin;
         }
-        
+
         // Fallback to same origin for any other domain/hostname
         return window.location.origin;
     }
@@ -73,7 +73,7 @@ const getBaseURL = () => {
 // Utility function to check if JWT token is expired
 const isTokenExpired = (token) => {
     if (!token) return true;
-    
+
     try {
         const payload = JSON.parse(atob(token.split('.')[1]));
         const currentTime = Date.now() / 1000;
@@ -138,21 +138,21 @@ api.interceptors.response.use(
         // If we get 401 (Unauthorized), clear the expired/invalid token
         if (error.response && error.response.status === 401) {
             console.log('Token expired or invalid, clearing localStorage');
-            
+
             // Check if we're in Telegram context
             const isTelegramUser = localStorage.getItem('telegramUser');
             const isTelegramPath = window.location.pathname.startsWith('/telegram');
-            
+
             // Don't clear token for Telegram users on profile update - let the component handle it
             if (isTelegramUser || isTelegramPath) {
                 console.log('Telegram user 401 error - letting component handle');
                 return Promise.reject(error);
             }
-            
+
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             localStorage.removeItem('userData');
-            
+
             // Only redirect to login if we're not already on the login page
             if (window.location.pathname !== '/login' && window.location.pathname !== '/') {
                 window.location.href = '/login';

@@ -25,6 +25,21 @@ public class BookingController {
     @Autowired
     private BookingService bookingService;
 
+    private Boolean sanitizeExtendedFlag(Boolean isExtended) {
+        if (!Boolean.TRUE.equals(isExtended)) {
+            return false;
+        }
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof User) {
+            User user = (User) authentication.getPrincipal();
+            String type = user.getUserType();
+            if (type != null && (type.equals("admin") || type.equals("superadmin"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @PostMapping("/save")
     public ResponseEntity<ApiResponse<Map<String, Object>>> saveBooking(@RequestBody Booking booking) {
         try {
@@ -268,6 +283,26 @@ public class BookingController {
         }
     }
 
+    @PostMapping("/finishTreatment")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> finishTreatment(@RequestBody BookingRequest request) {
+        try {
+            if (request.getId() == null || request.getId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(94, "Booking ID kiritilishi shart"));
+            }
+            String bookingId = request.getId().trim();
+            Map<String, Object> booking = bookingService.finishBookingTreatment(bookingId);
+            if (booking != null) {
+                return ResponseEntity.ok(ApiResponse.success(booking, "Treatment finished successfully"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(95, "Booking not found or not in arrived status"));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.ok(ApiResponse.error(96, "Error finishing treatment: " + e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity
+                    .ok(ApiResponse.error(97, "Error finishing treatment: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/getAvailableTimeSlots")
     public ResponseEntity<ApiResponse<?>> getAvailableTimeSlots(@RequestBody BookingRequest request) {
         try {
@@ -287,7 +322,8 @@ public class BookingController {
                 java.util.Map<String, Object> result = bookingService.getAvailableTimeSlotsByDoctorId(
                         request.getDoctorId(),
                         request.getDate(),
-                        request.getTime());
+                        request.getTime(),
+                        sanitizeExtendedFlag(request.getIsExtended()));
 
                 return ResponseEntity.ok(ApiResponse.success(
                         result,
@@ -317,7 +353,8 @@ public class BookingController {
                     request.getTime(),
                     request.getTopCategoryId(),
                     request.getCategoryId(),
-                    request.getLowCategoryId());
+                    request.getLowCategoryId(),
+                    sanitizeExtendedFlag(request.getIsExtended()));
 
             return ResponseEntity.ok(ApiResponse.success(
                     result,
@@ -352,7 +389,8 @@ public class BookingController {
                 java.util.Map<String, Object> result = bookingService.getAvailableTimeSlotsByDoctorId(
                         request.getDoctorId(),
                         request.getDate(),
-                        request.getTime());
+                        request.getTime(),
+                        sanitizeExtendedFlag(request.getIsExtended()));
 
                 return ResponseEntity.ok(ApiResponse.success(
                         result,
@@ -399,7 +437,8 @@ public class BookingController {
                         request.getCategoryId(),
                         request.getLowCategoryId(),
                         request.getLang(),
-                        request.getDoctorId());
+                        request.getDoctorId(),
+                        sanitizeExtendedFlag(request.getIsExtended()));
 
                 return ResponseEntity.ok(ApiResponse.success(
                         result,

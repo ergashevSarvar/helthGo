@@ -29,7 +29,7 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading,
     const isPositiveTrend = trend === 'up';
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
-    
+
     return (
         <Paper
             sx={{
@@ -86,7 +86,7 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading,
                     />
                 )}
             </Box>
-            
+
             <Typography
                 variant="body2"
                 sx={{
@@ -97,7 +97,7 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading,
             >
                 {title}
             </Typography>
-            
+
             {loading ? (
                 <CircularProgress size={32} />
             ) : (
@@ -115,9 +115,9 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading,
             )}
 
             {subtitle && (
-                <Box sx={{ 
-                    mt: 'auto', 
-                    pt: 2, 
+                <Box sx={{
+                    mt: 'auto',
+                    pt: 2,
                     borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.1)',
                     display: 'flex',
                     flexDirection: 'column',
@@ -125,19 +125,19 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading,
                 }}>
                     {subtitle.split('|').map((line, index) => (
                         <Box key={index} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Box sx={{ 
-                                width: '2px', 
-                                height: '16px', 
+                            <Box sx={{
+                                width: '2px',
+                                height: '16px',
                                 backgroundColor: isDark ? 'rgba(255, 255, 255, 0.3)' : color,
                                 borderRadius: '1px',
                                 opacity: 0.6,
                             }} />
-                            <Typography 
-                                variant="body2" 
-                                sx={{ 
+                            <Typography
+                                variant="body2"
+                                sx={{
                                     color: 'text.secondary',
-                                    fontSize: '0.75rem', 
-                                    lineHeight: 1.4, 
+                                    fontSize: '0.75rem',
+                                    lineHeight: 1.4,
                                     fontWeight: 400,
                                     flex: 1
                                 }}
@@ -156,7 +156,7 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading,
 const RecentBookingCard = ({ booking, getDoctorName, getPatientName, getLowCategoryName, formatDate }) => {
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
-    
+
     const getStatusColor = (status) => {
         switch (status) {
             case 0: return '#4299E1'; // info
@@ -245,7 +245,7 @@ const RecentBookingCard = ({ booking, getDoctorName, getPatientName, getLowCateg
                     }}
                 />
             </Box>
-            
+
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <LocalHospitalIcon sx={{ fontSize: 14 }} />
@@ -327,7 +327,7 @@ export default function ModernDashboard() {
                     const dateB = b.insTime ? new Date(b.insTime) : (b.startTime ? new Date(b.startTime) : new Date(0));
                     return dateB - dateA;
                 });
-                setRecentBookings(bookings.slice(0, 5));
+                setRecentBookings(bookings.slice(0, 3));
             }
         } catch (error) {
             console.error('Error fetching recent bookings:', error);
@@ -393,7 +393,7 @@ export default function ModernDashboard() {
         if (!lowCategoryId) return 'Noma\'lum';
         const lowCategory = lowCategories.find(lc => lc.id === lowCategoryId || String(lc.id) === String(lowCategoryId));
         if (lowCategory) {
-            return i18n.language === 'ru' 
+            return i18n.language === 'ru'
                 ? (lowCategory.nameRu || lowCategory.nameUz || 'Noma\'lum')
                 : (lowCategory.nameUz || lowCategory.nameRu || 'Noma\'lum');
         }
@@ -572,14 +572,6 @@ export default function ModernDashboard() {
                             color: '#48BB78',
                             loading: loadingStatistics,
                         },
-                        {
-                            title: 'Jami tushum (0.5%)',
-                            value: loadingStatistics ? '...' : '0 so\'m',
-                            subtitle: 'Yuklanmoqda...',
-                            icon: MoneyIcon,
-                            color: '#F6AD55',
-                            loading: loadingStatistics,
-                        },
                     ];
                 }
                 return [
@@ -605,14 +597,6 @@ export default function ModernDashboard() {
                         subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
                         icon: MoneyIcon,
                         color: '#48BB78',
-                        loading: false,
-                    },
-                    {
-                        title: 'Jami tushum (0.5%)',
-                        value: dailyStatistics.totalRevenue ? `${(dailyStatistics.totalRevenue * 0.005).toLocaleString('uz-UZ')} so'm` : '0 so\'m',
-                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
-                        icon: MoneyIcon,
-                        color: '#F6AD55',
                         loading: false,
                     },
                 ];
@@ -712,7 +696,7 @@ export default function ModernDashboard() {
                         >
                             Oxirgi Qabullar
                         </Typography>
-                        
+
                         {loadingBookings ? (
                             <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
                                 <CircularProgress />
@@ -769,15 +753,15 @@ export default function ModernDashboard() {
                             >
                                 {!userData?.photo && (userData?.firstname?.[0]?.toUpperCase() || 'U')}
                             </Avatar>
-                            
+
                             <Typography variant="h5" sx={{ fontWeight: 700, mb: 1, color: 'text.primary' }}>
                                 Xush kelibsiz!
                             </Typography>
-                            
+
                             <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
                                 {[userData?.lastname, userData?.firstname, userData?.middlename].filter(Boolean).join(' ')}
                             </Typography>
-                            
+
                             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                 Hadicha Medical тиббий марказига хуш келибсиз. Барча хизматлар ва маълумотлар бу ерда.
                             </Typography>
