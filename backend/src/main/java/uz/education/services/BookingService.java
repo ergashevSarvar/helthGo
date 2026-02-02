@@ -1028,6 +1028,7 @@ public class BookingService {
         bookingData.put("partnerId", booking.getPartnerId());
         bookingData.put("unicod", booking.getUnicod());
         bookingData.put("arrivedTime", booking.getArrivedTime());
+        bookingData.put("orderNumber", booking.getOrderNumber());
 
         // Audit fields
         bookingData.put("insUser", booking.getInsUser());

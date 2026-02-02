@@ -273,6 +273,9 @@ export default function PublicMedicalReport() {
                             '& .ql-align-center': { textAlign: 'center' },
                             '& .ql-align-right': { textAlign: 'right' },
                             '& .ql-align-justify': { textAlign: 'justify' },
+                            '& figure.table': { width: '100%', margin: '1em 0' },
+                            '& table': { width: '100%', borderCollapse: 'collapse', border: '1px solid #000' },
+                            '& th, & td': { border: '1px solid #000', padding: '4px 8px' },
                         }}
                         dangerouslySetInnerHTML={{ __html: reportData.content }}
                     />

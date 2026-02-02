@@ -9,6 +9,7 @@ const resources = {
         translation: {
             // Dashboard
             "dashboard": "Бош саҳифа",
+            "pdf_loading": "Юкланмоқда...",
             "welcome": "Хуш келибсиз",
             "search": "Қидириш...",
 
@@ -754,6 +755,7 @@ const resources = {
     },
     ru: {
         translation: {
+            "pdf_loading": "Загрузка...",
             // Dashboard
             "dashboard": "Главная",
             "welcome": "Добро пожаловать",

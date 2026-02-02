@@ -1312,10 +1312,15 @@ export default function DoctorPatients() {
                     imageTimeout: 0,
                 });
                 const imgData = canvas.toDataURL('image/jpeg', jpegQuality);
+                // Calculate height to maintain aspect ratio (prevent stretching)
+                const imgWidth = canvas.width;
+                const imgHeight = canvas.height;
+                const pdfHeight = (imgHeight * 210) / imgWidth;
+
                 if (pageIndex > 0) {
                     pdf.addPage();
                 }
-                pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+                pdf.addImage(imgData, 'JPEG', 0, 0, 210, pdfHeight, undefined, 'FAST');
                 pageIndex += 1;
             }
 
@@ -2104,7 +2109,7 @@ export default function DoctorPatients() {
                                     px: 2,
                                 }}
                             >
-                                {isPdfLoading ? 'Loading...' : (t('report_pdf_download') || 'PDF yuklab olish')}
+                                {isPdfLoading ? (t('pdf_loading') || 'Loading...') : (t('report_pdf_download') || 'PDF yuklab olish')}
                             </Button>
                             <Button
                                 variant="outlined"
