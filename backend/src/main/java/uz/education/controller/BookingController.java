@@ -164,6 +164,22 @@ public class BookingController {
         }
     }
 
+    @PostMapping("/broadcast-qr")
+    public ResponseEntity<ApiResponse<Void>> broadcastQR(@RequestBody Map<String, String> request) {
+        try {
+            String bookingId = request.get("bookingId");
+            String qrUrl = request.get("qrUrl");
+
+            if (bookingId == null || bookingId.isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(71, "Booking ID is required"));
+            }
+            bookingService.broadcastQRCode(bookingId, qrUrl);
+            return ResponseEntity.ok(ApiResponse.success(null, "QR Code broadcasted successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(72, "Error broadcasting QR: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/getAllByDoctorId")
     public ResponseEntity<ApiResponse<List<Booking>>> getAllByDoctorId(@RequestBody BookingRequest request) {
         try {

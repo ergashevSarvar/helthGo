@@ -125,6 +125,58 @@ public class BookingService {
     }
 
     /**
+     * Broadcasts the QR code and patient info for a booking to all connected
+     * InfoDisplays
+     */
+    public void broadcastQRCode(String bookingId, String qrUrl) throws Exception {
+        Booking booking = bookingRepository.findActiveById(bookingId).orElse(null);
+        if (booking == null) {
+            throw new Exception("Booking not found");
+        }
+
+        // Fetch related data
+        User patient = userRepository.findById(booking.getPatientId()).orElse(null);
+        User doctor = userRepository.findById(booking.getDoctorId()).orElse(null);
+
+        if (patient == null || doctor == null) {
+            throw new Exception("Patient or Doctor not found");
+        }
+
+        Map<String, Object> payload = new HashMap<>();
+        Map<String, Object> data = new HashMap<>();
+
+        data.put("id", booking.getId());
+
+        // Format Patient Name (Last First Middle)
+        String patientName = patient.getLastname() + " " + patient.getFirstname();
+        if (patient.getMiddlename() != null && !patient.getMiddlename().isEmpty()) {
+            patientName += " " + patient.getMiddlename();
+        }
+        data.put("patientName", patientName.trim());
+
+        // Format Doctor Name
+        String doctorName = doctor.getLastname() + " " + doctor.getFirstname();
+        data.put("doctorName", doctorName.trim());
+
+        data.put("price", booking.getPrice());
+        data.put("startTime", booking.getStartTime());
+
+        // Generate QR URL (Using a standard format, update if specific format needed)
+        // For now using a placeholder format that matches potential payment URLs or
+        // just the ID if that's what's used.
+        // Based on typical Payme integration:
+        // https://checkout.paycom.uz/{base64-encoded-params}
+        // But since I don't have the encoder, I'll use a direct link for now:
+        data.put("qrUrl", qrUrl != null ? qrUrl : "");
+
+        payload.put("type", "SHOW_BOOKING_QR");
+        payload.put("data", data);
+
+        // Broadcast to WebSocket topic
+        messagingTemplate.convertAndSend("/topic/display-qr", payload);
+    }
+
+    /**
      * Get all bookings filtered by created date (insTime) range
      */
     public List<Booking> getAllBookingsByCreatedDateRange(LocalDate startDate, LocalDate endDate) {

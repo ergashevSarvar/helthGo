@@ -113,24 +113,8 @@ export default function InfoDisplay() {
         return () => clearInterval(timerId);
     }, [bookingInfo, timeLeft]);
 
-    // Listening for broadcast
+    // Persistent WebSocket connection
     useEffect(() => {
-        const channel = new BroadcastChannel('info_display_channel');
-        channel.onmessage = (event) => {
-            if (event.data && event.data.type === 'SHOW_BOOKING_QR') {
-                console.log("Received booking info:", event.data.data);
-                setBookingInfo(event.data.data);
-            }
-        };
-        return () => {
-            channel.close();
-        };
-    }, []);
-
-    // WebSocket connection for real-time updates
-    useEffect(() => {
-        if (!bookingInfo) return; // Only connect if we are showing a booking
-
         const socketParams = {
             t: localStorage.getItem('token')
         };
@@ -143,25 +127,48 @@ export default function InfoDisplay() {
             reconnectDelay: 5000,
             onConnect: () => {
                 console.log('InfoDisplay connected to WebSocket');
+
+                // Subscribe to QR Broadcasts
+                client.subscribe('/topic/display-qr', (message) => {
+                    if (message.body) {
+                        try {
+                            const payload = JSON.parse(message.body);
+                            if (payload.type === 'SHOW_BOOKING_QR' && payload.data) {
+                                console.log("Received QR Broadcast:", payload.data);
+                                setBookingInfo(payload.data);
+                            }
+                        } catch (e) {
+                            console.error("Error parsing QR message", e);
+                        }
+                    }
+                });
+
+                // Subscribe to Payment Updates
                 client.subscribe('/topic/bookings', (message) => {
                     if (message.body) {
                         try {
                             const payload = JSON.parse(message.body);
-                            console.log("WebSocket Message Received:", payload); // Debug logging
+                            console.log("Payment Update Received:", payload);
 
-                            // Robust check: Ensure bookingId matches (string comparison)
-                            // payload.statusPayment === 1 means PAID
-                            const isSameBooking = String(payload.bookingId) === String(bookingInfo.id);
-                            const isPaid = Number(payload.statusPayment) === 1;
+                            // We need to access the LATEST bookingInfo here. 
+                            // Since this is a closure, we might need a ref or functional state update, 
+                            // but simply checking inside setBookingInfo callback is safer if we want to be reactive.
 
-                            if (isSameBooking && isPaid) {
-                                console.log(`Payment confirmed for booking ${payload.bookingId}. Resetting display.`);
-                                setBookingInfo(null);
-                            } else if (isSameBooking) {
-                                console.log(`Update for current booking ${payload.bookingId}, but statusPayment is ${payload.statusPayment} (Not 1).`);
-                            }
+                            setBookingInfo(currentInfo => {
+                                if (!currentInfo) return null; // No booking displayed, nothing to close
+
+                                const isSameBooking = String(payload.bookingId) === String(currentInfo.id);
+                                const isPaid = Number(payload.statusPayment) === 1;
+
+                                if (isSameBooking && isPaid) {
+                                    console.log(`Payment confirmed for booking ${payload.bookingId}. Closing display.`);
+                                    return null; // Close the display
+                                }
+                                return currentInfo; // Keep displaying
+                            });
+
                         } catch (e) {
-                            console.error("Error parsing WS message", e);
+                            console.error("Error parsing Payment message", e);
                         }
                     }
                 });
@@ -179,7 +186,7 @@ export default function InfoDisplay() {
                 client.deactivate();
             }
         };
-    }, [bookingInfo]); // Re-connect/Disconnect when bookingInfo changes
+    }, []); // Run once on mount
 
     // Backup Polling: Check status every 3 seconds in case WS fails
     useEffect(() => {
