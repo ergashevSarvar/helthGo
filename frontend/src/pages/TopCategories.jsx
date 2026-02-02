@@ -69,6 +69,8 @@ const TopCategories = forwardRef(({ hideLayout = false }, ref) => {
         const b = parseInt(cleanHex.slice(5, 7), 16);
         return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
     };
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [actionLoading, setActionLoading] = useState(false);
 

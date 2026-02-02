@@ -74,6 +74,8 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
         pageSize: 10,
     });
     const apiRef = useGridApiRef();
+    const queryClient = useQueryClient();
+    const { data: specializations = [], isLoading: loading, refetch: loadSpecializations } = useSpecializations();
 
     useEffect(() => {
         // Set favicon
@@ -145,7 +147,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
             return;
         }
 
-        setLoading(true);
+        setActionLoading(true);
         try {
             let response;
             if (selectedSpecialization) {

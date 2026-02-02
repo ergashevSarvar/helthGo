@@ -156,7 +156,7 @@ export default function Bookings() {
         staleTime: 1000 * 60 * 5, // 5 minutes fresh
     });
     // FETCH PATIENTS with React Query
-    const { data: patients = [] } = useQuery({
+    const { data: patients = [], refetch: fetchPatients } = useQuery({
         queryKey: ['patients'],
         queryFn: async () => {
             const response = await api.post('/api/user/all', {});
