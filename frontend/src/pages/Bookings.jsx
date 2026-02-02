@@ -4658,7 +4658,7 @@ export default function Bookings() {
                                                 {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientName(checkBooking.patientId)}</Box>
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {i18n.language === 'ru' ? 'Туғилган кун' : 'Tug\'ilgan kun'}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
+                                                {t('check_birth_date')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
                                                     const p = patients.find(u => u.id === checkBooking.patientId);
                                                     const dob = p?.birthDate || p?.birth_date || p?.birthdate;
                                                     if (!dob) return '---';
