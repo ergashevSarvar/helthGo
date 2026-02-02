@@ -117,6 +117,7 @@ export default function DoctorPatients() {
     const { t, i18n } = useTranslation();
     const wordInputRef = useRef(null);
     const previewPageRefs = useRef([]);
+    const [previewPages, setPreviewPages] = useState([]);
     const [isPdfLoading, setIsPdfLoading] = useState(false);
 
 
@@ -1103,45 +1104,7 @@ export default function DoctorPatients() {
 
     // A4 sahifaga sig'adigan hajm: paragraf chegarasida bo'linadi, matn kesilmasin (Word kabi)
     // Footer dan 30–40px qolganda keyingi sahifa — maxBlocks/maxChars shunga mos (footerga yopishmasin)
-    const splitContentIntoPages = (html, maxChars = 3600) => {
-        if (!html) return [''];
 
-        // Create a temporary container to parse HTML
-        const container = document.createElement('div');
-        container.innerHTML = html;
-        const children = Array.from(container.children);
-
-        if (children.length === 0) {
-            // It might be just text without top-level tags
-            return [html];
-        }
-
-        const pages = [];
-        let currentPageContent = '';
-        let currentPageChars = 0;
-
-        children.forEach((child) => {
-            const childHtml = child.outerHTML;
-            const childChars = childHtml.length;
-
-            if (currentPageChars + childChars > maxChars && currentPageContent !== '') {
-                pages.push(currentPageContent);
-                currentPageContent = childHtml;
-                currentPageChars = childChars;
-            } else {
-                currentPageContent += childHtml;
-                currentPageChars += childChars;
-            }
-        });
-
-        if (currentPageContent) {
-            pages.push(currentPageContent);
-        }
-
-        return pages.length ? pages : [''];
-    };
-
-    const previewPages = useMemo(() => splitContentIntoPages(reportContent), [reportContent]);
 
     const handleSaveReport = async () => {
         if (!reportBooking) return;
@@ -1221,6 +1184,121 @@ export default function DoctorPatients() {
             });
         }
     };
+
+    // PDF sahifalarini bo'lish logikasi
+    useEffect(() => {
+        if (!reportContent) {
+            setPreviewPages([]);
+            return;
+        }
+
+        const splitContent = async () => {
+            // Vaqtinchalik o'lchov konteyneri yaratish
+            const measureContainer = document.createElement('div');
+            measureContainer.style.width = '210mm'; // A4 width
+            measureContainer.style.visibility = 'hidden';
+            measureContainer.style.position = 'absolute';
+            measureContainer.style.left = '-9999px';
+            measureContainer.style.top = '0';
+            measureContainer.style.background = 'white';
+            measureContainer.style.fontFamily = 'Times New Roman, serif';
+            measureContainer.style.fontSize = '12px';
+            measureContainer.style.lineHeight = '1.5';
+            measureContainer.style.padding = '20mm'; // Page padding
+            measureContainer.style.boxSizing = 'border-box';
+
+            // CKEditor content style larni qo'llash
+            const style = document.createElement('style');
+            style.textContent = `
+                .measure-content p { margin: 0 0 1.5mm 0; }
+                .measure-content table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+                .measure-content td, .measure-content th { border: 1px solid #000; padding: 4px 8px; }
+                .measure-content img { max-width: 100%; height: auto; }
+            `;
+            measureContainer.appendChild(style);
+
+            // Contentni parse qilish
+            const contentWrapper = document.createElement('div');
+            contentWrapper.className = 'measure-content';
+            contentWrapper.innerHTML = reportContent;
+            measureContainer.appendChild(contentWrapper);
+
+            document.body.appendChild(measureContainer);
+
+            // Images yuklanishini kutish
+            const images = measureContainer.getElementsByTagName('img');
+            await Promise.all(Array.from(images).map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => {
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                });
+            }));
+
+            const pages = [];
+            let currentPageContent = document.createElement('div');
+            // A4 balandligi 297mm. Padding 20mm tepa/past, footer ~40px. 
+            // Pixels: 297mm * 3.78 ~= 1122px. 
+            // Header height logic handled separately in render, but for splitting we need only content space.
+            // Page 1 space: 1122 - 75(top) - 75(bottom) - 150(header) = ~820px
+            // Page N space: 1122 - 75(top) - 75(bottom) = ~970px
+
+            const MAX_HEIGHT_PAGE_1 = 800; // pixels safe limit
+            const MAX_HEIGHT_PAGE_N = 950; // pixels safe limit
+
+            let currentMaxHeight = MAX_HEIGHT_PAGE_1;
+
+            // Child node larni aylanib chiqamiz
+            const childNodes = Array.from(contentWrapper.childNodes);
+
+            for (let i = 0; i < childNodes.length; i++) {
+                const node = childNodes[i];
+                const nodeClone = node.cloneNode(true);
+
+                // Elementni vaqtincha qo'shib balandligini o'lchash
+                currentPageContent.appendChild(nodeClone);
+
+                // Measure current page height
+                const pageWrapper = document.createElement('div');
+                pageWrapper.className = 'measure-content';
+                pageWrapper.appendChild(currentPageContent.cloneNode(true));
+                measureContainer.innerHTML = ''; // Clear container
+                measureContainer.appendChild(style.cloneNode(true));
+                measureContainer.appendChild(pageWrapper);
+
+                const height = pageWrapper.offsetHeight;
+
+                if (height > currentMaxHeight && currentPageContent.childNodes.length > 1) {
+                    // Agar sig'masa, oxirgi elementni olib tashlaymiz
+                    currentPageContent.removeChild(currentPageContent.lastChild);
+                    pages.push(currentPageContent.innerHTML);
+
+                    // Yangi sahifa
+                    currentMaxHeight = MAX_HEIGHT_PAGE_N;
+                    currentPageContent = document.createElement('div');
+                    currentPageContent.appendChild(node.cloneNode(true));
+                } else if (height > currentMaxHeight && currentPageContent.childNodes.length === 1) {
+                    // Agar bitta elementning o'zi sig'masa, baribir qo'shamiz (overflow bo'lsa ham)
+                    pages.push(currentPageContent.innerHTML);
+                    currentMaxHeight = MAX_HEIGHT_PAGE_N;
+                    currentPageContent = document.createElement('div');
+                }
+            }
+
+            if (currentPageContent.childNodes.length > 0) {
+                pages.push(currentPageContent.innerHTML);
+            }
+
+            setPreviewPages(pages);
+
+            if (measureContainer.parentNode) {
+                measureContainer.parentNode.removeChild(measureContainer);
+            }
+        };
+
+        const timeoutId = setTimeout(splitContent, 100);
+        return () => clearTimeout(timeoutId);
+    }, [reportContent]);
 
     const handleExportPdf = async () => {
         setIsPdfLoading(true);
@@ -2213,55 +2291,15 @@ export default function DoctorPatients() {
                                         setReportContent(data);
                                     }}
                                     config={{
-                                        // Explicitly load only the plugins we need from the Super Build
-                                        // This fixes issues where 'all' plugins are loaded by default causing conflicts or inactive icons
-                                        plugins: [
-                                            window.CKEDITOR.Essentials,
-                                            window.CKEDITOR.Paragraph,
-                                            window.CKEDITOR.Heading,
-                                            window.CKEDITOR.Bold,
-                                            window.CKEDITOR.Italic,
-                                            window.CKEDITOR.Underline,
-                                            window.CKEDITOR.Strikethrough,
-                                            window.CKEDITOR.Subscript,
-                                            window.CKEDITOR.Superscript,
-                                            window.CKEDITOR.Code,
-                                            window.CKEDITOR.RemoveFormat,
-                                            window.CKEDITOR.List,
-                                            window.CKEDITOR.TodoList,
-                                            window.CKEDITOR.Indent,
-                                            window.CKEDITOR.IndentBlock,
-                                            window.CKEDITOR.BlockQuote,
-                                            window.CKEDITOR.Link,
-                                            window.CKEDITOR.Autoformat,
-                                            window.CKEDITOR.Table,
-                                            window.CKEDITOR.TableToolbar,
-                                            window.CKEDITOR.TableProperties,
-                                            window.CKEDITOR.TableCellProperties,
-                                            window.CKEDITOR.TableColumnResize,
-                                            window.CKEDITOR.TableCaption,
-                                            window.CKEDITOR.Alignment,
-                                            window.CKEDITOR.Font,
-                                            window.CKEDITOR.Highlight,
-                                            window.CKEDITOR.HorizontalLine,
-                                            window.CKEDITOR.PageBreak,
-                                            window.CKEDITOR.SpecialCharacters,
-                                            window.CKEDITOR.SpecialCharactersEssentials,
-                                            window.CKEDITOR.FindAndReplace,
-                                            window.CKEDITOR.SelectAll,
-                                            window.CKEDITOR.SourceEditing,
-                                            window.CKEDITOR.GeneralHtmlSupport,
-                                            window.CKEDITOR.PasteFromOffice,
-                                            window.CKEDITOR.Image,
-                                            window.CKEDITOR.ImageToolbar,
-                                            window.CKEDITOR.ImageUpload,
-                                            window.CKEDITOR.ImageCaption,
-                                            window.CKEDITOR.ImageStyle,
-                                            window.CKEDITOR.ImageResize,
-                                            window.CKEDITOR.HtmlEmbed,
-                                            window.CKEDITOR.MediaEmbed,
-                                            window.CKEDITOR.Base64UploadAdapter // Ensure images can be uploaded/pasted as base64
-                                        ].filter(Boolean),
+                                        // Use removePlugins to exclude unwanted features from Super Build
+                                        // But KEEP essential formatting plugins: Bold, Italic, Underline, Table, Alignment, Heading, Font, etc.
+                                        removePlugins: [
+                                            'CKBox', 'CKFinder', 'EasyImage', 'RealTimeCollaborativeComments',
+                                            'RealTimeCollaborativeTrackChanges', 'RealTimeCollaborativeRevisionHistory',
+                                            'PresenceList', 'Comments', 'TrackChanges', 'RevisionHistory', 'Pagination',
+                                            'WProofreader', 'MathType', 'SlashCommand', 'Template', 'DocumentOutline',
+                                            'FormatPainter', 'TableOfContents', 'PasteFromOfficeEnhanced', 'CaseChange'
+                                        ],
                                         toolbar: {
                                             items: [
                                                 'heading', '|',

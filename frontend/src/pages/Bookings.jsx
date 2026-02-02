@@ -2454,10 +2454,10 @@ export default function Bookings() {
             minWidth: 80,
             renderCell: (params) => (
                 <Chip
-                    label={params.value || '-'}
+                    label={params.row.orderNumber || '-'}
                     size="small"
-                    color={params.value === 999 ? "warning" : "default"}
-                    variant={params.value === 999 ? "outlined" : "filled"}
+                    color={params.row.orderNumber === 999 ? "warning" : "default"}
+                    variant={params.row.orderNumber === 999 ? "outlined" : "filled"}
                     sx={{ fontWeight: 'bold' }}
                 />
             ),
