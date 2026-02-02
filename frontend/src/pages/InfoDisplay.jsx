@@ -136,6 +136,7 @@ export default function InfoDisplay() {
                             if (payload.type === 'SHOW_BOOKING_QR' && payload.data) {
                                 console.log("Received QR Broadcast:", payload.data);
                                 setBookingInfo(payload.data);
+                                setTimeLeft(60); // Reset timer to 60 seconds
                             }
                         } catch (e) {
                             console.error("Error parsing QR message", e);

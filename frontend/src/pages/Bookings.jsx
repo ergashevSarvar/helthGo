@@ -2314,7 +2314,7 @@ export default function Bookings() {
                         });
                     } catch (err) {
                         console.error("Error broadcasting to InfoDisplay", err);
-                        // Optional: show a toast only if critical, but broadcasting failure shouldn't stop flow
+                        toast.warning(t('broadcast_error') || 'InfoDisplay-ga ma\'lumot yuborishda xatolik (lekin QR kod yaratildi)');
                     }
 
                 } else {

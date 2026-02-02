@@ -1254,6 +1254,9 @@ export default function DoctorPatients() {
                 #pdf-export-temp .ql-align-right { text-align: right !important; }
                 #pdf-export-temp .ql-align-justify { text-align: justify !important; }
                 #pdf-export-temp [data-content-block] { width: 100%; box-sizing: border-box; }
+                #pdf-export-temp figure.table { width: 100% !important; margin: 0 !important; }
+                #pdf-export-temp table { width: 100% !important; border-collapse: collapse !important; border: 1px solid #000 !important; }
+                #pdf-export-temp td, #pdf-export-temp th { border: 1px solid #000 !important; padding: 4px 8px !important; }
             `;
             tempContainer.appendChild(styleEl);
             for (let i = 0; i < pageCount; i += 1) {
@@ -1272,7 +1275,15 @@ export default function DoctorPatients() {
             }
             document.body.appendChild(tempContainer);
 
-            await new Promise((r) => setTimeout(r, 200));
+            // Ensure all images (logo, QR, etc.) are loaded before capturing
+            const images = tempContainer.getElementsByTagName('img');
+            await Promise.all(Array.from(images).map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => {
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                });
+            }));
 
             const pdf = new jsPDF({
                 orientation: 'p',
@@ -1293,6 +1304,7 @@ export default function DoctorPatients() {
                     useCORS: true,
                     allowTaint: true,
                     backgroundColor: '#ffffff',
+                    display: 'block', // Ensure visible for capturing
                     logging: false,
                     imageTimeout: 0,
                 });
@@ -1317,7 +1329,7 @@ export default function DoctorPatients() {
         }
     };
 
-    const handlePrint = () => {
+    const handlePrint = async () => {
         const pageCount = previewPages.length;
         if (pageCount === 0) {
             toast.error('Chop etish uchun sahifa topilmadi', {
@@ -1358,6 +1370,16 @@ export default function DoctorPatients() {
 
             document.body.appendChild(printContainer);
 
+            // Ensure all images are loaded before printing
+            const images = printContainer.getElementsByTagName('img');
+            await Promise.all(Array.from(images).map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => {
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                });
+            }));
+
             const printStyle = document.createElement('style');
             printStyle.id = 'print-styles-doctor-patients';
             printStyle.textContent = `
@@ -1387,7 +1409,8 @@ export default function DoctorPatients() {
                     #print-container > *:last-child { page-break-after: auto !important; }
                     #print-container p { margin: 0 0 1.5mm 0 !important; line-height: 1.5 !important; }
                     #print-container [data-content-block] { padding-bottom: 40px !important; }
-                    #print-container table { width: 100% !important; border-collapse: collapse !important; margin-bottom: 10px !important; }
+                    #print-container figure.table { width: 100% !important; margin: 0 !important; }
+                    #print-container table { width: 100% !important; border-collapse: collapse !important; border: 1px solid #000 !important; margin-bottom: 10px !important; }
                     #print-container th, #print-container td { border: 1px solid #000 !important; padding: 4px 8px !important; }
                     .print-page-fallback { page-break-after: always !important; }
                     .print-page-fallback p { margin: 0 0 1.5mm 0 !important; line-height: 1.5 !important; }
@@ -2240,7 +2263,7 @@ export default function DoctorPatients() {
                                         '& p': { margin: '0 0 1.5mm 0' },
                                         '& p + p': { marginTop: 0 },
                                         '& figure.table': { width: '100%', margin: '1em 0' },
-                                        '& table': { width: '100%', borderCollapse: 'collapse', border: '1px solid #000' },
+                                        '& table': { width: '100%', borderCollapse: 'collapse', border: '1px solid #000', marginLeft: '0', marginRight: '0' },
                                         '& td, & th': { border: '1px solid #000', padding: '4px' },
                                     }}
                                     dangerouslySetInnerHTML={{ __html: reportContent || '' }}
