@@ -155,20 +155,32 @@ export default function Reports() {
     const [bookings, setBookings] = useState([]);
     const [loadingBookings, setLoadingBookings] = useState(false);
     const [dateFrom, setDateFrom] = useState(() => {
-        const today = new Date();
-        return today.toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     });
     const [dateTo, setDateTo] = useState(() => {
-        const today = new Date();
-        return today.toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     });
     const [summaryDateFrom, setSummaryDateFrom] = useState(() => {
-        const today = new Date();
-        return today.toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     });
     const [summaryDateTo, setSummaryDateTo] = useState(() => {
-        const today = new Date();
-        return today.toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     });
     const [summaryPartnerFilter, setSummaryPartnerFilter] = useState(null);
     const [summaryBookings, setSummaryBookings] = useState([]);

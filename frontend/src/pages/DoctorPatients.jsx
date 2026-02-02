@@ -86,11 +86,20 @@ export default function DoctorPatients() {
     const [doctors, setDoctors] = useState([]); // List of all doctors for admin/superadmin
     const [dateFrom, setDateFrom] = useState(() => {
         const saved = localStorage.getItem('doctorPatients_dateFrom');
-        return saved !== null ? saved : new Date().toISOString().split('T')[0];
+        if (saved !== null) return saved;
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     });
     const [dateTo, setDateTo] = useState(() => {
         // Force default to current date on refresh
-        return new Date().toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     });
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
     const [selectedBooking, setSelectedBooking] = useState(null);

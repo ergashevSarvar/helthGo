@@ -274,10 +274,13 @@ export default function Bookings() {
         }];
     }, [checkBooking]);
 
-    // Get current date in YYYY-MM-DD format
+    // Get current date in YYYY-MM-DD format (Local time)
     const getCurrentDate = () => {
-        const today = new Date();
-        return today.toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     };
 
     const [formData, setFormData] = useState({
@@ -321,18 +324,19 @@ export default function Bookings() {
 
     const [filters, setFilters] = useState(() => {
         const savedFilters = localStorage.getItem('bookingsFilters');
+        const today = getCurrentDate();
         const defaultFilters = {
             status: 'all',
-            dateFrom: getCurrentDate(),
-            dateTo: getCurrentDate(),
+            dateFrom: today,
+            dateTo: today,
             paymentType: 'all',
             statusPayment: 'all',
         };
         if (savedFilters) {
             try {
                 const parsed = JSON.parse(savedFilters);
-                // Override dateTo to current date on refresh
-                return { ...defaultFilters, ...parsed, dateTo: getCurrentDate() };
+                // Force dateTo to current local date on refresh
+                return { ...defaultFilters, ...parsed, dateTo: today };
             } catch (e) {
                 console.error('Error parsing saved filters:', e);
             }
