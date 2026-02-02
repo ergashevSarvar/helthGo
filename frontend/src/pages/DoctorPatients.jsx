@@ -2141,16 +2141,23 @@ export default function DoctorPatients() {
                                         ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
                                         : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.04) : '#ffffff',
-                                    height: '720px',
+                                    flex: 1, // Fill available space
                                     display: 'flex',
                                     flexDirection: 'column',
                                     overflow: 'hidden',
-                                    '& .ql-toolbar': {
-                                        flex: '0 0 auto',
+                                    // Make CKEditor fill the container
+                                    '& .ck-editor': {
+                                        height: '100%',
+                                        display: 'flex',
+                                        flexDirection: 'column',
                                     },
-                                    '& .ql-container': {
-                                        flex: '1 1 auto',
-                                        overflowY: 'auto',
+                                    '& .ck-editor__main': {
+                                        flex: 1,
+                                        overflow: 'hidden',
+                                    },
+                                    '& .ck-editor__editable': {
+                                        height: '100%',
+                                        overflow: 'auto',
                                     },
                                 }}
                                 onDragOver={(event) => {
@@ -2232,6 +2239,9 @@ export default function DoctorPatients() {
                                         '& .ql-align-justify': { textAlign: 'justify' },
                                         '& p': { margin: '0 0 1.5mm 0' },
                                         '& p + p': { marginTop: 0 },
+                                        '& figure.table': { width: '100%', margin: '1em 0' },
+                                        '& table': { width: '100%', borderCollapse: 'collapse', border: '1px solid #000' },
+                                        '& td, & th': { border: '1px solid #000', padding: '4px' },
                                     }}
                                     dangerouslySetInnerHTML={{ __html: reportContent || '' }}
                                 />

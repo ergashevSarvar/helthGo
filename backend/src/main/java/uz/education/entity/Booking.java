@@ -120,6 +120,9 @@ public class Booking extends AbstractAuditingEntity {
     @Column(name = "unicod", length = 20)
     private String unicod;
 
+    @Column(name = "order_number")
+    private Integer orderNumber;
+
     @Transient
     private List<BookingServiceItem> serviceItems;
 
@@ -353,5 +356,13 @@ public class Booking extends AbstractAuditingEntity {
 
     public void setUnicod(String unicod) {
         this.unicod = unicod;
+    }
+
+    public Integer getOrderNumber() {
+        return orderNumber;
+    }
+
+    public void setOrderNumber(Integer orderNumber) {
+        this.orderNumber = orderNumber;
     }
 }
