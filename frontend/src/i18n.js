@@ -1171,6 +1171,7 @@ const resources = {
             "booking_save_success": "Бронирование успешно сохранено!",
             "booking_save_error": "Ошибка при сохранении",
             "booking_delete_success": "Бронирование успешно удалено!",
+            "booking_order": "Очередь",
             "booking_delete_error": "Ошибка при удалении",
             "booking_delete_reason_label": "Причина удаления (обязательно, мин. 10 символов)",
             "booking_delete_reason_placeholder": "Укажите причину удаления бронирования...",

@@ -4665,23 +4665,9 @@ export default function Bookings() {
                                                 fontWeight: '900 !important',
                                             }
                                         }}>
-                                            Navbat - {checkBooking.orderNumber || (checkBooking.bookType === 'TG' ? 999 : '-')}
+                                            {t('booking_order')} - {checkBooking.orderNumber || (checkBooking.bookType === 'TG' ? 999 : '-')}
                                         </Typography>
                                         <Box sx={{ borderTop: '2px dashed #000', mb: 2, width: '100%' }} />
-
-                                        {/* Receipt Title */}
-                                        <Typography
-                                            variant="h6"
-                                            sx={{
-                                                textAlign: 'center',
-                                                fontWeight: 'bold',
-                                                mb: 0.5,
-                                                fontSize: '20px',
-                                                textTransform: 'uppercase'
-                                            }}
-                                        >
-                                            {t('check_title')}
-                                        </Typography>
 
                                         {/* Patient Information */}
                                         <Box sx={{ mb: 1.5, textAlign: 'left', display: 'inline-block', width: '100%' }}>
