@@ -1,188 +1,201 @@
 <!DOCTYPE html>
 <html lang="uz">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#667eea" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="format-detection" content="telephone=no" />
 
-    <meta name="description" content="Hadicha Medical – Professional tibbiy xizmatlar va sog‘liqni saqlash markazi." />
-    
-    <link rel="icon" href="%PUBLIC_URL%/logo.png" type="image/png" />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo.png" />
-    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#667eea" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="format-detection" content="telephone=no" />
 
-    <title>Hadicha Medical</title>
+  <meta name="description" content="Hadicha Medical – Professional tibbiy xizmatlar va sog‘liqni saqlash markazi." />
 
-    <!-- Telegram WebApp script – har doim birinchi bo‘lsin -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    
-    <!-- CKEditor 5 Super Build -->
-    <script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/super-build/ckeditor.js"></script>
+  <link rel="icon" href="%PUBLIC_URL%/logo.png" type="image/png" />
+  <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo.png" />
+  <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
 
-    <!-- Global stil – Telegram uchun muhim -->
-    <style>
-      /* Ekran zoom bo‘lmasin, to‘liq balandlik */
-      html, body, #root, .telegram-wrapper {
-        height: 100%;
-        height: 100dvh; /* iOS notch uchun muhim */
-        margin: 0;
-        padding: 0;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        -webkit-font-smoothing: antialiased;
-        -webkit-tap-highlight-color: transparent;
-      }
+  <title>Hadicha Medical</title>
 
-      /* Mobile devices - always allow scrolling */
-      @media (max-width: 959px) {
-        html, body, #root {
-          overflow: auto;
-          overflow-x: hidden;
-          -webkit-overflow-scrolling: touch;
-        }
-      }
+  <!-- Telegram WebApp script – har doim birinchi bo‘lsin -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-      /* Desktop - allow scrolling if content doesn't fit */
-      @media (min-width: 960px) {
-        html, body, #root {
-          overflow: auto;
-          overflow-x: hidden;
-        }
-      }
+  <!-- Global stil – Telegram uchun muhim -->
+  <style>
+    /* Ekran zoom bo‘lmasin, to‘liq balandlik */
+    html,
+    body,
+    #root,
+    .telegram-wrapper {
+      height: 100%;
+      height: 100dvh;
+      /* iOS notch uchun muhim */
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-      /* Safe area – kamera va notch uchun */
-      .telegram-page {
-        padding-top: env(safe-area-inset-top, 20px);
-        padding-bottom: env(safe-area-inset-bottom, 20px);
-        padding-left: env(safe-area-inset-left, 0);
-        padding-right: env(safe-area-inset-right, 0);
-        box-sizing: border-box;
-        height: 100%;
-        overflow-y: auto;
-        overscroll-behavior: none;
+    /* Mobile devices - always allow scrolling */
+    @media (max-width: 959px) {
+
+      html,
+      body,
+      #root {
+        overflow: auto;
+        overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
       }
+    }
 
-      /* CSS o‘zgaruvchisi – JS orqali Telegramdan olinadi */
-      :root {
-        --tg-safe-top: 44px;
+    /* Desktop - allow scrolling if content doesn't fit */
+    @media (min-width: 960px) {
+
+      html,
+      body,
+      #root {
+        overflow: auto;
+        overflow-x: hidden;
       }
+    }
 
-      /* 24-soat formatini majburlash */
-      input[type="time"] {
-        color-scheme: light;
-      }
-      input[type="time"]::-webkit-datetime-edit-ampm-field {
-        display: none !important;
-      }
-      input[type="time"]::-webkit-calendar-picker-indicator {
-        opacity: 0.7;
-        cursor: pointer;
-      }
-      input[type="time"]::-webkit-calendar-picker-indicator:hover {
-        opacity: 1;
-      }
-    </style>
-  </head>
+    /* Safe area – kamera va notch uchun */
+    .telegram-page {
+      padding-top: env(safe-area-inset-top, 20px);
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+      padding-left: env(safe-area-inset-left, 0);
+      padding-right: env(safe-area-inset-right, 0);
+      box-sizing: border-box;
+      height: 100%;
+      overflow-y: auto;
+      overscroll-behavior: none;
+      -webkit-overflow-scrolling: touch;
+    }
 
-  <body>
-    <noscript>
-      <div style="text-align:center;padding:40px;font-family:system-ui;">
-        <h2>JavaScript o‘chirilgan</h2>
-        <p>Iltimos, JavaScriptni yoqing va sahifani qayta yuklang.</p>
-      </div>
-    </noscript>
+    /* CSS o‘zgaruvchisi – JS orqali Telegramdan olinadi */
+    :root {
+      --tg-safe-top: 44px;
+    }
 
-    <div id="root"></div>
+    /* 24-soat formatini majburlash */
+    input[type="time"] {
+      color-scheme: light;
+    }
 
-    <!-- TELEGRAM MOCK – faqat localhostda ishlaydi (development) -->
-    <script>
-      // Faqat localhostda Telegram WebApp yo‘q bo‘lsa – mock yaratamiz
-      if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
-        console.log("Telegram WebApp MOCK faollashtirildi (development)");
+    input[type="time"]::-webkit-datetime-edit-ampm-field {
+      display: none !important;
+    }
 
-        window.Telegram = window.Telegram || {};
-        window.Telegram.WebApp = {
-          initData: "",
-          initDataUnsafe: {
-            user: {
-              id: 777777777,
-              first_name: "Test",
-              last_name: "Foydalanuvchi",
-              username: "testuser",
-              language_code: "uz",
-              is_premium: true
-            },
-            chat: { id: 1, type: "private" },
-            start_param: ""
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      opacity: 0.7;
+      cursor: pointer;
+    }
+
+    input[type="time"]::-webkit-calendar-picker-indicator:hover {
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body>
+  <noscript>
+    <div style="text-align:center;padding:40px;font-family:system-ui;">
+      <h2>JavaScript o‘chirilgan</h2>
+      <p>Iltimos, JavaScriptni yoqing va sahifani qayta yuklang.</p>
+    </div>
+  </noscript>
+
+  <div id="root"></div>
+
+  <!-- TELEGRAM MOCK – faqat localhostda ishlaydi (development) -->
+  <script>
+    // Faqat localhostda Telegram WebApp yo‘q bo‘lsa – mock yaratamiz
+    if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+      console.log("Telegram WebApp MOCK faollashtirildi (development)");
+
+      window.Telegram = window.Telegram || {};
+      window.Telegram.WebApp = {
+        initData: "",
+        initDataUnsafe: {
+          user: {
+            id: 777777777,
+            first_name: "Test",
+            last_name: "Foydalanuvchi",
+            username: "testuser",
+            language_code: "uz",
+            is_premium: true
           },
-          themeParams: {
-            bg_color: "#ffffff",
-            text_color: "#000000",
-            hint_color: "#999999",
-            link_color: "#0077ff",
-            button_color: "#0077ff",
-            button_text_color: "#ffffff"
-          },
-          version: "7.8",
-          platform: "ios",
-          isExpanded: true,
+          chat: { id: 1, type: "private" },
+          start_param: ""
+        },
+        themeParams: {
+          bg_color: "#ffffff",
+          text_color: "#000000",
+          hint_color: "#999999",
+          link_color: "#0077ff",
+          button_color: "#0077ff",
+          button_text_color: "#ffffff"
+        },
+        version: "7.8",
+        platform: "ios",
+        isExpanded: true,
 
-          // Asosiy metodlar
-          ready: () => console.log("WebApp ready (mock)"),
-          expand: () => {
-            document.documentElement.style.setProperty('--tg-safe-top', '44px');
-            console.log("WebApp expanded (mock)");
-          },
-          close: () => console.log("WebApp closed (mock)"),
-          showAlert: (msg) => alert("Mock Alert: " + msg),
+        // Asosiy metodlar
+        ready: () => console.log("WebApp ready (mock)"),
+        expand: () => {
+          document.documentElement.style.setProperty('--tg-safe-top', '44px');
+          console.log("WebApp expanded (mock)");
+        },
+        close: () => console.log("WebApp closed (mock)"),
+        showAlert: (msg) => alert("Mock Alert: " + msg),
 
-          // BackButton
-          BackButton: {
-            isVisible: false,
-            show: () => console.log("BackButton shown (mock)"),
-            hide: () => console.log("BackButton hidden (mock)"),
-            onClick: (cb) => { window._backHandler = cb; },
-            offClick: () => { delete window._backHandler; }
-          },
+        // BackButton
+        BackButton: {
+          isVisible: false,
+          show: () => console.log("BackButton shown (mock)"),
+          hide: () => console.log("BackButton hidden (mock)"),
+          onClick: (cb) => { window._backHandler = cb; },
+          offClick: () => { delete window._backHandler; }
+        },
 
-          // Safe area fallback
-          safeAreaInsets: { top: 44, bottom: 34, left: 0, right: 0 },
-          viewportHeight: window.innerHeight,
-          viewportStableHeight: window.innerHeight
-        };
+        // Safe area fallback
+        safeAreaInsets: { top: 44, bottom: 34, left: 0, right: 0 },
+        viewportHeight: window.innerHeight,
+        viewportStableHeight: window.innerHeight
+      };
 
-        // Mock expand avtomatik
-        setTimeout(() => window.Telegram.WebApp.expand(), 100);
+      // Mock expand avtomatik
+      setTimeout(() => window.Telegram.WebApp.expand(), 100);
+    }
+  </script>
+
+  <!-- Productionda real Telegram WebApp avtomatik ishlaydi -->
+  <script>
+    // Real Telegram WebApp tayyor bo‘lganda – safe area va expand
+    document.addEventListener("DOMContentLoaded", () => {
+      const tg = window.Telegram?.WebApp;
+      if (!tg) return;
+
+      tg.ready();
+
+      // Safe area top aniqlash
+      let safeTop = tg.safeAreaInsets?.top || 0;
+      if (!safeTop && tg.viewportStableHeight && tg.viewportHeight) {
+        const diff = tg.viewportStableHeight - tg.viewportHeight;
+        if (diff > 20 && diff < 150) safeTop = diff;
       }
-    </script>
+      if (!safeTop) safeTop = 44;
 
-    <!-- Productionda real Telegram WebApp avtomatik ishlaydi -->
-    <script>
-      // Real Telegram WebApp tayyor bo‘lganda – safe area va expand
-      document.addEventListener("DOMContentLoaded", () => {
-        const tg = window.Telegram?.WebApp;
-        if (!tg) return;
+      document.documentElement.style.setProperty('--tg-safe-top', safeTop + 'px');
+      console.log("Telegram safe-top:", safeTop + "px");
 
-        tg.ready();
+      // To‘liq ekran ochish
+      tg.expand();
+    });
+  </script>
+</body>
 
-        // Safe area top aniqlash
-        let safeTop = tg.safeAreaInsets?.top || 0;
-        if (!safeTop && tg.viewportStableHeight && tg.viewportHeight) {
-          const diff = tg.viewportStableHeight - tg.viewportHeight;
-          if (diff > 20 && diff < 150) safeTop = diff;
-        }
-        if (!safeTop) safeTop = 44;
-
-        document.documentElement.style.setProperty('--tg-safe-top', safeTop + 'px');
-        console.log("Telegram safe-top:", safeTop + "px");
-
-        // To‘liq ekran ochish
-        tg.expand();
-      });
-    </script>
-  </body>
 </html>

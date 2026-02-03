@@ -42,7 +42,7 @@ import {
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { CKEditor } from '@ckeditor/ckeditor5-react';
-// import ClassicEditor from '@ckeditor/ckeditor5-build-classic'; // Removed to avoid duplication with CDN Super Build
+import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
 import { QRCodeSVG } from 'qrcode.react';
 import logoImage from '../assets/logo_main.png';
 import * as mammoth from 'mammoth/mammoth.browser';
@@ -2293,35 +2293,16 @@ export default function DoctorPatients() {
                                 }}
                             >
                                 <CKEditor
-                                    editor={window.CKEDITOR?.ClassicEditor}
-                                    data={reportContent}
-                                    onChange={(event, editor) => {
-                                        const data = editor.getData();
-                                        setReportContent(data);
-                                    }}
+                                    editor={ClassicEditor}
+                                    data={currentBookingData.treatmentDescription || ''}
                                     config={{
-                                        // Use removePlugins to exclude unwanted features from Super Build
-                                        // But KEEP essential formatting plugins: Bold, Italic, Underline, Table, Alignment, Heading, Font, etc.
-                                        removePlugins: [
-                                            'CKBox', 'CKFinder', 'EasyImage', 'RealTimeCollaborativeComments',
-                                            'RealTimeCollaborativeTrackChanges', 'RealTimeCollaborativeRevisionHistory',
-                                            'PresenceList', 'Comments', 'TrackChanges', 'RevisionHistory', 'Pagination',
-                                            'WProofreader', 'MathType', 'SlashCommand', 'Template', 'DocumentOutline',
-                                            'FormatPainter', 'TableOfContents', 'PasteFromOfficeEnhanced', 'CaseChange',
-                                            'AIAssistant', 'OpenAIAssistant', 'MultiLevelList', 'Mention', 'Emoji', 'Style',
-                                            'WordCount', 'SourceEditing'
+                                        toolbar: [
+                                            'heading', '|',
+                                            'bold', 'italic', 'underline', 'strikethrough', '|',
+                                            'bulletedList', 'numberedList', '|',
+                                            'alignment', 'insertTable', '|',
+                                            'undo', 'redo'
                                         ],
-                                        toolbar: {
-                                            items: [
-                                                'heading', '|',
-                                                'bold', 'italic', 'underline', 'strikethrough', 'removeFormat', '|',
-                                                'bulletedList', 'numberedList', '|',
-                                                'alignment', '|',
-                                                'insertTable', '|',
-                                                'undo', 'redo'
-                                            ],
-                                            shouldNotGroupWhenFull: true
-                                        },
                                         heading: {
                                             options: [
                                                 { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
