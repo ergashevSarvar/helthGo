@@ -274,10 +274,13 @@ export default function Bookings() {
         }];
     }, [checkBooking]);
 
-    // Get current date in YYYY-MM-DD format
+    // Get current date in YYYY-MM-DD format (Local time)
     const getCurrentDate = () => {
-        const today = new Date();
-        return today.toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     };
 
     const [formData, setFormData] = useState({
@@ -321,18 +324,19 @@ export default function Bookings() {
 
     const [filters, setFilters] = useState(() => {
         const savedFilters = localStorage.getItem('bookingsFilters');
+        const today = getCurrentDate();
         const defaultFilters = {
             status: 'all',
-            dateFrom: getCurrentDate(),
-            dateTo: getCurrentDate(),
+            dateFrom: today,
+            dateTo: today,
             paymentType: 'all',
             statusPayment: 'all',
         };
         if (savedFilters) {
             try {
                 const parsed = JSON.parse(savedFilters);
-                // Override dateTo to current date on refresh
-                return { ...defaultFilters, ...parsed, dateTo: getCurrentDate() };
+                // Force dateTo to current local date on refresh
+                return { ...defaultFilters, ...parsed, dateTo: today };
             } catch (e) {
                 console.error('Error parsing saved filters:', e);
             }
@@ -2308,35 +2312,13 @@ export default function Bookings() {
 
                     // Broadcast to InfoDisplay
                     try {
-                        const channel = new BroadcastChannel('info_display_channel');
-
-                        // Helper to safely get names
-                        const pName = (() => {
-                            const p = patients.find(pt => pt.id === booking.patientId);
-                            if (!p) return 'Noma\'lum';
-                            return [p.lastname, p.firstname, p.middlename].filter(Boolean).join(' ');
-                        })();
-
-                        const dName = (() => {
-                            const d = doctors.find(doc => String(doc.id) === String(booking.doctorId));
-                            if (!d) return 'Noma\'lum';
-                            return [d.lastname, d.firstname, d.middlename].filter(Boolean).join(' ');
-                        })();
-
-                        channel.postMessage({
-                            type: 'SHOW_BOOKING_QR',
-                            data: {
-                                id: booking.id,
-                                patientName: pName,
-                                doctorName: dName,
-                                startTime: booking.startTime,
-                                qrUrl: paymentUrl,
-                                price: booking.price
-                            }
+                        await api.post('/api/booking/broadcast-qr', {
+                            bookingId: booking.id,
+                            qrUrl: paymentUrl
                         });
-                        // channel.close(); // Keep open for a bit? No need, message sent.
                     } catch (err) {
                         console.error("Error broadcasting to InfoDisplay", err);
+                        toast.warning(t('broadcast_error') || 'InfoDisplay-ga ma\'lumot yuborishda xatolik (lekin QR kod yaratildi)');
                     }
 
                 } else {
@@ -2368,8 +2350,33 @@ export default function Bookings() {
         setQrCodeUrl('');
     };
 
-    const handleCheckClick = (booking) => {
-        setCheckBooking(booking);
+    const handleCheckClick = async (booking) => {
+        let currentBooking = booking;
+
+        // If order number is 999 (online placeholder), activate it to get real queue number
+        if (booking && booking.orderNumber === 999) {
+            // Check if payment is made
+            if (booking.statusPayment !== 1) {
+                toast.error("Bemor tomonidan to'lov amalga oshirilmagan");
+                return;
+            }
+
+            try {
+                const response = await api.post('/api/booking/activate', { id: booking.id });
+                if (response.data.resultCode === 0 && response.data.data) {
+                    currentBooking = response.data.data;
+                    // Update the local list to reflect the new number
+                    setFilteredBookings(prev =>
+                        prev.map(b => b.id === currentBooking.id ? currentBooking : b)
+                    );
+                    toast.success('Navbat raqami yangilandi: ' + currentBooking.orderNumber);
+                }
+            } catch (error) {
+                console.error("Error activating booking:", error);
+            }
+        }
+
+        setCheckBooking(currentBooking);
         setCheckDialogOpen(true);
     };
 
@@ -2451,8 +2458,23 @@ export default function Bookings() {
             valueGetter: (params) => getDoctorName(params.row.doctorId),
         },
         {
-            field: 'startTime',
-            headerName: t('booking_start_time'),
+            field: 'orderNumber',
+            headerName: t('booking_order'),
+            flex: 0.6,
+            minWidth: 80,
+            renderCell: (params) => (
+                <Chip
+                    label={params.row.orderNumber || '-'}
+                    size="small"
+                    color={params.row.orderNumber === 999 ? "warning" : "default"}
+                    variant={params.row.orderNumber === 999 ? "outlined" : "filled"}
+                    sx={{ fontWeight: 'bold' }}
+                />
+            ),
+        },
+        {
+            field: 'insTime',
+            headerName: 'Yaratilgan vaqt',
             flex: 1,
             minWidth: 150,
             renderCell: (params) => (
@@ -4003,6 +4025,7 @@ export default function Bookings() {
                         <TableHead>
                             <TableRow>
                                 <TableCell sx={{ fontWeight: 600 }}>№</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>Navbat</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Xizmat turi</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Narxi</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>Shifokor</TableCell>
@@ -4028,6 +4051,11 @@ export default function Bookings() {
                                 selectedServiceRows.map((row, index) => (
                                     <TableRow key={row.id}>
                                         <TableCell>{index + 1}</TableCell>
+                                        <TableCell>
+                                            <Typography variant="body2" fontWeight="bold" color="primary">
+                                                {selectedBooking?.orderNumber || (formData.bookType === 'TG' ? 999 : '-')}
+                                            </Typography>
+                                        </TableCell>
                                         <TableCell sx={{ minWidth: 300 }}>
                                             {isSuperAdmin && !isViewMode ? (
                                                 <Autocomplete
@@ -4631,28 +4659,25 @@ export default function Bookings() {
                                             />
                                         </Box>
 
-
-
-                                        {/* Receipt Title */}
-                                        <Typography
-                                            variant="h6"
-                                            sx={{
-                                                textAlign: 'center',
-                                                fontWeight: 'bold',
-                                                mb: 0.5,
-                                                fontSize: '20px',
-                                                textTransform: 'uppercase'
-                                            }}
-                                        >
-                                            {t('check_title')}
+                                        {/* Navbat info */}
+                                        <Typography variant="h4" sx={{
+                                            textAlign: 'center',
+                                            fontWeight: '900',
+                                            mb: 1,
+                                            mt: 1,
+                                            fontSize: '24px',
+                                            '@media print': {
+                                                fontSize: '28px !important',
+                                                fontWeight: '900 !important',
+                                            }
+                                        }}>
+                                            {t('booking_order')} - {checkBooking.orderNumber || (checkBooking.bookType === 'TG' ? 999 : '-')}
                                         </Typography>
+                                        <Box sx={{ borderTop: '2px dashed #000', mb: 2, width: '100%' }} />
 
                                         {/* Patient Information */}
                                         <Box sx={{ mb: 1.5, textAlign: 'left', display: 'inline-block', width: '100%' }}>
-                                            {/* Identificator */}
-                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('queue_table_identifier')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{checkBooking.unicod || '---'}</Box>
-                                            </Typography>
+                                            {/* Identificator removed */}
 
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientName(checkBooking.patientId)}</Box>

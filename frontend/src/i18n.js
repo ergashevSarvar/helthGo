@@ -9,6 +9,7 @@ const resources = {
         translation: {
             // Dashboard
             "dashboard": "Бош саҳифа",
+            "pdf_loading": "Юкланмоқда...",
             "welcome": "Хуш келибсиз",
             "search": "Қидириш...",
 
@@ -310,6 +311,11 @@ const resources = {
             "sum": "сўм",
             "ta": "та",
             "description": "Тавсиф",
+            "jami_hamkor_ulushi": "Жами ҳамкор улуши",
+            "jami_yuborilgan_bemorlar_soni": "Жами юборилган беморлар сони",
+            "jami_koringan_bemorlar_soni": "Жами кўрилган беморлар сони",
+            "doctor_share_total": "Жами доктор улуши",
+            "seen_patients_total": "Кўрилган беморлар жами",
             // Statistics Info
             "total_revenue_info": "Бу статистика тиббий марказ томонидан ундирилган жами даромадни кўрсатади. Барча тўловлар (нақд, карта, электрон) жамланган.",
             "cash_revenue_info": "Бу статистика нақд пул орқали ундирилган даромадни кўрсатади. Барча нақд тўловлар жамланган.",
@@ -422,6 +428,8 @@ const resources = {
             "booking_save_success": "Брон маълумотлари муваффақиятли сақланди!",
             "booking_save_error": "Сақлашда хатолик юз берди",
             "booking_delete_success": "Брон муваффақиятли ўчирилди!",
+            "booking_order": "Навбат",
+            "ta": "та",
             "booking_delete_error": "Ўчиришда хатолик юз берди",
             "booking_delete_reason_label": "Ўчириш сабаби (мажбурий, камида 10 белги)",
             "booking_delete_reason_placeholder": "Ўчириш сабабини киритинг...",
@@ -754,6 +762,7 @@ const resources = {
     },
     ru: {
         translation: {
+            "pdf_loading": "Загрузка...",
             // Dashboard
             "dashboard": "Главная",
             "welcome": "Добро пожаловать",
@@ -1036,6 +1045,11 @@ const resources = {
             "sum": "сум",
             "ta": "шт",
             "description": "Описание",
+            "jami_hamkor_ulushi": "Общая доля партнера",
+            "jami_yuborilgan_bemorlar_soni": "Всего направленных пациентов",
+            "jami_koringan_bemorlar_soni": "Всего осмотренных пациентов",
+            "doctor_share_total": "Общая доля врача",
+            "seen_patients_total": "Всего осмотренных пациентов",
             // Statistics Info
             "total_revenue_info": "Эта статистика показывает общий доход, полученный медицинским центром. Учитываются все платежи (наличные, карта, электронные).",
             "cash_revenue_info": "Эта статистика показывает доход, полученный наличными деньгами. Учитываются все наличные платежи.",
@@ -1157,6 +1171,7 @@ const resources = {
             "booking_save_success": "Бронирование успешно сохранено!",
             "booking_save_error": "Ошибка при сохранении",
             "booking_delete_success": "Бронирование успешно удалено!",
+            "booking_order": "Очередь",
             "booking_delete_error": "Ошибка при удалении",
             "booking_delete_reason_label": "Причина удаления (обязательно, мин. 10 символов)",
             "booking_delete_reason_placeholder": "Укажите причину удаления бронирования...",

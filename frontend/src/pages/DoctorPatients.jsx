@@ -41,8 +41,8 @@ import {
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import ReactQuill from 'react-quill';
-import 'react-quill/dist/quill.snow.css';
+import { CKEditor } from '@ckeditor/ckeditor5-react';
+import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
 import { QRCodeSVG } from 'qrcode.react';
 import logoImage from '../assets/logo_main.png';
 import * as mammoth from 'mammoth/mammoth.browser';
@@ -86,11 +86,20 @@ export default function DoctorPatients() {
     const [doctors, setDoctors] = useState([]); // List of all doctors for admin/superadmin
     const [dateFrom, setDateFrom] = useState(() => {
         const saved = localStorage.getItem('doctorPatients_dateFrom');
-        return saved !== null ? saved : new Date().toISOString().split('T')[0];
+        if (saved !== null) return saved;
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     });
     const [dateTo, setDateTo] = useState(() => {
         // Force default to current date on refresh
-        return new Date().toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     });
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
     const [selectedBooking, setSelectedBooking] = useState(null);
@@ -117,6 +126,8 @@ export default function DoctorPatients() {
     const { t, i18n } = useTranslation();
     const wordInputRef = useRef(null);
     const previewPageRefs = useRef([]);
+    const [previewPages, setPreviewPages] = useState([]);
+    const [isPdfLoading, setIsPdfLoading] = useState(false);
 
 
     useEffect(() => {
@@ -1102,45 +1113,7 @@ export default function DoctorPatients() {
 
     // A4 sahifaga sig'adigan hajm: paragraf chegarasida bo'linadi, matn kesilmasin (Word kabi)
     // Footer dan 30–40px qolganda keyingi sahifa — maxBlocks/maxChars shunga mos (footerga yopishmasin)
-    const splitContentIntoPages = (html, maxChars = 3600) => {
-        if (!html) return [''];
 
-        // Create a temporary container to parse HTML
-        const container = document.createElement('div');
-        container.innerHTML = html;
-        const children = Array.from(container.children);
-
-        if (children.length === 0) {
-            // It might be just text without top-level tags
-            return [html];
-        }
-
-        const pages = [];
-        let currentPageContent = '';
-        let currentPageChars = 0;
-
-        children.forEach((child) => {
-            const childHtml = child.outerHTML;
-            const childChars = childHtml.length;
-
-            if (currentPageChars + childChars > maxChars && currentPageContent !== '') {
-                pages.push(currentPageContent);
-                currentPageContent = childHtml;
-                currentPageChars = childChars;
-            } else {
-                currentPageContent += childHtml;
-                currentPageChars += childChars;
-            }
-        });
-
-        if (currentPageContent) {
-            pages.push(currentPageContent);
-        }
-
-        return pages.length ? pages : [''];
-    };
-
-    const previewPages = useMemo(() => splitContentIntoPages(reportContent), [reportContent]);
 
     const handleSaveReport = async () => {
         if (!reportBooking) return;
@@ -1221,13 +1194,130 @@ export default function DoctorPatients() {
         }
     };
 
+    // PDF sahifalarini bo'lish logikasi
+    useEffect(() => {
+        if (!reportContent) {
+            setPreviewPages([]);
+            return;
+        }
+
+        const splitContent = async () => {
+            // Vaqtinchalik o'lchov konteyneri yaratish
+            const measureContainer = document.createElement('div');
+            measureContainer.style.width = '210mm'; // A4 width
+            measureContainer.style.visibility = 'hidden';
+            measureContainer.style.position = 'absolute';
+            measureContainer.style.left = '-9999px';
+            measureContainer.style.top = '0';
+            measureContainer.style.background = 'white';
+            measureContainer.style.fontFamily = 'Times New Roman, serif';
+            measureContainer.style.fontSize = '12px';
+            measureContainer.style.lineHeight = '1.5';
+            measureContainer.style.padding = '20mm'; // Page padding
+            measureContainer.style.boxSizing = 'border-box';
+
+            // CKEditor content style larni qo'llash
+            const style = document.createElement('style');
+            style.textContent = `
+                .measure-content p { margin: 0 0 1.5mm 0; }
+                .measure-content table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+                .measure-content td, .measure-content th { border: 1px solid #000; padding: 4px 8px; }
+                .measure-content img { max-width: 100%; height: auto; }
+            `;
+            measureContainer.appendChild(style);
+
+            // Contentni parse qilish
+            const contentWrapper = document.createElement('div');
+            contentWrapper.className = 'measure-content';
+            contentWrapper.innerHTML = reportContent;
+            measureContainer.appendChild(contentWrapper);
+
+            document.body.appendChild(measureContainer);
+
+            // Images yuklanishini kutish
+            const images = measureContainer.getElementsByTagName('img');
+            await Promise.all(Array.from(images).map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => {
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                });
+            }));
+
+            const pages = [];
+            let currentPageContent = document.createElement('div');
+            // A4 balandligi 297mm. Padding 20mm tepa/past, footer ~40px. 
+            // Pixels: 297mm * 3.78 ~= 1122px. 
+            // Header height logic handled separately in render, but for splitting we need only content space.
+            // Page 1 space: 1122 - 75(top) - 75(bottom) - 150(header) = ~820px
+            // Page N space: 1122 - 75(top) - 75(bottom) = ~970px
+
+            const MAX_HEIGHT_PAGE_1 = 800; // pixels safe limit
+            const MAX_HEIGHT_PAGE_N = 950; // pixels safe limit
+
+            let currentMaxHeight = MAX_HEIGHT_PAGE_1;
+
+            // Child node larni aylanib chiqamiz
+            const childNodes = Array.from(contentWrapper.childNodes);
+
+            for (let i = 0; i < childNodes.length; i++) {
+                const node = childNodes[i];
+                const nodeClone = node.cloneNode(true);
+
+                // Elementni vaqtincha qo'shib balandligini o'lchash
+                currentPageContent.appendChild(nodeClone);
+
+                // Measure current page height
+                const pageWrapper = document.createElement('div');
+                pageWrapper.className = 'measure-content';
+                pageWrapper.appendChild(currentPageContent.cloneNode(true));
+                measureContainer.innerHTML = ''; // Clear container
+                measureContainer.appendChild(style.cloneNode(true));
+                measureContainer.appendChild(pageWrapper);
+
+                const height = pageWrapper.offsetHeight;
+
+                if (height > currentMaxHeight && currentPageContent.childNodes.length > 1) {
+                    // Agar sig'masa, oxirgi elementni olib tashlaymiz
+                    currentPageContent.removeChild(currentPageContent.lastChild);
+                    pages.push(currentPageContent.innerHTML);
+
+                    // Yangi sahifa
+                    currentMaxHeight = MAX_HEIGHT_PAGE_N;
+                    currentPageContent = document.createElement('div');
+                    currentPageContent.appendChild(node.cloneNode(true));
+                } else if (height > currentMaxHeight && currentPageContent.childNodes.length === 1) {
+                    // Agar bitta elementning o'zi sig'masa, baribir qo'shamiz (overflow bo'lsa ham)
+                    pages.push(currentPageContent.innerHTML);
+                    currentMaxHeight = MAX_HEIGHT_PAGE_N;
+                    currentPageContent = document.createElement('div');
+                }
+            }
+
+            if (currentPageContent.childNodes.length > 0) {
+                pages.push(currentPageContent.innerHTML);
+            }
+
+            setPreviewPages(pages);
+
+            if (measureContainer.parentNode) {
+                measureContainer.parentNode.removeChild(measureContainer);
+            }
+        };
+
+        const timeoutId = setTimeout(splitContent, 100);
+        return () => clearTimeout(timeoutId);
+    }, [reportContent]);
+
     const handleExportPdf = async () => {
+        setIsPdfLoading(true);
         const pageCount = previewPages.length;
         if (pageCount === 0) {
             toast.error('PDF tayyorlash uchun sahifa topilmadi', {
                 position: 'top-right',
                 autoClose: 3000,
             });
+            setIsPdfLoading(false);
             return;
         }
         try {
@@ -1254,6 +1344,9 @@ export default function DoctorPatients() {
                 #pdf-export-temp .ql-align-right { text-align: right !important; }
                 #pdf-export-temp .ql-align-justify { text-align: justify !important; }
                 #pdf-export-temp [data-content-block] { width: 100%; box-sizing: border-box; }
+                #pdf-export-temp figure.table { width: 100% !important; margin: 0 !important; }
+                #pdf-export-temp table { width: 100% !important; border-collapse: collapse !important; border: 1px solid #000 !important; }
+                #pdf-export-temp td, #pdf-export-temp th { border: 1px solid #000 !important; padding: 4px 8px !important; }
             `;
             tempContainer.appendChild(styleEl);
             for (let i = 0; i < pageCount; i += 1) {
@@ -1272,7 +1365,15 @@ export default function DoctorPatients() {
             }
             document.body.appendChild(tempContainer);
 
-            await new Promise((r) => setTimeout(r, 200));
+            // Ensure all images (logo, QR, etc.) are loaded before capturing
+            const images = tempContainer.getElementsByTagName('img');
+            await Promise.all(Array.from(images).map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => {
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                });
+            }));
 
             const pdf = new jsPDF({
                 orientation: 'p',
@@ -1293,14 +1394,20 @@ export default function DoctorPatients() {
                     useCORS: true,
                     allowTaint: true,
                     backgroundColor: '#ffffff',
+                    display: 'block', // Ensure visible for capturing
                     logging: false,
                     imageTimeout: 0,
                 });
                 const imgData = canvas.toDataURL('image/jpeg', jpegQuality);
+                // Calculate height to maintain aspect ratio (prevent stretching)
+                const imgWidth = canvas.width;
+                const imgHeight = canvas.height;
+                const pdfHeight = (imgHeight * 210) / imgWidth;
+
                 if (pageIndex > 0) {
                     pdf.addPage();
                 }
-                pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+                pdf.addImage(imgData, 'JPEG', 0, 0, 210, pdfHeight, undefined, 'FAST');
                 pageIndex += 1;
             }
 
@@ -1314,10 +1421,12 @@ export default function DoctorPatients() {
                 position: 'top-right',
                 autoClose: 3000,
             });
+        } finally {
+            setIsPdfLoading(false);
         }
     };
 
-    const handlePrint = () => {
+    const handlePrint = async () => {
         const pageCount = previewPages.length;
         if (pageCount === 0) {
             toast.error('Chop etish uchun sahifa topilmadi', {
@@ -1327,7 +1436,7 @@ export default function DoctorPatients() {
             return;
         }
 
-        const doPrint = () => {
+        const doPrint = async () => {
             const printContainer = document.createElement('div');
             printContainer.id = 'print-container';
             printContainer.style.position = 'absolute';
@@ -1358,6 +1467,16 @@ export default function DoctorPatients() {
 
             document.body.appendChild(printContainer);
 
+            // Ensure all images are loaded before printing
+            const images = printContainer.getElementsByTagName('img');
+            await Promise.all(Array.from(images).map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => {
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                });
+            }));
+
             const printStyle = document.createElement('style');
             printStyle.id = 'print-styles-doctor-patients';
             printStyle.textContent = `
@@ -1387,7 +1506,8 @@ export default function DoctorPatients() {
                     #print-container > *:last-child { page-break-after: auto !important; }
                     #print-container p { margin: 0 0 1.5mm 0 !important; line-height: 1.5 !important; }
                     #print-container [data-content-block] { padding-bottom: 40px !important; }
-                    #print-container table { width: 100% !important; border-collapse: collapse !important; margin-bottom: 10px !important; }
+                    #print-container figure.table { width: 100% !important; margin: 0 !important; }
+                    #print-container table { width: 100% !important; border-collapse: collapse !important; border: 1px solid #000 !important; margin-bottom: 10px !important; }
                     #print-container th, #print-container td { border: 1px solid #000 !important; padding: 4px 8px !important; }
                     .print-page-fallback { page-break-after: always !important; }
                     .print-page-fallback p { margin: 0 0 1.5mm 0 !important; line-height: 1.5 !important; }
@@ -2067,6 +2187,8 @@ export default function DoctorPatients() {
                             <Button
                                 variant="outlined"
                                 onClick={handleExportPdf}
+                                disabled={isPdfLoading}
+                                startIcon={isPdfLoading ? <CircularProgress size={20} color="inherit" /> : null}
                                 sx={{
                                     borderRadius: '8px',
                                     textTransform: 'none',
@@ -2074,7 +2196,7 @@ export default function DoctorPatients() {
                                     px: 2,
                                 }}
                             >
-                                {t('report_pdf_download') || 'PDF yuklab olish'}
+                                {isPdfLoading ? (t('pdf_loading') || 'Loading...') : (t('report_pdf_download') || 'PDF yuklab olish')}
                             </Button>
                             <Button
                                 variant="outlined"
@@ -2141,16 +2263,23 @@ export default function DoctorPatients() {
                                         ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
                                         : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.04) : '#ffffff',
-                                    height: '720px',
+                                    flex: 1, // Fill available space
                                     display: 'flex',
                                     flexDirection: 'column',
                                     overflow: 'hidden',
-                                    '& .ql-toolbar': {
-                                        flex: '0 0 auto',
+                                    // Make CKEditor fill the container
+                                    '& .ck-editor': {
+                                        height: '100%',
+                                        display: 'flex',
+                                        flexDirection: 'column',
                                     },
-                                    '& .ql-container': {
-                                        flex: '1 1 auto',
-                                        overflowY: 'auto',
+                                    '& .ck-editor__main': {
+                                        flex: 1,
+                                        overflow: 'hidden',
+                                    },
+                                    '& .ck-editor__editable': {
+                                        height: '100%',
+                                        overflow: 'auto',
                                     },
                                 }}
                                 onDragOver={(event) => {
@@ -2163,14 +2292,75 @@ export default function DoctorPatients() {
                                     handleWordFileChange({ target: { files: [file] } });
                                 }}
                             >
-                                <ReactQuill
-                                    theme="snow"
-                                    value={reportContent}
-                                    onChange={setReportContent}
-                                    readOnly={isReadOnly}
-                                    modules={quillModules}
-                                    formats={quillFormats}
-                                    style={{ height: '100%' }}
+                                <CKEditor
+                                    editor={ClassicEditor}
+                                    data={reportContent || ''}
+                                    config={{
+                                        toolbar: [
+                                            'heading', '|',
+                                            'bold', 'italic', 'underline', 'strikethrough', '|',
+                                            'bulletedList', 'numberedList', '|',
+                                            'alignment', 'insertTable', '|',
+                                            'undo', 'redo'
+                                        ],
+                                        heading: {
+                                            options: [
+                                                { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
+                                                { model: 'heading1', view: 'h1', title: 'Heading 1', class: 'ck-heading_heading1' },
+                                                { model: 'heading2', view: 'h2', title: 'Heading 2', class: 'ck-heading_heading2' },
+                                                { model: 'heading3', view: 'h3', title: 'Heading 3', class: 'ck-heading_heading3' }
+                                            ]
+                                        },
+                                        placeholder: "Xulosa matnini kiriting...",
+                                        table: {
+                                            contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties']
+                                        },
+                                        fontFamily: {
+                                            options: [
+                                                'default',
+                                                'Arial, Helvetica, sans-serif',
+                                                'Courier New, Courier, monospace',
+                                                'Georgia, serif',
+                                                'Lucida Sans Unicode, Lucida Grande, sans-serif',
+                                                'Tahoma, Geneva, sans-serif',
+                                                'Times New Roman, Times, serif',
+                                                'Trebuchet MS, Helvetica, sans-serif',
+                                                'Verdana, Geneva, sans-serif'
+                                            ],
+                                            supportAllValues: true
+                                        },
+                                        fontSize: {
+                                            options: [10, 12, 14, 'default', 18, 20, 22],
+                                            supportAllValues: true
+                                        },
+                                        htmlSupport: {
+                                            allow: [
+                                                {
+                                                    name: /.*/,
+                                                    attributes: true,
+                                                    classes: true,
+                                                    styles: true
+                                                }
+                                            ]
+                                        },
+                                        link: {
+                                            decorators: {
+                                                openInNewTab: {
+                                                    mode: 'manual',
+                                                    label: 'Open in a new tab',
+                                                    defaultValue: true,
+                                                    attributes: {
+                                                        target: '_blank',
+                                                        rel: 'noopener noreferrer'
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }}
+                                    onChange={(event, editor) => {
+                                        const data = editor.getData();
+                                        setReportContent(data);
+                                    }}
                                 />
                             </Paper>
                         </Box>
@@ -2218,6 +2408,9 @@ export default function DoctorPatients() {
                                         '& .ql-align-justify': { textAlign: 'justify' },
                                         '& p': { margin: '0 0 1.5mm 0' },
                                         '& p + p': { marginTop: 0 },
+                                        '& figure.table': { width: '100%', margin: '1em 0' },
+                                        '& table': { width: '100%', borderCollapse: 'collapse', border: '1px solid #000', marginLeft: '0', marginRight: '0' },
+                                        '& td, & th': { border: '1px solid #000', padding: '4px' },
                                     }}
                                     dangerouslySetInnerHTML={{ __html: reportContent || '' }}
                                 />

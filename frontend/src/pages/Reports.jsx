@@ -155,20 +155,32 @@ export default function Reports() {
     const [bookings, setBookings] = useState([]);
     const [loadingBookings, setLoadingBookings] = useState(false);
     const [dateFrom, setDateFrom] = useState(() => {
-        const today = new Date();
-        return today.toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     });
     const [dateTo, setDateTo] = useState(() => {
-        const today = new Date();
-        return today.toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     });
     const [summaryDateFrom, setSummaryDateFrom] = useState(() => {
-        const today = new Date();
-        return today.toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     });
     const [summaryDateTo, setSummaryDateTo] = useState(() => {
-        const today = new Date();
-        return today.toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     });
     const [summaryPartnerFilter, setSummaryPartnerFilter] = useState(null);
     const [summaryBookings, setSummaryBookings] = useState([]);
@@ -2943,71 +2955,6 @@ export default function Reports() {
                                 </Box>
                             </Paper>
 
-                            <Grid container spacing={2} sx={{ mb: 3 }}>
-                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
-                                    <Box
-                                        sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 1,
-                                            px: 2,
-                                            py: 1.5,
-                                            borderRadius: '8px',
-                                            backgroundColor: '#e8f5e9',
-                                            border: '1px solid #4caf50',
-                                            width: '100%',
-                                            minHeight: '48px',
-                                        }}
-                                    >
-                                        <Typography
-                                            variant="body2"
-                                            sx={{
-                                                fontWeight: 600,
-                                                color: '#2e7d32',
-                                                textAlign: 'center',
-                                            }}
-                                        >
-                                            {t('jami_hamkor_ulushi') || 'Жами ҳамкор улуши'}:{' '}
-                                            <span style={{ fontWeight: 700 }}>
-                                                {new Intl.NumberFormat('uz-UZ').format(partnerTotals.partnerShare)} {t('sum') || 'сўм'}
-                                            </span>
-                                        </Typography>
-                                    </Box>
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
-                                    <Box
-                                        sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 1,
-                                            px: 2,
-                                            py: 1.5,
-                                            borderRadius: '8px',
-                                            backgroundColor: '#e8f5e9',
-                                            border: '1px solid #4caf50',
-                                            width: '100%',
-                                            minHeight: '48px',
-                                        }}
-                                    >
-                                        <Typography
-                                            variant="body2"
-                                            sx={{
-                                                fontWeight: 600,
-                                                color: '#2e7d32',
-                                                textAlign: 'center',
-                                            }}
-                                        >
-                                            {t('jami_yuborilgan_bemorlar_soni') || 'Жами юборилган беморлар сони'}:{' '}
-                                            <span style={{ fontWeight: 700 }}>
-                                                {partnerTotals.patientsCount} {t('ta') || 'та'}
-                                            </span>
-                                        </Typography>
-                                    </Box>
-                                </Grid>
-                            </Grid>
-
                             <Paper
                                 sx={{
                                     p: 3,
@@ -3024,6 +2971,55 @@ export default function Reports() {
                                     overflow: 'hidden',
                                 }}
                             >
+                                {/* Statistics Box - Inside Table Container */}
+                                <Box sx={{ mb: 2, display: 'flex', gap: 2, overflowX: 'auto', pb: 1 }}>
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            px: 3,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e8f5e9',
+                                            border: '1px solid #4caf50',
+                                            minWidth: '200px',
+                                            flex: '1 1 auto',
+                                        }}
+                                    >
+                                        <Typography variant="caption" sx={{ color: '#2e7d32', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                            {t('jami_hamkor_ulushi') || 'ЖAMИ ҲАМКОР УЛУШИ'}
+                                        </Typography>
+                                        <Typography variant="h6" sx={{ color: '#1b5e20', fontWeight: 700, mt: 0.5 }}>
+                                            {new Intl.NumberFormat('uz-UZ').format(partnerTotals.partnerShare)} <span style={{ fontSize: '0.7em', fontWeight: 500 }}>{t('sum') || 'сўм'}</span>
+                                        </Typography>
+                                    </Box>
+
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            px: 3,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e0f2f1',
+                                            border: '1px solid #009688',
+                                            minWidth: '200px',
+                                            flex: '1 1 auto',
+                                        }}
+                                    >
+                                        <Typography variant="caption" sx={{ color: '#00695c', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                            {t('jami_yuborilgan_bemorlar_soni') || 'ЖАМИ ЮБОРИЛГАН БЕМОРЛАР СОНИ'}
+                                        </Typography>
+                                        <Typography variant="h6" sx={{ color: '#004d40', fontWeight: 700, mt: 0.5 }}>
+                                            {partnerTotals.patientsCount} <span style={{ fontSize: '0.7em', fontWeight: 500 }}>{t('ta') || 'та'}</span>
+                                        </Typography>
+                                    </Box>
+                                </Box>
+
                                 <DataGrid
                                     rows={partnerReportRows}
                                     columns={[
@@ -3158,71 +3154,6 @@ export default function Reports() {
                                 </Box>
                             </Paper>
 
-                            <Grid container spacing={2} sx={{ mb: 3 }}>
-                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
-                                    <Box
-                                        sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 1,
-                                            px: 2,
-                                            py: 1.5,
-                                            borderRadius: '8px',
-                                            backgroundColor: '#e8f5e9',
-                                            border: '1px solid #4caf50',
-                                            width: '100%',
-                                            minHeight: '48px',
-                                        }}
-                                    >
-                                        <Typography
-                                            variant="body2"
-                                            sx={{
-                                                fontWeight: 600,
-                                                color: '#2e7d32',
-                                                textAlign: 'center',
-                                            }}
-                                        >
-                                            {t('total_revenue') || 'Жами сумма'}:{' '}
-                                            <span style={{ fontWeight: 700 }}>
-                                                {new Intl.NumberFormat('uz-UZ').format(doctorTotals.totalSum)} {t('sum') || 'сўм'}
-                                            </span>
-                                        </Typography>
-                                    </Box>
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
-                                    <Box
-                                        sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: 1,
-                                            px: 2,
-                                            py: 1.5,
-                                            borderRadius: '8px',
-                                            backgroundColor: '#e8f5e9',
-                                            border: '1px solid #4caf50',
-                                            width: '100%',
-                                            minHeight: '48px',
-                                        }}
-                                    >
-                                        <Typography
-                                            variant="body2"
-                                            sx={{
-                                                fontWeight: 600,
-                                                color: '#2e7d32',
-                                                textAlign: 'center',
-                                            }}
-                                        >
-                                            {t('jami_koringan_bemorlar_soni') || 'Жами кўрилган беморлар сони'}:{' '}
-                                            <span style={{ fontWeight: 700 }}>
-                                                {doctorTotals.patientsCount} {t('ta') || 'та'}
-                                            </span>
-                                        </Typography>
-                                    </Box>
-                                </Grid>
-                            </Grid>
-
                             <Paper
                                 sx={{
                                     p: 3,
@@ -3239,6 +3170,55 @@ export default function Reports() {
                                     overflow: 'hidden',
                                 }}
                             >
+                                {/* Statistics Box - Inside Table Container */}
+                                <Box sx={{ mb: 2, display: 'flex', gap: 2, overflowX: 'auto', pb: 1 }}>
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            px: 3,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e8f5e9',
+                                            border: '1px solid #4caf50',
+                                            minWidth: '200px',
+                                            flex: '1 1 auto',
+                                        }}
+                                    >
+                                        <Typography variant="caption" sx={{ color: '#2e7d32', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                            {t('total_sum') || 'ЖAMИ СУММА'}
+                                        </Typography>
+                                        <Typography variant="h6" sx={{ color: '#1b5e20', fontWeight: 700, mt: 0.5 }}>
+                                            {new Intl.NumberFormat('uz-UZ').format(doctorTotals.totalSum)} <span style={{ fontSize: '0.7em', fontWeight: 500 }}>{t('sum') || 'сўм'}</span>
+                                        </Typography>
+                                    </Box>
+
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            px: 3,
+                                            py: 1.5,
+                                            borderRadius: '8px',
+                                            backgroundColor: '#e0f2f1',
+                                            border: '1px solid #009688',
+                                            minWidth: '200px',
+                                            flex: '1 1 auto',
+                                        }}
+                                    >
+                                        <Typography variant="caption" sx={{ color: '#00695c', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                            {t('jami_koringan_bemorlar_soni') || 'ЖАМИ КЎРИЛГАН БЕМОРЛАР СОНИ'}
+                                        </Typography>
+                                        <Typography variant="h6" sx={{ color: '#004d40', fontWeight: 700, mt: 0.5 }}>
+                                            {doctorTotals.patientsCount} <span style={{ fontSize: '0.7em', fontWeight: 500 }}>{t('ta') || 'та'}</span>
+                                        </Typography>
+                                    </Box>
+                                </Box>
+
                                 <DataGrid
                                     rows={doctorReportRows}
                                     columns={[

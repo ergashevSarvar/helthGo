@@ -36,28 +36,27 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                    // Public endpoints - no authentication required
-                    .requestMatchers("/api/auth/**").permitAll()
-                    .requestMatchers("/api/telegram/**").permitAll()
-                    .requestMatchers("/api/doctor/**").permitAll()
-                    .requestMatchers("/api/booking/**").permitAll()
-                    .requestMatchers("/api/category/**").permitAll()
-                    .requestMatchers("/api/top-category/**").permitAll()
-                    .requestMatchers("/api/low-category/**").permitAll()
-                    .requestMatchers("/api/doctor-type/**").permitAll()
-                    .requestMatchers("/api/medical-report/**").permitAll()
-                    .requestMatchers("/api/doctor-report/**").permitAll()
-                    .requestMatchers("/api/health/**").permitAll()
-                    .requestMatchers("/photos/**").permitAll()
-                    .requestMatchers("/ws/**").permitAll()
-                    // Protected endpoint - requires authentication
-                    .requestMatchers("/api/user/profile").authenticated()
-                    // All other requests - permit all for now
-                    .anyRequest().permitAll()
-                )
+                        // Public endpoints - no authentication required
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/telegram/**").permitAll()
+                        .requestMatchers("/api/doctor/**").permitAll()
+                        .requestMatchers("/api/booking/**").permitAll()
+                        .requestMatchers("/api/category/**").permitAll()
+                        .requestMatchers("/api/top-category/**").permitAll()
+                        .requestMatchers("/api/low-category/**").permitAll()
+                        .requestMatchers("/api/doctor-type/**").permitAll()
+                        .requestMatchers("/api/medical-report/**").permitAll()
+                        .requestMatchers("/api/doctor-report/**").permitAll()
+                        .requestMatchers("/api/health/**").permitAll()
+                        .requestMatchers("/photos/**").permitAll()
+                        .requestMatchers("/ws/**").permitAll()
+                        // Protected endpoint - requires authentication
+                        .requestMatchers("/api/user/profile").authenticated()
+                        // All other requests - permit all for now
+                        .anyRequest().permitAll())
                 // Add JWT filter before UsernamePasswordAuthenticationFilter
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
-        
+
         return http.build();
     }
 
@@ -66,24 +65,23 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         // Allow all origins for Telegram WebApp compatibility
-        // Using "*" pattern to allow requests from any origin (Telegram Web App uses various domains)
+        // Using "*" pattern to allow requests from any origin (Telegram Web App uses
+        // various domains)
         configuration.setAllowedOriginPatterns(Arrays.asList("*"));
 
-        // Disable credentials when using wildcard origin
-        configuration.setAllowCredentials(false);
+        // Enable credentials (required for browser WebSocket/SockJS handshake)
+        configuration.setAllowCredentials(true);
 
         // Allow all headers
         configuration.setAllowedHeaders(Arrays.asList("*"));
 
         // Allow specific methods
         configuration.setAllowedMethods(Arrays.asList(
-            "GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"
-        ));
+                "GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
 
         // Expose headers that frontend might need
         configuration.setExposedHeaders(Arrays.asList(
-            "Authorization", "Content-Type", "Accept"
-        ));
+                "Authorization", "Content-Type", "Accept"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

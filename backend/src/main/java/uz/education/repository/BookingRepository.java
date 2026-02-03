@@ -52,6 +52,10 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
                      java.time.LocalDateTime startOfDay,
                      java.time.LocalDateTime startOfNextDay);
 
+       @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.startTime >= ?2 AND b.startTime < ?3 AND b.statusPayment = 1 AND b.isDeleted = 0")
+       List<Booking> findPaidByDoctorIdAndDate(String doctorId, java.time.LocalDateTime start,
+                     java.time.LocalDateTime end);
+
        // Statistics queries - get all paid bookings, filtering will be done in service
        @Query("SELECT b FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
        List<Booking> findAllPaidBookings();
@@ -100,6 +104,14 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 " +
                      "AND LOWER(b.paymmentType) IN ('card', 'payme')")
        long sumPaidPriceByPaymmentTypeElectronic();
+
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = ?1 AND b.status != ?2 AND b.startTime >= ?3 AND b.startTime < ?4 AND b.isDeleted = 0")
+       long countByDoctorIdAndStatusNotAndStartTimeBetween(String doctorId, Integer status,
+                     java.time.LocalDateTime startOfDay, java.time.LocalDateTime endOfDay);
+
+       @Query("SELECT MAX(b.orderNumber) FROM Booking b WHERE b.doctorId = ?1 AND b.status != ?2 AND b.startTime >= ?3 AND b.startTime < ?4 AND b.isDeleted = 0 AND b.orderNumber < 999")
+       Integer findMaxOrderNumber(String doctorId, Integer status, java.time.LocalDateTime startOfDay,
+                     java.time.LocalDateTime endOfDay);
 
        boolean existsByUnicodAndInsTimeBetween(String unicod, Date startTime, Date endTime);
 }

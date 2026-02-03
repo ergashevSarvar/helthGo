@@ -125,6 +125,58 @@ public class BookingService {
     }
 
     /**
+     * Broadcasts the QR code and patient info for a booking to all connected
+     * InfoDisplays
+     */
+    public void broadcastQRCode(String bookingId, String qrUrl) throws Exception {
+        Booking booking = bookingRepository.findActiveById(bookingId).orElse(null);
+        if (booking == null) {
+            throw new Exception("Booking not found");
+        }
+
+        // Fetch related data
+        User patient = userRepository.findById(booking.getPatientId()).orElse(null);
+        User doctor = userRepository.findById(booking.getDoctorId()).orElse(null);
+
+        if (patient == null || doctor == null) {
+            throw new Exception("Patient or Doctor not found");
+        }
+
+        Map<String, Object> payload = new HashMap<>();
+        Map<String, Object> data = new HashMap<>();
+
+        data.put("id", booking.getId());
+
+        // Format Patient Name (Last First Middle)
+        String patientName = patient.getLastname() + " " + patient.getFirstname();
+        if (patient.getMiddlename() != null && !patient.getMiddlename().isEmpty()) {
+            patientName += " " + patient.getMiddlename();
+        }
+        data.put("patientName", patientName.trim());
+
+        // Format Doctor Name
+        String doctorName = doctor.getLastname() + " " + doctor.getFirstname();
+        data.put("doctorName", doctorName.trim());
+
+        data.put("price", booking.getPrice());
+        data.put("startTime", booking.getStartTime());
+
+        // Generate QR URL (Using a standard format, update if specific format needed)
+        // For now using a placeholder format that matches potential payment URLs or
+        // just the ID if that's what's used.
+        // Based on typical Payme integration:
+        // https://checkout.paycom.uz/{base64-encoded-params}
+        // But since I don't have the encoder, I'll use a direct link for now:
+        data.put("qrUrl", qrUrl != null ? qrUrl : "");
+
+        payload.put("type", "SHOW_BOOKING_QR");
+        payload.put("data", data);
+
+        // Broadcast to WebSocket topic
+        messagingTemplate.convertAndSend("/topic/display-qr", payload);
+    }
+
+    /**
      * Get all bookings filtered by created date (insTime) range
      */
     public List<Booking> getAllBookingsByCreatedDateRange(LocalDate startDate, LocalDate endDate) {
@@ -293,121 +345,9 @@ public class BookingService {
 
     public List<Map<String, Object>> getEnhancedBookingsByPatientId(String patientId) {
         List<Booking> bookings = bookingRepository.findByPatientIdOrderByStartTime(patientId);
-        List<Map<String, Object>> enhancedBookings = new ArrayList<>();
-
-        for (Booking booking : bookings) {
-            Map<String, Object> bookingData = new HashMap<>();
-
-            // Basic booking information
-            bookingData.put("id", booking.getId());
-            bookingData.put("patientId", booking.getPatientId());
-            bookingData.put("doctorId", booking.getDoctorId());
-            bookingData.put("lowCategoryId", booking.getLowCategoryId());
-            bookingData.put("topCategoryId", booking.getTopCategoryId());
-            bookingData.put("categoryId", booking.getCategoryId());
-            bookingData.put("status", booking.getStatus());
-            bookingData.put("statusPayment", booking.getStatusPayment());
-            bookingData.put("description", booking.getDescription());
-            bookingData.put("paymentType", booking.getPaymentType());
-            bookingData.put("price", booking.getPrice());
-            bookingData.put("startTime", booking.getStartTime());
-            bookingData.put("bookingTime", booking.getBookingTime());
-            bookingData.put("finishedTime", booking.getFinishedTime());
-            bookingData.put("realFinishedTime", booking.getRealFinishedTime());
-            bookingData.put("notes", booking.getNotes());
-
-            // Category information
-            Map<String, Object> categories = new HashMap<>();
-
-            // Low Category information
-            if (booking.getLowCategoryId() != null) {
-                Optional<LowCategory> lowCategoryOpt = lowCategoryService
-                        .getLowCategoryById(booking.getLowCategoryId());
-                if (lowCategoryOpt.isPresent()) {
-                    LowCategory lowCategory = lowCategoryOpt.get();
-                    Map<String, Object> lowCategoryData = new HashMap<>();
-                    lowCategoryData.put("id", lowCategory.getId());
-                    lowCategoryData.put("nameUz", lowCategory.getNameUz());
-                    lowCategoryData.put("nameRu", lowCategory.getNameRu());
-                    lowCategoryData.put("price1", lowCategory.getPrice1());
-                    lowCategoryData.put("price2", lowCategory.getPrice2());
-                    lowCategoryData.put("treatTime", lowCategory.getTreatTime());
-                    lowCategoryData.put("breakTime", lowCategory.getBreakTime());
-                    categories.put("lowCategory", lowCategoryData);
-                }
-            }
-
-            // Category information
-            if (booking.getCategoryId() != null) {
-                Optional<Category> categoryOpt = categoryService.getCategoryById(booking.getCategoryId());
-                if (categoryOpt.isPresent()) {
-                    Category category = categoryOpt.get();
-                    Map<String, Object> categoryData = new HashMap<>();
-                    categoryData.put("id", category.getId());
-                    categoryData.put("nameUz", category.getNameUz());
-                    categoryData.put("nameRu", category.getNameRu());
-                    categories.put("category", categoryData);
-                }
-            }
-
-            // Top Category information
-            if (booking.getTopCategoryId() != null) {
-                Optional<TopCategory> topCategoryOpt = topCategoryService
-                        .getTopCategoryById(booking.getTopCategoryId());
-                if (topCategoryOpt.isPresent()) {
-                    TopCategory topCategory = topCategoryOpt.get();
-                    Map<String, Object> topCategoryData = new HashMap<>();
-                    topCategoryData.put("id", topCategory.getId());
-                    topCategoryData.put("nameUz", topCategory.getNameUz());
-                    topCategoryData.put("nameRu", topCategory.getNameRu());
-                    categories.put("topCategory", topCategoryData);
-                }
-            }
-
-            bookingData.put("categories", categories);
-
-            // Doctor information
-            if (booking.getDoctorId() != null) {
-                Optional<User> doctorOpt = userRepository.findById(booking.getDoctorId());
-                if (doctorOpt.isPresent()) {
-                    User doctor = doctorOpt.get();
-                    Map<String, Object> doctorData = new HashMap<>();
-                    doctorData.put("id", doctor.getId());
-                    doctorData.put("firstname", doctor.getFirstname());
-                    doctorData.put("lastname", doctor.getLastname());
-                    doctorData.put("middlename", doctor.getMiddlename());
-                    doctorData.put("speciality", doctor.getSpeciality());
-                    doctorData.put("phone", doctor.getPhone());
-                    doctorData.put("phone1", doctor.getPhone1());
-                    doctorData.put("phone2", doctor.getPhone2());
-                    doctorData.put("email", doctor.getEmail());
-                    doctorData.put("experience", doctor.getExperience());
-                    doctorData.put("description", doctor.getDescription());
-                    doctorData.put("photo", doctor.getPhoto());
-
-                    // Get doctor specialty name from DoctorType
-                    if (doctor.getSpeciality() != null && !doctor.getSpeciality().trim().isEmpty()) {
-                        try {
-                            Long specId = Long.parseLong(doctor.getSpeciality().trim());
-                            Optional<DoctorType> doctorTypeOpt = doctorTypeService.getDoctorTypeById(specId);
-                            if (doctorTypeOpt.isPresent()) {
-                                DoctorType doctorType = doctorTypeOpt.get();
-                                doctorData.put("specialityNameUz", doctorType.getNameUz());
-                                doctorData.put("specialityNameRu", doctorType.getNameRu());
-                            }
-                        } catch (NumberFormatException e) {
-                            // Invalid speciality ID
-                        }
-                    }
-
-                    bookingData.put("doctor", doctorData);
-                }
-            }
-
-            enhancedBookings.add(bookingData);
-        }
-
-        return enhancedBookings;
+        return bookings.stream()
+                .map(this::createEnhancedBookingResponse)
+                .collect(Collectors.toList());
     }
 
     public List<Map<String, Object>> getEnhancedBookingsByDoctorId(String doctorId) {
@@ -534,6 +474,7 @@ public class BookingService {
      * @return Enhanced booking data with updated status, or null if booking not
      *         found
      */
+    @CacheEvict(value = "timeSlots", allEntries = true)
     public Map<String, Object> toggleBookingArrivalStatus(String bookingId) {
         // Trim and validate booking ID
         if (bookingId == null) {
@@ -583,6 +524,7 @@ public class BookingService {
     /**
      * Finish booking treatment (set status to 1 and realFinishedTime to now)
      */
+    @CacheEvict(value = "timeSlots", allEntries = true)
     public Map<String, Object> finishBookingTreatment(String bookingId) {
         if (bookingId == null)
             return null;
@@ -651,8 +593,63 @@ public class BookingService {
             booking.setPrice(calculateServiceItemsTotal(booking.getServiceItems()));
         }
 
+        // Order Number Logic
+        if (booking.getOrderNumber() == null) {
+            // Check for Laboratory (TopCategory = 2)
+            Long topCatId = booking.getTopCategoryId();
+            if (topCatId == null && booking.getLowCategoryId() != null) {
+                // Try to find TopCategory from LowCategory
+                Optional<LowCategory> lc = lowCategoryService.getLowCategoryById(booking.getLowCategoryId());
+                if (lc.isPresent()) {
+                    String tcStr = lc.get().getTopCategoryId();
+                    if (tcStr != null) {
+                        try {
+                            topCatId = Long.valueOf(tcStr);
+                        } catch (NumberFormatException e) {
+                            // ignore or handle
+                        }
+                    }
+                    // Optionally set it back to booking for consistency
+                    booking.setTopCategoryId(topCatId);
+                }
+            }
+
+            if (topCatId != null && topCatId == 2L) {
+                // Laboratory services always get order number 1 (No queue)
+                booking.setOrderNumber(1);
+            } else {
+                String bookType = booking.getBookType();
+                if (bookType != null && bookType.equalsIgnoreCase("TG")) {
+                    // Online bookings get 999
+                    booking.setOrderNumber(999);
+                } else {
+                    // Walk-in bookings get sequential number
+                    LocalDateTime referenceTime = booking.getStartTime();
+                    if (referenceTime == null) {
+                        if (booking.getInsTime() != null) {
+                            referenceTime = booking.getInsTime().toInstant()
+                                    .atZone(java.time.ZoneId.systemDefault())
+                                    .toLocalDateTime();
+                        } else {
+                            referenceTime = LocalDateTime.now();
+                        }
+                    }
+
+                    if (referenceTime != null) {
+                        java.time.LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
+                        // Count active bookings for this doctor today with an EARLIER start time
+                        long earlierCount = bookingRepository.countByDoctorIdAndStatusNotAndStartTimeBetween(
+                                booking.getDoctorId(), 2, startOfDay, referenceTime); // status 2 is cancelled
+                        booking.setOrderNumber((int) (earlierCount + 1));
+                    }
+                }
+            }
+        }
+
         // Generate unique code if not present
-        if (booking.getUnicod() == null || booking.getUnicod().isEmpty()) {
+        if (booking.getUnicod() == null || booking.getUnicod().isEmpty())
+
+        {
             Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
             if (patientOpt.isPresent()) {
                 String generatedCode = generateUniqueCode(patientOpt.get());
@@ -661,6 +658,7 @@ public class BookingService {
         }
 
         Booking saved = bookingRepository.save(booking);
+
         saveBookingServiceItems(saved, booking.getServiceItems());
 
         // If booking is paid (statusPayment = 1), cancel conflicting unpaid bookings
@@ -820,6 +818,29 @@ public class BookingService {
 
     private void saveBookingServiceItems(Booking booking, List<BookingServiceItem> items) {
         if (items == null || items.isEmpty()) {
+            // If no service items provided (e.g. online booking), create a default one
+            // using the booking's own category and time info.
+            if (booking.getLowCategoryId() != null && booking.getStartTime() != null) {
+                BookingServiceItem defaultItem = new BookingServiceItem();
+                defaultItem.setBookingId(booking.getId());
+                defaultItem.setDoctorId(booking.getDoctorId());
+                defaultItem.setPartnerId(booking.getPartnerId());
+                defaultItem.setTopCategoryId(booking.getTopCategoryId());
+                defaultItem.setCategoryId(booking.getCategoryId());
+                defaultItem.setLowCategoryId(booking.getLowCategoryId());
+                defaultItem.setPrice(booking.getPrice() != null ? booking.getPrice() : 0);
+                defaultItem.setStartTime(booking.getStartTime());
+
+                // Calculate finish time for the default item
+                lowCategoryService.getLowCategoryById(booking.getLowCategoryId()).ifPresent(lowCategory -> {
+                    Integer treatTime = lowCategory.getTreatTime();
+                    if (treatTime != null && treatTime > 0) {
+                        defaultItem.setFinishTime(booking.getStartTime().plusMinutes(treatTime));
+                    }
+                });
+
+                bookingServiceItemRepository.save(defaultItem);
+            }
             return;
         }
         for (BookingServiceItem item : items) {
@@ -933,6 +954,7 @@ public class BookingService {
         bookingData.put("partnerId", booking.getPartnerId());
         bookingData.put("unicod", booking.getUnicod());
         bookingData.put("arrivedTime", booking.getArrivedTime());
+        bookingData.put("orderNumber", booking.getOrderNumber());
 
         // Audit fields
         bookingData.put("insUser", booking.getInsUser());
@@ -1187,6 +1209,42 @@ public class BookingService {
     }
 
     @CacheEvict(value = "timeSlots", allEntries = true)
+    /**
+     * Activate booking method (e.g. for online bookings when patient arrives)
+     * Updates order_number from 999 to sequential number based on start time
+     */
+    public Map<String, Object> activateBooking(String bookingId) throws Exception {
+        Booking booking = bookingRepository.findActiveById(bookingId).orElse(null);
+        if (booking == null) {
+            throw new Exception("Booking not found");
+        }
+
+        // Only update if currently 999 or null
+        if (booking.getOrderNumber() == null || booking.getOrderNumber() == 999) {
+            LocalDateTime referenceTime = booking.getStartTime();
+            if (referenceTime == null) {
+                referenceTime = LocalDateTime.now();
+            }
+
+            if (referenceTime != null) {
+                java.time.LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
+
+                // Calculate order number based on how many bookings start EARLIER today
+                long earlierCount = bookingRepository.countByDoctorIdAndStatusNotAndStartTimeBetween(
+                        booking.getDoctorId(), 2, startOfDay, referenceTime);
+
+                booking.setOrderNumber((int) (earlierCount + 1));
+
+                Booking saved = bookingRepository.save(booking);
+                publishBookingChange("BOOKING_UPDATED", saved.getId());
+                return createEnhancedBookingResponse(saved);
+            }
+        }
+
+        return createEnhancedBookingResponse(booking);
+    }
+
+    @CacheEvict(value = "timeSlots", allEntries = true)
     public boolean deleteBooking(String id, String deleteComment, User currentUser) {
         Optional<Booking> optionalBooking = bookingRepository.findActiveById(id);
         if (optionalBooking.isPresent()) {
@@ -1211,6 +1269,14 @@ public class BookingService {
 
             booking.setDeleted(1); // Soft delete
             bookingRepository.save(booking);
+
+            // Also soft-delete associated service items
+            List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findByBookingId(booking.getId());
+            for (BookingServiceItem item : serviceItems) {
+                item.setDeleted(1);
+                bookingServiceItemRepository.save(item);
+            }
+
             publishBookingChange("BOOKING_DELETED", booking.getId());
             return true;
         }
@@ -1224,6 +1290,7 @@ public class BookingService {
      * @param bookingId The booking ID that was paid
      * @return true if successful, false if booking not found
      */
+    @org.springframework.cache.annotation.CacheEvict(value = "timeSlots", allEntries = true)
     @org.springframework.transaction.annotation.Transactional
     public boolean markBookingAsPaidAndCancelConflicts(String bookingId) {
         Optional<Booking> bookingOpt = bookingRepository.findActiveById(bookingId);
@@ -1364,6 +1431,40 @@ public class BookingService {
         LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
         List<BookingServiceItem> allBookings = bookingServiceItemRepository
                 .findPaidByDoctorIdAndDate(doctorId, startOfDay, startOfNextDay);
+
+        // Also fetch main Booking records that might not have service items (e.g.,
+        // existing online bookings)
+        List<Booking> mainBookings = bookingRepository.findPaidByDoctorIdAndDate(doctorId, startOfDay, startOfNextDay);
+
+        Set<String> bookingIdsWithItems = allBookings.stream()
+                .map(BookingServiceItem::getBookingId)
+                .collect(Collectors.toSet());
+
+        for (Booking b : mainBookings) {
+            if (b.getId() != null && !bookingIdsWithItems.contains(b.getId())) {
+                // This booking has no service items, but it's paid and has a start time.
+                // Create a virtual service item for the availability check.
+                BookingServiceItem virtualItem = new BookingServiceItem();
+                virtualItem.setBookingId(b.getId());
+                virtualItem.setDoctorId(b.getDoctorId());
+                virtualItem.setStartTime(b.getStartTime());
+                virtualItem.setTopCategoryId(b.getTopCategoryId());
+                virtualItem.setCategoryId(b.getCategoryId());
+                virtualItem.setLowCategoryId(b.getLowCategoryId());
+
+                // Calculate finish time for virtual item
+                int currentTreatTime = (treatTime != null && treatTime > 0) ? treatTime : 20;
+                if (b.getLowCategoryId() != null) {
+                    // Try to get specific treat time for this service
+                    Optional<LowCategory> lc = lowCategoryService.getLowCategoryById(b.getLowCategoryId());
+                    if (lc.isPresent() && lc.get().getTreatTime() != null && lc.get().getTreatTime() > 0) {
+                        currentTreatTime = lc.get().getTreatTime();
+                    }
+                }
+                virtualItem.setFinishTime(b.getStartTime().plusMinutes(currentTreatTime));
+                allBookings.add(virtualItem);
+            }
+        }
 
         // 5. Check for partial day holidays and adjust working hours
         LocalTime adjustedStartTime = startTime;
@@ -2384,6 +2485,39 @@ public class BookingService {
             try {
                 allBookings = bookingServiceItemRepository.findPaidByDoctorIdInAndDate(doctorIds, startOfDay,
                         startOfNextDay);
+
+                // Also fetch main Booking records that might not have service items
+                List<Booking> mainBookings = bookingRepository.findByDoctorIdInAndDate(doctorIds, startOfDay,
+                        startOfNextDay);
+
+                // Filter only paid and active bookings and merge if items are missing
+                Set<String> bookingIdsWithItems = allBookings.stream()
+                        .map(BookingServiceItem::getBookingId)
+                        .collect(Collectors.toSet());
+
+                for (Booking b : mainBookings) {
+                    if (b.getId() != null && !bookingIdsWithItems.contains(b.getId())
+                            && b.getStatusPayment() != null && b.getStatusPayment() == 1) {
+                        BookingServiceItem virtualItem = new BookingServiceItem();
+                        virtualItem.setBookingId(b.getId());
+                        virtualItem.setDoctorId(b.getDoctorId());
+                        virtualItem.setStartTime(b.getStartTime());
+                        virtualItem.setTopCategoryId(b.getTopCategoryId());
+                        virtualItem.setCategoryId(b.getCategoryId());
+                        virtualItem.setLowCategoryId(b.getLowCategoryId());
+
+                        // Use a default treat time
+                        int currentTreatTime = 20;
+                        if (b.getLowCategoryId() != null) {
+                            Optional<LowCategory> lc = lowCategoryService.getLowCategoryById(b.getLowCategoryId());
+                            if (lc.isPresent() && lc.get().getTreatTime() != null && lc.get().getTreatTime() > 0) {
+                                currentTreatTime = lc.get().getTreatTime();
+                            }
+                        }
+                        virtualItem.setFinishTime(b.getStartTime().plusMinutes(currentTreatTime));
+                        allBookings.add(virtualItem);
+                    }
+                }
             } catch (Exception e) {
                 System.err.println("Error loading booking items: " + e.getMessage());
                 allBookings = new ArrayList<>();

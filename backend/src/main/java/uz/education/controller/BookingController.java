@@ -97,6 +97,20 @@ public class BookingController {
         }
     }
 
+    @PostMapping("/activate")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> activateBooking(@RequestBody Map<String, String> request) {
+        try {
+            String bookingId = request.get("id");
+            if (bookingId == null || bookingId.isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(60, "Bron ID topilmadi"));
+            }
+            Map<String, Object> result = bookingService.activateBooking(bookingId);
+            return ResponseEntity.ok(ApiResponse.success(result, "Bron aktivlashtirildi va navbat raqami berildi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(66, "Aktivlashtirishda xatolik: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/getAll")
     public ResponseEntity<ApiResponse<?>> getAllBookings(@RequestBody(required = false) BookingRequest request) {
         try {
@@ -161,6 +175,22 @@ public class BookingController {
         } catch (Exception e) {
             return ResponseEntity
                     .ok(ApiResponse.error(67, "Booking'larni olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/broadcast-qr")
+    public ResponseEntity<ApiResponse<Void>> broadcastQR(@RequestBody Map<String, String> request) {
+        try {
+            String bookingId = request.get("bookingId");
+            String qrUrl = request.get("qrUrl");
+
+            if (bookingId == null || bookingId.isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(71, "Booking ID is required"));
+            }
+            bookingService.broadcastQRCode(bookingId, qrUrl);
+            return ResponseEntity.ok(ApiResponse.success(null, "QR Code broadcasted successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(72, "Error broadcasting QR: " + e.getMessage()));
         }
     }
 
