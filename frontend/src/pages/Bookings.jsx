@@ -2355,6 +2355,12 @@ export default function Bookings() {
 
         // If order number is 999 (online placeholder), activate it to get real queue number
         if (booking && booking.orderNumber === 999) {
+            // Check if payment is made
+            if (booking.statusPayment !== 1) {
+                toast.error("Bemor tomonidan to'lov amalga oshirilmagan");
+                return;
+            }
+
             try {
                 const response = await api.post('/api/booking/activate', { id: booking.id });
                 if (response.data.resultCode === 0 && response.data.data) {

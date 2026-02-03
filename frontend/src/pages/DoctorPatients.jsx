@@ -2294,7 +2294,7 @@ export default function DoctorPatients() {
                             >
                                 <CKEditor
                                     editor={ClassicEditor}
-                                    data={currentBookingData.treatmentDescription || ''}
+                                    data={reportContent || ''}
                                     config={{
                                         toolbar: [
                                             'heading', '|',
@@ -2356,6 +2356,10 @@ export default function DoctorPatients() {
                                                 }
                                             }
                                         }
+                                    }}
+                                    onChange={(event, editor) => {
+                                        const data = editor.getData();
+                                        setReportContent(data);
                                     }}
                                 />
                             </Paper>
