@@ -474,6 +474,7 @@ public class BookingService {
      * @return Enhanced booking data with updated status, or null if booking not
      *         found
      */
+    @CacheEvict(value = "timeSlots", allEntries = true)
     public Map<String, Object> toggleBookingArrivalStatus(String bookingId) {
         // Trim and validate booking ID
         if (bookingId == null) {
@@ -523,6 +524,7 @@ public class BookingService {
     /**
      * Finish booking treatment (set status to 1 and realFinishedTime to now)
      */
+    @CacheEvict(value = "timeSlots", allEntries = true)
     public Map<String, Object> finishBookingTreatment(String bookingId) {
         if (bookingId == null)
             return null;
@@ -635,11 +637,10 @@ public class BookingService {
 
                     if (referenceTime != null) {
                         java.time.LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
-                        java.time.LocalDateTime endOfDay = startOfDay.plusDays(1);
-                        // Count active bookings for this doctor today (excluding cancelled)
-                        long count = bookingRepository.countByDoctorIdAndStatusNotAndStartTimeBetween(
-                                booking.getDoctorId(), 2, startOfDay, endOfDay); // status 2 is cancelled
-                        booking.setOrderNumber((int) (count + 1));
+                        // Count active bookings for this doctor today with an EARLIER start time
+                        long earlierCount = bookingRepository.countByDoctorIdAndStatusNotAndStartTimeBetween(
+                                booking.getDoctorId(), 2, startOfDay, referenceTime); // status 2 is cancelled
+                        booking.setOrderNumber((int) (earlierCount + 1));
                     }
                 }
             }
@@ -1204,18 +1205,12 @@ public class BookingService {
 
             if (referenceTime != null) {
                 java.time.LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
-                java.time.LocalDateTime endOfDay = startOfDay.plusDays(1);
 
-                // Re-reading user request: "shu payti current bemorga keyingi tartib raqam
-                // berib ketilishi kerak"
-                // Means when they arrive, they get the NEXT number available.
-                // So we should find the MAX order_number for today (that isn't 999) and add 1.
+                // Calculate order number based on how many bookings start EARLIER today
+                long earlierCount = bookingRepository.countByDoctorIdAndStatusNotAndStartTimeBetween(
+                        booking.getDoctorId(), 2, startOfDay, referenceTime);
 
-                Integer maxOrder = bookingRepository.findMaxOrderNumber(
-                        booking.getDoctorId(), 2, startOfDay, endOfDay);
-
-                int nextOrder = (maxOrder != null ? maxOrder : 0) + 1;
-                booking.setOrderNumber(nextOrder);
+                booking.setOrderNumber((int) (earlierCount + 1));
 
                 Booking saved = bookingRepository.save(booking);
                 publishBookingChange("BOOKING_UPDATED", saved.getId());
@@ -1251,6 +1246,14 @@ public class BookingService {
 
             booking.setDeleted(1); // Soft delete
             bookingRepository.save(booking);
+
+            // Also soft-delete associated service items
+            List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findByBookingId(booking.getId());
+            for (BookingServiceItem item : serviceItems) {
+                item.setDeleted(1);
+                bookingServiceItemRepository.save(item);
+            }
+
             publishBookingChange("BOOKING_DELETED", booking.getId());
             return true;
         }
@@ -1264,6 +1267,7 @@ public class BookingService {
      * @param bookingId The booking ID that was paid
      * @return true if successful, false if booking not found
      */
+    @org.springframework.cache.annotation.CacheEvict(value = "timeSlots", allEntries = true)
     @org.springframework.transaction.annotation.Transactional
     public boolean markBookingAsPaidAndCancelConflicts(String bookingId) {
         Optional<Booking> bookingOpt = bookingRepository.findActiveById(bookingId);
