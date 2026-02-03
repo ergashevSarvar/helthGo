@@ -2308,18 +2308,14 @@ export default function DoctorPatients() {
                                             'PresenceList', 'Comments', 'TrackChanges', 'RevisionHistory', 'Pagination',
                                             'WProofreader', 'MathType', 'SlashCommand', 'Template', 'DocumentOutline',
                                             'FormatPainter', 'TableOfContents', 'PasteFromOfficeEnhanced', 'CaseChange',
-                                            'AIAssistant', 'OpenAIAssistant', 'MultiLevelList'
+                                            'AIAssistant', 'OpenAIAssistant', 'MultiLevelList', 'Mention', 'Emoji', 'Style'
                                         ],
                                         toolbar: {
                                             items: [
                                                 'heading', '|',
-                                                'bold', 'italic', 'underline', 'strikethrough', 'removeFormat', '|',
-                                                'bulletedList', 'numberedList', 'todoList', '|',
-                                                'outdent', 'indent', 'alignment', '|',
-                                                'insertTable', 'blockQuote', 'horizontalLine', '|',
-                                                'fontSize', 'fontFamily', 'fontColor', 'fontBackgroundColor', 'highlight', '|',
-                                                'link', 'uploadImage', 'mediaEmbed', 'htmlEmbed', '|',
-                                                'sourceEditing', 'findAndReplace', 'selectAll', '|',
+                                                'bold', 'italic', 'underline', 'removeFormat', '|',
+                                                'bulletedList', 'numberedList', '|',
+                                                'alignment', 'insertTable', '|',
                                                 'undo', 'redo'
                                             ],
                                             shouldNotGroupWhenFull: true
