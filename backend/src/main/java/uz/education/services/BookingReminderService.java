@@ -51,7 +51,7 @@ public class BookingReminderService {
      * yuboriladi.
      * alarm3=1 / alarm1=1 qilib qo'yiladi, qayta xabar yuborilmaydi.
      */
-    @Scheduled(cron = "0 */5 * * * ?") // Har 5 daqiqada
+    @Scheduled(cron = "0 */3 * * * ?") // Har 5 daqiqada
     public void checkAndSendReminders() {
         try {
             LocalDateTime now = LocalDateTime.now();

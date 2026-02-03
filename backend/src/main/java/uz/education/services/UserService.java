@@ -846,6 +846,14 @@ public class UserService implements UserDetailsService {
             user.setPhone1(request.phone1());
         if (request.phone2() != null)
             user.setPhone2(request.phone2());
+
+        // Save telegram info if provided
+        if (request.tgUserId() != null && !request.tgUserId().isEmpty()) {
+            user.setTgUserId(request.tgUserId());
+        }
+        if (request.tgUsername() != null && !request.tgUsername().isEmpty()) {
+            user.setTgUsername(request.tgUsername());
+        }
     }
 
     @Transactional
@@ -886,6 +894,17 @@ public class UserService implements UserDetailsService {
         }
         if (request.sidebarExpanded() != null) {
             user.setSidebarExpanded(request.sidebarExpanded());
+        }
+
+        // Save telegram info if current fields are empty and request provides them
+        if ((user.getTelegramId() == null || user.getTelegramId().isEmpty()) && request.telegramId() != null) {
+            user.setTelegramId(request.telegramId());
+        }
+        if ((user.getTgUserId() == null || user.getTgUserId().isEmpty()) && request.tgUserId() != null) {
+            user.setTgUserId(request.tgUserId());
+        }
+        if ((user.getTgUsername() == null || user.getTgUsername().isEmpty()) && request.tgUsername() != null) {
+            user.setTgUsername(request.tgUsername());
         }
 
         user.setUpdTime(new Date());

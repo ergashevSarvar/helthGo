@@ -24,6 +24,7 @@ import useSwipeNavigation from '../hooks/useSwipeNavigation';
 import useTelegramBackButton from '../hooks/useTelegramBackButton';
 import useTelegramViewport from '../hooks/useTelegramViewport';
 import { getTelegramLang } from '../utils/language';
+import { getTelegramInitData } from '../../utils/telegram';
 
 const Page = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
@@ -140,19 +141,19 @@ export default function TelegramProfile() {
 
         if (storedUserData) {
             const user = JSON.parse(storedUserData);
-            
+
             // Agar bazada login va fullname (firstname, lastname, middlename) to'liq bo'lsa, darhol dashboard'ga o'tamiz
             const hasLogin = user.login && user.login.trim();
             const hasFullName = user.firstname && user.firstname.trim() &&
-                                user.lastname && user.lastname.trim() &&
-                                user.middlename && user.middlename.trim();
-            
+                user.lastname && user.lastname.trim() &&
+                user.middlename && user.middlename.trim();
+
             if (hasLogin && hasFullName) {
                 // Ma'lumotlar to'liq - darhol dashboard'ga o'tamiz
                 navigate('/telegram/dashboard');
                 return;
             }
-            
+
             // Convert gender from database format (M/F) to frontend format (erkak/ayol)
             let genderValue = user.gender || '';
             if (genderValue === 'M' || genderValue === 'm') {
@@ -160,7 +161,7 @@ export default function TelegramProfile() {
             } else if (genderValue === 'F' || genderValue === 'f') {
                 genderValue = 'ayol';
             }
-            
+
             setFormData((prev) => ({
                 ...prev,
                 firstname: user.firstname || '',
@@ -188,11 +189,11 @@ export default function TelegramProfile() {
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
-        
+
         // Name fieldlar uchun avtomatik kapitalizatsiya
         if (name === 'firstname' || name === 'lastname' || name === 'middlename') {
-            const formattedValue = value.length > 0 
-                ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() 
+            const formattedValue = value.length > 0
+                ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
                 : value;
             setFormData((prev) => ({
                 ...prev,
@@ -200,7 +201,7 @@ export default function TelegramProfile() {
             }));
             return;
         }
-        
+
         // Phone1 uchun faqat raqamlar va + belgisi
         if (name === 'phone1') {
             // Agar bo'sh bo'lsa, ruxsat ber
@@ -211,15 +212,15 @@ export default function TelegramProfile() {
                 }));
                 return;
             }
-            
+
             // Faqat + belgisi va raqamlar qolsin
             let cleanValue = value.replace(/[^0-9+]/g, '');
-            
+
             // Agar + bilan boshlanmasa va raqam kiritilsa, + qo'shamiz
             if (cleanValue.length > 0 && !cleanValue.startsWith('+')) {
                 cleanValue = '+' + cleanValue;
             }
-            
+
             // O'zbekiston raqami uchun: +998 dan boshlanishi kerak va maksimum 13 ta belgi
             if (cleanValue.startsWith('+')) {
                 // Maksimum uzunlik: +998XXXXXXXXX = 13 belgi
@@ -237,7 +238,7 @@ export default function TelegramProfile() {
             }
             return;
         }
-        
+
         // Boshqa fieldlar uchun oddiy o'zgartirish
         setFormData((prev) => ({
             ...prev,
@@ -259,18 +260,18 @@ export default function TelegramProfile() {
                 const phone1Clean = formData.phone1.trim();
                 // Phone1 +998 bilan boshlanishi va 13 ta belgidan iborat bo'lishi kerak
                 if (!phone1Clean.startsWith('+998') || phone1Clean.length !== 13) {
-                    toast.error(lang === 'uz' 
+                    toast.error(lang === 'uz'
                         ? 'Қўшимча телефон рақам +998 XX XXX XX XX форматида бўлиши керак (13 та белги)'
                         : 'Дополнительный номер телефона должен быть в формате +998 XX XXX XX XX (13 символов)'
                     );
                     setLoading(false);
                     return;
                 }
-                
+
                 // Faqat + va raqamlar borligini tekshirish
                 const digitsOnly = phone1Clean.replace('+', '');
                 if (!/^\d+$/.test(digitsOnly)) {
-                    toast.error(lang === 'uz' 
+                    toast.error(lang === 'uz'
                         ? 'Телефон рақам фақат рақамлардан иборат бўлиши керак'
                         : 'Номер телефона должен содержать только цифры'
                     );
@@ -283,9 +284,15 @@ export default function TelegramProfile() {
                 // Deleted user: complete profile (reactivate or new user), no token yet
                 const phoneClean = (formData.phone || state.phone || '').replace(/\D/g, '');
                 const phoneForApi = phoneClean.startsWith('998') ? phoneClean : '998' + phoneClean;
+
+                const telegramData = getTelegramInitData();
+                const telegramUser = telegramData?.user;
+
                 const completeData = {
                     phone: phoneForApi.startsWith('+') ? phoneForApi : '+' + phoneForApi,
                     telegramId: state.telegramId,
+                    tgUserId: telegramUser?.id ? String(telegramUser.id) : '',
+                    tgUsername: telegramUser?.username || '',
                     firstname: formData.firstname || null,
                     lastname: formData.lastname || null,
                     middlename: formData.middlename || null,
@@ -317,6 +324,9 @@ export default function TelegramProfile() {
             }
 
             // Normal profile update (has token)
+            const telegramData = getTelegramInitData();
+            const telegramUser = telegramData?.user;
+
             const updateData = {
                 firstname: formData.firstname || null,
                 lastname: formData.lastname || null,
@@ -328,12 +338,15 @@ export default function TelegramProfile() {
                 birthDate: formData.birthDate || null,
                 phone1: formData.phone1 || null,
                 phone2: formData.phone2 || null,
+                telegramId: state?.telegramId || '',
+                tgUserId: telegramUser?.id ? String(telegramUser.id) : '',
+                tgUsername: telegramUser?.username || '',
             };
 
             console.log('=== Profile Update Request ===');
             console.log('API baseURL:', api.defaults.baseURL);
             console.log('Update data:', updateData);
-            
+
             const response = await api.put('/api/user/profile', updateData);
             const updatedUser = response.data;
             localStorage.setItem('userData', JSON.stringify(updatedUser));
@@ -354,14 +367,14 @@ export default function TelegramProfile() {
             console.error('Error status:', error.response?.status);
             console.error('Error data:', error.response?.data);
             console.error('Error headers:', error.response?.headers);
-            
+
             if (error.response?.status === 403) {
-                toast.error(lang === 'uz' 
+                toast.error(lang === 'uz'
                     ? 'Рухсат йўқ (403). Илтимос, ботни қайта ишга туширинг.'
                     : 'Доступ запрещён (403). Перезапустите бота.'
                 );
             } else if (error.response?.status === 401) {
-                toast.error(lang === 'uz' 
+                toast.error(lang === 'uz'
                     ? 'Токен муддати тугади (401). Илтимос, ботни қайта ишга туширинг.'
                     : 'Токен истёк (401). Перезапустите бота.'
                 );
@@ -372,20 +385,20 @@ export default function TelegramProfile() {
                     navigate('/telegram/login');
                 }, 2000);
             } else if (error.response?.status === 500) {
-                toast.error(lang === 'uz' 
+                toast.error(lang === 'uz'
                     ? 'Сервер хатолиги (500). Илтимос, қайта уриниб кўринг.'
                     : 'Ошибка сервера (500). Попробуйте снова.'
                 );
             } else if (error.code === 'ERR_NETWORK') {
-                toast.error(lang === 'uz' 
+                toast.error(lang === 'uz'
                     ? 'Тармоқ хатолиги. Интернет уланишини текширинг.'
                     : 'Ошибка сети. Проверьте подключение к интернету.'
                 );
             } else {
-                const errorMsg = error.response?.data?.message || 
-                                 error.response?.data?.resultNote || 
-                                 error.message || 
-                                 copy.error;
+                const errorMsg = error.response?.data?.message ||
+                    error.response?.data?.resultNote ||
+                    error.message ||
+                    copy.error;
                 toast.error(errorMsg);
             }
         } finally {
