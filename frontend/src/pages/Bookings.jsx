@@ -18,6 +18,8 @@ import {
     FormControl,
     InputLabel,
     Chip,
+    Pagination,
+    PaginationItem,
     Table,
     TableBody,
     TableCell,
@@ -34,7 +36,14 @@ import {
     FormControlLabel,
     FormLabel,
 } from '@mui/material';
-import { DataGrid, useGridApiRef } from '@mui/x-data-grid';
+import {
+    DataGrid,
+    useGridApiRef,
+    gridPageCountSelector,
+    gridPageSelector,
+    useGridApiContext,
+    useGridSelector
+} from '@mui/x-data-grid';
 import { useQuery } from '@tanstack/react-query';
 import {
     Add as AddIcon,
@@ -48,6 +57,8 @@ import {
     ContentCopy as ContentCopyIcon,
     Print as PrintIcon,
     Close as CloseIcon,
+    NavigateBefore as NavigateBeforeIcon,
+    NavigateNext as NavigateNextIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -81,6 +92,119 @@ const safeDateToISOString = (dateValue, format = 'full') => {
     const hour = String(date.getHours()).padStart(2, '0');
     const minute = String(date.getMinutes()).padStart(2, '0');
     return `${year}-${month}-${day}T${hour}:${minute}`;
+};
+
+// Custom Pagination Component for a more modern look
+const CustomPagination = () => {
+    const apiRef = useGridApiContext();
+    const page = useGridSelector(apiRef, gridPageSelector);
+    const pageCount = useGridSelector(apiRef, gridPageCountSelector);
+    const { theme } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
+    const { t } = useTranslation();
+
+    // Get current page size from state
+    const paginationModel = useGridSelector(apiRef, (state) => state.pagination.paginationModel);
+    const pageSize = paginationModel?.pageSize || 10;
+    const totalRows = useGridSelector(apiRef, (state) => state.rows.totalRowCount);
+
+    // Helper function to safely convert hex to rgba in this scope
+    const hexToRgbaLocal = (hex, alpha) => {
+        if (!hex || typeof hex !== 'string') return `rgba(102, 126, 234, ${alpha || 1})`;
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+
+    return (
+        <Box sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            width: '100%',
+            p: 1.5,
+            gap: 2,
+            flexWrap: 'wrap',
+            borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgbaLocal(theme.colors.primary, 0.1)}`,
+        }}>
+            {/* Rows per page selector */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                    {t('rows_per_page') || 'Ko\'rsatish:'}
+                </Typography>
+                <Select
+                    value={pageSize}
+                    onChange={(e) => apiRef.current.setPageSize(Number(e.target.value))}
+                    size="small"
+                    variant="outlined"
+                    sx={{
+                        borderRadius: '10px',
+                        height: '34px',
+                        minWidth: '75px',
+                        fontSize: '0.875rem',
+                        fontWeight: 600,
+                        backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.02)',
+                        '& .MuiOutlinedInput-notchedOutline': {
+                            borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.1)',
+                        },
+                        '&:hover .MuiOutlinedInput-notchedOutline': {
+                            borderColor: theme.colors.primary,
+                        },
+                    }}
+                >
+                    {[5, 10, 25, 50, 100].map((size) => (
+                        <MenuItem key={size} value={size} sx={{ fontWeight: 500 }}>{size}</MenuItem>
+                    ))}
+                </Select>
+                <Typography variant="body2" sx={{ color: 'text.secondary', ml: 1, fontWeight: 500 }}>
+                    {t('total') || 'Jami'}: <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>{totalRows}</Box>
+                </Typography>
+            </Box>
+
+            {/* Pagination controls */}
+            <Pagination
+                color="primary"
+                shape="rounded"
+                variant="outlined"
+                page={page + 1}
+                count={pageCount}
+                onChange={(event, value) => apiRef.current.setPage(value - 1)}
+                renderItem={(item) => (
+                    <PaginationItem
+                        slots={{ previous: NavigateBeforeIcon, next: NavigateNextIcon }}
+                        {...item}
+                        sx={{
+                            borderRadius: '10px',
+                            fontWeight: 700,
+                            minWidth: '36px',
+                            height: '36px',
+                            fontSize: '0.875rem',
+                            border: '1px solid',
+                            borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.08)',
+                            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                            '&.Mui-selected': {
+                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%) !important`,
+                                color: 'white',
+                                border: 'none',
+                                boxShadow: `0 4px 12px ${hexToRgbaLocal(theme.colors.primary, 0.4)}`,
+                                '&:hover': {
+                                    transform: 'translateY(-1px) scale(1.05)',
+                                    boxShadow: `0 6px 16px ${hexToRgbaLocal(theme.colors.primary, 0.5)}`,
+                                }
+                            },
+                            '&:hover': {
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.04)',
+                                transform: 'translateY(-1px)',
+                                borderColor: theme.colors.primary,
+                            }
+                        }}
+                    />
+                )}
+            />
+        </Box>
+    );
 };
 
 export default function Bookings() {
@@ -2988,9 +3112,12 @@ export default function Bookings() {
                                 columns={columns}
                                 paginationModel={paginationModel}
                                 onPaginationModelChange={setPaginationModel}
-                                pageSizeOptions={[5, 10, 25, 50]}
+                                pageSizeOptions={[5, 10, 25, 50, 100]}
                                 checkboxSelection={false}
                                 disableRowSelectionOnClick
+                                slots={{
+                                    pagination: CustomPagination,
+                                }}
                                 // autoHeight removed to enable scrolling
                                 sx={{
                                     border: 'none',
@@ -3025,10 +3152,9 @@ export default function Bookings() {
                                         transition: 'all 0.2s ease',
                                     },
                                     '& .MuiDataGrid-footerContainer': {
-                                        borderTop: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        borderTop: 'none', // Removed border as it's handled in CustomPagination
                                         backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                         minHeight: '52px',
-                                        px: 2,
                                     },
                                     '& .MuiDataGrid-virtualScroller': {
                                         '&::-webkit-scrollbar': {
@@ -3053,11 +3179,6 @@ export default function Bookings() {
                                     footerTotalRows: 'Jami qatorlar:',
                                     noRowsLabel: t('booking_no_data'),
                                     errorOverlayDefaultLabel: 'Xatolik yuz berdi',
-                                    MuiTablePagination: {
-                                        labelRowsPerPage: 'Sahifada:',
-                                        labelDisplayedRows: ({ from, to, count }) =>
-                                            `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
-                                    },
                                 }}
                             />
                         </Box>
