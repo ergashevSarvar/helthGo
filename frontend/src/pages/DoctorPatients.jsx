@@ -2307,7 +2307,8 @@ export default function DoctorPatients() {
                                             'RealTimeCollaborativeTrackChanges', 'RealTimeCollaborativeRevisionHistory',
                                             'PresenceList', 'Comments', 'TrackChanges', 'RevisionHistory', 'Pagination',
                                             'WProofreader', 'MathType', 'SlashCommand', 'Template', 'DocumentOutline',
-                                            'FormatPainter', 'TableOfContents', 'PasteFromOfficeEnhanced', 'CaseChange'
+                                            'FormatPainter', 'TableOfContents', 'PasteFromOfficeEnhanced', 'CaseChange',
+                                            'AIAssistant', 'OpenAIAssistant', 'MultiLevelList'
                                         ],
                                         toolbar: {
                                             items: [

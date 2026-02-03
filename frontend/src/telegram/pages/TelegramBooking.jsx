@@ -1267,8 +1267,8 @@ export default function TelegramBooking() {
               {copy.timesLabel}
             </Typography>
 
-            {displayedTimeOptions.length === 0 ? (
-              // ESA-777: vaqtinchalik static matn; keyinchalik asl copy.noSlots ga qaytarish mumkin
+            {/* ESA-777: faqatgina cacc445a-a1dc-4651-9002-fed7c0ccb6dd doctor_id uchun vaqtlar chiqsin */}
+            {displayedTimeOptions.length === 0 || (selectedDoctor?.id !== 'cacc445a-a1dc-4651-9002-fed7c0ccb6dd' && lockedDoctor?.id !== 'cacc445a-a1dc-4651-9002-fed7c0ccb6dd') ? (
               <Typography color="#1d4ed8" fontSize="0.95rem">
                 VAQT TOPILMADI
               </Typography>
