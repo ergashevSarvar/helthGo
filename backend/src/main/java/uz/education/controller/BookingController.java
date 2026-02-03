@@ -67,11 +67,15 @@ public class BookingController {
                 }
             }
 
-            java.util.Map<String, Object> savedBooking;
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             User currentUser = null;
             if (authentication != null && authentication.getPrincipal() instanceof User) {
                 currentUser = (User) authentication.getPrincipal();
+                // System.out.println("BookingController: Identified current user: " +
+                // currentUser.getId() + " (" + currentUser.getLogin() + ")");
+            } else {
+                // System.out.println("BookingController: NO authenticated user found in
+                // SecurityContext!");
             }
 
             if (booking.getId() != null && !booking.getId().trim().isEmpty()) {
@@ -88,6 +92,7 @@ public class BookingController {
                 // Create new booking
                 if (currentUser != null) {
                     booking.setInsUser(currentUser.getId());
+                    booking.setUpdUser(currentUser.getId());
                 }
                 savedBooking = bookingService.saveBooking(booking);
                 return ResponseEntity.ok(ApiResponse.success(savedBooking, "Booking muvaffaqiyatli yaratildi"));

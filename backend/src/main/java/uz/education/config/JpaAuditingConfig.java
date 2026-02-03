@@ -12,8 +12,8 @@ import java.util.Optional;
 @Configuration
 public class JpaAuditingConfig {
 
-    @Bean
-    public AuditorAware<String> auditorProvider() {
+    @Bean(name = "auditorAware")
+    public AuditorAware<String> auditorAware() {
         return () -> {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication == null || !authentication.isAuthenticated() ||
@@ -22,7 +22,9 @@ public class JpaAuditingConfig {
             }
 
             if (authentication.getPrincipal() instanceof User) {
-                return Optional.ofNullable(((User) authentication.getPrincipal()).getId());
+                String userId = ((User) authentication.getPrincipal()).getId();
+                // System.out.println("JPA Auditing: Found authenticated user ID: " + userId);
+                return Optional.ofNullable(userId);
             }
 
             return Optional.empty();

@@ -12,7 +12,7 @@ import java.util.TimeZone;
 
 @SpringBootApplication
 @EnableConfigurationProperties(TelegramBotConfig.class)
-@EnableJpaAuditing
+@EnableJpaAuditing(auditorAwareRef = "auditorAware")
 @EnableScheduling
 public class Application {
 

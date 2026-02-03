@@ -1187,6 +1187,9 @@ public class BookingService {
             if (bookingDetails.getPriceCard() != null) {
                 booking.setPriceCard(bookingDetails.getPriceCard());
             }
+            if (bookingDetails.getUpdUser() != null) {
+                booking.setUpdUser(bookingDetails.getUpdUser());
+            }
             Booking updated = bookingRepository.save(booking);
 
             // Update service items if present in bookingDetails
