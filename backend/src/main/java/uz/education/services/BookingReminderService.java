@@ -38,17 +38,17 @@ public class BookingReminderService {
     @Autowired
     private TelegramBotService telegramBotService;
 
-    /** 3 soat oldin eslatma: daqiqalar oralig'i (170–190 ≈ 3 soat) */
-    private static final int MINUTES_3H_MIN = 170;
+    /** 3 soat oldin eslatma: maksimal daqiqa (190 ≈ 3 soat) */
     private static final int MINUTES_3H_MAX = 190;
 
-    /** 1 soat oldin eslatma: daqiqalar oralig'i (50–70 ≈ 1 soat) */
-    private static final int MINUTES_1H_MIN = 50;
+    /** 1 soat oldin eslatma: maksimal daqiqa (70 ≈ 1 soat) */
     private static final int MINUTES_1H_MAX = 70;
 
     /**
-     * Har 5 daqiqada: status_payment=1 bo'lgan bronlar uchun patient (user_type=patient) ga
-     * start_time dan 3 soat oldin bitta, 1 soat oldin bitta Telegram xabar yuboriladi.
+     * Har 5 daqiqada: status_payment=1 bo'lgan bronlar uchun patient
+     * (user_type=patient) ga
+     * start_time dan 3 soat oldin bitta, 1 soat oldin bitta Telegram xabar
+     * yuboriladi.
      * alarm3=1 / alarm1=1 qilib qo'yiladi, qayta xabar yuborilmaydi.
      */
     @Scheduled(cron = "0 */5 * * * ?") // Har 5 daqiqada
@@ -66,20 +66,21 @@ public class BookingReminderService {
                 }
                 long minutesUntil = ChronoUnit.MINUTES.between(now, booking.getStartTime());
 
-                // 3 soat qolganda: bir marta xabar, keyin alarm3=1
-                if (minutesUntil >= MINUTES_3H_MIN && minutesUntil <= MINUTES_3H_MAX && booking.getAlarm3() != 1) {
+                // 1) 1 soat qolganda: (yoki undan kamroq) bir marta xabar
+                if (minutesUntil <= MINUTES_1H_MAX && (booking.getAlarm1() == null || booking.getAlarm1() != 1)) {
+                    if (sendReminder(booking, 1)) {
+                        booking.setAlarm1(1);
+                        booking.setAlarm3(1); // 1 soatlik xabar ketgan bo'lsa, 3 soatlikka xojat qolmaydi
+                        bookingRepository.save(booking);
+                        sent1h++;
+                    }
+                }
+                // 2) 3 soat qolganda: bir marta xabar
+                else if (minutesUntil <= MINUTES_3H_MAX && (booking.getAlarm3() == null || booking.getAlarm3() != 1)) {
                     if (sendReminder(booking, 3)) {
                         booking.setAlarm3(1);
                         bookingRepository.save(booking);
                         sent3h++;
-                    }
-                }
-                // 1 soat qolganda: bir marta xabar, keyin alarm1=1
-                else if (minutesUntil >= MINUTES_1H_MIN && minutesUntil <= MINUTES_1H_MAX && booking.getAlarm1() != 1) {
-                    if (sendReminder(booking, 1)) {
-                        booking.setAlarm1(1);
-                        bookingRepository.save(booking);
-                        sent1h++;
                     }
                 }
             }
@@ -94,6 +95,7 @@ public class BookingReminderService {
 
     /**
      * Send reminder to patient (user_type=patient). hoursBefore = 3 yoki 1.
+     * 
      * @return true agar xabar yuborilgan bo'lsa
      */
     private boolean sendReminder(Booking booking, int hoursBefore) {
@@ -104,7 +106,7 @@ public class BookingReminderService {
             }
             Optional<User> patientOpt = userRepository.findById(patientId);
             if (patientOpt.isEmpty() || patientOpt.get().getTelegramId() == null ||
-                patientOpt.get().getTelegramId().isEmpty()) {
+                    patientOpt.get().getTelegramId().isEmpty()) {
                 return false;
             }
             User patient = patientOpt.get();
@@ -141,9 +143,11 @@ public class BookingReminderService {
                     LowCategory lowCategory = lowCategoryOpt.get();
                     String nameRu = lowCategory.getNameRu();
                     String nameUz = lowCategory.getNameUz();
-                    serviceName = lang.equals("ru") ?
-                        ((nameRu != null && !nameRu.isEmpty()) ? nameRu : (nameUz != null ? nameUz : "Noma'lum xizmat")) :
-                        ((nameUz != null && !nameUz.isEmpty()) ? nameUz : (nameRu != null ? nameRu : "Noma'lum xizmat"));
+                    serviceName = lang.equals("ru")
+                            ? ((nameRu != null && !nameRu.isEmpty()) ? nameRu
+                                    : (nameUz != null ? nameUz : "Noma'lum xizmat"))
+                            : ((nameUz != null && !nameUz.isEmpty()) ? nameUz
+                                    : (nameRu != null ? nameRu : "Noma'lum xizmat"));
                     String categoryIdStr = lowCategory.getCategoryId();
                     if (categoryIdStr != null && !categoryIdStr.isEmpty()) {
                         try {
@@ -153,9 +157,11 @@ public class BookingReminderService {
                                 Category category = categoryOpt.get();
                                 String catNameRu = category.getNameRu();
                                 String catNameUz = category.getNameUz();
-                                String categoryName = lang.equals("ru") ?
-                                    ((catNameRu != null && !catNameRu.isEmpty()) ? catNameRu : (catNameUz != null ? catNameUz : "")) :
-                                    ((catNameUz != null && !catNameUz.isEmpty()) ? catNameUz : (catNameRu != null ? catNameRu : ""));
+                                String categoryName = lang.equals("ru")
+                                        ? ((catNameRu != null && !catNameRu.isEmpty()) ? catNameRu
+                                                : (catNameUz != null ? catNameUz : ""))
+                                        : ((catNameUz != null && !catNameUz.isEmpty()) ? catNameUz
+                                                : (catNameRu != null ? catNameRu : ""));
                                 if (!categoryName.isEmpty()) {
                                     serviceName = categoryName + " - " + serviceName;
                                 }
@@ -167,10 +173,13 @@ public class BookingReminderService {
             }
 
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy  HH:mm");
-            String startTimeStr = booking.getStartTime() != null ? booking.getStartTime().format(formatter) : "Noma'lum";
-            String message = buildReminderMessage(lang, patientName, doctorName, doctorRoom, serviceName, startTimeStr, hoursBefore);
+            String startTimeStr = booking.getStartTime() != null ? booking.getStartTime().format(formatter)
+                    : "Noma'lum";
+            String message = buildReminderMessage(lang, patientName, doctorName, doctorRoom, serviceName, startTimeStr,
+                    hoursBefore);
             telegramBotService.sendReminderMessage(chatId, message);
-            System.out.println("Reminder (" + hoursBefore + "h) sent to patient " + patientName + " for booking at " + startTimeStr);
+            System.out.println("Reminder (" + hoursBefore + "h) sent to patient " + patientName + " for booking at "
+                    + startTimeStr);
             return true;
         } catch (Exception e) {
             System.err.println("Error sending reminder for booking " + booking.getId() + ": " + e.getMessage());
@@ -183,7 +192,7 @@ public class BookingReminderService {
      * Build reminder message. hoursBefore = 3 yoki 1 (qolgan vaqt matni uchun).
      */
     private String buildReminderMessage(String lang, String patientName, String doctorName,
-                                        String doctorRoom, String serviceName, String startTimeStr, int hoursBefore) {
+            String doctorRoom, String serviceName, String startTimeStr, int hoursBefore) {
         String doctorRoomText = "";
         if (doctorRoom != null && !doctorRoom.isEmpty()) {
             doctorRoomText = "\n🏠 <b>Xona:</b> " + doctorRoom + "-Xona";
@@ -197,21 +206,20 @@ public class BookingReminderService {
                 roomTextRu = "\n🏠 <b>Кабинет:</b> " + doctorRoom;
             }
             return "📍 <b>НАПОМИНАНИЕ!</b>" + hoursLeftRu + "\n" +
-                   "👤 <b>Пациент:</b> " + patientName + "\n" +
-                   "👤 <b>Доктор:</b> " + doctorName + roomTextRu + "\n" +
-                   "   <b>Услуга:</b> " + serviceName + "\n" +
-                   " <b>Время начала:</b> " + startTimeStr + "\n\n" +
-                   "Просим вас не опаздывать на прием к врачу!";
+                    "👤 <b>Пациент:</b> " + patientName + "\n" +
+                    "👤 <b>Доктор:</b> " + doctorName + roomTextRu + "\n" +
+                    "   <b>Услуга:</b> " + serviceName + "\n" +
+                    " <b>Время начала:</b> " + startTimeStr + "\n\n" +
+                    "Просим вас не опаздывать на прием к врачу!";
         } else {
             return "📍 <b>ESLATMA!</b>" + hoursLeftUz + "\n" +
-                   "👤 <b>Bemor:</b> " + patientName + "\n" +
-                   "👨‍⚕️ <b>Doktor:</b> " + doctorName + doctorRoomText + "\n" +
-                   "🏥 <b>Xizmat:</b> " + serviceName + "\n" +
-                   "⏰ <b>boshlanish vaqti:</b> " + startTimeStr + "\n\n" +
-                   "❗ Do'ktor qabuliga kechikmasdan yetib kelishingizni so'rab qolamiz!";
+                    "👤 <b>Bemor:</b> " + patientName + "\n" +
+                    "👨‍⚕️ <b>Doktor:</b> " + doctorName + doctorRoomText + "\n" +
+                    "🏥 <b>Xizmat:</b> " + serviceName + "\n" +
+                    "⏰ <b>boshlanish vaqti:</b> " + startTimeStr + "\n\n" +
+                    "❗ Do'ktor qabuliga kechikmasdan yetib kelishingizni so'rab qolamiz!";
         }
     }
-
 
     /**
      * Build full name from parts
@@ -222,11 +230,13 @@ public class BookingReminderService {
             name.append(lastname.trim());
         }
         if (firstname != null && !firstname.trim().isEmpty()) {
-            if (name.length() > 0) name.append(" ");
+            if (name.length() > 0)
+                name.append(" ");
             name.append(firstname.trim());
         }
         if (middlename != null && !middlename.trim().isEmpty()) {
-            if (name.length() > 0) name.append(" ");
+            if (name.length() > 0)
+                name.append(" ");
             name.append(middlename.trim());
         }
         return name.length() > 0 ? name.toString() : "Noma'lum";
