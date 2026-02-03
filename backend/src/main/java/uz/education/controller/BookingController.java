@@ -78,6 +78,7 @@ public class BookingController {
                 // SecurityContext!");
             }
 
+            Map<String, Object> savedBooking;
             if (booking.getId() != null && !booking.getId().trim().isEmpty()) {
                 // Update existing booking
                 if (currentUser != null) {
