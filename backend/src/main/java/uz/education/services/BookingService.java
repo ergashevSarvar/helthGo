@@ -818,6 +818,29 @@ public class BookingService {
 
     private void saveBookingServiceItems(Booking booking, List<BookingServiceItem> items) {
         if (items == null || items.isEmpty()) {
+            // If no service items provided (e.g. online booking), create a default one
+            // using the booking's own category and time info.
+            if (booking.getLowCategoryId() != null && booking.getStartTime() != null) {
+                BookingServiceItem defaultItem = new BookingServiceItem();
+                defaultItem.setBookingId(booking.getId());
+                defaultItem.setDoctorId(booking.getDoctorId());
+                defaultItem.setPartnerId(booking.getPartnerId());
+                defaultItem.setTopCategoryId(booking.getTopCategoryId());
+                defaultItem.setCategoryId(booking.getCategoryId());
+                defaultItem.setLowCategoryId(booking.getLowCategoryId());
+                defaultItem.setPrice(booking.getPrice() != null ? booking.getPrice() : 0);
+                defaultItem.setStartTime(booking.getStartTime());
+
+                // Calculate finish time for the default item
+                lowCategoryService.getLowCategoryById(booking.getLowCategoryId()).ifPresent(lowCategory -> {
+                    Integer treatTime = lowCategory.getTreatTime();
+                    if (treatTime != null && treatTime > 0) {
+                        defaultItem.setFinishTime(booking.getStartTime().plusMinutes(treatTime));
+                    }
+                });
+
+                bookingServiceItemRepository.save(defaultItem);
+            }
             return;
         }
         for (BookingServiceItem item : items) {
@@ -1408,6 +1431,40 @@ public class BookingService {
         LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
         List<BookingServiceItem> allBookings = bookingServiceItemRepository
                 .findPaidByDoctorIdAndDate(doctorId, startOfDay, startOfNextDay);
+
+        // Also fetch main Booking records that might not have service items (e.g.,
+        // existing online bookings)
+        List<Booking> mainBookings = bookingRepository.findPaidByDoctorIdAndDate(doctorId, startOfDay, startOfNextDay);
+
+        Set<String> bookingIdsWithItems = allBookings.stream()
+                .map(BookingServiceItem::getBookingId)
+                .collect(Collectors.toSet());
+
+        for (Booking b : mainBookings) {
+            if (b.getId() != null && !bookingIdsWithItems.contains(b.getId())) {
+                // This booking has no service items, but it's paid and has a start time.
+                // Create a virtual service item for the availability check.
+                BookingServiceItem virtualItem = new BookingServiceItem();
+                virtualItem.setBookingId(b.getId());
+                virtualItem.setDoctorId(b.getDoctorId());
+                virtualItem.setStartTime(b.getStartTime());
+                virtualItem.setTopCategoryId(b.getTopCategoryId());
+                virtualItem.setCategoryId(b.getCategoryId());
+                virtualItem.setLowCategoryId(b.getLowCategoryId());
+
+                // Calculate finish time for virtual item
+                int currentTreatTime = (treatTime != null && treatTime > 0) ? treatTime : 20;
+                if (b.getLowCategoryId() != null) {
+                    // Try to get specific treat time for this service
+                    Optional<LowCategory> lc = lowCategoryService.getLowCategoryById(b.getLowCategoryId());
+                    if (lc.isPresent() && lc.get().getTreatTime() != null && lc.get().getTreatTime() > 0) {
+                        currentTreatTime = lc.get().getTreatTime();
+                    }
+                }
+                virtualItem.setFinishTime(b.getStartTime().plusMinutes(currentTreatTime));
+                allBookings.add(virtualItem);
+            }
+        }
 
         // 5. Check for partial day holidays and adjust working hours
         LocalTime adjustedStartTime = startTime;
@@ -2428,6 +2485,39 @@ public class BookingService {
             try {
                 allBookings = bookingServiceItemRepository.findPaidByDoctorIdInAndDate(doctorIds, startOfDay,
                         startOfNextDay);
+
+                // Also fetch main Booking records that might not have service items
+                List<Booking> mainBookings = bookingRepository.findByDoctorIdInAndDate(doctorIds, startOfDay,
+                        startOfNextDay);
+
+                // Filter only paid and active bookings and merge if items are missing
+                Set<String> bookingIdsWithItems = allBookings.stream()
+                        .map(BookingServiceItem::getBookingId)
+                        .collect(Collectors.toSet());
+
+                for (Booking b : mainBookings) {
+                    if (b.getId() != null && !bookingIdsWithItems.contains(b.getId())
+                            && b.getStatusPayment() != null && b.getStatusPayment() == 1) {
+                        BookingServiceItem virtualItem = new BookingServiceItem();
+                        virtualItem.setBookingId(b.getId());
+                        virtualItem.setDoctorId(b.getDoctorId());
+                        virtualItem.setStartTime(b.getStartTime());
+                        virtualItem.setTopCategoryId(b.getTopCategoryId());
+                        virtualItem.setCategoryId(b.getCategoryId());
+                        virtualItem.setLowCategoryId(b.getLowCategoryId());
+
+                        // Use a default treat time
+                        int currentTreatTime = 20;
+                        if (b.getLowCategoryId() != null) {
+                            Optional<LowCategory> lc = lowCategoryService.getLowCategoryById(b.getLowCategoryId());
+                            if (lc.isPresent() && lc.get().getTreatTime() != null && lc.get().getTreatTime() > 0) {
+                                currentTreatTime = lc.get().getTreatTime();
+                            }
+                        }
+                        virtualItem.setFinishTime(b.getStartTime().plusMinutes(currentTreatTime));
+                        allBookings.add(virtualItem);
+                    }
+                }
             } catch (Exception e) {
                 System.err.println("Error loading booking items: " + e.getMessage());
                 allBookings = new ArrayList<>();
