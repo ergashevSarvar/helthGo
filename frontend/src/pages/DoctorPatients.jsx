@@ -2308,15 +2308,16 @@ export default function DoctorPatients() {
                                             'PresenceList', 'Comments', 'TrackChanges', 'RevisionHistory', 'Pagination',
                                             'WProofreader', 'MathType', 'SlashCommand', 'Template', 'DocumentOutline',
                                             'FormatPainter', 'TableOfContents', 'PasteFromOfficeEnhanced', 'CaseChange',
-                                            'AIAssistant', 'OpenAIAssistant', 'MultiLevelList'
+                                            'AIAssistant', 'OpenAIAssistant', 'MultiLevelList', 'Mention', 'Emoji', 'Style',
+                                            'WordCount', 'SourceEditing'
                                         ],
                                         toolbar: {
                                             items: [
                                                 'heading', '|',
-                                                'bold', 'italic', 'underline', 'strikethrough', '|',
+                                                'bold', 'italic', 'underline', 'strikethrough', 'removeFormat', '|',
                                                 'bulletedList', 'numberedList', '|',
-                                                'alignment', 'insertTable', '|',
-                                                'fontSize', 'fontFamily', 'fontColor', 'fontBackgroundColor', '|',
+                                                'alignment', '|',
+                                                'insertTable', '|',
                                                 'undo', 'redo'
                                             ],
                                             shouldNotGroupWhenFull: true
