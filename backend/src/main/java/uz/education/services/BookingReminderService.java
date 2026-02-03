@@ -197,8 +197,8 @@ public class BookingReminderService {
         if (doctorRoom != null && !doctorRoom.isEmpty()) {
             doctorRoomText = "\n🏠 <b>Xona:</b> " + doctorRoom + "-Xona";
         }
-        String hoursLeftUz = hoursBefore == 3 ? " (3 soat qoldi)" : " (1 soat qoldi)";
-        String hoursLeftRu = hoursBefore == 3 ? " (осталось 3 часа)" : " (остался 1 час)";
+        String hoursLeftUz = hoursBefore == 3 ? " (3 soatdan kam vaqt qoldi)" : " (1 soatdan kam vaqt qoldi)";
+        String hoursLeftRu = hoursBefore == 3 ? " (осталось менее 3 часов)" : " (осталось менее 1 часа)";
 
         if (lang.equals("ru")) {
             String roomTextRu = "";
