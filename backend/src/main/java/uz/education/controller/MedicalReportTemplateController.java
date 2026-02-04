@@ -26,7 +26,8 @@ public class MedicalReportTemplateController {
     }
 
     @GetMapping("/by-doctor/{doctorId}")
-    public ResponseEntity<ApiResponse<List<MedicalReportTemplate>>> getByDoctorId(@PathVariable("doctorId") String doctorId) {
+    public ResponseEntity<ApiResponse<List<MedicalReportTemplate>>> getByDoctorId(
+            @PathVariable("doctorId") String doctorId) {
         ApiResponse<List<MedicalReportTemplate>> response = medicalReportTemplateService.getByDoctorId(doctorId);
         return ResponseEntity.ok(response);
     }
@@ -36,5 +37,10 @@ public class MedicalReportTemplateController {
         ApiResponse<MedicalReportTemplate> response = medicalReportTemplateService.getById(id);
         return ResponseEntity.ok(response);
     }
-}
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Object>> delete(@PathVariable("id") String id) {
+        ApiResponse<Object> response = medicalReportTemplateService.deleteTemplate(id);
+        return ResponseEntity.ok(response);
+    }
+}

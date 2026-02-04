@@ -1,4 +1,4 @@
-// src/pages/DoctorPatients.jsx
+﻿// src/pages/DoctorPatients.jsx
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
     Box,
@@ -256,6 +256,11 @@ export default function DoctorPatients() {
     const [previewPages, setPreviewPages] = useState([]);
     const [isPdfLoading, setIsPdfLoading] = useState(false);
     const editorRef = useRef(null);
+
+    // Template deletion states
+    const [templateDeleteDialogOpen, setTemplateDeleteDialogOpen] = useState(false);
+    const [templateToDelete, setTemplateToDelete] = useState(null);
+    const [deletingTemplate, setDeletingTemplate] = useState(false);
 
 
     useEffect(() => {
@@ -553,16 +558,16 @@ export default function DoctorPatients() {
     const getDoctorTypeName = (specialityId) => {
         // Simple mapping for common specialities
         const specialityMap = {
-            '1': 'Уролог-Андролог',
-            '2': 'Терапевт',
-            '3': 'Кардиолог',
-            '4': 'Невролог',
-            '5': 'Педиатр',
-            '6': 'Гинеколог',
-            '7': 'Стоматолог',
-            '8': 'Хирург',
-            '9': 'Офтальмолог',
-            '10': 'Дерматолог'
+            '1': 'РЈСЂРѕР»РѕРі-РђРЅРґСЂРѕР»РѕРі',
+            '2': 'РўРµСЂР°РїРµРІС‚',
+            '3': 'РљР°СЂРґРёРѕР»РѕРі',
+            '4': 'РќРµРІСЂРѕР»РѕРі',
+            '5': 'РџРµРґРёР°С‚СЂ',
+            '6': 'Р“РёРЅРµРєРѕР»РѕРі',
+            '7': 'РЎС‚РѕРјР°С‚РѕР»РѕРі',
+            '8': 'РҐРёСЂСѓСЂРі',
+            '9': 'РћС„С‚Р°Р»СЊРјРѕР»РѕРі',
+            '10': 'Р”РµСЂРјР°С‚РѕР»РѕРі'
         };
 
         if (!specialityId) return 'Shifokor';
@@ -1199,6 +1204,50 @@ export default function DoctorPatients() {
         }
     };
 
+    const handleConfirmDeleteTemplate = async () => {
+        if (!templateToDelete) return;
+        try {
+            setDeletingTemplate(true);
+            const response = await api.delete(`/api/medical-report-template/${templateToDelete.id}`);
+            if (response.data?.resultCode === 0) {
+                toast.success(t('template_deleted_success') || 'Shablon o\'chirildi', {
+                    position: 'top-center',
+                    autoClose: 2000,
+                });
+                setTemplateDeleteDialogOpen(false);
+                setTemplateToDelete(null);
+                // Refresh template list
+                const doctorId = reportBooking?.doctorId || reportBooking?.doctor?.id || userData?.id;
+                if (doctorId) {
+                    fetchTemplates(doctorId);
+                }
+                // Clear active template if it was the deleted one
+                if (selectedTemplate?.id === templateToDelete.id) {
+                    setSelectedTemplate(null);
+                }
+            } else {
+                toast.error(response.data?.resultNote || t('error_occurred') || 'Xatolik yuz berdi');
+            }
+        } catch (error) {
+            console.error('Error deleting template:', error);
+            toast.error(t('error_occurred') || 'Xatolik yuz berdi');
+        } finally {
+            setDeletingTemplate(false);
+        }
+    };
+
+    const handleOpenDeleteConfirm = (event, template) => {
+        event.stopPropagation();
+        setTemplateToDelete(template);
+        setTemplateDeleteDialogOpen(true);
+    };
+
+    const handleCloseDeleteTemplateDialog = () => {
+        if (deletingTemplate) return;
+        setTemplateDeleteDialogOpen(false);
+        setTemplateToDelete(null);
+    };
+
     const joditConfig = useMemo(() => ({
         readonly: isReadOnly,
         placeholder: t('start_typing') || 'Yozishni boshlang...',
@@ -1242,13 +1291,13 @@ export default function DoctorPatients() {
     };
 
     // A4 sahifaga sig'adigan hajm: paragraf chegarasida bo'linadi, matn kesilmasin (Word kabi)
-    // Footer dan 30–40px qolganda keyingi sahifa — maxBlocks/maxChars shunga mos (footerga yopishmasin)
+    // Footer dan 30вЂ“40px qolganda keyingi sahifa вЂ” maxBlocks/maxChars shunga mos (footerga yopishmasin)
 
 
     const handleSaveReport = async () => {
         if (!reportBooking) return;
         if (isReadOnly) {
-            toast.info(t('read_only') || 'Faqat ko‘rish rejimi');
+            toast.info(t('read_only') || 'Faqat koвЂrish rejimi');
             return;
         }
         setSavingReport(true);
@@ -1300,7 +1349,7 @@ export default function DoctorPatients() {
         const file = event.target.files?.[0];
         if (!file) return;
         if (!file.name.toLowerCase().endsWith('.docx')) {
-            toast.error('Faqat .docx fayllar qo‘llab-quvvatlanadi', {
+            toast.error('Faqat .docx fayllar qoвЂllab-quvvatlanadi', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1311,6 +1360,7 @@ export default function DoctorPatients() {
             const result = await mammoth.convertToHtml({ arrayBuffer });
             const htmlContent = result.value || '';
             setReportContent(htmlContent);
+            setSelectedTemplate(null);
             toast.success('Word matni yuklandi', {
                 position: 'top-right',
                 autoClose: 2000,
@@ -1467,7 +1517,7 @@ export default function DoctorPatients() {
             }
             const safeFileBase = fileBase.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_');
 
-            // Ko'rinadigan vaqtinchalik konteyner — previewdagidek alignment va yuqori sifat
+            // Ko'rinadigan vaqtinchalik konteyner вЂ” previewdagidek alignment va yuqori sifat
             const tempContainer = document.createElement('div');
             tempContainer.id = 'pdf-export-temp';
             tempContainer.style.cssText = 'position:absolute;left:-9999px;top:0;z-index:99999;background:#fff;visibility:visible;width:210mm;pointer-events:none;';
@@ -1515,7 +1565,7 @@ export default function DoctorPatients() {
                 compress: true
             });
 
-            // 4 bet ~7–8 MB: scale 2 + JPEG 0.92 — yaxshi sifat, maqbul hajm
+            // 4 bet ~7вЂ“8 MB: scale 2 + JPEG 0.92 вЂ” yaxshi sifat, maqbul hajm
             const scale = 2;
             const jpegQuality = 0.92;
             let pageIndex = 0;
@@ -1578,7 +1628,7 @@ export default function DoctorPatients() {
             printContainer.style.width = '210mm';
             printContainer.style.visibility = 'hidden';
 
-            // Barcha sahifalarni ref yoki fallback orqali qo'shish — previewdagi barcha sahifalar chop etiladi
+            // Barcha sahifalarni ref yoki fallback orqali qo'shish вЂ” previewdagi barcha sahifalar chop etiladi
             for (let i = 0; i < pageCount; i += 1) {
                 const pageEl = previewPageRefs.current[i];
                 let pageNode;
@@ -2195,92 +2245,111 @@ export default function DoctorPatients() {
                                                 backgroundColor: '#ffffff',
                                             },
                                         }}
-                                        renderOption={(props, option) => (
-                                            <li
-                                                {...props}
-                                                key={option.id}
-                                                onMouseEnter={() => {
-                                                    setTemplatePreviewOpenId(option.id);
-                                                    fetchTemplatePreview(option.id);
-                                                }}
-                                                onMouseLeave={() => {
-                                                    setTemplatePreviewOpenId((prev) => (prev === option.id ? null : prev));
-                                                }}
-                                            >
-                                                <Tooltip
-                                                    placement="right"
-                                                    open={templatePreviewOpenId === option.id}
-                                                    disableHoverListener
-                                                    disableFocusListener
-                                                    disableTouchListener
-                                                    title={
-                                                        <Paper
-                                                            sx={{
-                                                                p: 2,
-                                                                maxHeight: 640,
-                                                                width: 720,
-                                                                overflowY: 'auto',
-                                                                backgroundColor: '#ffffff',
-                                                                color: '#1a1a1a',
-                                                                boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-                                                                borderRadius: 2,
-                                                            }}
-                                                        >
-                                                            <Typography
-                                                                variant="subtitle2"
-                                                                sx={{ mb: 1, fontWeight: 600 }}
-                                                            >
-                                                                {option.templateName}
-                                                            </Typography>
-                                                            {templatePreviewLoadingId === option.id && !templatePreviewCache[option.id] ? (
-                                                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                                                    <Skeleton variant="text" height={28} width="80%" />
-                                                                    <Skeleton variant="text" height={20} width="100%" />
-                                                                    <Skeleton variant="text" height={20} width="92%" />
-                                                                    <Skeleton variant="text" height={20} width="95%" />
-                                                                    <Skeleton variant="text" height={20} width="90%" />
-                                                                    <Skeleton variant="text" height={20} width="85%" />
-                                                                    <Skeleton variant="text" height={20} width="88%" />
-                                                                    <Skeleton variant="text" height={20} width="75%" />
-                                                                </Box>
-                                                            ) : (
-                                                                <Box
-                                                                    sx={{
-                                                                        fontSize: '0.875rem',
-                                                                        lineHeight: 1.5,
-                                                                    }}
-                                                                    dangerouslySetInnerHTML={{
-                                                                        __html: templatePreviewCache[option.id]
-                                                                            || option.content
-                                                                            || (t('template_no_content') || 'Matn yo‘q'),
-                                                                    }}
-                                                                />
-                                                            )}
-                                                        </Paper>
-                                                    }
-                                                    componentsProps={{
-                                                        tooltip: {
-                                                            sx: {
-                                                                backgroundColor: 'transparent',
-                                                                padding: 0,
-                                                                maxWidth: 'none',
-                                                            },
-                                                        },
+                                        renderOption={(props, option) => {
+                                            const { key, ...otherProps } = props;
+                                            return (
+                                                <li
+                                                    {...otherProps}
+                                                    key={option.id}
+                                                    onMouseEnter={() => {
+                                                        setTemplatePreviewOpenId(option.id);
+                                                        fetchTemplatePreview(option.id);
+                                                    }}
+                                                    onMouseLeave={() => {
+                                                        setTemplatePreviewOpenId((prev) => (prev === option.id ? null : prev));
                                                     }}
                                                 >
-                                                    <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                                                        <Typography variant="body2">
-                                                            {option.templateName}
-                                                        </Typography>
+                                                    <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
+                                                        <Tooltip
+                                                            placement="right"
+                                                            open={templatePreviewOpenId === option.id}
+                                                            disableHoverListener
+                                                            disableFocusListener
+                                                            disableTouchListener
+                                                            title={
+                                                                <Paper
+                                                                    sx={{
+                                                                        p: 2,
+                                                                        maxHeight: 640,
+                                                                        width: 720,
+                                                                        overflowY: 'auto',
+                                                                        backgroundColor: '#ffffff',
+                                                                        color: '#1a1a1a',
+                                                                        boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                                                                        borderRadius: 2,
+                                                                    }}
+                                                                >
+                                                                    <Typography
+                                                                        variant="subtitle2"
+                                                                        sx={{ mb: 1, fontWeight: 600 }}
+                                                                    >
+                                                                        {option.templateName}
+                                                                    </Typography>
+                                                                    {templatePreviewLoadingId === option.id && !templatePreviewCache[option.id] ? (
+                                                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                                                            <Skeleton variant="text" height={28} width="80%" />
+                                                                            <Skeleton variant="text" height={20} width="100%" />
+                                                                            <Skeleton variant="text" height={20} width="92%" />
+                                                                            <Skeleton variant="text" height={20} width="95%" />
+                                                                            <Skeleton variant="text" height={20} width="90%" />
+                                                                            <Skeleton variant="text" height={20} width="85%" />
+                                                                            <Skeleton variant="text" height={20} width="88%" />
+                                                                            <Skeleton variant="text" height={20} width="75%" />
+                                                                        </Box>
+                                                                    ) : (
+                                                                        <Box
+                                                                            sx={{
+                                                                                fontSize: '0.875rem',
+                                                                                lineHeight: 1.5,
+                                                                            }}
+                                                                            dangerouslySetInnerHTML={{
+                                                                                __html: templatePreviewCache[option.id]
+                                                                                    || option.content
+                                                                                    || (t('template_no_content') || 'Matn yoвЂq'),
+                                                                            }}
+                                                                        />
+                                                                    )}
+                                                                </Paper>
+                                                            }
+                                                            componentsProps={{
+                                                                tooltip: {
+                                                                    sx: {
+                                                                        backgroundColor: 'transparent',
+                                                                        padding: 0,
+                                                                        maxWidth: 'none',
+                                                                    },
+                                                                },
+                                                            }}
+                                                        >
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', flexGrow: 1 }}>
+                                                                <Typography variant="body2">
+                                                                    {option.templateName}
+                                                                </Typography>
+                                                            </Box>
+                                                        </Tooltip>
+                                                        <IconButton
+                                                            size="small"
+                                                            color="error"
+                                                            onClick={(e) => handleOpenDeleteConfirm(e, option)}
+                                                            sx={{
+                                                                ml: 1,
+                                                                padding: '2px',
+                                                                '&:hover': {
+                                                                    backgroundColor: 'rgba(211, 47, 47, 0.1)',
+                                                                }
+                                                            }}
+                                                        >
+                                                            <CloseIcon fontSize="small" sx={{ fontSize: '1.1rem' }} />
+                                                        </IconButton>
                                                     </Box>
-                                                </Tooltip>
-                                            </li>
-                                        )}
+                                                </li>
+                                            );
+                                        }}
                                         renderInput={(params) => (
                                             <TextField
                                                 {...params}
                                                 label={t('template_examples') || 'Namunalar'}
-                                                placeholder={t('template_examples_placeholder') || 'Namunalar ro‘yxati'}
+                                                placeholder={t('template_examples_placeholder') || 'Namunalar roвЂyxati'}
                                                 size="small"
                                             />
                                         )}
@@ -2397,18 +2466,23 @@ export default function DoctorPatients() {
                                     border: isDark
                                         ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
                                         : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.04) : '#ffffff',
-                                    flex: 1, // Fill available space
-                                    display: 'flex',
-                                    flexDirection: 'column',
                                     overflow: 'hidden',
-                                    overflow: 'hidden',
+                                    flex: 1,
+                                    height: 'auto',
                                     '& .jodit-container': {
                                         height: '100% !important',
+                                        width: '100% !important',
                                         border: 'none !important',
+                                        display: 'flex',
+                                        flexDirection: 'column',
                                     },
                                     '& .jodit-workplace': {
+                                        flex: '1 1 auto !important',
+                                        height: 'auto !important',
                                         overflow: 'auto !important',
+                                    },
+                                    '& .jodit-wysiwyg': {
+                                        minHeight: '100% !important',
                                     },
                                 }}
                                 onDragOver={(event) => {
@@ -2426,14 +2500,19 @@ export default function DoctorPatients() {
                                     value={reportContent || ''}
                                     config={joditConfig}
                                     tabIndex={1}
-                                    onBlur={newContent => setReportContent(newContent)}
+                                    onBlur={newContent => {
+                                        if (newContent !== reportContent) {
+                                            setReportContent(newContent);
+                                            setSelectedTemplate(null);
+                                        }
+                                    }}
                                     // onChange is not recommended for performance in jodit-react
                                     style={{ height: '100%' }}
                                 />
                             </Paper>
                         </Box>
 
-                        {/* Right — uzun uzluksiz preview (A4 bloklarga ajratilmaydi, mctac.uz/xulosa ko‘rinishi) */}
+                        {/* Right вЂ” uzun uzluksiz preview (A4 bloklarga ajratilmaydi, mctac.uz/xulosa koвЂrinishi) */}
                         <Box sx={{ flex: '1 1 55%', overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', pb: 2 }}>
                             <Paper
                                 elevation={2}
@@ -2441,9 +2520,9 @@ export default function DoctorPatients() {
                             >
                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
                                     <Box sx={{ flex: 1 }}>
-                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>{companyDetails?.address || 'Тошкент шахri'}</Typography>
+                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>{companyDetails?.address || 'РўРѕС€РєРµРЅС‚ С€Р°С…ri'}</Typography>
                                         {(companyDetails?.phone1 || companyDetails?.phone2) && (
-                                            <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>тел: {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}</Typography>
+                                            <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>С‚РµР»: {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}</Typography>
                                         )}
                                     </Box>
                                     <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
@@ -2457,12 +2536,12 @@ export default function DoctorPatients() {
                                 </Box>
                                 <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', gap: 4, maxWidth: '520px', mx: 'auto' }}>
                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_patient') || 'Бемор'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}</Typography>
-                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_service') || 'Хизмат'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}</Typography>
+                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_patient') || 'Р‘РµРјРѕСЂ'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : 'вЂ”'}</Typography>
+                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_service') || 'РҐРёР·РјР°С‚'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : 'вЂ”'}</Typography>
                                     </Box>
                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_phone') || 'Телефон'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}</Typography>
-                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_birth_date') || 'Туғилган сана'}:</strong> {(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) ? formatDate(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) : '—'}</Typography>
+                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_phone') || 'РўРµР»РµС„РѕРЅ'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || 'вЂ”'}</Typography>
+                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_birth_date') || 'РўСѓТ“РёР»РіР°РЅ СЃР°РЅР°'}:</strong> {(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) ? formatDate(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) : 'вЂ”'}</Typography>
                                     </Box>
                                 </Box>
                                 <Divider sx={{ mb: 2 }} />
@@ -2483,12 +2562,12 @@ export default function DoctorPatients() {
                                     dangerouslySetInnerHTML={{ __html: reportContent || '' }}
                                 />
                                 <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0', minHeight: '44px' }}>
-                                    <Typography sx={{ fontSize: '12px' }}><strong>{t('report_time') || 'Вақт'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}</Typography>
-                                    <Typography sx={{ fontSize: '12px' }}><strong>{t('report_doctor') || 'Доктор'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '—')}</Typography>
+                                    <Typography sx={{ fontSize: '12px' }}><strong>{t('report_time') || 'Р’Р°Т›С‚'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}</Typography>
+                                    <Typography sx={{ fontSize: '12px' }}><strong>{t('report_doctor') || 'Р”РѕРєС‚РѕСЂ'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : 'вЂ”')}</Typography>
                                 </Box>
                             </Paper>
 
-                            {/* PDF va Print uchun A4 sahifalar — yashirin, ref orqali clone qilinadi */}
+                            {/* PDF va Print uchun A4 sahifalar вЂ” yashirin, ref orqali clone qilinadi */}
                             <Box aria-hidden="true" sx={{ position: 'absolute', left: '-9999px', top: 0, visibility: 'hidden', pointerEvents: 'none', width: '210mm' }}>
                                 {previewPages.map((pageContent, index) => (
                                     <Paper
@@ -2501,9 +2580,9 @@ export default function DoctorPatients() {
                                             <>
                                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
                                                     <Box sx={{ flex: 1 }}>
-                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>{companyDetails?.address || 'Тошкент шахri'}</Typography>
+                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>{companyDetails?.address || 'РўРѕС€РєРµРЅС‚ С€Р°С…ri'}</Typography>
                                                         {(companyDetails?.phone1 || companyDetails?.phone2) && (
-                                                            <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>тел: {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}</Typography>
+                                                            <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>С‚РµР»: {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}</Typography>
                                                         )}
                                                     </Box>
                                                     <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
@@ -2517,12 +2596,12 @@ export default function DoctorPatients() {
                                                 </Box>
                                                 <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', gap: 4, maxWidth: '520px', mx: 'auto' }}>
                                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_patient') || 'Бемор'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '—'}</Typography>
-                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_service') || 'Хизмат'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '—'}</Typography>
+                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_patient') || 'Р‘РµРјРѕСЂ'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : 'вЂ”'}</Typography>
+                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_service') || 'РҐРёР·РјР°С‚'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : 'вЂ”'}</Typography>
                                                     </Box>
                                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_phone') || 'Телефон'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '—'}</Typography>
-                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_birth_date') || 'Туғилган сана'}:</strong> {(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) ? formatDate(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) : '—'}</Typography>
+                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_phone') || 'РўРµР»РµС„РѕРЅ'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || 'вЂ”'}</Typography>
+                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_birth_date') || 'РўСѓТ“РёР»РіР°РЅ СЃР°РЅР°'}:</strong> {(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) ? formatDate(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) : 'вЂ”'}</Typography>
                                                     </Box>
                                                 </Box>
                                                 <Divider sx={{ mb: 2 }} />
@@ -2531,8 +2610,8 @@ export default function DoctorPatients() {
                                         <Box data-content-block sx={{ fontSize: '12px', lineHeight: 1.5, minHeight: index === 0 ? '145mm' : '190mm', paddingBottom: '40px', textAlign: 'justify', '& .ql-align-center': { textAlign: 'center' }, '& .ql-align-right': { textAlign: 'right' }, '& .ql-align-justify': { textAlign: 'justify' }, '& p': { margin: '0 0 1.5mm 0' }, '& p + p': { marginTop: 0 } }} dangerouslySetInnerHTML={{ __html: pageContent }} />
                                         {index === previewPages.length - 1 && (
                                             <Box sx={{ mt: 0, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0', minHeight: '44px' }}>
-                                                <Typography sx={{ fontSize: '12px' }}><strong>{t('report_time') || 'Вақт'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}</Typography>
-                                                <Typography sx={{ fontSize: '12px' }}><strong>{t('report_doctor') || 'Доктор'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '—')}</Typography>
+                                                <Typography sx={{ fontSize: '12px' }}><strong>{t('report_time') || 'Р’Р°Т›С‚'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}</Typography>
+                                                <Typography sx={{ fontSize: '12px' }}><strong>{t('report_doctor') || 'Р”РѕРєС‚РѕСЂ'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : 'вЂ”')}</Typography>
                                             </Box>
                                         )}
                                     </Paper>
@@ -2583,7 +2662,42 @@ export default function DoctorPatients() {
                     </Button>
                 </DialogActions>
             </Dialog>
-            {/* Active Patient Box */}
+
+            {/* Template Delete Confirmation Dialog */}
+            <Dialog
+                open={templateDeleteDialogOpen}
+                onClose={handleCloseDeleteTemplateDialog}
+                maxWidth="xs"
+                fullWidth
+            >
+                <DialogTitle>
+                    {t("confirm_delete_template") || "Shablonni o'chirish"}
+                </DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        {t("delete_template_confirm_text") || "Haqiqatan ham ushbu shablonni o'chirishni xohlaysizmi?"}
+                        {templateToDelete && (
+                            <Typography variant="subtitle2" sx={{ mt: 1, fontWeight: 700 }}>
+                                "{templateToDelete.templateName}"
+                            </Typography>
+                        )}
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={handleCloseDeleteTemplateDialog} disabled={deletingTemplate}>
+                        {t("cancel") || "Bekor qilish"}
+                    </Button>
+                    <Button
+                        onClick={handleConfirmDeleteTemplate}
+                        variant="contained"
+                        color="error"
+                        disabled={deletingTemplate}
+                    >
+                        {deletingTemplate ? "..." : (t("delete") || "O'chirish")}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
             {/* Active Patient Box - Hide for Superadmin */}
             {!(userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
                 <ActivePatientBox

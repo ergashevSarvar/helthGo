@@ -74,5 +74,24 @@ public class MedicalReportTemplateService {
             return ApiResponse.error(-1, "Xatolik yuz berdi: " + e.getMessage());
         }
     }
-}
 
+    @Transactional
+    public ApiResponse<Object> deleteTemplate(String id) {
+        try {
+            if (id == null || id.isEmpty()) {
+                return ApiResponse.error(-1, "Shablon ID talab qilinadi");
+            }
+            MedicalReportTemplate template = medicalReportTemplateRepository.findById(id).orElse(null);
+            if (template == null || template.isDeleted() == 1) {
+                return ApiResponse.error(-1, "Shablon topilmadi");
+            }
+            template.setDeleted(1);
+            template.setUpdTime(new Date());
+            medicalReportTemplateRepository.save(template);
+            return ApiResponse.success(null, "Shablon muvaffaqiyatli o'chirildi");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ApiResponse.error(-1, "Xatolik yuz berdi: " + e.getMessage());
+        }
+    }
+}
