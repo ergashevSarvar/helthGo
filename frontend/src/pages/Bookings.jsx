@@ -59,6 +59,9 @@ import {
     Close as CloseIcon,
     NavigateBefore as NavigateBeforeIcon,
     NavigateNext as NavigateNextIcon,
+    Visibility as VisibilityIcon,
+    DeleteOutline as DeleteOutlineIcon,
+    Dns as DnsIcon // Use Dns or List icon for standard view if needed, or just outlined/filled logic
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -215,6 +218,10 @@ export default function Bookings() {
     const [activeItem, setActiveItem] = useState('bookings');
     const [loading, setLoading] = useState(true);
     const [dialogLoading, setDialogLoading] = useState(false);
+
+    // Filters
+    const [showDeleted, setShowDeleted] = useState(false);
+    const [filterAnchorEl, setFilterAnchorEl] = useState(null);
     const [userData, setUserData] = useState(null);
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
@@ -538,7 +545,7 @@ export default function Bookings() {
 
     useEffect(() => {
         applyFilters();
-    }, [bookings, filters, searchText]);
+    }, [bookings, filters, searchText, showDeleted]); // Added showDeleted here
 
     // Auto-select categories if only one option available
     useEffect(() => {
@@ -619,12 +626,14 @@ export default function Bookings() {
             if (userType?.toLowerCase() === 'doctor' && user?.id) {
                 response = await api.post('/api/booking/getAllByDoctorId', {
                     doctorId: user.id,
+                    isDeleted: showDeleted, // Added isDeleted filter
                 });
             } else {
                 // For admin/superadmin, fetch all bookings with date filter
                 response = await api.post('/api/booking/getAll', {
                     startDate: filters.dateFrom,
                     endDate: filters.dateTo,
+                    isDeleted: showDeleted, // Added isDeleted filter
                 });
             }
 
@@ -1450,19 +1459,11 @@ export default function Bookings() {
     }, [selectedServiceRows]);
 
     useEffect(() => {
-        const firstRow = selectedServiceRows[0];
-        const firstDoctorId = selectedServiceRows.find((row) => row.doctorId)?.doctorId || '';
-        const firstPartnerId = selectedServiceRows.find((row) => row.partnerId)?.partnerId || '';
-        setFormData((prev) => ({
-            ...prev,
-            lowCategoryId: firstRow ? Number(firstRow.id) : null,
-            topCategoryId: firstRow?.topCategoryId ?? null,
-            categoryId: firstRow?.categoryId ?? null,
-            price: selectedServicesTotal,
-            doctorId: firstDoctorId || prev.doctorId,
-            partnerId: firstPartnerId || prev.partnerId,
-        }));
-    }, [selectedServiceRows, selectedServicesTotal]);
+        if (selectedServiceRows.length === 0) return;
+        selectedServiceRows.forEach((row) => {
+            ensureDoctorIdsForLowCategory(row.id);
+        });
+    }, [selectedServiceRows, lowCategories, i18n.language]);
 
     const filteredLowCategoriesForServices = useMemo(() => {
         let list = [...lowCategories];
@@ -2320,6 +2321,7 @@ export default function Bookings() {
                 price: formData.price || 0,
                 priceCash: formData.priceCash || 0,
                 priceCard: formData.priceCard || 0,
+                priceElectronic: formData.priceElectronic || 0, // Ensure this is passed
                 startTime: startTimeValue,
                 finishedTime: formData.finishedTime,
                 partnerId: formData.partnerId || null,
@@ -2524,278 +2526,320 @@ export default function Bookings() {
     };
 
     // DataGrid columns definition
-    const columns = [
-        {
-            field: 'id',
-            headerName: '№',
-            width: 70,
-            flex: 0,
-            align: 'center',
-            headerAlign: 'center',
-            sortable: false,
-            filterable: false,
-            renderCell: (params) => {
-                // Find index in filteredBookings array
-                const index = filteredBookings.findIndex(row => {
-                    // Compare IDs (handle both string and number types)
-                    return row.id === params.row.id ||
-                        String(row.id) === String(params.row.id) ||
-                        (row.id && params.row.id && String(row.id).trim() === String(params.row.id).trim());
-                });
+    const columns = useMemo(() => {
+        const cols = [
+            {
+                field: 'id',
+                headerName: '№',
+                width: 70,
+                flex: 0,
+                align: 'center',
+                headerAlign: 'center',
+                sortable: false,
+                filterable: false,
+                renderCell: (params) => {
+                    // Find index in filteredBookings array
+                    const index = filteredBookings.findIndex(row => {
+                        // Compare IDs (handle both string and number types)
+                        return row.id === params.row.id ||
+                            String(row.id) === String(params.row.id) ||
+                            (row.id && params.row.id && String(row.id).trim() === String(params.row.id).trim());
+                    });
 
-                if (index === -1) {
-                    // If not found, try using API
-                    try {
-                        const relativeIndex = params.api.getRowIndexRelativeToVisibleRows(params.row.id);
-                        if (relativeIndex !== undefined && relativeIndex !== null && !isNaN(relativeIndex)) {
-                            const page = paginationModel.page;
-                            const pageSize = paginationModel.pageSize;
-                            const rowNumber = page * pageSize + relativeIndex + 1;
-                            return (
-                                <Typography variant="body2" fontWeight="600" color="text.secondary">
-                                    {rowNumber}
-                                </Typography>
-                            );
+                    if (index === -1) {
+                        // If not found, try using API
+                        try {
+                            const relativeIndex = params.api.getRowIndexRelativeToVisibleRows(params.row.id);
+                            if (relativeIndex !== undefined && relativeIndex !== null && !isNaN(relativeIndex)) {
+                                const page = paginationModel.page;
+                                const pageSize = paginationModel.pageSize;
+                                const rowNumber = page * pageSize + relativeIndex + 1;
+                                return (
+                                    <Typography variant="body2" fontWeight="600" color="text.secondary">
+                                        {rowNumber}
+                                    </Typography>
+                                );
+                            }
+                        } catch (error) {
+                            // Ignore error
                         }
-                    } catch (error) {
-                        // Ignore error
+                        return (
+                            <Typography variant="body2" fontWeight="600" color="text.secondary">
+                                -
+                            </Typography>
+                        );
                     }
+
+                    // Calculate row number (index is already absolute in filteredBookings)
+                    const rowNumber = index + 1;
+
                     return (
                         <Typography variant="body2" fontWeight="600" color="text.secondary">
-                            -
+                            {rowNumber}
                         </Typography>
                     );
-                }
-
-                // Calculate row number (index is already absolute in filteredBookings)
-                const rowNumber = index + 1;
-
-                return (
-                    <Typography variant="body2" fontWeight="600" color="text.secondary">
-                        {rowNumber}
-                    </Typography>
-                );
+                },
             },
-        },
-        {
-            field: 'patientName',
-            headerName: t('booking_patient'),
-            flex: 1.2,
-            minWidth: 150,
-            valueGetter: (params) => getPatientName(params.row.patientId),
-        },
-        {
-            field: 'doctorName',
-            headerName: t('booking_doctor'),
-            flex: 1.2,
-            minWidth: 150,
-            valueGetter: (params) => getDoctorName(params.row.doctorId),
-        },
-        {
-            field: 'orderNumber',
-            headerName: t('booking_order'),
-            flex: 0.6,
-            minWidth: 80,
-            renderCell: (params) => (
-                <Chip
-                    label={params.row.orderNumber || '-'}
-                    size="small"
-                    color={params.row.orderNumber === 999 ? "warning" : "default"}
-                    variant={params.row.orderNumber === 999 ? "outlined" : "filled"}
-                    sx={{ fontWeight: 'bold' }}
-                />
-            ),
-        },
-        {
-            field: 'insTime',
-            headerName: 'Yaratilgan vaqt',
-            flex: 1,
-            minWidth: 150,
-            renderCell: (params) => (
-                <Typography variant="body2">
-                    {params.value ? new Date(params.value).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '-'}
-                </Typography>
-            ),
-        },
-        {
-            field: 'paymentType',
-            headerName: t('booking_payment_method'),
-            flex: 0.8,
-            minWidth: 120,
-            renderCell: (params) => (
-                <Typography variant="body2">
-                    {getPaymentTypeText(params.value, params.row?.bookType)}
-                </Typography>
-            ),
-        },
-        {
-            field: 'status',
-            headerName: t('booking_status'),
-            flex: 0.8,
-            minWidth: 120,
-            renderCell: (params) => (
-                <Chip
-                    label={getStatusText(params.value)}
-                    color={getStatusColor(params.value)}
-                    size="small"
-                    sx={{ fontWeight: 'bold' }}
-                />
-            ),
-        },
-        {
-            field: 'statusPayment',
-            headerName: t('booking_status_payment'),
-            flex: 0.8,
-            minWidth: 120,
-            renderCell: (params) => (
-                <Chip
-                    label={getPaymentStatusText(params.value)}
-                    color={getPaymentStatusColor(params.value)}
-                    size="small"
-                    sx={{ fontWeight: 'bold' }}
-                />
-            ),
-        },
-        {
-            field: 'price',
-            headerName: t('booking_price'),
-            flex: 0.7,
-            minWidth: 100,
-            renderCell: (params) => {
-                const total = (params.row.priceCash || 0) + (params.row.priceCard || 0) + (params.row.priceElectron || 0);
-                const displayPrice = total > 0 ? total : (params.value || 0);
-                return (
-                    <Typography variant="body2" fontWeight="600">
-                        {displayPrice.toLocaleString()} {i18n.language === 'ru' ? 'сум' : 'so\'m'}
-                    </Typography>
-                );
+            {
+                field: 'patientName',
+                headerName: t('booking_patient'),
+                flex: 1.2,
+                minWidth: 150,
+                valueGetter: (params) => getPatientName(params.row.patientId),
             },
-        },
-        {
-            field: 'bookType',
-            headerName: t('booking_type'),
-            flex: 0.6,
-            minWidth: 100,
-            renderCell: (params) => (
-                <Chip
-                    label={params.value === 'TG' ? 'Online' : 'Jonli'}
-                    color={params.value === 'TG' ? 'info' : 'success'}
-                    size="small"
-                    sx={{
-                        fontWeight: 600,
-                        borderRadius: '6px',
-                    }}
-                />
-            ),
-        },
-        {
-            field: 'actions',
-            headerName: t('actions'),
-            width: 180,
-            flex: 0,
-            renderCell: (params) => (
-                <Box sx={{ display: 'flex', gap: 0.5 }}>
-                    <IconButton
+            {
+                field: 'doctorName',
+                headerName: t('booking_doctor'),
+                flex: 1.2,
+                minWidth: 150,
+                valueGetter: (params) => getDoctorName(params.row.doctorId),
+            },
+            {
+                field: 'orderNumber',
+                headerName: t('booking_order'),
+                flex: 0.6,
+                minWidth: 80,
+                renderCell: (params) => (
+                    <Chip
+                        label={params.row.orderNumber || '-'}
                         size="small"
-                        onClick={() => handleCheckClick(params.row)}
-                        sx={{
-                            color: 'primary.main',
-                            bgcolor: 'rgba(102, 126, 234, 0.1)',
-                            '&:hover': {
-                                bgcolor: 'rgba(102, 126, 234, 0.2)',
-                            },
-                        }}
-                        title="Чек/Счёт"
-                    >
-                        <PrintIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
+                        color={params.row.orderNumber === 999 ? "warning" : "default"}
+                        variant={params.row.orderNumber === 999 ? "outlined" : "filled"}
+                        sx={{ fontWeight: 'bold' }}
+                    />
+                ),
+            },
+            {
+                field: 'insTime',
+                headerName: 'Yaratilgan vaqt',
+                flex: 1,
+                minWidth: 150,
+                renderCell: (params) => (
+                    <Typography variant="body2">
+                        {params.value ? new Date(params.value).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '-'}
+                    </Typography>
+                ),
+            },
+            {
+                field: 'paymentType',
+                headerName: t('booking_payment_method'),
+                flex: 0.8,
+                minWidth: 120,
+                renderCell: (params) => (
+                    <Typography variant="body2">
+                        {getPaymentTypeText(params.value, params.row?.bookType)}
+                    </Typography>
+                ),
+            },
+        ];
+
+        // Conditional Columns
+        if (showDeleted) {
+            cols.push({
+                field: 'description',
+                headerName: i18n.language === 'ru' ? 'Причина удаления' : "O'chirish sababi",
+                flex: 1.5,
+                minWidth: 200,
+                renderCell: (params) => (
+                    <Typography variant="body2" color="error" sx={{ fontStyle: 'italic' }}>
+                        {params.value || '-'}
+                    </Typography>
+                ),
+            });
+        } else {
+            cols.push({
+                field: 'status',
+                headerName: t('booking_status'),
+                flex: 0.8,
+                minWidth: 120,
+                renderCell: (params) => (
+                    <Chip
+                        label={getStatusText(params.value)}
+                        color={getStatusColor(params.value)}
                         size="small"
-                        onClick={() => handleOpenDialog('edit', params.row)}
-                        disabled={
-                            (() => {
-                                // Superadmin/Admin can edit everything
-                                if (isSuperAdmin) return false;
-                                // Non-admin: can edit only PC bookings that are unpaid
-                                return params.row.bookType === 'TG' || params.row.statusPayment === 1;
-                            })()
-                        }
-                        sx={{
-                            color: isSuperAdmin ? 'warning.main'
-                                : (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'grey.500' : 'warning.main',
-                            bgcolor: isSuperAdmin ? 'rgba(255, 152, 0, 0.1)'
-                                : (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.1)',
-                            '&:hover': {
-                                bgcolor: isSuperAdmin ? 'rgba(255, 152, 0, 0.2)'
-                                    : (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.2)',
-                            },
-                            '&.Mui-disabled': {
-                                color: 'grey.500',
-                                bgcolor: 'rgba(158, 158, 158, 0.1)',
-                            },
-                        }}
-                        title={
-                            (() => {
-                                if (isSuperAdmin) return 'Tahrirlash (Barcha ruxsatlar)';
-                                if (params.row.bookType === 'TG') return 'Telegram orqali yaratilgan bronni tahrirlab bo\'lmaydi';
-                                if (params.row.statusPayment === 1) return 'To\'langan bronni tahrirlab bo\'lmaydi';
-                                return 'Tahrirlash';
-                            })()
-                        }
-                    >
-                        <EditIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
+                        sx={{ fontWeight: 'bold' }}
+                    />
+                ),
+            });
+        }
+
+        cols.push(
+            {
+                field: 'statusPayment',
+                headerName: t('booking_status_payment'),
+                flex: 0.8,
+                minWidth: 120,
+                renderCell: (params) => (
+                    <Chip
+                        label={getPaymentStatusText(params.value)}
+                        color={getPaymentStatusColor(params.value)}
                         size="small"
-                        onClick={() => {
-                            // Only allow QR code generation if payment is not paid
-                            if (params.row.statusPayment !== 1) {
-                                handleQrCodeClick(params.row);
-                            }
-                        }}
-                        disabled={params.row.statusPayment === 1}
-                        sx={{
-                            color: params.row.statusPayment === 1 ? 'grey.500' : 'success.main',
-                            bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.1)',
-                            '&:hover': {
-                                bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.2)',
-                            },
-                            '&.Mui-disabled': {
-                                color: 'grey.500',
-                                bgcolor: 'rgba(158, 158, 158, 0.1)',
-                            },
-                        }}
-                        title={params.row.statusPayment === 1 ? 'To\'lov to\'langan, QR kod yaratib bo\'lmaydi' : 'QR kod yaratish'}
-                    >
-                        <QrCodeIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
+                        sx={{ fontWeight: 'bold' }}
+                    />
+                ),
+            },
+            {
+                field: 'price',
+                headerName: t('booking_price'),
+                flex: 0.7,
+                minWidth: 100,
+                renderCell: (params) => {
+                    const total = (params.row.priceCash || 0) + (params.row.priceCard || 0) + (params.row.priceElectron || 0);
+                    const displayPrice = total > 0 ? total : (params.value || 0);
+                    return (
+                        <Typography variant="body2" fontWeight="600">
+                            {displayPrice.toLocaleString()} {i18n.language === 'ru' ? 'сум' : 'so\'m'}
+                        </Typography>
+                    );
+                },
+            },
+            {
+                field: 'bookType',
+                headerName: t('booking_type'),
+                flex: 0.6,
+                minWidth: 100,
+                renderCell: (params) => (
+                    <Chip
+                        label={params.value === 'TG' ? 'Online' : 'Jonli'}
+                        color={params.value === 'TG' ? 'info' : 'success'}
                         size="small"
-                        onClick={() => {
-                            if (isSuperAdmin) handleDeleteClick(params.row);
-                        }}
-                        disabled={!isSuperAdmin}
                         sx={{
-                            color: !isSuperAdmin ? 'grey.500' : 'error.main',
-                            bgcolor: !isSuperAdmin ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
-                            '&:hover': {
-                                bgcolor: !isSuperAdmin ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
-                            },
-                            '&.Mui-disabled': {
-                                color: 'grey.500',
-                                bgcolor: 'rgba(158, 158, 158, 0.1)',
-                            },
+                            fontWeight: 600,
+                            borderRadius: '6px',
                         }}
-                        title={!isSuperAdmin ? (t('delete_only_superadmin') || 'O\'chirish faqat Admin/Super Admin uchun') : (params.row.statusPayment === 1 ? 'Bronni ochirish (Barcha ruxsatlar)' : 'Bronni ochirish')}
-                    >
-                        <DeleteIcon fontSize="small" />
-                    </IconButton>
-                </Box>
-            ),
-            sortable: false,
-            filterable: false,
-        },
-    ];
+                    />
+                ),
+            },
+            {
+                field: 'actions',
+                headerName: t('actions'),
+                width: 180,
+                flex: 0,
+                renderCell: (params) => (
+                    <Box sx={{ display: 'flex', gap: 0.5 }}>
+                        {showDeleted ? (
+                            <IconButton
+                                size="small"
+                                onClick={() => handleOpenDialog('view', params.row)}
+                                sx={{
+                                    color: 'info.main',
+                                    bgcolor: 'rgba(2, 136, 209, 0.1)',
+                                    '&:hover': {
+                                        bgcolor: 'rgba(2, 136, 209, 0.2)',
+                                    },
+                                }}
+                                title={t('view') || 'Ko\'rish'}
+                            >
+                                <VisibilityIcon fontSize="small" />
+                            </IconButton>
+                        ) : (
+                            <>
+                                <IconButton
+                                    size="small"
+                                    onClick={() => handleCheckClick(params.row)}
+                                    sx={{
+                                        color: 'primary.main',
+                                        bgcolor: 'rgba(102, 126, 234, 0.1)',
+                                        '&:hover': {
+                                            bgcolor: 'rgba(102, 126, 234, 0.2)',
+                                        },
+                                    }}
+                                    title="Чек/Счёт"
+                                >
+                                    <PrintIcon fontSize="small" />
+                                </IconButton>
+                                <IconButton
+                                    size="small"
+                                    onClick={() => handleOpenDialog('edit', params.row)}
+                                    disabled={
+                                        (() => {
+                                            // Superadmin/Admin can edit everything
+                                            if (isSuperAdmin) return false;
+                                            // Non-admin: can edit only PC bookings that are unpaid
+                                            return params.row.bookType === 'TG' || params.row.statusPayment === 1;
+                                        })()
+                                    }
+                                    sx={{
+                                        color: isSuperAdmin ? 'warning.main'
+                                            : (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'grey.500' : 'warning.main',
+                                        bgcolor: isSuperAdmin ? 'rgba(255, 152, 0, 0.1)'
+                                            : (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.1)',
+                                        '&:hover': {
+                                            bgcolor: isSuperAdmin ? 'rgba(255, 152, 0, 0.2)'
+                                                : (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.2)',
+                                        },
+                                        '&.Mui-disabled': {
+                                            color: 'grey.500',
+                                            bgcolor: 'rgba(158, 158, 158, 0.1)',
+                                        },
+                                    }}
+                                    title={
+                                        (() => {
+                                            if (isSuperAdmin) return 'Tahrirlash (Barcha ruxsatlar)';
+                                            if (params.row.bookType === 'TG') return 'Telegram orqali yaratilgan bronni tahrirlab bo\'lmaydi';
+                                            if (params.row.statusPayment === 1) return 'To\'langan bronni tahrirlab bo\'lmaydi';
+                                            return 'Tahrirlash';
+                                        })()
+                                    }
+                                >
+                                    <EditIcon fontSize="small" />
+                                </IconButton>
+                                <IconButton
+                                    size="small"
+                                    onClick={() => {
+                                        // Only allow QR code generation if payment is not paid
+                                        if (params.row.statusPayment !== 1) {
+                                            handleQrCodeClick(params.row);
+                                        }
+                                    }}
+                                    disabled={params.row.statusPayment === 1}
+                                    sx={{
+                                        color: params.row.statusPayment === 1 ? 'grey.500' : 'success.main',
+                                        bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.1)',
+                                        '&:hover': {
+                                            bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.2)',
+                                        },
+                                        '&.Mui-disabled': {
+                                            color: 'grey.500',
+                                            bgcolor: 'rgba(158, 158, 158, 0.1)',
+                                        },
+                                    }}
+                                    title={params.row.statusPayment === 1 ? 'To\'lov to\'langan, QR kod yaratib bo\'lmaydi' : 'QR kod yaratish'}
+                                >
+                                    <QrCodeIcon fontSize="small" />
+                                </IconButton>
+                                <IconButton
+                                    size="small"
+                                    onClick={() => {
+                                        if (isSuperAdmin) handleDeleteClick(params.row);
+                                    }}
+                                    disabled={!isSuperAdmin}
+                                    sx={{
+                                        color: !isSuperAdmin ? 'grey.500' : 'error.main',
+                                        bgcolor: !isSuperAdmin ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
+                                        '&:hover': {
+                                            bgcolor: !isSuperAdmin ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
+                                        },
+                                        '&.Mui-disabled': {
+                                            color: 'grey.500',
+                                            bgcolor: 'rgba(158, 158, 158, 0.1)',
+                                        },
+                                    }}
+                                    title={!isSuperAdmin ? (t('delete_only_superadmin') || 'O\'chirish faqat Admin/Super Admin uchun') : (params.row.statusPayment === 1 ? 'Bronni ochirish (Barcha ruxsatlar)' : 'Bronni ochirish')}
+                                >
+                                    <DeleteIcon fontSize="small" />
+                                </IconButton>
+                            </>
+                        )}
+                    </Box>
+                ),
+                sortable: false,
+                filterable: false,
+            }
+        );
+
+        return cols;
+    }, [filteredBookings, paginationModel, showDeleted, isSuperAdmin, t, i18n.language]);
 
     if (loading) {
         return (
@@ -3096,6 +3140,42 @@ export default function Bookings() {
                                         },
                                     }}
                                 />
+                                <Button
+                                    variant={showDeleted ? "contained" : "outlined"}
+                                    color="error"
+                                    onClick={() => {
+                                        setShowDeleted(!showDeleted);
+                                        // Trigger refresh automatically when toggling
+                                        setTimeout(() => fetchBookings(), 0);
+                                    }}
+                                    startIcon={<DeleteOutlineIcon />}
+                                    sx={{
+                                        height: 56,
+                                        borderColor: showDeleted ? 'error.main' : (isDark ? 'rgba(255,255,255,0.23)' : 'rgba(0,0,0,0.23)'),
+                                        color: showDeleted ? '#fff' : 'error.main',
+                                        '&:hover': {
+                                            borderColor: 'error.dark',
+                                            backgroundColor: showDeleted ? 'error.dark' : 'rgba(211, 47, 47, 0.04)'
+                                        }
+                                    }}
+                                >
+                                    {i18n.language === 'ru' ? "Удаленные" : "O'chirilganlar"}
+                                </Button>
+                                <IconButton
+                                    onClick={applyFilters}
+                                    sx={{
+                                        height: 56,
+                                        width: 56,
+                                        backgroundColor: theme.colors.primary,
+                                        color: '#ffffff',
+                                        borderRadius: '12px',
+                                        '&:hover': {
+                                            backgroundColor: theme.colors.primaryDark,
+                                        },
+                                    }}
+                                >
+                                    <SearchIcon />
+                                </IconButton>
                             </Box>
                         </Box>
 

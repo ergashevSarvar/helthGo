@@ -140,7 +140,8 @@ public class BookingController {
                         request.getCategoryId(),
                         request.getLowCategoryId(),
                         request.getPartnerId(),
-                        request.getPatientId());
+                        request.getPatientId(),
+                        request.getIsDeleted());
             }
             // If startDate and endDate are provided, use old method (filters by
             // startTime/finishedTime)
@@ -171,7 +172,8 @@ public class BookingController {
                         request.getCategoryId(),
                         request.getLowCategoryId(),
                         request.getPartnerId(),
-                        request.getPatientId());
+                        request.getPatientId(),
+                        request.getIsDeleted());
             }
             // Otherwise, get all bookings
             else {

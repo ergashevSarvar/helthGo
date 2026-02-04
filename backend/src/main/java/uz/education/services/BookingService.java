@@ -207,8 +207,17 @@ public class BookingService {
     public List<Map<String, Object>> getAllBookingsWithFilters(String doctorId, Integer status,
             java.util.List<Integer> statuses, Integer statusPayment,
             LocalDate dateFrom, LocalDate dateTo, String searchText,
-            Long topCategoryId, Long categoryId, Long lowCategoryId, String partnerId, String patientId) {
-        return bookingRepository.findAllActive().stream()
+            Long topCategoryId, Long categoryId, Long lowCategoryId, String partnerId, String patientId,
+            Boolean isDeleted) {
+        List<Booking> bookings;
+
+        if (Boolean.TRUE.equals(isDeleted)) {
+            bookings = bookingRepository.findAllDeleted();
+        } else {
+            bookings = bookingRepository.findAllActive();
+        }
+
+        return bookings.stream()
                 .filter(booking -> {
                     // Filter by doctorId
                     if (doctorId != null && !doctorId.trim().isEmpty()) {

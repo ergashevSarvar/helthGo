@@ -30,6 +30,7 @@ public class BookingRequest {
     private String lang; // Language parameter for category names (uz/ru)
     private String searchText; // For search text filtering
     private Boolean isExtended; // To extend doctor availability by 6 hours
+    private Boolean isDeleted; // To filter deleted bookings
 
     public String getId() {
         return id;
@@ -205,5 +206,13 @@ public class BookingRequest {
 
     public void setIsExtended(Boolean isExtended) {
         this.isExtended = isExtended;
+    }
+
+    public Boolean getIsDeleted() {
+        return isDeleted;
+    }
+
+    public void setIsDeleted(Boolean isDeleted) {
+        this.isDeleted = isDeleted;
     }
 }
