@@ -1664,91 +1664,81 @@ export default function Reports() {
                             </Box>
 
                             {/* Umumiy tab - Statistics */}
-                            <Grid container spacing={3}>
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <StatCard
-                                        title={'Умумий даромад'}
-                                        value={generalStatistics?.totalRevenue || 0}
-                                        icon={MoneyIcon}
-                                        color="#4caf50"
-                                        isRevenue={true}
-                                        infoKey="total_revenue_info"
-                                    />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <StatCard
-                                        title={'Нақд'}
-                                        value={generalStatistics?.cashRevenue || 0}
-                                        icon={CashIcon}
-                                        color="#4caf50"
-                                        isRevenue={true}
-                                        infoKey="cash_revenue_info"
-                                    />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <StatCard
-                                        title={'Терминал (Банк картаси)'}
-                                        value={generalStatistics?.cardRevenue || 0}
-                                        icon={CardIcon}
-                                        color="#4caf50"
-                                        isRevenue={true}
-                                        infoKey="card_revenue_info"
-                                    />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <StatCard
-                                        title={'Электрон'}
-                                        value={generalStatistics?.electronicRevenue || 0}
-                                        icon={CardIcon}
-                                        color="#4caf50"
-                                        isRevenue={true}
-                                        infoKey="electronic_revenue_info"
-                                    />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <StatCard
-                                        title={t('completed_services') || 'Кўрсатилган хизматлар'}
-                                        value={generalStatistics?.completedServices || 0}
-                                        icon={ServiceIcon}
-                                        color="#ff9800"
-                                        isRevenue={false}
-                                        infoKey="completed_services_info"
-                                    />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <StatCard
-                                        title={t('total_doctors') || 'Докторлар'}
-                                        value={generalStatistics?.totalDoctors || 0}
-                                        icon={DoctorIcon}
-                                        color="#9c27b0"
-                                        isRevenue={false}
-                                        infoKey="total_doctors_info"
-                                    />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <StatCard
-                                        title={t('top_categories') || 'Юқори категориялар'}
-                                        value={generalStatistics?.topCategories || 0}
-                                        icon={CategoryIcon}
-                                        color="#f44336"
-                                        isRevenue={false}
-                                        showNumber={true}
-                                        number={1}
-                                        infoKey="top_categories_info"
-                                    />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <StatCard
-                                        title={t('categories') || 'Категориялар'}
-                                        value={generalStatistics?.categories || 0}
-                                        icon={LabelIcon}
-                                        color="#00bcd4"
-                                        isRevenue={false}
-                                        showNumber={true}
-                                        number={2}
-                                        infoKey="categories_info"
-                                    />
-                                </Grid>
+                            <Grid container spacing={2}>
+                                {(() => {
+                                    // Calculate dynamic statistics based on the filtered bookings (paidCompletedSummary)
+                                    // This ensures the boxes update when filters (Date, Doctor, Category) are changed
+                                    const stats = paidCompletedSummary.reduce((acc, booking) => {
+                                        return {
+                                            totalRevenue: acc.totalRevenue + (booking.price || 0),
+                                            cashRevenue: acc.cashRevenue + (booking.priceCash || 0),
+                                            cardRevenue: acc.cardRevenue + (booking.priceCard || 0),
+                                            electronicRevenue: acc.electronicRevenue + (booking.priceElectron || 0),
+                                            completedServices: acc.completedServices + 1
+                                        };
+                                    }, {
+                                        totalRevenue: 0,
+                                        cashRevenue: 0,
+                                        cardRevenue: 0,
+                                        electronicRevenue: 0,
+                                        completedServices: 0
+                                    });
+
+                                    return (
+                                        <>
+                                            <Grid item xs={12} sm={6} md={2.4}>
+                                                <StatCard
+                                                    title={'Умумий даромад'}
+                                                    value={stats.totalRevenue}
+                                                    icon={MoneyIcon}
+                                                    color="#4caf50"
+                                                    isRevenue={true}
+                                                    infoKey="total_revenue_info"
+                                                />
+                                            </Grid>
+                                            <Grid item xs={12} sm={6} md={2.4}>
+                                                <StatCard
+                                                    title={'Нақд'}
+                                                    value={stats.cashRevenue}
+                                                    icon={CashIcon}
+                                                    color="#4caf50"
+                                                    isRevenue={true}
+                                                    infoKey="cash_revenue_info"
+                                                />
+                                            </Grid>
+                                            <Grid item xs={12} sm={6} md={2.4}>
+                                                <StatCard
+                                                    title={'Терминал (Банк картаси)'}
+                                                    value={stats.cardRevenue}
+                                                    icon={CardIcon}
+                                                    color="#4caf50"
+                                                    isRevenue={true}
+                                                    infoKey="card_revenue_info"
+                                                />
+                                            </Grid>
+                                            <Grid item xs={12} sm={6} md={2.4}>
+                                                <StatCard
+                                                    title={'Электрон (Payme)'}
+                                                    value={stats.electronicRevenue}
+                                                    icon={CardIcon}
+                                                    color="#4caf50"
+                                                    isRevenue={true}
+                                                    infoKey="electronic_revenue_info"
+                                                />
+                                            </Grid>
+                                            <Grid item xs={12} sm={6} md={2.4}>
+                                                <StatCard
+                                                    title={t('completed_services') || 'Кўрсатилган хизматлар'}
+                                                    value={stats.completedServices}
+                                                    icon={ServiceIcon}
+                                                    color="#ff9800"
+                                                    isRevenue={false}
+                                                    infoKey="completed_services_info"
+                                                />
+                                            </Grid>
+                                        </>
+                                    );
+                                })()}
                                 <Grid item xs={12} sm={6} md={3}>
                                     <StatCard
                                         title={t('low_categories') || 'Қуйи категориялар'}
