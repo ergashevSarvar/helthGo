@@ -50,8 +50,8 @@ import {
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import ReactQuill from 'react-quill';
-import 'react-quill/dist/quill.snow.css';
+import JoditEditor from 'jodit-react';
+// ReactQuill styles removed
 import { QRCodeSVG } from 'qrcode.react';
 import { Pagination, PaginationItem } from '@mui/material';
 import logoImage from '../assets/logo_main.png';
@@ -255,6 +255,7 @@ export default function DoctorPatients() {
     const previewPageRefs = useRef([]);
     const [previewPages, setPreviewPages] = useState([]);
     const [isPdfLoading, setIsPdfLoading] = useState(false);
+    const editorRef = useRef(null);
 
 
     useEffect(() => {
@@ -1198,25 +1199,27 @@ export default function DoctorPatients() {
         }
     };
 
-    const quillModules = useMemo(() => ({
-        toolbar: [
-            [{ header: [1, 2, 3, false] }],
-            ['bold', 'italic', 'underline', 'strike'],
-            [{ list: 'ordered' }, { list: 'bullet' }],
-            [{ align: [] }],
-            [{ color: [] }, { background: [] }],
-            ['link', 'image'],
-            // Table olib tashlandi: Quill table moduli ro'yxatdan o'tmagan bo'lsa "t is not a constructor" xatosi chiqadi.
-            // Keyinchalik quill-better-table yoki react-quill-with-table o'rnatib, table qayta qo'shish mumkin.
-            // [{ 'table': {} }],
-            ['clean'],
+    const joditConfig = useMemo(() => ({
+        readonly: isReadOnly,
+        placeholder: t('start_typing') || 'Yozishni boshlang...',
+        height: '100%',
+        minHeight: 400,
+        toolbarAdaptive: false,
+        buttons: [
+            'source', '|',
+            'bold', 'italic', 'underline', 'strikethrough', '|',
+            'ul', 'ol', '|',
+            'outdent', 'indent', '|',
+            'font', 'fontsize', 'brush', 'paragraph', '|',
+            'image', 'table', 'link', '|',
+            'align', 'undo', 'redo', '|',
+            'hr', 'eraser', 'fullsize',
         ],
-    }), []);
-
-    const quillFormats = [
-        'header', 'bold', 'italic', 'underline', 'strike',
-        'list', 'bullet', 'align', 'color', 'background', 'link'
-    ];
+        uploader: {
+            insertImageAsBase64URI: true
+        },
+        theme: isDark ? 'dark' : 'default',
+    }), [isReadOnly, t, isDark]);
 
     const escapeHtml = (value) => {
         return value
@@ -2399,16 +2402,13 @@ export default function DoctorPatients() {
                                     display: 'flex',
                                     flexDirection: 'column',
                                     overflow: 'hidden',
-                                    // Make Quill fill the container
-                                    '& .quill': {
-                                        height: '100%',
-                                        display: 'flex',
-                                        flexDirection: 'column',
+                                    overflow: 'hidden',
+                                    '& .jodit-container': {
+                                        height: '100% !important',
+                                        border: 'none !important',
                                     },
-                                    '& .ql-container': {
-                                        flex: 1,
-                                        overflow: 'auto',
-                                        fontSize: '16px',
+                                    '& .jodit-workplace': {
+                                        overflow: 'auto !important',
                                     },
                                 }}
                                 onDragOver={(event) => {
@@ -2421,27 +2421,13 @@ export default function DoctorPatients() {
                                     handleWordFileChange({ target: { files: [file] } });
                                 }}
                             >
-                                <ReactQuill
-                                    theme="snow"
+                                <JoditEditor
+                                    ref={editorRef}
                                     value={reportContent || ''}
-                                    onChange={setReportContent}
-                                    modules={{
-                                        toolbar: [
-                                            [{ 'header': [1, 2, 3, false] }],
-                                            ['bold', 'italic', 'underline', 'strike'],
-                                            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-                                            [{ 'align': [] }],
-                                            ['link'],
-                                            ['clean']
-                                        ],
-                                    }}
-                                    formats={[
-                                        'header',
-                                        'bold', 'italic', 'underline', 'strike',
-                                        'list', 'bullet',
-                                        'align',
-                                        'link'
-                                    ]}
+                                    config={joditConfig}
+                                    tabIndex={1}
+                                    onBlur={newContent => setReportContent(newContent)}
+                                    // onChange is not recommended for performance in jodit-react
                                     style={{ height: '100%' }}
                                 />
                             </Paper>
@@ -2606,12 +2592,12 @@ export default function DoctorPatients() {
                 />
             )}
             <style>{`
-                .ql-editor table {
+                .jodit-container table {
                     width: 100%;
                     border-collapse: collapse;
                     margin-bottom: 10px;
                 }
-                .ql-editor th, .ql-editor td {
+                .jodit-container th, .jodit-container td {
                     border: 1px solid #ccc;
                     padding: 4px 8px;
                 }
