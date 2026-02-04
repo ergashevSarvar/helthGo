@@ -47,7 +47,9 @@ import {
     Print as PrintIcon,
     NavigateBefore as NavigateBeforeIcon,
     NavigateNext as NavigateNextIcon,
+    Download as DownloadIcon,
 } from '@mui/icons-material';
+import ExcelJS from 'exceljs';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import JoditEditor from 'jodit-react';
@@ -1491,6 +1493,78 @@ export default function DoctorPatients() {
         return () => clearTimeout(timeoutId);
     }, [reportContent]);
 
+    const handleExportExcel = async () => {
+        try {
+            const workbook = new ExcelJS.Workbook();
+            const worksheet = workbook.addWorksheet('Bemorlar');
+
+            // Columns definition
+            worksheet.columns = [
+                { header: 'Bemor', key: 'patientName', width: 30 },
+                { header: 'Telefon', key: 'patientPhone', width: 20 },
+                { header: 'Shifokor', key: 'doctorName', width: 30 },
+                { header: 'Xizmat', key: 'service', width: 25 },
+                { header: 'Tashrif sanasi', key: 'visitDate', width: 15 },
+                { header: 'Tashrif vaqti', key: 'visitTime', width: 15 },
+                { header: 'To\'lov holati', key: 'paymentStatus', width: 20 },
+                { header: 'Holat', key: 'status', width: 20 },
+            ];
+
+            // Style header
+            const headerRow = worksheet.getRow(1);
+            headerRow.font = { bold: true };
+            headerRow.eachCell((cell) => {
+                cell.alignment = { vertical: 'middle', horizontal: 'center' };
+                cell.border = {
+                    top: { style: 'thin' },
+                    left: { style: 'thin' },
+                    bottom: { style: 'thin' },
+                    right: { style: 'thin' }
+                };
+                cell.fill = {
+                    type: 'pattern',
+                    pattern: 'solid',
+                    fgColor: { argb: 'FFE0E0E0' }
+                };
+            });
+
+            // Add data
+            filteredBookings.forEach(booking => {
+                const patient = booking.patient || {};
+                const bookingDoctorId = booking.doctorId || booking.doctor?.id;
+                const doctorName = getDoctorName(bookingDoctorId);
+
+                worksheet.addRow({
+                    patientName: getPatientFullName(booking),
+                    patientPhone: patient.phone || patient.phone1 || '-',
+                    doctorName: doctorName,
+                    service: getLowCategoryName(booking),
+                    visitDate: formatDate(booking.startTime),
+                    visitTime: booking.startTime ? new Date(booking.startTime).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }) : '-',
+                    paymentStatus: getPaymentStatusText(booking.statusPayment),
+                    status: getStatusText(booking.status),
+                });
+            });
+
+            // Generate buffer
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+            // Trigger download
+            const url = window.URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = `Bemorlar_Ro'yxati_${new Date().toISOString().slice(0, 10)}.xlsx`;
+            anchor.click();
+            window.URL.revokeObjectURL(url);
+
+            toast.success('Excel fayl muvaffaqiyatli yuklandi');
+        } catch (error) {
+            console.error('Excel export error:', error);
+            toast.error('Excel fayl yuklashda xatolik yuz berdi');
+        }
+    };
+
     const handleExportPdf = async () => {
         setIsPdfLoading(true);
         const pageCount = previewPages.length;
@@ -1977,42 +2051,66 @@ export default function DoctorPatients() {
                             )}
                     </Box>
 
-                    {/* Right side - Search */}
-                    <TextField
-                        placeholder={t('search') || 'Qidirish...'}
-                        variant="outlined"
-                        size="small"
-                        value={searchText}
-                        onChange={(e) => setSearchText(e.target.value)}
-                        sx={{
-                            minWidth: 250,
-                            flexShrink: 0,
-                            '& .MuiOutlinedInput-root': {
+                    {/* Right side - Search and Export */}
+                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                        <Button
+                            variant="outlined"
+                            startIcon={<DownloadIcon />}
+                            onClick={handleExportExcel}
+                            sx={{
+                                height: 40,
+                                whiteSpace: 'nowrap',
                                 backgroundColor: isDark
                                     ? hexToRgba(theme.colors.primary, 0.05)
                                     : 'rgba(255, 255, 255, 0.9)',
                                 border: isDark
                                     ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
                                     : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                color: isDark ? '#ffffff' : theme.colors.primary,
                                 '&:hover': {
                                     borderColor: theme.colors.primary,
+                                    backgroundColor: hexToRgba(theme.colors.primary, 0.1),
+                                }
+                            }}
+                        >
+                            Excel
+                        </Button>
+                        <TextField
+                            placeholder={t('search') || 'Qidirish...'}
+                            variant="outlined"
+                            size="small"
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            sx={{
+                                minWidth: 250,
+                                flexShrink: 0,
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: isDark
+                                        ? hexToRgba(theme.colors.primary, 0.05)
+                                        : 'rgba(255, 255, 255, 0.9)',
+                                    border: isDark
+                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`
+                                        : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
+                                    '&:hover': {
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    '&.Mui-focused': {
+                                        borderColor: theme.colors.primary,
+                                    },
                                 },
-                                '&.Mui-focused': {
-                                    borderColor: theme.colors.primary,
+                                '& .MuiInputBase-input': {
+                                    color: isDark ? '#ffffff' : '#1a1a1a',
                                 },
-                            },
-                            '& .MuiInputBase-input': {
-                                color: isDark ? '#ffffff' : '#1a1a1a',
-                            },
-                        }}
-                        InputProps={{
-                            startAdornment: (
-                                <InputAdornment position="start">
-                                    <SearchIcon sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }} />
-                                </InputAdornment>
-                            ),
-                        }}
-                    />
+                            }}
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }} />
+                                    </InputAdornment>
+                                ),
+                            }}
+                        />
+                    </Box>
                 </Box>
 
                 {/* Data Grid */}
