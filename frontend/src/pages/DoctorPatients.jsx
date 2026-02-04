@@ -1251,7 +1251,7 @@ export default function DoctorPatients() {
         readonly: isReadOnly,
         placeholder: t('start_typing') || 'Yozishni boshlang...',
         height: '100%',
-        minHeight: 400,
+        minHeight: '70vh',
         toolbarAdaptive: false,
         buttons: [
             'source', '|',
@@ -2479,7 +2479,18 @@ export default function DoctorPatients() {
                                         : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                     overflow: 'hidden',
                                     flex: 1,
+                                    display: 'flex',
+                                    flexDirection: 'column',
                                     height: '100%',
+                                    boxShadow: isDark
+                                        ? '0 10px 40px rgba(0, 0, 0, 0.4)'
+                                        : '0 10px 40px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04)',
+                                    transition: 'box-shadow 0.3s ease',
+                                    '&:hover': {
+                                        boxShadow: isDark
+                                            ? '0 15px 50px rgba(0, 0, 0, 0.5)'
+                                            : '0 15px 50px rgba(0, 0, 0, 0.12), 0 1px 5px rgba(0, 0, 0, 0.06)',
+                                    },
                                     '& .jodit-container': {
                                         height: '100% !important',
                                         width: '100% !important',
@@ -2526,8 +2537,21 @@ export default function DoctorPatients() {
                         {/* Right вЂ” uzun uzluksiz preview (A4 bloklarga ajratilmaydi, mctac.uz/xulosa koвЂrinishi) */}
                         <Box sx={{ flex: '1 1 55%', overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', pb: 2 }}>
                             <Paper
-                                elevation={2}
-                                sx={{ p: 3, backgroundColor: '#fff', width: '100%', maxWidth: '800px', fontFamily: 'Times New Roman, serif', boxSizing: 'border-box' }}
+                                elevation={0}
+                                sx={{
+                                    p: 4,
+                                    backgroundColor: '#fff',
+                                    width: '100%',
+                                    maxWidth: '800px',
+                                    fontFamily: 'Times New Roman, serif',
+                                    boxSizing: 'border-box',
+                                    boxShadow: '0 10px 40px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04)',
+                                    borderRadius: 3,
+                                    transition: 'box-shadow 0.3s ease',
+                                    '&:hover': {
+                                        boxShadow: '0 15px 50px rgba(0, 0, 0, 0.12), 0 1px 5px rgba(0, 0, 0, 0.06)',
+                                    }
+                                }}
                             >
                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
                                     <Box sx={{ flex: 1 }}>

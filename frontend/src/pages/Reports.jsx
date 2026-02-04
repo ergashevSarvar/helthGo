@@ -1687,7 +1687,7 @@ export default function Reports() {
                                 </Grid>
                                 <Grid item xs={12} sm={6} md={3}>
                                     <StatCard
-                                        title={'Банк картаси (Терминал)'}
+                                        title={'Терминал (Банк картаси)'}
                                         value={generalStatistics?.cardRevenue || 0}
                                         icon={CardIcon}
                                         color="#4caf50"
@@ -1697,7 +1697,7 @@ export default function Reports() {
                                 </Grid>
                                 <Grid item xs={12} sm={6} md={3}>
                                     <StatCard
-                                        title={'Электрон (Payme)'}
+                                        title={'Электрон'}
                                         value={generalStatistics?.electronicRevenue || 0}
                                         icon={CardIcon}
                                         color="#4caf50"

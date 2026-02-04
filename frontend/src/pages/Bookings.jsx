@@ -259,7 +259,10 @@ export default function Bookings() {
         queryFn: async () => {
             const user = userData;
             const isRefSuperAdmin = [user?.userType, user?.user_type, user?.role].some(
-                (v) => String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim() === 'superadmin'
+                (v) => {
+                    const role = String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim();
+                    return role === 'superadmin' || role === 'admin';
+                }
             );
 
             if (isRefSuperAdmin) {
@@ -1834,12 +1837,12 @@ export default function Bookings() {
         resetSummaryPosition();
         // Prevent edit dialog based on permissions
         if (mode === 'edit' && booking) {
-            const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin';
-            // Superadmin can edit everything
+            // userData is already used to define isSuperAdmin at the component top level
+            // Superadmin/Admin can edit everything
             if (isSuperAdmin) {
                 // Allow edit
             } else {
-                // Non-superadmin: can edit only PC bookings that are unpaid
+                // Non-admin: can edit only PC bookings that are unpaid
                 if (booking.bookType === 'TG' || booking.statusPayment === 1) {
                     return; // Don't open dialog
                 }
@@ -2711,34 +2714,20 @@ export default function Bookings() {
                         onClick={() => handleOpenDialog('edit', params.row)}
                         disabled={
                             (() => {
-                                const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
-                                    userData?.user_type?.toLowerCase() === 'superadmin';
-                                // Superadmin can edit everything
+                                // Superadmin/Admin can edit everything
                                 if (isSuperAdmin) return false;
-                                // Non-superadmin: can edit only PC bookings that are unpaid
+                                // Non-admin: can edit only PC bookings that are unpaid
                                 return params.row.bookType === 'TG' || params.row.statusPayment === 1;
                             })()
                         }
                         sx={{
-                            color: (() => {
-                                const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
-                                    userData?.user_type?.toLowerCase() === 'superadmin';
-                                if (isSuperAdmin) return 'warning.main';
-                                return (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'grey.500' : 'warning.main';
-                            })(),
-                            bgcolor: (() => {
-                                const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
-                                    userData?.user_type?.toLowerCase() === 'superadmin';
-                                if (isSuperAdmin) return 'rgba(255, 152, 0, 0.1)';
-                                return (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.1)';
-                            })(),
+                            color: isSuperAdmin ? 'warning.main'
+                                : (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'grey.500' : 'warning.main',
+                            bgcolor: isSuperAdmin ? 'rgba(255, 152, 0, 0.1)'
+                                : (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.1)',
                             '&:hover': {
-                                bgcolor: (() => {
-                                    const isSuperAdmin = userData?.userType?.toLowerCase() === 'superadmin' ||
-                                        userData?.user_type?.toLowerCase() === 'superadmin';
-                                    if (isSuperAdmin) return 'rgba(255, 152, 0, 0.2)';
-                                    return (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.2)';
-                                })(),
+                                bgcolor: isSuperAdmin ? 'rgba(255, 152, 0, 0.2)'
+                                    : (params.row.bookType === 'TG' || params.row.statusPayment === 1) ? 'rgba(158, 158, 158, 0.1)' : 'rgba(255, 152, 0, 0.2)',
                             },
                             '&.Mui-disabled': {
                                 color: 'grey.500',
@@ -2747,7 +2736,7 @@ export default function Bookings() {
                         }}
                         title={
                             (() => {
-                                if (isSuperAdmin) return 'Tahrirlash (Super Admin ruxsatlari)';
+                                if (isSuperAdmin) return 'Tahrirlash (Barcha ruxsatlar)';
                                 if (params.row.bookType === 'TG') return 'Telegram orqali yaratilgan bronni tahrirlab bo\'lmaydi';
                                 if (params.row.statusPayment === 1) return 'To\'langan bronni tahrirlab bo\'lmaydi';
                                 return 'Tahrirlash';
@@ -2797,7 +2786,7 @@ export default function Bookings() {
                                 bgcolor: 'rgba(158, 158, 158, 0.1)',
                             },
                         }}
-                        title={!isSuperAdmin ? (t('delete_only_superadmin') || 'O\'chirish faqat Super Admin uchun') : (params.row.statusPayment === 1 ? 'Bronni ochirish (Super Admin)' : 'Bronni ochirish')}
+                        title={!isSuperAdmin ? (t('delete_only_superadmin') || 'O\'chirish faqat Admin/Super Admin uchun') : (params.row.statusPayment === 1 ? 'Bronni ochirish (Barcha ruxsatlar)' : 'Bronni ochirish')}
                     >
                         <DeleteIcon fontSize="small" />
                     </IconButton>
@@ -3203,9 +3192,9 @@ export default function Bookings() {
                         color="primary"
                         aria-label="add booking"
                         title={
-                            (userData?.userType?.toLowerCase() === 'superadmin' || userData?.user_type?.toLowerCase() === 'superadmin')
-                                ? 'Yangi bron qo\'shish (Super Admin - barcha ruxsatlar)'
-                                : 'Yangi bron qo\'shish (Admin - faqat yaratish mumkin)'
+                            isSuperAdmin
+                                ? 'Yangi bron qo\'shish (Barcha ruxsatlar)'
+                                : 'Yangi bron qo\'shish'
                         }
                         sx={{
                             background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
