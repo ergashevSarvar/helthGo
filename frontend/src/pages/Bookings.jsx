@@ -1972,7 +1972,7 @@ export default function Bookings() {
                         price: booking.price || 0,
                         priceCash: booking.priceCash ?? 0,
                         priceCard: booking.priceCard ?? 0,
-                        priceElectronic: 0,
+                        priceElectronic: booking.priceElectron ?? 0,
                         paymentMethod: bookingPaymentToFormMethod(booking.paymentType || booking.paymmentType),
                         notes: booking.notes || '',
                         partnerId: booking.partnerId || '',
@@ -2042,7 +2042,7 @@ export default function Bookings() {
                     price: booking.price || 0,
                     priceCash: booking.priceCash ?? 0,
                     priceCard: booking.priceCard ?? 0,
-                    priceElectronic: 0,
+                    priceElectronic: booking.priceElectron ?? 0,
                     paymentMethod: bookingPaymentToFormMethod(booking.paymentType || booking.paymmentType),
                     notes: booking.notes || '',
                     partnerId: booking.partnerId || '',
@@ -2096,7 +2096,7 @@ export default function Bookings() {
             priceCash: 0,
             priceCard: 0,
             priceElectronic: 0,
-            paymentMethod: 'electronic',
+            paymentMethod: 'cash',
             partnerId: '',
             selectedTimeSlot: '',
             startTime: '',
@@ -2133,12 +2133,10 @@ export default function Bookings() {
                 newData.lowCategoryId = null;
             }
 
-            // Synchronize price and priceElectronic when payment method is mixed
-            if (prev.paymentMethod === 'mixed') {
-                if (name === 'price') {
-                    newData.priceElectronic = newData.price;
-                } else if (name === 'priceElectronic') {
-                    newData.price = newData.priceElectronic;
+            // Calculate total price when in mixed mode
+            if (newData.paymentMethod === 'mixed') {
+                if (name === 'priceCash' || name === 'priceCard' || name === 'priceElectronic') {
+                    newData.price = (newData.priceCash || 0) + (newData.priceCard || 0) + (newData.priceElectronic || 0);
                 }
             }
 
@@ -2331,22 +2329,26 @@ export default function Bookings() {
                 bookingData.paymmentType = 'cash';
                 bookingData.priceCash = bookingData.price;
                 bookingData.priceCard = 0;
+                bookingData.priceElectron = 0;
             } else if (formData.paymentMethod === 'card') {
                 bookingData.paymentType = 'card';
                 bookingData.paymmentType = 'card';
-                bookingData.priceCard = bookingData.price;
                 bookingData.priceCash = 0;
+                bookingData.priceCard = bookingData.price;
+                bookingData.priceElectron = 0;
             } else if (formData.paymentMethod === 'electronic') {
                 bookingData.paymentType = 'payme';
                 bookingData.paymmentType = 'payme';
-                bookingData.priceCard = bookingData.price;
                 bookingData.priceCash = 0;
+                bookingData.priceCard = 0;
+                bookingData.priceElectron = bookingData.price;
             } else if (formData.paymentMethod === 'mixed') {
                 bookingData.paymentType = 'mixed';
                 bookingData.paymmentType = 'mixed';
                 bookingData.price = (formData.priceCash || 0) + (formData.priceCard || 0) + (formData.priceElectronic || 0);
                 bookingData.priceCash = formData.priceCash || 0;
-                bookingData.priceCard = (formData.priceCard || 0) + (formData.priceElectronic || 0);
+                bookingData.priceCard = formData.priceCard || 0;
+                bookingData.priceElectron = formData.priceElectronic || 0;
             }
 
             // statusPayment is already set correctly above based on payment method and electronic price
@@ -3390,7 +3392,7 @@ export default function Bookings() {
                                                             error={!!validationErrors.patientId}
                                                             helperText={validationErrors.patientId || 'Bemor tanlang yoki yangi bemor FISH ni kiriting'}
                                                             placeholder="Bemor qidirish yoki FISH kiriting"
-                                                            size="small"
+                                                            // Removed size="small" to make it larger
                                                             sx={{
                                                                 '& .MuiOutlinedInput-root': {
                                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -3432,7 +3434,6 @@ export default function Bookings() {
                                             </Grid>
                                             <Grid item xs={12} sm={3}>
                                                 <TextField
-                                                    size="small"
                                                     fullWidth
                                                     label="Telefon *"
                                                     name="patientPhone"
@@ -3541,7 +3542,6 @@ export default function Bookings() {
                                                 >
                                                     <InputLabel>Bemor jinsi *</InputLabel>
                                                     <Select
-                                                        size="small"
                                                         name="patientGender"
                                                         value={formData.patientGender}
                                                         onChange={handleInputChange}
@@ -3552,7 +3552,7 @@ export default function Bookings() {
                                                                 textAlign: 'center',
                                                                 display: 'flex',
                                                                 alignItems: 'center',
-                                                                minHeight: 36,
+                                                                minHeight: 48, // Increased for larger look
                                                             },
                                                         }}
                                                     >
@@ -3566,7 +3566,6 @@ export default function Bookings() {
                                             </Grid>
                                             <Grid item xs={12} sm={3}>
                                                 <TextField
-                                                    size="small"
                                                     fullWidth
                                                     required
                                                     label="Tug'ilgan kuni *"
@@ -3625,7 +3624,6 @@ export default function Bookings() {
                                             </Grid>
                                             <Grid item xs={12} sm={3}>
                                                 <Autocomplete
-                                                    size="small"
                                                     options={partners}
                                                     getOptionLabel={(option) => {
                                                         if (typeof option === 'string') return option;
@@ -3649,7 +3647,6 @@ export default function Bookings() {
                                                             {...params}
                                                             label="Hamkor"
                                                             placeholder="Hamkorni tanlang"
-                                                            size="small"
                                                         />
                                                     )}
                                                 />
@@ -3659,7 +3656,6 @@ export default function Bookings() {
                                                 <>
                                                     <Grid item xs={12} sm={4}>
                                                         <TextField
-                                                            size="small"
                                                             fullWidth
                                                             label="Naqd narx"
                                                             type="number"
@@ -3696,7 +3692,6 @@ export default function Bookings() {
                                                     </Grid>
                                                     <Grid item xs={12} sm={4}>
                                                         <TextField
-                                                            size="small"
                                                             fullWidth
                                                             label="Bank kartasi narx"
                                                             type="number"
@@ -3733,7 +3728,6 @@ export default function Bookings() {
                                                     </Grid>
                                                     <Grid item xs={12} sm={4}>
                                                         <TextField
-                                                            size="small"
                                                             fullWidth
                                                             label="Elektron narx"
                                                             type="number"

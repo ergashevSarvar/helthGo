@@ -80,45 +80,44 @@ public class StatisticsService {
 
         int totalBookings = todayBookings.size();
         int completedBookings = (int) todayBookings.stream()
-            .filter(b -> b.getStatus() != null && b.getStatus() == 1)
-            .count();
+                .filter(b -> b.getStatus() != null && b.getStatus() == 1)
+                .count();
         int pendingBookings = totalBookings - completedBookings;
 
         // Calculate revenue statistics for today
         long totalRevenue = todayBookings.stream()
-            .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
-            .sum();
+                .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
+                .sum();
 
         long cashRevenue = todayBookings.stream()
-            .filter(b -> {
-                String paymentType = b.getPaymentType() != null ? b.getPaymentType() : "";
-                String paymmentType = b.getPaymmentType() != null ? b.getPaymmentType() : "";
-                return "cash".equalsIgnoreCase(paymentType) || "cash".equalsIgnoreCase(paymmentType);
-            })
-            .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
-            .sum();
+                .filter(b -> {
+                    String paymentType = b.getPaymentType() != null ? b.getPaymentType() : "";
+                    String paymmentType = b.getPaymmentType() != null ? b.getPaymmentType() : "";
+                    return "cash".equalsIgnoreCase(paymentType) || "cash".equalsIgnoreCase(paymmentType);
+                })
+                .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
+                .sum();
 
         long electronicRevenue = todayBookings.stream()
-            .filter(b -> {
-                String paymentType = b.getPaymentType() != null ? b.getPaymentType() : "";
-                String paymmentType = b.getPaymmentType() != null ? b.getPaymmentType() : "";
-                return ("card".equalsIgnoreCase(paymentType) || "payme".equalsIgnoreCase(paymentType) ||
-                        "card".equalsIgnoreCase(paymmentType) || "payme".equalsIgnoreCase(paymmentType));
-            })
-            .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
-            .sum();
+                .filter(b -> {
+                    String paymentType = b.getPaymentType() != null ? b.getPaymentType() : "";
+                    String paymmentType = b.getPaymmentType() != null ? b.getPaymmentType() : "";
+                    return ("card".equalsIgnoreCase(paymentType) || "payme".equalsIgnoreCase(paymentType) ||
+                            "card".equalsIgnoreCase(paymmentType) || "payme".equalsIgnoreCase(paymmentType));
+                })
+                .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
+                .sum();
 
         return new DailyStatistics(
-            totalDoctors != null ? totalDoctors.intValue() : 0,
-            activeDoctors != null ? activeDoctors.intValue() : 0,
-            doctorsOnHoliday != null ? doctorsOnHoliday.intValue() : 0,
-            totalBookings,
-            completedBookings,
-            pendingBookings,
-            totalRevenue,
-            cashRevenue,
-            electronicRevenue
-        );
+                totalDoctors != null ? totalDoctors.intValue() : 0,
+                activeDoctors != null ? activeDoctors.intValue() : 0,
+                doctorsOnHoliday != null ? doctorsOnHoliday.intValue() : 0,
+                totalBookings,
+                completedBookings,
+                pendingBookings,
+                totalRevenue,
+                cashRevenue,
+                electronicRevenue);
     }
 
     /**
@@ -127,8 +126,8 @@ public class StatisticsService {
     private Long getActiveDoctorsCount(String dayName, LocalDate today) {
         // Get all doctors
         List<User> allDoctors = userRepository.findAll().stream()
-            .filter(u -> "doctor".equals(u.getUserType()) && u.isDeleted() == 0)
-            .toList();
+                .filter(u -> "doctor".equals(u.getUserType()) && u.isDeleted() == 0)
+                .toList();
 
         // Get doctors working today
         List<DoctorsWH> workingDoctors = doctorsWHRepository.findDoctorsWorkingOnDay(dayName);
@@ -142,19 +141,19 @@ public class StatisticsService {
 
         // Get doctors on holiday today
         List<Holiday> holidaysToday = holidayRepository.findAllActive().stream()
-            .filter(h -> {
-                if (h.getStartDateTime() == null || h.getEndDateTime() == null) {
-                    return false;
-                }
-                LocalDateTime start = h.getStartDateTime();
-                LocalDateTime end = h.getEndDateTime();
-                LocalDateTime todayStart = today.atStartOfDay();
-                LocalDateTime todayEnd = today.atTime(23, 59, 59);
-                
-                // Check if holiday overlaps with today
-                return !start.isAfter(todayEnd) && !end.isBefore(todayStart);
-            })
-            .toList();
+                .filter(h -> {
+                    if (h.getStartDateTime() == null || h.getEndDateTime() == null) {
+                        return false;
+                    }
+                    LocalDateTime start = h.getStartDateTime();
+                    LocalDateTime end = h.getEndDateTime();
+                    LocalDateTime todayStart = today.atStartOfDay();
+                    LocalDateTime todayEnd = today.atTime(23, 59, 59);
+
+                    // Check if holiday overlaps with today
+                    return !start.isAfter(todayEnd) && !end.isBefore(todayStart);
+                })
+                .toList();
 
         Set<String> doctorsOnHolidayIds = new HashSet<>();
         for (Holiday holiday : holidaysToday) {
@@ -163,12 +162,12 @@ public class StatisticsService {
 
         // Count active doctors: working today AND not on holiday
         long activeCount = allDoctors.stream()
-            .filter(doctor -> {
-                boolean isWorking = workingDoctorIds.contains(doctor.getId());
-                boolean isOnHoliday = doctorsOnHolidayIds.contains(doctor.getId());
-                return isWorking && !isOnHoliday;
-            })
-            .count();
+                .filter(doctor -> {
+                    boolean isWorking = workingDoctorIds.contains(doctor.getId());
+                    boolean isOnHoliday = doctorsOnHolidayIds.contains(doctor.getId());
+                    return isWorking && !isOnHoliday;
+                })
+                .count();
 
         return activeCount;
     }
@@ -188,19 +187,19 @@ public class StatisticsService {
 
         // Get doctors on holiday today
         List<Holiday> holidaysToday = holidayRepository.findAllActive().stream()
-            .filter(h -> {
-                if (h.getStartDateTime() == null || h.getEndDateTime() == null) {
-                    return false;
-                }
-                LocalDateTime start = h.getStartDateTime();
-                LocalDateTime end = h.getEndDateTime();
-                LocalDateTime todayStart = today.atStartOfDay();
-                LocalDateTime todayEnd = today.atTime(23, 59, 59);
-                
-                // Check if holiday overlaps with today
-                return !start.isAfter(todayEnd) && !end.isBefore(todayStart);
-            })
-            .toList();
+                .filter(h -> {
+                    if (h.getStartDateTime() == null || h.getEndDateTime() == null) {
+                        return false;
+                    }
+                    LocalDateTime start = h.getStartDateTime();
+                    LocalDateTime end = h.getEndDateTime();
+                    LocalDateTime todayStart = today.atStartOfDay();
+                    LocalDateTime todayEnd = today.atTime(23, 59, 59);
+
+                    // Check if holiday overlaps with today
+                    return !start.isAfter(todayEnd) && !end.isBefore(todayStart);
+                })
+                .toList();
 
         Set<String> doctorsOnHolidayIds = new HashSet<>();
         for (Holiday holiday : holidaysToday) {
@@ -219,8 +218,9 @@ public class StatisticsService {
      */
     public GeneralStatistics getGeneralStatistics() {
         long totalRevenue = bookingRepository.sumPaidPrice();
-        long cashRevenue = bookingRepository.sumPaidPriceByPaymmentTypeCash();
-        long electronicRevenue = bookingRepository.sumPaidPriceByPaymmentTypeElectronic();
+        long cashRevenue = bookingRepository.sumPriceCash();
+        long cardRevenue = bookingRepository.sumPriceCard();
+        long electronicRevenue = bookingRepository.sumPriceElectron();
         // status 1=completed, 3=arrived — both count as "rendered" services
         long completedServices = bookingRepository.countByStatusIn(Arrays.asList(1, 3));
         long cancelledBookings = bookingRepository.countByStatus(2);
@@ -228,7 +228,8 @@ public class StatisticsService {
 
         // Total doctors (userType = 'doctor', isDeleted = 0)
         Long totalDoctors = userRepository.countAllDoctors();
-        if (totalDoctors == null) totalDoctors = 0L;
+        if (totalDoctors == null)
+            totalDoctors = 0L;
 
         // Top categories count (isDeleted = 0)
         long topCategoriesCount = topCategoryRepository.count();
@@ -246,19 +247,19 @@ public class StatisticsService {
         long totalMedicalReports = medicalReportRepository.countAllActive();
 
         return new GeneralStatistics(
-            totalRevenue,
-            cashRevenue,
-            electronicRevenue,
-            completedServices,
-            totalDoctors.intValue(),
-            topCategoriesCount,
-            categoriesCount,
-            lowCategoriesCount,
-            cancelledBookings,
-            totalBookings,
-            totalHolidays,
-            totalMedicalReports
-        );
+                totalRevenue,
+                cashRevenue,
+                cardRevenue,
+                electronicRevenue,
+                completedServices,
+                totalDoctors.intValue(),
+                topCategoriesCount,
+                categoriesCount,
+                lowCategoriesCount,
+                cancelledBookings,
+                totalBookings,
+                totalHolidays,
+                totalMedicalReports);
     }
 
     /**
@@ -266,14 +267,22 @@ public class StatisticsService {
      */
     private String getDayName(DayOfWeek dayOfWeek) {
         switch (dayOfWeek) {
-            case MONDAY: return "monday";
-            case TUESDAY: return "tuesday";
-            case WEDNESDAY: return "wednesday";
-            case THURSDAY: return "thursday";
-            case FRIDAY: return "friday";
-            case SATURDAY: return "saturday";
-            case SUNDAY: return "sunday";
-            default: return "monday";
+            case MONDAY:
+                return "monday";
+            case TUESDAY:
+                return "tuesday";
+            case WEDNESDAY:
+                return "wednesday";
+            case THURSDAY:
+                return "thursday";
+            case FRIDAY:
+                return "friday";
+            case SATURDAY:
+                return "saturday";
+            case SUNDAY:
+                return "sunday";
+            default:
+                return "monday";
         }
     }
 
@@ -292,8 +301,8 @@ public class StatisticsService {
         private long electronicRevenue;
 
         public DailyStatistics(int totalDoctors, int activeDoctors, int doctorsOnHoliday,
-                              int totalBookings, int completedBookings, int pendingBookings,
-                              long totalRevenue, long cashRevenue, long electronicRevenue) {
+                int totalBookings, int completedBookings, int pendingBookings,
+                long totalRevenue, long cashRevenue, long electronicRevenue) {
             this.totalDoctors = totalDoctors;
             this.activeDoctors = activeDoctors;
             this.doctorsOnHoliday = doctorsOnHoliday;
@@ -305,32 +314,77 @@ public class StatisticsService {
             this.electronicRevenue = electronicRevenue;
         }
 
-        public int getTotalDoctors() { return totalDoctors; }
-        public void setTotalDoctors(int totalDoctors) { this.totalDoctors = totalDoctors; }
+        public int getTotalDoctors() {
+            return totalDoctors;
+        }
 
-        public int getActiveDoctors() { return activeDoctors; }
-        public void setActiveDoctors(int activeDoctors) { this.activeDoctors = activeDoctors; }
+        public void setTotalDoctors(int totalDoctors) {
+            this.totalDoctors = totalDoctors;
+        }
 
-        public int getDoctorsOnHoliday() { return doctorsOnHoliday; }
-        public void setDoctorsOnHoliday(int doctorsOnHoliday) { this.doctorsOnHoliday = doctorsOnHoliday; }
+        public int getActiveDoctors() {
+            return activeDoctors;
+        }
 
-        public int getTotalBookings() { return totalBookings; }
-        public void setTotalBookings(int totalBookings) { this.totalBookings = totalBookings; }
+        public void setActiveDoctors(int activeDoctors) {
+            this.activeDoctors = activeDoctors;
+        }
 
-        public int getCompletedBookings() { return completedBookings; }
-        public void setCompletedBookings(int completedBookings) { this.completedBookings = completedBookings; }
+        public int getDoctorsOnHoliday() {
+            return doctorsOnHoliday;
+        }
 
-        public int getPendingBookings() { return pendingBookings; }
-        public void setPendingBookings(int pendingBookings) { this.pendingBookings = pendingBookings; }
+        public void setDoctorsOnHoliday(int doctorsOnHoliday) {
+            this.doctorsOnHoliday = doctorsOnHoliday;
+        }
 
-        public long getTotalRevenue() { return totalRevenue; }
-        public void setTotalRevenue(long totalRevenue) { this.totalRevenue = totalRevenue; }
+        public int getTotalBookings() {
+            return totalBookings;
+        }
 
-        public long getCashRevenue() { return cashRevenue; }
-        public void setCashRevenue(long cashRevenue) { this.cashRevenue = cashRevenue; }
+        public void setTotalBookings(int totalBookings) {
+            this.totalBookings = totalBookings;
+        }
 
-        public long getElectronicRevenue() { return electronicRevenue; }
-        public void setElectronicRevenue(long electronicRevenue) { this.electronicRevenue = electronicRevenue; }
+        public int getCompletedBookings() {
+            return completedBookings;
+        }
+
+        public void setCompletedBookings(int completedBookings) {
+            this.completedBookings = completedBookings;
+        }
+
+        public int getPendingBookings() {
+            return pendingBookings;
+        }
+
+        public void setPendingBookings(int pendingBookings) {
+            this.pendingBookings = pendingBookings;
+        }
+
+        public long getTotalRevenue() {
+            return totalRevenue;
+        }
+
+        public void setTotalRevenue(long totalRevenue) {
+            this.totalRevenue = totalRevenue;
+        }
+
+        public long getCashRevenue() {
+            return cashRevenue;
+        }
+
+        public void setCashRevenue(long cashRevenue) {
+            this.cashRevenue = cashRevenue;
+        }
+
+        public long getElectronicRevenue() {
+            return electronicRevenue;
+        }
+
+        public void setElectronicRevenue(long electronicRevenue) {
+            this.electronicRevenue = electronicRevenue;
+        }
     }
 
     /**
@@ -339,6 +393,7 @@ public class StatisticsService {
     public static class GeneralStatistics {
         private long totalRevenue;
         private long cashRevenue;
+        private long cardRevenue;
         private long electronicRevenue;
         private long completedServices;
         private int totalDoctors;
@@ -350,12 +405,13 @@ public class StatisticsService {
         private long totalHolidays;
         private long totalMedicalReports;
 
-        public GeneralStatistics(long totalRevenue, long cashRevenue, long electronicRevenue,
-                               long completedServices, int totalDoctors, long topCategories,
-                               long categories, long lowCategories, long cancelledBookings,
-                               long totalBookings, long totalHolidays, long totalMedicalReports) {
+        public GeneralStatistics(long totalRevenue, long cashRevenue, long cardRevenue, long electronicRevenue,
+                long completedServices, int totalDoctors, long topCategories,
+                long categories, long lowCategories, long cancelledBookings,
+                long totalBookings, long totalHolidays, long totalMedicalReports) {
             this.totalRevenue = totalRevenue;
             this.cashRevenue = cashRevenue;
+            this.cardRevenue = cardRevenue;
             this.electronicRevenue = electronicRevenue;
             this.completedServices = completedServices;
             this.totalDoctors = totalDoctors;
@@ -368,41 +424,108 @@ public class StatisticsService {
             this.totalMedicalReports = totalMedicalReports;
         }
 
-        public long getTotalRevenue() { return totalRevenue; }
-        public void setTotalRevenue(long totalRevenue) { this.totalRevenue = totalRevenue; }
+        public long getTotalRevenue() {
+            return totalRevenue;
+        }
 
-        public long getCashRevenue() { return cashRevenue; }
-        public void setCashRevenue(long cashRevenue) { this.cashRevenue = cashRevenue; }
+        public void setTotalRevenue(long totalRevenue) {
+            this.totalRevenue = totalRevenue;
+        }
 
-        public long getElectronicRevenue() { return electronicRevenue; }
-        public void setElectronicRevenue(long electronicRevenue) { this.electronicRevenue = electronicRevenue; }
+        public long getCashRevenue() {
+            return cashRevenue;
+        }
 
-        public long getCompletedServices() { return completedServices; }
-        public void setCompletedServices(long completedServices) { this.completedServices = completedServices; }
+        public void setCashRevenue(long cashRevenue) {
+            this.cashRevenue = cashRevenue;
+        }
 
-        public int getTotalDoctors() { return totalDoctors; }
-        public void setTotalDoctors(int totalDoctors) { this.totalDoctors = totalDoctors; }
+        public long getCardRevenue() {
+            return cardRevenue;
+        }
 
-        public long getTopCategories() { return topCategories; }
-        public void setTopCategories(long topCategories) { this.topCategories = topCategories; }
+        public void setCardRevenue(long cardRevenue) {
+            this.cardRevenue = cardRevenue;
+        }
 
-        public long getCategories() { return categories; }
-        public void setCategories(long categories) { this.categories = categories; }
+        public long getElectronicRevenue() {
+            return electronicRevenue;
+        }
 
-        public long getLowCategories() { return lowCategories; }
-        public void setLowCategories(long lowCategories) { this.lowCategories = lowCategories; }
+        public void setElectronicRevenue(long electronicRevenue) {
+            this.electronicRevenue = electronicRevenue;
+        }
 
-        public long getCancelledBookings() { return cancelledBookings; }
-        public void setCancelledBookings(long cancelledBookings) { this.cancelledBookings = cancelledBookings; }
+        public long getCompletedServices() {
+            return completedServices;
+        }
 
-        public long getTotalBookings() { return totalBookings; }
-        public void setTotalBookings(long totalBookings) { this.totalBookings = totalBookings; }
+        public void setCompletedServices(long completedServices) {
+            this.completedServices = completedServices;
+        }
 
-        public long getTotalHolidays() { return totalHolidays; }
-        public void setTotalHolidays(long totalHolidays) { this.totalHolidays = totalHolidays; }
+        public int getTotalDoctors() {
+            return totalDoctors;
+        }
 
-        public long getTotalMedicalReports() { return totalMedicalReports; }
-        public void setTotalMedicalReports(long totalMedicalReports) { this.totalMedicalReports = totalMedicalReports; }
+        public void setTotalDoctors(int totalDoctors) {
+            this.totalDoctors = totalDoctors;
+        }
+
+        public long getTopCategories() {
+            return topCategories;
+        }
+
+        public void setTopCategories(long topCategories) {
+            this.topCategories = topCategories;
+        }
+
+        public long getCategories() {
+            return categories;
+        }
+
+        public void setCategories(long categories) {
+            this.categories = categories;
+        }
+
+        public long getLowCategories() {
+            return lowCategories;
+        }
+
+        public void setLowCategories(long lowCategories) {
+            this.lowCategories = lowCategories;
+        }
+
+        public long getCancelledBookings() {
+            return cancelledBookings;
+        }
+
+        public void setCancelledBookings(long cancelledBookings) {
+            this.cancelledBookings = cancelledBookings;
+        }
+
+        public long getTotalBookings() {
+            return totalBookings;
+        }
+
+        public void setTotalBookings(long totalBookings) {
+            this.totalBookings = totalBookings;
+        }
+
+        public long getTotalHolidays() {
+            return totalHolidays;
+        }
+
+        public void setTotalHolidays(long totalHolidays) {
+            this.totalHolidays = totalHolidays;
+        }
+
+        public long getTotalMedicalReports() {
+            return totalMedicalReports;
+        }
+
+        public void setTotalMedicalReports(long totalMedicalReports) {
+            this.totalMedicalReports = totalMedicalReports;
+        }
     }
 }
-

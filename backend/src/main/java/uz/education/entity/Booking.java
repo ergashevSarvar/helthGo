@@ -70,6 +70,9 @@ public class Booking extends AbstractAuditingEntity {
     @Column(name = "price_card", nullable = false)
     private Integer priceCard = 0;
 
+    @Column(name = "price_electron", nullable = false)
+    private Integer priceElectron = 0;
+
     @Column(name = "start_time", columnDefinition = "TIMESTAMP(0) WITHOUT TIME ZONE")
     private LocalDateTime startTime;
 
@@ -140,6 +143,14 @@ public class Booking extends AbstractAuditingEntity {
 
     public void setPriceCard(Integer priceCard) {
         this.priceCard = priceCard;
+    }
+
+    public Integer getPriceElectron() {
+        return priceElectron;
+    }
+
+    public void setPriceElectron(Integer priceElectron) {
+        this.priceElectron = priceElectron;
     }
 
     public String getPaymmentType() {

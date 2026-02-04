@@ -2320,6 +2320,18 @@ export default function DoctorPatients() {
                                                                     },
                                                                 },
                                                             }}
+                                                            slotProps={{
+                                                                popper: {
+                                                                    modifiers: [
+                                                                        {
+                                                                            name: 'offset',
+                                                                            options: {
+                                                                                offset: [0, 20],
+                                                                            },
+                                                                        },
+                                                                    ],
+                                                                },
+                                                            }}
                                                         >
                                                             <Box sx={{ display: 'flex', alignItems: 'center', flexGrow: 1 }}>
                                                                 <Typography variant="body2">
@@ -2468,7 +2480,7 @@ export default function DoctorPatients() {
                                         : `1px solid ${hexToRgba(theme.colors.primary, 0.15)}`,
                                     overflow: 'hidden',
                                     flex: 1,
-                                    height: 'auto',
+                                    height: '100%',
                                     '& .jodit-container': {
                                         height: '100% !important',
                                         width: '100% !important',
