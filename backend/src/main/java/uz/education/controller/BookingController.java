@@ -146,8 +146,9 @@ public class BookingController {
             // If startDate and endDate are provided, use old method (filters by
             // startTime/finishedTime)
             else if (request != null && request.getStartDate() != null && request.getEndDate() != null) {
+                System.out.println("DEBUG: getAllBookings (startDate/endDate) isDeleted=" + request.getIsDeleted());
                 List<Booking> bookingList = bookingService.getAllBookingsByDateRange(request.getStartDate(),
-                        request.getEndDate());
+                        request.getEndDate(), request.getIsDeleted());
                 bookings = bookingList.stream()
                         .map(booking -> bookingService.createEnhancedBookingResponse(booking))
                         .collect(java.util.stream.Collectors.toList());
@@ -159,7 +160,8 @@ public class BookingController {
                     || (request.getSearchText() != null && !request.getSearchText().trim().isEmpty()) ||
                     request.getTopCategoryId() != null || request.getCategoryId() != null
                     || request.getLowCategoryId() != null ||
-                    request.getPartnerId() != null || request.getPatientId() != null)) {
+                    request.getPartnerId() != null || request.getPatientId() != null
+                    || request.getIsDeleted() != null)) {
                 bookings = bookingService.getAllBookingsWithFilters(
                         request.getDoctorId(),
                         request.getStatus(),
@@ -211,7 +213,10 @@ public class BookingController {
             if (request.getDoctorId() == null || request.getDoctorId().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(68, "Shifokor ID kiritilishi shart"));
             }
-            List<Booking> bookings = bookingService.getBookingsByDoctorId(request.getDoctorId());
+            System.out.println("DEBUG: getAllByDoctorId isDeleted=" + request.getIsDeleted() + " for doctor="
+                    + request.getDoctorId());
+            List<Booking> bookings = bookingService.getBookingsByDoctorId(request.getDoctorId(),
+                    request.getIsDeleted());
             return ResponseEntity.ok(ApiResponse.success(bookings, "Shifokor booking'lari muvaffaqiyatli olindi"));
         } catch (Exception e) {
             return ResponseEntity

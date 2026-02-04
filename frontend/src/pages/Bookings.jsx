@@ -35,6 +35,7 @@ import {
     RadioGroup,
     FormControlLabel,
     FormLabel,
+    Switch,
 } from '@mui/material';
 import {
     DataGrid,
@@ -615,25 +616,35 @@ export default function Bookings() {
         localStorage.setItem('bookingsFilters', JSON.stringify(filters));
     }, [filters]);
 
-    const fetchBookings = async (currentUser = null) => {
+    const fetchBookings = async (currentUser = null, isDeletedOverride = showDeleted) => {
         try {
             setLoading(true);
             const user = currentUser || userData;
-            const userType = user?.userType || user?.user_type;
-            let response;
 
+            // Comprehensive role check
+            const isDoctor = [user?.userType, user?.user_type, user?.role].some(
+                v => String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim() === 'doctor'
+            );
+            const isRefSuperAdmin = [user?.userType, user?.user_type, user?.role].some(
+                v => {
+                    const role = String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim();
+                    return role === 'superadmin' || role === 'admin';
+                }
+            );
+
+            let response;
             // If user is a doctor, fetch only their bookings
-            if (userType?.toLowerCase() === 'doctor' && user?.id) {
+            if (isDoctor && user?.id) {
                 response = await api.post('/api/booking/getAllByDoctorId', {
                     doctorId: user.id,
-                    isDeleted: showDeleted, // Added isDeleted filter
+                    isDeleted: isDeletedOverride, // Added isDeleted filter
                 });
             } else {
                 // For admin/superadmin, fetch all bookings with date filter
                 response = await api.post('/api/booking/getAll', {
                     startDate: filters.dateFrom,
                     endDate: filters.dateTo,
-                    isDeleted: showDeleted, // Added isDeleted filter
+                    isDeleted: isDeletedOverride, // Added isDeleted filter
                 });
             }
 
@@ -641,7 +652,7 @@ export default function Bookings() {
                 let bookingsData = response.data.data || [];
 
                 // For doctors, also filter by date range if provided
-                if (userType?.toLowerCase() === 'doctor' && filters.dateFrom && filters.dateTo) {
+                if (isDoctor && filters.dateFrom && filters.dateTo) {
                     bookingsData = bookingsData.filter(booking => {
                         if (!booking.startTime && !booking.finishedTime) return false;
 
@@ -2525,6 +2536,7 @@ export default function Bookings() {
         window.print();
     };
 
+
     // DataGrid columns definition
     const columns = useMemo(() => {
         const cols = [
@@ -2712,20 +2724,31 @@ export default function Bookings() {
             },
             {
                 field: 'actions',
-                headerName: t('actions'),
+                renderHeader: () => (
+                    showDeleted ? (
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
+                            <VisibilityIcon sx={{ color: '#000' }} fontSize="small" />
+                        </Box>
+                    ) : (
+                        t('actions')
+                    )
+                ),
+                headerName: showDeleted ? '' : t('actions'), // Hide text if showing icon, or use renderHeader
                 width: 180,
+                align: 'center',
+                headerAlign: 'center',
                 flex: 0,
                 renderCell: (params) => (
-                    <Box sx={{ display: 'flex', gap: 0.5 }}>
+                    <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
                         {showDeleted ? (
                             <IconButton
                                 size="small"
                                 onClick={() => handleOpenDialog('view', params.row)}
                                 sx={{
-                                    color: 'black',
-                                    bgcolor: 'rgba(0, 0, 0, 0.05)',
+                                    color: 'info.main',
+                                    bgcolor: 'rgba(2, 136, 209, 0.1)',
                                     '&:hover': {
-                                        bgcolor: 'rgba(0, 0, 0, 0.1)',
+                                        bgcolor: 'rgba(2, 136, 209, 0.2)',
                                     },
                                 }}
                                 title={t('view') || 'Ko\'rish'}
@@ -3112,30 +3135,33 @@ export default function Bookings() {
                             </Typography>
 
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, justifyContent: 'flex-end' }}>
-                                <Button
-                                    variant={showDeleted ? "contained" : "outlined"}
-                                    color="error"
-                                    onClick={() => {
-                                        setShowDeleted(!showDeleted);
-                                        // Trigger refresh automatically when toggling
-                                        setTimeout(() => fetchBookings(), 0);
-                                    }}
-                                    startIcon={<DeleteOutlineIcon />}
+                                <FormControlLabel
+                                    control={
+                                        <Switch
+                                            checked={showDeleted}
+                                            onChange={() => {
+                                                const newValue = !showDeleted;
+                                                setShowDeleted(newValue);
+                                                fetchBookings(userData, newValue);
+                                            }}
+                                            color="error"
+                                        />
+                                    }
+                                    label={
+                                        <Typography color="error" fontWeight="600" sx={{ userSelect: 'none', fontSize: '0.875rem' }}>
+                                            {t('deleted_bookings') || (i18n.language === 'ru' ? "Удаленные" : "O'chirilganlar")}
+                                        </Typography>
+                                    }
                                     sx={{
-                                        height: '40px', // Smaller height
-                                        borderRadius: '10px', // Larger border radius
-                                        borderColor: showDeleted ? 'error.main' : (isDark ? 'rgba(255,255,255,0.23)' : 'rgba(0,0,0,0.23)'),
-                                        color: showDeleted ? '#fff' : 'error.main',
+                                        pr: 2,
+                                        pl: 1,
+                                        py: 0.5,
+                                        mr: 1,
                                         '&:hover': {
-                                            borderColor: 'error.dark',
-                                            backgroundColor: showDeleted ? 'error.dark' : 'rgba(211, 47, 47, 0.04)'
-                                        },
-                                        textTransform: 'none', // Optional: keep text casing natural if preferred
-                                        fontWeight: 600
+                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)'
+                                        }
                                     }}
-                                >
-                                    {t('deleted_bookings') || (i18n.language === 'ru' ? "Удаленные" : "O'chirilganlar")}
-                                </Button>
+                                />
                                 <TextField
                                     size="small"
                                     variant="outlined"

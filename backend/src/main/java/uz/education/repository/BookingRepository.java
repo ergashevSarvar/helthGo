@@ -15,7 +15,7 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 ORDER BY b.insTime DESC")
        List<Booking> findAllActive();
 
-       @Query("SELECT b FROM Booking b WHERE b.isDeleted = 1 ORDER BY b.insTime DESC")
+       @Query(value = "SELECT * FROM booking WHERE isdeleted = 1 ORDER BY instime DESC", nativeQuery = true)
        List<Booking> findAllDeleted();
 
        @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 ORDER BY b.startTime DESC")

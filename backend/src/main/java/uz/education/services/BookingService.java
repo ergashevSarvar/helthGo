@@ -84,9 +84,18 @@ public class BookingService {
         return bookingRepository.findAllActive();
     }
 
-    public List<Booking> getAllBookingsByDateRange(LocalDate startDate, LocalDate endDate) {
+    public List<Booking> getAllBookingsByDateRange(LocalDate startDate, LocalDate endDate, Boolean isDeleted) {
+        System.out.println("DEBUG: getAllBookingsByDateRange called. startDate=" + startDate + ", endDate=" + endDate
+                + ", isDeleted=" + isDeleted);
+        List<Booking> bookings;
+        if (Boolean.TRUE.equals(isDeleted)) {
+            bookings = bookingRepository.findAllDeleted();
+        } else {
+            bookings = bookingRepository.findAllActive();
+        }
+
         if (startDate != null && endDate != null) {
-            return bookingRepository.findAllActive().stream()
+            return bookings.stream()
                     .filter(booking -> {
                         // Filter by start_time and finished_time
                         // Booking is included if it overlaps with the date range
@@ -119,9 +128,9 @@ public class BookingService {
 
                         return false;
                     })
-                    .toList();
+                    .collect(java.util.stream.Collectors.toList());
         }
-        return bookingRepository.findAllActive();
+        return bookings;
     }
 
     /**
@@ -344,7 +353,15 @@ public class BookingService {
                 .collect(Collectors.toList());
     }
 
-    public List<Booking> getBookingsByDoctorId(String doctorId) {
+    public List<Booking> getBookingsByDoctorId(String doctorId, Boolean isDeleted) {
+        if (Boolean.TRUE.equals(isDeleted)) {
+            // Since we don't have findAllDeletedByDoctorId, we filter in memory or add a
+            // repo method
+            // For now, let's add filtering here to be safe and quick
+            return bookingRepository.findAllDeleted().stream()
+                    .filter(b -> doctorId.equals(b.getDoctorId()))
+                    .collect(Collectors.toList());
+        }
         return bookingRepository.findByDoctorIdOrderByStartTimeDesc(doctorId);
     }
 
