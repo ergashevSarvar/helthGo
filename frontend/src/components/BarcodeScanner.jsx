@@ -1,17 +1,17 @@
 // src/components/BarcodeScanner.jsx
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { 
-    Dialog, 
-    DialogTitle, 
-    DialogContent, 
-    DialogActions, 
-    Button, 
-    Box, 
-    Typography 
+import {
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
+    Button,
+    Box,
+    Typography
 } from '@mui/material';
-import { 
+import {
     Description as DescriptionIcon,
-    Print as PrintIcon 
+    Print as PrintIcon
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +28,7 @@ export default function BarcodeScanner() {
     const [checkDialogOpen, setCheckDialogOpen] = useState(false);
     const [checkBooking, setCheckBooking] = useState(null);
     const [isProcessing, setIsProcessing] = useState(false);
-    
+
     // Barcode scanner buffer
     const scanBuffer = useRef('');
     const scanTimeout = useRef(null);
@@ -50,7 +50,7 @@ export default function BarcodeScanner() {
             // 🔊 SUCCESS SOUND
             if (successAudioRef.current) {
                 successAudioRef.current.currentTime = 0;
-                successAudioRef.current.play().catch(() => {});
+                successAudioRef.current.play().catch(() => { });
             }
 
             // 1️⃣ Mark booking as used (status=2)
@@ -68,7 +68,7 @@ export default function BarcodeScanner() {
             }
 
             // 2️⃣ Success notification
-            toast.success('Buyurtma yetib keldi maqomiga o\'tkazildi', {
+            toast.success('Bemor klinikada maqomiga o\'tkazildi', {
                 position: 'top-right',
                 autoClose: 3000,
                 hideProgressBar: false,
@@ -114,15 +114,15 @@ export default function BarcodeScanner() {
             if (event.key === 'Enter') {
                 event.preventDefault();
                 const scannedValue = scanBuffer.current.trim();
-                
+
                 if (scannedValue.length > 0) {
                     console.log('=== BARCODE SCANNED ===');
                     console.log('Value:', scannedValue);
-                    
+
                     // Process as booking ID
                     processBookingId(scannedValue);
                 }
-                
+
                 // Clear buffer
                 scanBuffer.current = '';
                 return;
@@ -131,7 +131,7 @@ export default function BarcodeScanner() {
             // Accumulate characters (ignore special keys)
             if (event.key.length === 1) {
                 scanBuffer.current += event.key;
-                
+
                 // Auto-clear buffer after 100ms of inactivity (scanner is fast)
                 scanTimeout.current = setTimeout(() => {
                     scanBuffer.current = '';
@@ -176,7 +176,7 @@ export default function BarcodeScanner() {
     const getLowCategoryName = () => {
         if (!checkBooking || !checkBooking.categories?.lowCategory) return "Noma'lum xizmat";
         const lowCategory = checkBooking.categories.lowCategory;
-        return i18n.language === 'ru' 
+        return i18n.language === 'ru'
             ? (lowCategory.nameRu || lowCategory.nameUz || "Noma'lum xizmat")
             : (lowCategory.nameUz || lowCategory.nameRu || "Noma'lum xizmat");
     };
@@ -190,7 +190,7 @@ export default function BarcodeScanner() {
                 maxWidth="sm"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: '16px',
                         boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
                         maxHeight: '90vh',
@@ -199,7 +199,7 @@ export default function BarcodeScanner() {
                     }
                 }}
             >
-                <DialogTitle sx={{ 
+                <DialogTitle sx={{
                     pb: 1,
                     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                     color: 'white',
@@ -207,9 +207,9 @@ export default function BarcodeScanner() {
                     flexShrink: 0
                 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Box sx={{ 
-                            bgcolor: 'rgba(255,255,255,0.2)', 
-                            borderRadius: '50%', 
+                        <Box sx={{
+                            bgcolor: 'rgba(255,255,255,0.2)',
+                            borderRadius: '50%',
                             p: 1,
                             display: 'flex',
                             alignItems: 'center',
@@ -222,10 +222,10 @@ export default function BarcodeScanner() {
                         </Typography>
                     </Box>
                 </DialogTitle>
-                
+
                 <DialogContent sx={{ pt: 3, pb: 2 }}>
                     {checkBooking && (
-                        <Box 
+                        <Box
                             id="check-content"
                             sx={{
                                 width: '100%',
@@ -246,14 +246,14 @@ export default function BarcodeScanner() {
                             <Box sx={{ textAlign: 'left', mb: 2, fontSize: '12px' }}>
                                 {(() => {
                                     const now = new Date();
-                                    const date = now.toLocaleDateString('ru-RU', { 
-                                        day: '2-digit', 
-                                        month: '2-digit', 
-                                        year: 'numeric' 
+                                    const date = now.toLocaleDateString('ru-RU', {
+                                        day: '2-digit',
+                                        month: '2-digit',
+                                        year: 'numeric'
                                     });
-                                    const time = now.toLocaleTimeString('ru-RU', { 
-                                        hour: '2-digit', 
-                                        minute: '2-digit' 
+                                    const time = now.toLocaleTimeString('ru-RU', {
+                                        hour: '2-digit',
+                                        minute: '2-digit'
                                     });
                                     return `${date}, ${time}`;
                                 })()}
@@ -294,11 +294,11 @@ export default function BarcodeScanner() {
                             <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
 
                             {/* Receipt Title */}
-                            <Typography 
-                                variant="h6" 
-                                sx={{ 
-                                    textAlign: 'center', 
-                                    fontWeight: 'bold', 
+                            <Typography
+                                variant="h6"
+                                sx={{
+                                    textAlign: 'center',
+                                    fontWeight: 'bold',
                                     mb: 2,
                                     fontSize: '16px'
                                 }}
@@ -316,8 +316,8 @@ export default function BarcodeScanner() {
                                 </Typography>
                                 <Typography variant="body2" sx={{ mb: 0.5 }}>
                                     {(() => {
-                                        const startTime = checkBooking.startTime 
-                                            ? new Date(checkBooking.startTime) 
+                                        const startTime = checkBooking.startTime
+                                            ? new Date(checkBooking.startTime)
                                             : null;
                                         if (startTime && !isNaN(startTime)) {
                                             return `Дата приёма: ${startTime.toLocaleDateString('ru-RU', {
@@ -338,8 +338,8 @@ export default function BarcodeScanner() {
                             <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
 
                             {/* Service Table Header */}
-                            <Box sx={{ 
-                                display: 'flex', 
+                            <Box sx={{
+                                display: 'flex',
                                 justifyContent: 'space-between',
                                 mb: 1,
                                 fontWeight: 'bold',
@@ -351,8 +351,8 @@ export default function BarcodeScanner() {
                             </Box>
 
                             {/* Service Item */}
-                            <Box sx={{ 
-                                display: 'flex', 
+                            <Box sx={{
+                                display: 'flex',
                                 justifyContent: 'space-between',
                                 mb: 1,
                                 fontSize: '13px',
@@ -361,16 +361,16 @@ export default function BarcodeScanner() {
                                     visibility: 'visible !important',
                                 }
                             }}>
-                                <Typography variant="body2" sx={{ 
+                                <Typography variant="body2" sx={{
                                     width: '30px',
                                     '@media print': {
                                         visibility: 'visible !important',
                                         display: 'block !important',
                                     }
                                 }}>1</Typography>
-                                <Typography variant="body2" sx={{ 
-                                    flex: 1, 
-                                    textAlign: 'left', 
+                                <Typography variant="body2" sx={{
+                                    flex: 1,
+                                    textAlign: 'left',
                                     ml: 1,
                                     '@media print': {
                                         visibility: 'visible !important',
@@ -379,8 +379,8 @@ export default function BarcodeScanner() {
                                 }}>
                                     {getLowCategoryName()}
                                 </Typography>
-                                <Typography variant="body2" sx={{ 
-                                    width: '100px', 
+                                <Typography variant="body2" sx={{
+                                    width: '100px',
                                     textAlign: 'right',
                                     '@media print': {
                                         visibility: 'visible !important',
@@ -395,8 +395,8 @@ export default function BarcodeScanner() {
                             <Box sx={{ borderTop: '1px dashed #000', my: 2 }} />
 
                             {/* Total */}
-                            <Box sx={{ 
-                                display: 'flex', 
+                            <Box sx={{
+                                display: 'flex',
                                 justifyContent: 'space-between',
                                 fontWeight: 'bold',
                                 fontSize: '14px'
@@ -409,7 +409,7 @@ export default function BarcodeScanner() {
                         </Box>
                     )}
                 </DialogContent>
-                
+
                 <DialogActions sx={{ p: 3, pt: 2, flexShrink: 0, gap: 2 }}>
                     <Button
                         onClick={handleCheckDialogClose}

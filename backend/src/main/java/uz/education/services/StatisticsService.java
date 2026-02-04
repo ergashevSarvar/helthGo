@@ -90,22 +90,15 @@ public class StatisticsService {
                 .sum();
 
         long cashRevenue = todayBookings.stream()
-                .filter(b -> {
-                    String paymentType = b.getPaymentType() != null ? b.getPaymentType() : "";
-                    String paymmentType = b.getPaymmentType() != null ? b.getPaymmentType() : "";
-                    return "cash".equalsIgnoreCase(paymentType) || "cash".equalsIgnoreCase(paymmentType);
-                })
-                .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
+                .mapToLong(b -> b.getPriceCash() != null ? b.getPriceCash() : 0L)
                 .sum();
 
-        long electronicRevenue = todayBookings.stream()
-                .filter(b -> {
-                    String paymentType = b.getPaymentType() != null ? b.getPaymentType() : "";
-                    String paymmentType = b.getPaymmentType() != null ? b.getPaymmentType() : "";
-                    return ("card".equalsIgnoreCase(paymentType) || "payme".equalsIgnoreCase(paymentType) ||
-                            "card".equalsIgnoreCase(paymmentType) || "payme".equalsIgnoreCase(paymmentType));
-                })
-                .mapToLong(b -> b.getPrice() != null ? b.getPrice() : 0L)
+        long cardRevenue = todayBookings.stream()
+                .mapToLong(b -> b.getPriceCard() != null ? b.getPriceCard() : 0L)
+                .sum();
+
+        long electronRevenue = todayBookings.stream()
+                .mapToLong(b -> b.getPriceElectron() != null ? b.getPriceElectron() : 0L)
                 .sum();
 
         return new DailyStatistics(
@@ -117,7 +110,8 @@ public class StatisticsService {
                 pendingBookings,
                 totalRevenue,
                 cashRevenue,
-                electronicRevenue);
+                cardRevenue,
+                electronRevenue);
     }
 
     /**
@@ -298,11 +292,12 @@ public class StatisticsService {
         private int pendingBookings;
         private long totalRevenue;
         private long cashRevenue;
+        private long cardRevenue;
         private long electronicRevenue;
 
         public DailyStatistics(int totalDoctors, int activeDoctors, int doctorsOnHoliday,
                 int totalBookings, int completedBookings, int pendingBookings,
-                long totalRevenue, long cashRevenue, long electronicRevenue) {
+                long totalRevenue, long cashRevenue, long cardRevenue, long electronicRevenue) {
             this.totalDoctors = totalDoctors;
             this.activeDoctors = activeDoctors;
             this.doctorsOnHoliday = doctorsOnHoliday;
@@ -311,6 +306,7 @@ public class StatisticsService {
             this.pendingBookings = pendingBookings;
             this.totalRevenue = totalRevenue;
             this.cashRevenue = cashRevenue;
+            this.cardRevenue = cardRevenue;
             this.electronicRevenue = electronicRevenue;
         }
 
@@ -376,6 +372,14 @@ public class StatisticsService {
 
         public void setCashRevenue(long cashRevenue) {
             this.cashRevenue = cashRevenue;
+        }
+
+        public long getCardRevenue() {
+            return cardRevenue;
+        }
+
+        public void setCardRevenue(long cardRevenue) {
+            this.cardRevenue = cardRevenue;
         }
 
         public long getElectronicRevenue() {

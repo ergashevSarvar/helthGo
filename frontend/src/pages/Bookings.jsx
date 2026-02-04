@@ -1918,7 +1918,7 @@ export default function Bookings() {
                         price: bookingData.price || 0,
                         priceCash: bookingData.priceCash ?? 0,
                         priceCard: bookingData.priceCard ?? 0,
-                        priceElectronic: 0,
+                        priceElectronic: bookingData.priceElectron ?? 0,
                         paymentMethod: bookingPaymentToFormMethod(bookingData.paymentType || bookingData.paymmentType),
                         notes: bookingData.notes || '',
                         partnerId: bookingData.partnerId || '',
@@ -2658,11 +2658,15 @@ export default function Bookings() {
             headerName: t('booking_price'),
             flex: 0.7,
             minWidth: 100,
-            renderCell: (params) => (
-                <Typography variant="body2" fontWeight="600">
-                    {params.value ? params.value.toLocaleString() : '0'} {i18n.language === 'ru' ? 'сум' : 'so\'m'}
-                </Typography>
-            ),
+            renderCell: (params) => {
+                const total = (params.row.priceCash || 0) + (params.row.priceCard || 0) + (params.row.priceElectron || 0);
+                const displayPrice = total > 0 ? total : (params.value || 0);
+                return (
+                    <Typography variant="body2" fontWeight="600">
+                        {displayPrice.toLocaleString()} {i18n.language === 'ru' ? 'сум' : 'so\'m'}
+                    </Typography>
+                );
+            },
         },
         {
             field: 'bookType',

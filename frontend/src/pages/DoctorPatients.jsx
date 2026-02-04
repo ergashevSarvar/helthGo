@@ -496,8 +496,8 @@ export default function DoctorPatients() {
         } else {
             // Admin/Superadmin logic update for tabs
             if (activeTab === 1) {
-                // Xizmat ko'rsatilayotganlar (status = 3)
-                filtered = filtered.filter(booking => booking.status === 3);
+                // Xizmat ko'rsatilayotganlar (status = 3 yoki 4)
+                filtered = filtered.filter(booking => booking.status === 3 || booking.status === 4);
             }
         }
 
@@ -521,6 +521,7 @@ export default function DoctorPatients() {
             case 1: return t('booking_status_completed');
             case 2: return t('booking_status_cancelled');
             case 3: return t('booking_status_arrived');
+            case 4: return 'Клиникада';
             default: return 'Noma\'lum';
         }
     };
@@ -531,6 +532,7 @@ export default function DoctorPatients() {
             case 1: return 'success';
             case 2: return 'error';
             case 3: return 'info';
+            case 4: return 'secondary';
             default: return 'default';
         }
     };
@@ -757,7 +759,7 @@ export default function DoctorPatients() {
             sortable: false,
             renderCell: (params) => {
                 const isArrived = params.row.status === 3;
-                const canEdit = params.row.status === 0 || params.row.status === 3;
+                const canEdit = params.row.status === 0 || params.row.status === 4;
                 const userType = userData?.userType || userData?.user_type;
                 const isAdmin = userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin';
 
@@ -856,11 +858,8 @@ export default function DoctorPatients() {
 
 
     const handleToggleArrival = (booking) => {
-        // If status is 3 (arrived), toggle to 0 without confirmation
-        if (booking.status === 3) {
-            toggleArrivalStatus(booking.id, false);
-        } else {
-            // If status is 0, show confirmation dialog
+        // If status is 0 or 4, show confirmation dialog
+        if (booking.status === 0 || booking.status === 4) {
             setSelectedBooking(booking);
             setConfirmDialogOpen(true);
         }
@@ -881,9 +880,9 @@ export default function DoctorPatients() {
         setSelectedBooking(null);
     };
 
-    // Filter active bookings (status === 3)
+    // Filter active bookings (status === 3 || status === 4)
     const activeBookings = useMemo(() => {
-        return bookings.filter(b => b.status === 3);
+        return bookings.filter(b => b.status === 3 || b.status === 4);
     }, [bookings]);
 
     const handleFinishTreatment = async (booking) => {

@@ -627,14 +627,14 @@ export default function Reports() {
                     return booking;
                 });
 
-                // Filter by payment type (naqd, elektron) on frontend
+                // Filter by payment type (naqd, terminal, payme) on frontend
                 if (paymentTypeFilter !== 'all') {
                     if (paymentTypeFilter === 'naqd') {
                         bookingsData = bookingsData.filter(booking => booking.paymmentType === 'cash');
-                    } else if (paymentTypeFilter === 'elektron') {
-                        bookingsData = bookingsData.filter(booking =>
-                            booking.paymmentType === 'card' || booking.paymmentType === 'payme'
-                        );
+                    } else if (paymentTypeFilter === 'terminal') {
+                        bookingsData = bookingsData.filter(booking => booking.paymmentType === 'card');
+                    } else if (paymentTypeFilter === 'payme') {
+                        bookingsData = bookingsData.filter(booking => booking.paymmentType === 'payme');
                     }
                 }
 
@@ -1667,7 +1667,7 @@ export default function Reports() {
                             <Grid container spacing={3}>
                                 <Grid item xs={12} sm={6} md={3}>
                                     <StatCard
-                                        title={t('total_revenue') || 'Ундирилган сумма'}
+                                        title={'Умумий даромад'}
                                         value={generalStatistics?.totalRevenue || 0}
                                         icon={MoneyIcon}
                                         color="#4caf50"
@@ -1677,7 +1677,7 @@ export default function Reports() {
                                 </Grid>
                                 <Grid item xs={12} sm={6} md={3}>
                                     <StatCard
-                                        title={t('cash_revenue') || 'Нақд ундирилган сумма'}
+                                        title={'Нақд'}
                                         value={generalStatistics?.cashRevenue || 0}
                                         icon={CashIcon}
                                         color="#4caf50"
@@ -1687,7 +1687,7 @@ export default function Reports() {
                                 </Grid>
                                 <Grid item xs={12} sm={6} md={3}>
                                     <StatCard
-                                        title={t('card_revenue') || 'Карта орқали (Терминал)'}
+                                        title={'Банк картаси (Терминал)'}
                                         value={generalStatistics?.cardRevenue || 0}
                                         icon={CardIcon}
                                         color="#4caf50"
@@ -1697,7 +1697,7 @@ export default function Reports() {
                                 </Grid>
                                 <Grid item xs={12} sm={6} md={3}>
                                     <StatCard
-                                        title={t('electronic_revenue') || 'Электрон (Payme)'}
+                                        title={'Электрон (Payme)'}
                                         value={generalStatistics?.electronicRevenue || 0}
                                         icon={CardIcon}
                                         color="#4caf50"
@@ -2136,17 +2136,18 @@ export default function Reports() {
                                                 </Select>
                                             </FormControl>
 
-                                            {/* Payment Type Filter (To'lov turi: naqd, elektron) */}
+                                            {/* Payment Type Filter (To'lov turi) */}
                                             <FormControl size="small" sx={{ minWidth: 200 }}>
-                                                <InputLabel>{t('tolov_turi') || 'Тўлов тури'}</InputLabel>
+                                                <InputLabel>{'Тўлов тури'}</InputLabel>
                                                 <Select
                                                     value={paymentTypeFilter}
                                                     onChange={(e) => setPaymentTypeFilter(e.target.value)}
-                                                    label={t('tolov_turi') || 'Тўлов тури'}
+                                                    label={'Тўлов тури'}
                                                 >
-                                                    <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
-                                                    <MenuItem value="naqd">{t('naqd') || 'Нақд'}</MenuItem>
-                                                    <MenuItem value="elektron">{t('elektron') || 'Электрон'}</MenuItem>
+                                                    <MenuItem value="all">{'Барчаси'}</MenuItem>
+                                                    <MenuItem value="naqd">{'Нақд'}</MenuItem>
+                                                    <MenuItem value="terminal">{'Терминал (Банк картаси)'}</MenuItem>
+                                                    <MenuItem value="payme">{'Электрон (Payme)'}</MenuItem>
                                                 </Select>
                                             </FormControl>
 

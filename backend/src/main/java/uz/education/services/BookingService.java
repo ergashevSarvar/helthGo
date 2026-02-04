@@ -444,27 +444,16 @@ public class BookingService {
             status = 0; // Default to created if null
         }
 
-        if (status == 1) {
-            throw new IllegalStateException("ALREADY_COMPLETED"); // Already completed
-        }
-        if (status == 2) {
-            throw new IllegalStateException("ALREADY_CANCELLED"); // Already cancelled
-        }
-        if (status == 3) {
-            throw new IllegalStateException("ALREADY_USED"); // Already used
+        // 3. Update status to 4 (Klininkada) if it's currently 0 or 3
+        if (status == 0 || status == 3) {
+            booking.setStatus(4);
+            booking = bookingRepository.save(booking);
+            publishBookingChange("BOOKING_UPDATED", booking.getId());
         }
 
-        // 3. Only proceed if status = 0 and statusPayment = 1
-        if (status == 0 && booking.getStatusPayment() == 1) {
-            // Update status to 3 (arrived/used)
-            booking.setStatus(3);
-            Booking updated = bookingRepository.save(booking);
-            publishBookingChange("BOOKING_UPDATED", updated.getId());
-            return createEnhancedBookingResponse(updated);
-        }
-
-        // Should not reach here, but return null as fallback
-        return null;
+        // 4. Return booking data even if it was already 4 or 1 (completed),
+        // to satisfy "check har doim chiqaverishi kerak"
+        return createEnhancedBookingResponse(booking);
     }
 
     /**
@@ -499,12 +488,8 @@ public class BookingService {
             currentStatus = 0;
         }
 
-        if (currentStatus == 3) {
-            // Change from arrived (3) to created (0)
-            booking.setStatus(0);
-            booking.setArrivedTime(null);
-        } else if (currentStatus == 0) {
-            // Change from created (0) to arrived (3)
+        if (currentStatus == 4 || currentStatus == 0) {
+            // Change from created (0) or klininkada (4) to arrived (3)
             // Only if payment is paid
             if (booking.getStatusPayment() == null || booking.getStatusPayment() == 0) {
                 throw new IllegalStateException("PAYMENT_NOT_PAID");
@@ -512,7 +497,7 @@ public class BookingService {
             booking.setStatus(3);
             booking.setArrivedTime(LocalDateTime.now());
         } else {
-            // Other statuses cannot be toggled
+            // Other statuses (including 3 - arrived) cannot be toggled back
             throw new IllegalStateException("INVALID_STATUS_FOR_TOGGLE");
         }
 
@@ -538,8 +523,8 @@ public class BookingService {
 
         Booking booking = bookingOpt.get();
 
-        // Status must be 3 (arrived) to finish treatment
-        if (booking.getStatus() != 3) {
+        // Status must be 3 (arrived) or 4 (klininkada) to finish treatment
+        if (booking.getStatus() != 3 && booking.getStatus() != 4) {
             throw new IllegalStateException("BOOKING_NOT_ARRIVED");
         }
 
