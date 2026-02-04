@@ -2668,8 +2668,8 @@ export default function Bookings() {
                             style={{
                                 width: '100%',
                                 height: '100%',
-                                resize: 'both',
-                                border: '1px solid rgba(211, 47, 47, 0.3)', // Red-ish border to match error color
+                                resize: 'none', // Disable resize as we are using scroll
+                                border: 'none', // Remove border as requested
                                 borderRadius: '4px',
                                 background: 'transparent',
                                 padding: '4px',
@@ -2678,6 +2678,7 @@ export default function Bookings() {
                                 color: '#d32f2f', // Error color
                                 fontStyle: 'italic',
                                 outline: 'none',
+                                overflowY: 'auto', // Enable scrolling
                             }}
                             value={params.value || '-'}
                         />
