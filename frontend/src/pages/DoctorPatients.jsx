@@ -50,32 +50,8 @@ import {
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import { CKEditor } from '@ckeditor/ckeditor5-react';
-import {
-    ClassicEditor,
-    Bold,
-    Italic,
-    Underline,
-    Strikethrough,
-    Paragraph,
-    Heading,
-    List,
-    Alignment,
-    Table,
-    TableToolbar,
-    TableProperties,
-    TableCellProperties,
-    Undo,
-    Essentials,
-    Autoformat,
-    BlockQuote,
-    CloudServices,
-    Indent,
-    Link,
-    PasteFromOffice,
-    TextTransformation,
-} from 'ckeditor5';
-import 'ckeditor5/ckeditor5.css';
+import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
 import { QRCodeSVG } from 'qrcode.react';
 import { Pagination, PaginationItem } from '@mui/material';
 import logoImage from '../assets/logo_main.png';
@@ -1367,13 +1343,16 @@ export default function DoctorPatients() {
             measureContainer.style.padding = '20mm'; // Page padding
             measureContainer.style.boxSizing = 'border-box';
 
-            // CKEditor content style larni qo'llash
+            // Quill content style larni qo'llash
             const style = document.createElement('style');
             style.textContent = `
                 .measure-content p { margin: 0 0 1.5mm 0; }
                 .measure-content table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
                 .measure-content td, .measure-content th { border: 1px solid #000; padding: 4px 8px; }
                 .measure-content img { max-width: 100%; height: auto; }
+                .measure-content .ql-align-center { text-align: center; }
+                .measure-content .ql-align-right { text-align: right; }
+                .measure-content .ql-align-justify { text-align: justify; }
             `;
             measureContainer.appendChild(style);
 
@@ -2420,19 +2399,16 @@ export default function DoctorPatients() {
                                     display: 'flex',
                                     flexDirection: 'column',
                                     overflow: 'hidden',
-                                    // Make CKEditor fill the container
-                                    '& .ck-editor': {
+                                    // Make Quill fill the container
+                                    '& .quill': {
                                         height: '100%',
                                         display: 'flex',
                                         flexDirection: 'column',
                                     },
-                                    '& .ck-editor__main': {
+                                    '& .ql-container': {
                                         flex: 1,
-                                        overflow: 'hidden',
-                                    },
-                                    '& .ck-editor__editable': {
-                                        height: '100%',
                                         overflow: 'auto',
+                                        fontSize: '16px',
                                     },
                                 }}
                                 onDragOver={(event) => {
@@ -2445,82 +2421,28 @@ export default function DoctorPatients() {
                                     handleWordFileChange({ target: { files: [file] } });
                                 }}
                             >
-                                <CKEditor
-                                    editor={ClassicEditor}
-                                    data={reportContent || ''}
-                                    config={{
-                                        plugins: [
-                                            Essentials, Paragraph, Heading, Bold, Italic, Underline, Strikethrough,
-                                            List, Alignment, Table, TableToolbar, TableProperties, TableCellProperties,
-                                            Undo, Autoformat, BlockQuote, CloudServices, Indent, Link, PasteFromOffice,
-                                            TextTransformation
-                                        ],
+                                <ReactQuill
+                                    theme="snow"
+                                    value={reportContent || ''}
+                                    onChange={setReportContent}
+                                    modules={{
                                         toolbar: [
-                                            'undo', 'redo', '|',
-                                            'heading', '|',
-                                            'bold', 'italic', 'underline', 'strikethrough', '|',
-                                            'bulletedList', 'numberedList', '|',
-                                            'alignment', 'insertTable', '|',
-                                            'outdent', 'indent'
+                                            [{ 'header': [1, 2, 3, false] }],
+                                            ['bold', 'italic', 'underline', 'strike'],
+                                            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                                            [{ 'align': [] }],
+                                            ['link'],
+                                            ['clean']
                                         ],
-                                        heading: {
-                                            options: [
-                                                { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
-                                                { model: 'heading1', view: 'h1', title: 'Heading 1', class: 'ck-heading_heading1' },
-                                                { model: 'heading2', view: 'h2', title: 'Heading 2', class: 'ck-heading_heading2' },
-                                                { model: 'heading3', view: 'h3', title: 'Heading 3', class: 'ck-heading_heading3' }
-                                            ]
-                                        },
-                                        placeholder: "Xulosa matnini kiriting...",
-                                        table: {
-                                            contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties']
-                                        },
-                                        fontFamily: {
-                                            options: [
-                                                'default',
-                                                'Arial, Helvetica, sans-serif',
-                                                'Courier New, Courier, monospace',
-                                                'Georgia, serif',
-                                                'Lucida Sans Unicode, Lucida Grande, sans-serif',
-                                                'Tahoma, Geneva, sans-serif',
-                                                'Times New Roman, Times, serif',
-                                                'Trebuchet MS, Helvetica, sans-serif',
-                                                'Verdana, Geneva, sans-serif'
-                                            ],
-                                            supportAllValues: true
-                                        },
-                                        fontSize: {
-                                            options: [10, 12, 14, 'default', 18, 20, 22],
-                                            supportAllValues: true
-                                        },
-                                        htmlSupport: {
-                                            allow: [
-                                                {
-                                                    name: /.*/,
-                                                    attributes: true,
-                                                    classes: true,
-                                                    styles: true
-                                                }
-                                            ]
-                                        },
-                                        link: {
-                                            decorators: {
-                                                openInNewTab: {
-                                                    mode: 'manual',
-                                                    label: 'Open in a new tab',
-                                                    defaultValue: true,
-                                                    attributes: {
-                                                        target: '_blank',
-                                                        rel: 'noopener noreferrer'
-                                                    }
-                                                }
-                                            }
-                                        }
                                     }}
-                                    onChange={(event, editor) => {
-                                        const data = editor.getData();
-                                        setReportContent(data);
-                                    }}
+                                    formats={[
+                                        'header',
+                                        'bold', 'italic', 'underline', 'strike',
+                                        'list', 'bullet',
+                                        'align',
+                                        'link'
+                                    ]}
+                                    style={{ height: '100%' }}
                                 />
                             </Paper>
                         </Box>

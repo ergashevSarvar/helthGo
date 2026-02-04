@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@ckeditor/ckeditor5-react": "^11.0.1",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@fontsource/inter": "^5.2.8",
@@ -21,7 +20,6 @@
     "@yudiel/react-qr-scanner": "^2.4.1",
     "axios": "^1.13.0",
     "chart.js": "^4.5.1",
-    "ckeditor5": "^47.4.0",
     "dayjs": "^1.11.18",
     "dotenv": "^17.2.3",
     "exceljs": "^4.4.0",
