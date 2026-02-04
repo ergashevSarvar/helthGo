@@ -30,7 +30,14 @@ import {
     Tabs,
     Tab,
 } from '@mui/material';
-import { DataGrid } from '@mui/x-data-grid';
+import {
+    DataGrid,
+    gridPageCountSelector,
+    gridPageSelector,
+    useGridApiContext,
+    useGridSelector
+} from '@mui/x-data-grid';
+import { useQuery } from '@tanstack/react-query';
 import {
     Search as SearchIcon,
     People as PeopleIcon,
@@ -38,12 +45,39 @@ import {
     Close as CloseIcon,
     Save as SaveIcon,
     Print as PrintIcon,
+    NavigateBefore as NavigateBeforeIcon,
+    NavigateNext as NavigateNextIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { CKEditor } from '@ckeditor/ckeditor5-react';
-import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
+import {
+    ClassicEditor,
+    Bold,
+    Italic,
+    Underline,
+    Strikethrough,
+    Paragraph,
+    Heading,
+    List,
+    Alignment,
+    Table,
+    TableToolbar,
+    TableProperties,
+    TableCellProperties,
+    Undo,
+    Essentials,
+    Autoformat,
+    BlockQuote,
+    CloudServices,
+    Indent,
+    Link,
+    PasteFromOffice,
+    TextTransformation,
+} from 'ckeditor5';
+import 'ckeditor5/ckeditor5.css';
 import { QRCodeSVG } from 'qrcode.react';
+import { Pagination, PaginationItem } from '@mui/material';
 import logoImage from '../assets/logo_main.png';
 import * as mammoth from 'mammoth/mammoth.browser';
 import html2canvas from 'html2canvas';
@@ -68,6 +102,123 @@ const hexToRgba = (hex, alpha) => {
     const g = parseInt(cleanHex.slice(3, 5), 16);
     const b = parseInt(cleanHex.slice(5, 7), 16);
     return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
+};
+
+// Custom Pagination Component for a more modern look
+const CustomPagination = () => {
+    const apiRef = useGridApiContext();
+    const page = useGridSelector(apiRef, gridPageSelector);
+    const pageCount = useGridSelector(apiRef, gridPageCountSelector);
+    const { theme } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
+    const { t } = useTranslation();
+
+    // Get current page size from state
+    const paginationModel = useGridSelector(apiRef, (state) => state.pagination.paginationModel);
+    const pageSize = paginationModel?.pageSize || 10;
+    const totalRows = useGridSelector(apiRef, (state) => state.rows.totalRowCount);
+
+    // Helper function to safely convert hex to rgba in this scope
+    const hexToRgbaLocal = (hex, alpha) => {
+        if (!hex || typeof hex !== 'string') return `rgba(102, 126, 234, ${alpha || 1})`;
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+
+    return (
+        <Box sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            width: '100%',
+            p: 1.5,
+            gap: 2,
+            flexWrap: 'wrap',
+            borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgbaLocal(theme.colors.primary, 0.1)}`,
+        }}>
+            {/* Rows per page selector */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                    {t('rows_per_page') || 'Ko\'rsatish:'}
+                </Typography>
+                <Select
+                    value={pageSize}
+                    onChange={(e) => apiRef.current.setPageSize(Number(e.target.value))}
+                    size="small"
+                    variant="outlined"
+                    MenuProps={{
+                        anchorOrigin: { vertical: 'top', horizontal: 'left' },
+                        transformOrigin: { vertical: 'bottom', horizontal: 'left' },
+                    }}
+                    sx={{
+                        borderRadius: '10px',
+                        height: '34px',
+                        minWidth: '75px',
+                        fontSize: '0.875rem',
+                        fontWeight: 600,
+                        backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.02)',
+                        '& .MuiOutlinedInput-notchedOutline': {
+                            borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.1)',
+                        },
+                        '&:hover .MuiOutlinedInput-notchedOutline': {
+                            borderColor: theme.colors.primary,
+                        },
+                    }}
+                >
+                    {[5, 10, 25, 50, 100].map((size) => (
+                        <MenuItem key={size} value={size} sx={{ fontWeight: 500 }}>{size}</MenuItem>
+                    ))}
+                </Select>
+                <Typography variant="body2" sx={{ color: 'text.secondary', ml: 1, fontWeight: 500 }}>
+                    {t('total') || 'Jami'}: <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>{totalRows}</Box>
+                </Typography>
+            </Box>
+
+            {/* Pagination controls */}
+            <Pagination
+                color="primary"
+                shape="rounded"
+                variant="outlined"
+                page={page + 1}
+                count={pageCount}
+                onChange={(event, value) => apiRef.current.setPage(value - 1)}
+                renderItem={(item) => (
+                    <PaginationItem
+                        slots={{ previous: NavigateBeforeIcon, next: NavigateNextIcon }}
+                        {...item}
+                        sx={{
+                            borderRadius: '10px',
+                            fontWeight: 700,
+                            minWidth: '36px',
+                            height: '36px',
+                            fontSize: '0.875rem',
+                            border: '1px solid',
+                            borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.08)',
+                            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                            '&.Mui-selected': {
+                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%) !important`,
+                                color: 'white',
+                                border: 'none',
+                                boxShadow: `0 4px 12px ${hexToRgbaLocal(theme.colors.primary, 0.4)}`,
+                                '&:hover': {
+                                    transform: 'translateY(-1px) scale(1.05)',
+                                    boxShadow: `0 6px 16px ${hexToRgbaLocal(theme.colors.primary, 0.5)}`,
+                                }
+                            },
+                            '&:hover': {
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.04)',
+                                transform: 'translateY(-1px)',
+                                borderColor: theme.colors.primary,
+                            }
+                        }}
+                    />
+                )}
+            />
+        </Box>
+    );
 };
 
 export default function DoctorPatients() {
@@ -1866,8 +2017,10 @@ export default function DoctorPatients() {
                                 }
                                 return true;
                             })}
-                            pageSize={10}
-                            rowsPerPageOptions={[10, 25, 50]}
+                            pagination
+                            slots={{
+                                pagination: CustomPagination,
+                            }}
                             disableSelectionOnClick
                             autoHeight={false}
                             sx={{
@@ -2296,12 +2449,19 @@ export default function DoctorPatients() {
                                     editor={ClassicEditor}
                                     data={reportContent || ''}
                                     config={{
+                                        plugins: [
+                                            Essentials, Paragraph, Heading, Bold, Italic, Underline, Strikethrough,
+                                            List, Alignment, Table, TableToolbar, TableProperties, TableCellProperties,
+                                            Undo, Autoformat, BlockQuote, CloudServices, Indent, Link, PasteFromOffice,
+                                            TextTransformation
+                                        ],
                                         toolbar: [
+                                            'undo', 'redo', '|',
                                             'heading', '|',
                                             'bold', 'italic', 'underline', 'strikethrough', '|',
                                             'bulletedList', 'numberedList', '|',
                                             'alignment', 'insertTable', '|',
-                                            'undo', 'redo'
+                                            'outdent', 'indent'
                                         ],
                                         heading: {
                                             options: [

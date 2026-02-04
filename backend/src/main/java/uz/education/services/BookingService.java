@@ -1584,10 +1584,6 @@ public class BookingService {
             boolean isBooked = false;
 
             for (BookingServiceItem booking : allBookings) {
-                // Skip laboratory services (topCategoryId = 2) from conflict check
-                if (booking.getTopCategoryId() != null && booking.getTopCategoryId().equals(2L)) {
-                    continue;
-                }
                 if (booking.getStartTime() != null && booking.getFinishTime() != null) {
                     LocalDateTime bookingStart = booking.getStartTime();
                     LocalDateTime bookingEnd = booking.getFinishTime();
@@ -1839,10 +1835,6 @@ public class BookingService {
 
             // OPTIMIZATION: Use sorted bookings for faster lookup with early exit
             for (BookingServiceItem booking : sortedBookings) {
-                // Skip laboratory services (topCategoryId = 2) from conflict check
-                if (booking.getTopCategoryId() != null && booking.getTopCategoryId().equals(2L)) {
-                    continue;
-                }
                 if (booking.getStartTime() == null || booking.getFinishTime() == null) {
                     continue;
                 }

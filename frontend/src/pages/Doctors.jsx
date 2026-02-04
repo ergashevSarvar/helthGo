@@ -38,7 +38,16 @@ import {
     Search as SearchIcon,
     Close as CloseIcon,
     BarChart as StatisticsIcon,
+    NavigateBefore as NavigateBeforeIcon,
+    NavigateNext as NavigateNextIcon,
 } from '@mui/icons-material';
+import {
+    gridPageCountSelector,
+    gridPageSelector,
+    useGridApiContext,
+    useGridSelector,
+} from '@mui/x-data-grid';
+import { Pagination, PaginationItem } from '@mui/material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import ModernLayout from '../components/ModernLayout';
@@ -63,6 +72,93 @@ export default function Doctors() {
         const g = parseInt(hex.slice(3, 5), 16);
         const b = parseInt(hex.slice(5, 7), 16);
         return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+
+    const CustomPagination = () => {
+        const apiRef = useGridApiContext();
+        const page = useGridSelector(apiRef, gridPageSelector);
+        const pageCount = useGridSelector(apiRef, gridPageCountSelector);
+
+        return (
+            <Box sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                width: '100%',
+                px: 2,
+                py: 1,
+            }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <Typography variant="body2" sx={{
+                        color: 'text.secondary',
+                        fontWeight: 500,
+                        display: { xs: 'none', sm: 'block' }
+                    }}>
+                        {t('rows_per_page')}
+                    </Typography>
+                    <Select
+                        value={paginationModel.pageSize}
+                        onChange={(event) => {
+                            setPaginationModel((prev) => ({
+                                ...prev,
+                                pageSize: parseInt(event.target.value, 10),
+                                page: 0,
+                            }));
+                        }}
+                        size="small"
+                        variant="outlined"
+                        MenuProps={{
+                            anchorOrigin: { vertical: 'top', horizontal: 'left' },
+                            transformOrigin: { vertical: 'bottom', horizontal: 'left' },
+                        }}
+                        sx={{
+                            height: '32px',
+                            minWidth: '64px',
+                            borderRadius: '8px',
+                            fontSize: '0.85rem',
+                            fontWeight: 600,
+                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#fff',
+                            '& .MuiOutlinedInput-notchedOutline': {
+                                borderColor: isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0,0,0,0.1)',
+                            },
+                            '&:hover .MuiOutlinedInput-notchedOutline': {
+                                borderColor: theme.colors.primary,
+                            },
+                        }}
+                    >
+                        {[5, 10, 25, 50, 100].map((size) => (
+                            <MenuItem key={size} value={size} sx={{ fontWeight: 500 }}>{size}</MenuItem>
+                        ))}
+                    </Select>
+                </Box>
+
+                <Pagination
+                    color="primary"
+                    shape="rounded"
+                    count={pageCount}
+                    page={page + 1}
+                    onChange={(event, value) => apiRef.current.setPage(value - 1)}
+                    renderItem={(item) => (
+                        <PaginationItem
+                            slots={{ previous: NavigateBeforeIcon, next: NavigateNextIcon }}
+                            {...item}
+                            sx={{
+                                borderRadius: '8px',
+                                fontWeight: 600,
+                                '&.Mui-selected': {
+                                    background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                    color: '#fff',
+                                    boxShadow: `0 4px 12px ${theme.colors.primary}4D`,
+                                    '&:hover': {
+                                        background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${theme.colors.primary} 100%)`,
+                                    }
+                                },
+                            }}
+                        />
+                    )}
+                />
+            </Box>
+        );
     };
     const [doctors, setDoctors] = useState([]);
     const [doctorTypes, setDoctorTypes] = useState([]);
@@ -2371,6 +2467,9 @@ export default function Doctors() {
                                         labelDisplayedRows: ({ from, to, count }) =>
                                             `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
                                     },
+                                }}
+                                slots={{
+                                    pagination: CustomPagination,
                                 }}
                             />
                         </Box>

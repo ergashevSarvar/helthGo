@@ -21,12 +21,22 @@ import {
     InputAdornment,
     useTheme as useMuiTheme,
 } from '@mui/material';
-import { DataGrid, useGridApiRef } from '@mui/x-data-grid';
+import {
+    DataGrid,
+    useGridApiRef,
+    gridPageCountSelector,
+    gridPageSelector,
+    useGridApiContext,
+    useGridSelector
+} from '@mui/x-data-grid';
+import { Pagination, PaginationItem } from '@mui/material';
 import {
     Add as AddIcon,
     Visibility as ViewIcon,
     Delete as DeleteIcon,
     Search as SearchIcon,
+    NavigateBefore as NavigateBeforeIcon,
+    NavigateNext as NavigateNextIcon,
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +47,123 @@ import api from '../api/axios';
 import { setFavicon } from '../utils/favicon';
 import { useTheme } from '../context/ThemeContext';
 
+// Custom Pagination Component for a more modern look
+const CustomPagination = () => {
+    const apiRef = useGridApiContext();
+    const page = useGridSelector(apiRef, gridPageSelector);
+    const pageCount = useGridSelector(apiRef, gridPageCountSelector);
+    const { theme } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
+    const { t } = useTranslation();
+
+    // Get current page size from state
+    const paginationModel = useGridSelector(apiRef, (state) => state.pagination.paginationModel);
+    const pageSize = paginationModel?.pageSize || 10;
+    const totalRows = useGridSelector(apiRef, (state) => state.rows.totalRowCount);
+
+    // Helper function to safely convert hex to rgba in this scope
+    const hexToRgbaLocal = (hex, alpha) => {
+        if (!hex || typeof hex !== 'string') return `rgba(102, 126, 234, ${alpha || 1})`;
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+
+    return (
+        <Box sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            width: '100%',
+            p: 1.5,
+            gap: 2,
+            flexWrap: 'wrap',
+            borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgbaLocal(theme.colors.primary, 0.1)}`,
+        }}>
+            {/* Rows per page selector */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                    {t('rows_per_page') || 'Ko\'rsatish:'}
+                </Typography>
+                <Select
+                    value={pageSize}
+                    onChange={(e) => apiRef.current.setPageSize(Number(e.target.value))}
+                    size="small"
+                    variant="outlined"
+                    MenuProps={{
+                        anchorOrigin: { vertical: 'top', horizontal: 'left' },
+                        transformOrigin: { vertical: 'bottom', horizontal: 'left' },
+                    }}
+                    sx={{
+                        borderRadius: '10px',
+                        height: '34px',
+                        minWidth: '75px',
+                        fontSize: '0.875rem',
+                        fontWeight: 600,
+                        backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.02)',
+                        '& .MuiOutlinedInput-notchedOutline': {
+                            borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.1)',
+                        },
+                        '&:hover .MuiOutlinedInput-notchedOutline': {
+                            borderColor: theme.colors.primary,
+                        },
+                    }}
+                >
+                    {[5, 10, 25, 50, 100].map((size) => (
+                        <MenuItem key={size} value={size} sx={{ fontWeight: 500 }}>{size}</MenuItem>
+                    ))}
+                </Select>
+                <Typography variant="body2" sx={{ color: 'text.secondary', ml: 1, fontWeight: 500 }}>
+                    {t('total') || 'Jami'}: <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>{totalRows}</Box>
+                </Typography>
+            </Box>
+
+            {/* Pagination controls */}
+            <Pagination
+                color="primary"
+                shape="rounded"
+                variant="outlined"
+                page={page + 1}
+                count={pageCount}
+                onChange={(event, value) => apiRef.current.setPage(value - 1)}
+                renderItem={(item) => (
+                    <PaginationItem
+                        slots={{ previous: NavigateBeforeIcon, next: NavigateNextIcon }}
+                        {...item}
+                        sx={{
+                            borderRadius: '10px',
+                            fontWeight: 700,
+                            minWidth: '36px',
+                            height: '36px',
+                            fontSize: '0.875rem',
+                            border: '1px solid',
+                            borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.08)',
+                            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                            '&.Mui-selected': {
+                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%) !important`,
+                                color: 'white',
+                                border: 'none',
+                                boxShadow: `0 4px 12px ${hexToRgbaLocal(theme.colors.primary, 0.4)}`,
+                                '&:hover': {
+                                    transform: 'translateY(-1px) scale(1.05)',
+                                    boxShadow: `0 6px 16px ${hexToRgbaLocal(theme.colors.primary, 0.5)}`,
+                                }
+                            },
+                            '&:hover': {
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.04)',
+                                transform: 'translateY(-1px)',
+                                borderColor: theme.colors.primary,
+                            }
+                        }}
+                    />
+                )}
+            />
+        </Box>
+    );
+};
+
 export default function Holidays() {
     const [activeItem, setActiveItem] = useState('holidays');
     const [loading, setLoading] = useState(true);
@@ -45,7 +172,7 @@ export default function Holidays() {
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();
-    
+
     // Helper function to convert hex to rgba
     const hexToRgba = (hex, alpha) => {
         const r = parseInt(hex.slice(1, 3), 16);
@@ -79,7 +206,7 @@ export default function Holidays() {
     useEffect(() => {
         // Set favicon
         setFavicon('/logo_main.png');
-        
+
         const storedUserData = localStorage.getItem('userData');
         if (storedUserData) {
             setUserData(JSON.parse(storedUserData));
@@ -92,7 +219,7 @@ export default function Holidays() {
         try {
             setLoading(true);
             const response = await holidayAPI.getAll();
-            
+
             if (response.data.resultCode === 0) {
                 setHolidays(response.data.data || []);
             } else {
@@ -120,7 +247,7 @@ export default function Holidays() {
     const validateForm = () => {
         const errors = {};
         const now = new Date();
-        
+
         if (!formData.userId) {
             errors.userId = t('holiday_user_required');
         }
@@ -129,8 +256,8 @@ export default function Holidays() {
         } else {
             const start = new Date(formData.startDateTime);
             if (start < now) {
-                errors.startDateTime = i18n.language === 'ru' 
-                    ? 'Бошланиш вақти бўлган вақтдан олдин бўлиши мумкин эмас' 
+                errors.startDateTime = i18n.language === 'ru'
+                    ? 'Бошланиш вақти бўлган вақтдан олдин бўлиши мумкин эмас'
                     : 'Boshlanish vaqti o\'tgan vaqtdan oldin bo\'lishi mumkin emas';
             }
         }
@@ -144,7 +271,7 @@ export default function Holidays() {
                 errors.endDateTime = t('holiday_end_before_start');
             }
         }
-        
+
         setValidationErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -155,7 +282,7 @@ export default function Holidays() {
 
     const handleOpenDialog = async (mode, holiday = null) => {
         setDialogMode(mode);
-        
+
         if (mode === 'create') {
             setFormData({
                 userId: '',
@@ -168,13 +295,13 @@ export default function Holidays() {
             setDialogLoading(true);
             try {
                 // Format dates for datetime-local input
-                const startDate = holiday.startDateTime 
+                const startDate = holiday.startDateTime
                     ? new Date(holiday.startDateTime).toISOString().slice(0, 16)
                     : '';
-                const endDate = holiday.endDateTime 
+                const endDate = holiday.endDateTime
                     ? new Date(holiday.endDateTime).toISOString().slice(0, 16)
                     : '';
-                
+
                 setFormData({
                     userId: holiday.userId || '',
                     type: holiday.type || 0,
@@ -226,13 +353,13 @@ export default function Holidays() {
                 if (userHolidaysResponse.data.resultCode === 0) {
                     const userHolidays = userHolidaysResponse.data.data || [];
                     const now = new Date();
-                    
+
                     // Check if there's an active holiday (end date hasn't passed)
                     const activeHoliday = userHolidays.find(holiday => {
                         const endDate = new Date(holiday.endDateTime);
                         return endDate >= now;
                     });
-                    
+
                     if (activeHoliday) {
                         const errorMessage = i18n.language === 'ru'
                             ? `У этого сотрудника есть незавершенный отпуск до ${formatDateTime(activeHoliday.endDateTime)}. Пожалуйста, дождитесь окончания текущего отпуска.`
@@ -265,10 +392,10 @@ export default function Holidays() {
             }
         } catch (error) {
             console.error('Error saving holiday:', error);
-            const errorMessage = error.response?.data?.resultNote || 
-                               error.response?.data?.message || 
-                               error.message || 
-                               t('holiday_save_error');
+            const errorMessage = error.response?.data?.resultNote ||
+                error.response?.data?.message ||
+                error.message ||
+                t('holiday_save_error');
             toast.error(errorMessage);
         }
     };
@@ -280,7 +407,7 @@ export default function Holidays() {
 
     const handleDeleteConfirm = async () => {
         if (!holidayToDelete) return;
-        
+
         try {
             const response = await holidayAPI.delete(holidayToDelete.id);
             if (response.data.resultCode === 0) {
@@ -291,10 +418,10 @@ export default function Holidays() {
             }
         } catch (error) {
             console.error('Error deleting holiday:', error);
-            const errorMessage = error.response?.data?.resultNote || 
-                               error.response?.data?.message || 
-                               error.message || 
-                               (i18n.language === 'ru' ? 'Ошибка при удалении' : 'O\'chirishda xatolik');
+            const errorMessage = error.response?.data?.resultNote ||
+                error.response?.data?.message ||
+                error.message ||
+                (i18n.language === 'ru' ? 'Ошибка при удалении' : 'O\'chirishda xatolik');
             toast.error(errorMessage);
         } finally {
             handleDeleteCancel();
@@ -447,11 +574,11 @@ export default function Holidays() {
     // Filter holidays based on search text
     const filteredHolidays = holidays.filter((holiday) => {
         if (!searchText) return true;
-        
+
         const searchLower = searchText.toLowerCase();
         const doctorName = getDoctorName(holiday.userId).toLowerCase();
         const description = (holiday.description || '').toLowerCase();
-        
+
         return (
             doctorName.includes(searchLower) ||
             description.includes(searchLower) ||
@@ -490,143 +617,147 @@ export default function Holidays() {
                 title={t('page_holidays') || 'Ta\'tillar'}
             >
                 {/* Content */}
-                <Box sx={{ 
+                <Box sx={{
                     flex: 1,
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 2
                 }}>
-                        {/* Search and DataGrid */}
-                        <Paper elevation={0} sx={{ 
-                            borderRadius: 3, 
-                            overflow: 'hidden',
-                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
-                            background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
-                            backdropFilter: 'blur(20px) saturate(180%)',
-                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                            boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
+                    {/* Search and DataGrid */}
+                    <Paper elevation={0} sx={{
+                        borderRadius: 3,
+                        overflow: 'hidden',
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
+                        background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        boxShadow: isDark ? '0px 4px 16px rgba(0, 0, 0, 0.3)' : `0px 4px 16px ${hexToRgba(theme.colors.primary, 0.06)}`,
+                    }}>
+                        <Box sx={{
+                            px: 3,
+                            py: 2,
+                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between'
                         }}>
-                            <Box sx={{ 
-                                px: 3, 
-                                py: 2,
-                                borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
-                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between'
-                            }}>
-                                <Typography variant="h6" fontWeight="600" color="text.primary">
-                                    {t('holidays_list')}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    {t('holidays_total', { count: filteredHolidays.length })}
-                                </Typography>
-                            </Box>
+                            <Typography variant="h6" fontWeight="600" color="text.primary">
+                                {t('holidays_list')}
+                            </Typography>
+                            <Typography variant="body2" color="text.secondary">
+                                {t('holidays_total', { count: filteredHolidays.length })}
+                            </Typography>
+                        </Box>
 
-                            {/* Search Field */}
-                            <Box sx={{ px: 3, py: 2, borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}` }}>
-                                <TextField
-                                    fullWidth
-                                    variant="outlined"
-                                    placeholder={t('holiday_search_placeholder')}
-                                    value={searchText}
-                                    onChange={(e) => setSearchText(e.target.value)}
-                                    InputProps={{
-                                        startAdornment: (
-                                            <InputAdornment position="start">
-                                                <SearchIcon color="action" />
-                                            </InputAdornment>
-                                        ),
-                                    }}
-                                    sx={{
-                                        '& .MuiOutlinedInput-root': {
-                                            borderRadius: 2.5,
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
-                                            border: '2px solid transparent',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.06),
-                                                border: isDark ? `2px solid ${hexToRgba(theme.colors.primary, 0.3)}` : `2px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#fff',
-                                                border: `2px solid ${theme.colors.primary}`,
-                                                boxShadow: isDark ? `0 4px 12px ${hexToRgba(theme.colors.primary, 0.3)}` : `0 4px 12px ${hexToRgba(theme.colors.primary, 0.15)}`,
-                                            },
+                        {/* Search Field */}
+                        <Box sx={{ px: 3, py: 2, borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}` }}>
+                            <TextField
+                                fullWidth
+                                variant="outlined"
+                                placeholder={t('holiday_search_placeholder')}
+                                value={searchText}
+                                onChange={(e) => setSearchText(e.target.value)}
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon color="action" />
+                                        </InputAdornment>
+                                    ),
+                                }}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        borderRadius: 2.5,
+                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                                        border: '2px solid transparent',
+                                        '&:hover': {
+                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.6)' : hexToRgba(theme.colors.primary, 0.06),
+                                            border: isDark ? `2px solid ${hexToRgba(theme.colors.primary, 0.3)}` : `2px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
                                         },
-                                    }}
-                                />
-                            </Box>
-                            
-                            {/* DataGrid */}
-                            <Box sx={{ 
-                                height: 'auto',
-                                minHeight: 400,
-                                maxHeight: 'calc(100vh - 400px)',
-                                width: '100%'
-                            }}>
-                                <DataGrid
-                                    apiRef={apiRef}
-                                    rows={filteredHolidays}
-                                    columns={columns}
-                                    paginationModel={paginationModel}
-                                    onPaginationModelChange={setPaginationModel}
-                                    pageSizeOptions={[5, 10, 25, 50]}
-                                    checkboxSelection={false}
-                                    disableRowSelectionOnClick
-                                    autoHeight
-                                    sx={{
-                                        border: 'none',
-                                        '& .MuiDataGrid-main': {
-                                            borderRadius: 0,
+                                        '&.Mui-focused': {
+                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.8)' : '#fff',
+                                            border: `2px solid ${theme.colors.primary}`,
+                                            boxShadow: isDark ? `0 4px 12px ${hexToRgba(theme.colors.primary, 0.3)}` : `0 4px 12px ${hexToRgba(theme.colors.primary, 0.15)}`,
                                         },
-                                        '& .MuiDataGrid-cell': {
-                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.05)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
-                                            py: 1.5,
+                                    },
+                                }}
+                            />
+                        </Box>
+
+                        {/* DataGrid */}
+                        <Box sx={{
+                            height: 'auto',
+                            minHeight: 400,
+                            maxHeight: 'calc(100vh - 400px)',
+                            width: '100%'
+                        }}>
+                            <DataGrid
+                                apiRef={apiRef}
+                                rows={filteredHolidays}
+                                columns={columns}
+                                pagination
+                                slots={{
+                                    pagination: CustomPagination,
+                                }}
+                                paginationModel={paginationModel}
+                                onPaginationModelChange={setPaginationModel}
+                                pageSizeOptions={[5, 10, 25, 50, 100]}
+                                checkboxSelection={false}
+                                disableRowSelectionOnClick
+                                autoHeight
+                                sx={{
+                                    border: 'none',
+                                    '& .MuiDataGrid-main': {
+                                        borderRadius: 0,
+                                    },
+                                    '& .MuiDataGrid-cell': {
+                                        borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.05)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                        py: 1.5,
+                                        px: 2,
+                                    },
+                                    '& .MuiDataGrid-columnHeaders': {
+                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                                        borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        fontWeight: 'bold',
+                                        fontSize: '14px',
+                                        color: 'text.primary',
+                                        '& .MuiDataGrid-columnHeader': {
                                             px: 2,
                                         },
-                                        '& .MuiDataGrid-columnHeaders': {
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
-                                            borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                            fontWeight: 'bold',
-                                            fontSize: '14px',
-                                            color: 'text.primary',
-                                            '& .MuiDataGrid-columnHeader': {
-                                                px: 2,
-                                            },
+                                    },
+                                    '& .MuiDataGrid-row': {
+                                        '&:hover': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.1) : hexToRgba(theme.colors.primary, 0.05),
+                                            transform: 'scale(1.001)',
+                                            boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.08)',
                                         },
-                                        '& .MuiDataGrid-row': {
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.1) : hexToRgba(theme.colors.primary, 0.05),
-                                                transform: 'scale(1.001)',
-                                                boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.08)',
-                                            },
-                                            '&:nth-of-type(even)': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
-                                            },
-                                            transition: 'all 0.2s ease',
+                                        '&:nth-of-type(even)': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
                                         },
-                                        '& .MuiDataGrid-footerContainer': {
-                                            borderTop: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
-                                            minHeight: '52px',
-                                            px: 2,
-                                        },
-                                    }}
-                                    localeText={{
-                                        footerRowSelected: (count) => `${count} ta tanlangan`,
-                                        footerTotalRows: 'Jami qatorlar:',
-                                        noRowsLabel: t('holidays_no_data'),
-                                        errorOverlayDefaultLabel: t('holiday_error'),
-                                        MuiTablePagination: {
-                                            labelRowsPerPage: 'Sahifada:',
-                                            labelDisplayedRows: ({ from, to, count }) => 
-                                                `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
-                                        },
-                                    }}
-                                />
-                            </Box>
-                        </Paper>
-                    </Box>
+                                        transition: 'all 0.2s ease',
+                                    },
+                                    '& .MuiDataGrid-footerContainer': {
+                                        borderTop: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                                        minHeight: '52px',
+                                        px: 2,
+                                    },
+                                }}
+                                localeText={{
+                                    footerRowSelected: (count) => `${count} ta tanlangan`,
+                                    footerTotalRows: 'Jami qatorlar:',
+                                    noRowsLabel: t('holidays_no_data'),
+                                    errorOverlayDefaultLabel: t('holiday_error'),
+                                    MuiTablePagination: {
+                                        labelRowsPerPage: 'Sahifada:',
+                                        labelDisplayedRows: ({ from, to, count }) =>
+                                            `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
+                                    },
+                                }}
+                            />
+                        </Box>
+                    </Paper>
+                </Box>
 
                 {/* Floating Action Button */}
                 <DraggableFab
@@ -655,7 +786,7 @@ export default function Holidays() {
                 maxWidth="md"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: 3,
                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
                         background: isDark ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.95)',
@@ -669,7 +800,7 @@ export default function Holidays() {
                     {dialogMode === 'create' && t('holiday_create_title')}
                     {dialogMode === 'view' && t('holiday_view_title')}
                 </DialogTitle>
-                
+
                 <DialogContent>
                     {dialogLoading ? (
                         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
@@ -704,7 +835,7 @@ export default function Holidays() {
                                     )}
                                 </FormControl>
                             </Grid>
-                            
+
                             <Grid item xs={12} sm={6}>
                                 <FormControl fullWidth>
                                     <InputLabel>{t('holiday_type')}</InputLabel>
@@ -721,7 +852,7 @@ export default function Holidays() {
                                     </Select>
                                 </FormControl>
                             </Grid>
-                            
+
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
@@ -734,7 +865,7 @@ export default function Holidays() {
                                     rows={2}
                                 />
                             </Grid>
-                            
+
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
@@ -755,7 +886,7 @@ export default function Holidays() {
                                     }}
                                 />
                             </Grid>
-                            
+
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
@@ -776,7 +907,7 @@ export default function Holidays() {
                         </Grid>
                     )}
                 </DialogContent>
-                
+
                 <DialogActions sx={{ p: 3 }}>
                     <Button onClick={handleCloseDialog}>
                         {dialogMode === 'view' ? t('close') : t('cancel')}
@@ -805,7 +936,7 @@ export default function Holidays() {
                 maxWidth="sm"
                 fullWidth
                 PaperProps={{
-                    sx: { 
+                    sx: {
                         borderRadius: 3,
                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
                         background: isDark ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.95)',
@@ -816,9 +947,9 @@ export default function Holidays() {
                 }}
             >
                 <DialogContent sx={{ p: 4, textAlign: 'center' }}>
-                    <Box sx={{ 
-                        display: 'flex', 
-                        flexDirection: 'column', 
+                    <Box sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
                         alignItems: 'center',
                         gap: 2
                     }}>
@@ -840,31 +971,31 @@ export default function Holidays() {
                         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                             {holidayToDelete && (
                                 <>
-                                    {i18n.language === 'ru' 
-                                        ? `Вы уверены, что хотите удалить отпуск для ${getDoctorName(holidayToDelete.userId)}?` 
+                                    {i18n.language === 'ru'
+                                        ? `Вы уверены, что хотите удалить отпуск для ${getDoctorName(holidayToDelete.userId)}?`
                                         : `Siz ${getDoctorName(holidayToDelete.userId)} uchun ta'tilni o'chirishni xohlaysizmi?`}
                                     <br />
                                     <Typography component="span" variant="body2" sx={{ mt: 1, display: 'block', fontWeight: 'bold' }}>
-                                        {i18n.language === 'ru' 
-                                            ? `Тип: ${getTypeName(holidayToDelete.type)}` 
+                                        {i18n.language === 'ru'
+                                            ? `Тип: ${getTypeName(holidayToDelete.type)}`
                                             : `Tur: ${getTypeName(holidayToDelete.type)}`}
                                     </Typography>
                                     <Typography component="span" variant="body2" sx={{ mt: 0.5, display: 'block' }}>
-                                        {i18n.language === 'ru' 
-                                            ? `Период: ${formatDateTime(holidayToDelete.startDateTime)} - ${formatDateTime(holidayToDelete.endDateTime)}` 
+                                        {i18n.language === 'ru'
+                                            ? `Период: ${formatDateTime(holidayToDelete.startDateTime)} - ${formatDateTime(holidayToDelete.endDateTime)}`
                                             : `Davr: ${formatDateTime(holidayToDelete.startDateTime)} - ${formatDateTime(holidayToDelete.endDateTime)}`}
                                     </Typography>
                                 </>
                             )}
                         </Typography>
                         <Typography variant="caption" color="error" sx={{ mt: 1 }}>
-                            {i18n.language === 'ru' 
-                                ? 'Это действие нельзя отменить' 
+                            {i18n.language === 'ru'
+                                ? 'Это действие нельзя отменить'
                                 : 'Bu amalni bekor qilib bo\'lmaydi'}
                         </Typography>
                     </Box>
                 </DialogContent>
-                
+
                 <DialogActions sx={{ p: 3, justifyContent: 'center', gap: 2 }}>
                     <Button
                         onClick={handleDeleteCancel}

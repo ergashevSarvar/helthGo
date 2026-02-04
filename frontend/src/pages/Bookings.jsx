@@ -139,6 +139,10 @@ const CustomPagination = () => {
                     onChange={(e) => apiRef.current.setPageSize(Number(e.target.value))}
                     size="small"
                     variant="outlined"
+                    MenuProps={{
+                        anchorOrigin: { vertical: 'top', horizontal: 'left' },
+                        transformOrigin: { vertical: 'bottom', horizontal: 'left' },
+                    }}
                     sx={{
                         borderRadius: '10px',
                         height: '34px',
@@ -424,7 +428,7 @@ export default function Bookings() {
         priceCash: 0,
         priceCard: 0,
         priceElectronic: 0,
-        paymentMethod: 'cash', // 'cash', 'card', 'electronic', 'mixed'
+        paymentMethod: 'electronic', // Default to Payme as requested
         partnerId: '',
         selectedTimeSlot: '',
         startTime: '',
@@ -1220,7 +1224,8 @@ export default function Bookings() {
 
             const overrides = { partnerId: formData.partnerId || '' };
             if (isLab) {
-                overrides.doctorId = 'f75082e3-eebf-458e-b005-b6bb945f03c0';
+                // ESA-777: Do not use hardcoded UUID. Use first doctor if none specified.
+                overrides.doctorId = formData.doctorId || (doctors.length > 0 ? doctors[0].id : '');
                 const now = new Date();
                 overrides.timeSlot = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
             } else if (isPaidEdit && prev.length > 0) {
@@ -1862,7 +1867,7 @@ export default function Bookings() {
                 priceCash: 0,
                 priceCard: 0,
                 priceElectronic: 0,
-                paymentMethod: 'cash',
+                paymentMethod: 'electronic',
                 partnerId: '',
                 selectedTimeSlot: '',
                 startTime: '',
@@ -2091,7 +2096,7 @@ export default function Bookings() {
             priceCash: 0,
             priceCard: 0,
             priceElectronic: 0,
-            paymentMethod: 'cash',
+            paymentMethod: 'electronic',
             partnerId: '',
             selectedTimeSlot: '',
             startTime: '',
@@ -3017,6 +3022,7 @@ export default function Bookings() {
                                         <MenuItem value="cash">{t('filter_cash')}</MenuItem>
                                         <MenuItem value="card">{t('filter_card')}</MenuItem>
                                         <MenuItem value="payme">{t('filter_electronic')}</MenuItem>
+                                        <MenuItem value="mixed">{t('filter_mixed')}</MenuItem>
                                     </Select>
                                 </FormControl>
                             </Grid>
