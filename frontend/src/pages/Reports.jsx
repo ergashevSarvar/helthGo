@@ -1664,81 +1664,91 @@ export default function Reports() {
                             </Box>
 
                             {/* Umumiy tab - Statistics */}
-                            <Grid container spacing={2}>
-                                {(() => {
-                                    // Calculate dynamic statistics based on the filtered bookings (paidCompletedSummary)
-                                    // This ensures the boxes update when filters (Date, Doctor, Category) are changed
-                                    const stats = paidCompletedSummary.reduce((acc, booking) => {
-                                        return {
-                                            totalRevenue: acc.totalRevenue + (booking.price || 0),
-                                            cashRevenue: acc.cashRevenue + (booking.priceCash || 0),
-                                            cardRevenue: acc.cardRevenue + (booking.priceCard || 0),
-                                            electronicRevenue: acc.electronicRevenue + (booking.priceElectron || 0),
-                                            completedServices: acc.completedServices + 1
-                                        };
-                                    }, {
-                                        totalRevenue: 0,
-                                        cashRevenue: 0,
-                                        cardRevenue: 0,
-                                        electronicRevenue: 0,
-                                        completedServices: 0
-                                    });
-
-                                    return (
-                                        <>
-                                            <Grid item xs={12} sm={6} md={2.4}>
-                                                <StatCard
-                                                    title={'Умумий даромад'}
-                                                    value={stats.totalRevenue}
-                                                    icon={MoneyIcon}
-                                                    color="#4caf50"
-                                                    isRevenue={true}
-                                                    infoKey="total_revenue_info"
-                                                />
-                                            </Grid>
-                                            <Grid item xs={12} sm={6} md={2.4}>
-                                                <StatCard
-                                                    title={'Нақд'}
-                                                    value={stats.cashRevenue}
-                                                    icon={CashIcon}
-                                                    color="#4caf50"
-                                                    isRevenue={true}
-                                                    infoKey="cash_revenue_info"
-                                                />
-                                            </Grid>
-                                            <Grid item xs={12} sm={6} md={2.4}>
-                                                <StatCard
-                                                    title={'Терминал (Банк картаси)'}
-                                                    value={stats.cardRevenue}
-                                                    icon={CardIcon}
-                                                    color="#4caf50"
-                                                    isRevenue={true}
-                                                    infoKey="card_revenue_info"
-                                                />
-                                            </Grid>
-                                            <Grid item xs={12} sm={6} md={2.4}>
-                                                <StatCard
-                                                    title={'Электрон (Payme)'}
-                                                    value={stats.electronicRevenue}
-                                                    icon={CardIcon}
-                                                    color="#4caf50"
-                                                    isRevenue={true}
-                                                    infoKey="electronic_revenue_info"
-                                                />
-                                            </Grid>
-                                            <Grid item xs={12} sm={6} md={2.4}>
-                                                <StatCard
-                                                    title={t('completed_services') || 'Кўрсатилган хизматлар'}
-                                                    value={stats.completedServices}
-                                                    icon={ServiceIcon}
-                                                    color="#ff9800"
-                                                    isRevenue={false}
-                                                    infoKey="completed_services_info"
-                                                />
-                                            </Grid>
-                                        </>
-                                    );
-                                })()}
+                            <Grid container spacing={3}>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={'Умумий даромад'}
+                                        value={generalStatistics?.totalRevenue || 0}
+                                        icon={MoneyIcon}
+                                        color="#4caf50"
+                                        isRevenue={true}
+                                        infoKey="total_revenue_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={'Нақд'}
+                                        value={generalStatistics?.cashRevenue || 0}
+                                        icon={CashIcon}
+                                        color="#4caf50"
+                                        isRevenue={true}
+                                        infoKey="cash_revenue_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={'Терминал (Банк картаси)'}
+                                        value={generalStatistics?.cardRevenue || 0}
+                                        icon={CardIcon}
+                                        color="#4caf50"
+                                        isRevenue={true}
+                                        infoKey="card_revenue_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={'Электрон'}
+                                        value={generalStatistics?.electronicRevenue || 0}
+                                        icon={CardIcon}
+                                        color="#4caf50"
+                                        isRevenue={true}
+                                        infoKey="electronic_revenue_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('completed_services') || 'Кўрсатилган хизматлар'}
+                                        value={generalStatistics?.completedServices || 0}
+                                        icon={ServiceIcon}
+                                        color="#ff9800"
+                                        isRevenue={false}
+                                        infoKey="completed_services_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('total_doctors') || 'Докторлар'}
+                                        value={generalStatistics?.totalDoctors || 0}
+                                        icon={DoctorIcon}
+                                        color="#9c27b0"
+                                        isRevenue={false}
+                                        infoKey="total_doctors_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('top_categories') || 'Юқори категориялар'}
+                                        value={generalStatistics?.topCategories || 0}
+                                        icon={CategoryIcon}
+                                        color="#f44336"
+                                        isRevenue={false}
+                                        showNumber={true}
+                                        number={1}
+                                        infoKey="top_categories_info"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <StatCard
+                                        title={t('categories') || 'Категориялар'}
+                                        value={generalStatistics?.categories || 0}
+                                        icon={LabelIcon}
+                                        color="#00bcd4"
+                                        isRevenue={false}
+                                        showNumber={true}
+                                        number={2}
+                                        infoKey="categories_info"
+                                    />
+                                </Grid>
                                 <Grid item xs={12} sm={6} md={3}>
                                     <StatCard
                                         title={t('low_categories') || 'Қуйи категориялар'}
@@ -2465,7 +2475,8 @@ export default function Reports() {
                             >
                                 {/* Statistics Banner */}
                                 <Grid container spacing={2} sx={{ mb: 2 }}>
-                                    <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+                                    {/* 1. Umumiy daromad */}
+                                    <Grid item xs={12} sm={6} md={2.4} sx={{ display: 'flex' }}>
                                         <Box
                                             sx={{
                                                 display: 'flex',
@@ -2489,16 +2500,18 @@ export default function Reports() {
                                                     textAlign: 'center',
                                                 }}
                                             >
-                                                {t('total_revenue') || 'Жами сумма'}:{' '}
+                                                {'Умумий даромад'}:{' '}
                                                 <span style={{ fontWeight: 700 }}>
                                                     {new Intl.NumberFormat('uz-UZ').format(
                                                         bookings.reduce((sum, booking) => sum + (booking.price || 0), 0)
-                                                    )} {t('sum') || 'сўм'}
+                                                    )} {'сўм'}
                                                 </span>
                                             </Typography>
                                         </Box>
                                     </Grid>
-                                    <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+
+                                    {/* 2. Naqd */}
+                                    <Grid item xs={12} sm={6} md={2.4} sx={{ display: 'flex' }}>
                                         <Box
                                             sx={{
                                                 display: 'flex',
@@ -2522,18 +2535,18 @@ export default function Reports() {
                                                     textAlign: 'center',
                                                 }}
                                             >
-                                                {t('naqd') || 'Нақд'}:{' '}
+                                                {'Нақд'}:{' '}
                                                 <span style={{ fontWeight: 700 }}>
                                                     {new Intl.NumberFormat('uz-UZ').format(
-                                                        bookings
-                                                            .filter(booking => booking.paymmentType === 'cash')
-                                                            .reduce((sum, booking) => sum + (booking.price || 0), 0)
-                                                    )} {t('sum') || 'сўм'}
+                                                        bookings.reduce((sum, booking) => sum + (booking.priceCash || 0), 0)
+                                                    )} {'сўм'}
                                                 </span>
                                             </Typography>
                                         </Box>
                                     </Grid>
-                                    <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+
+                                    {/* 3. Terminal (Bank kartasi) */}
+                                    <Grid item xs={12} sm={6} md={2.4} sx={{ display: 'flex' }}>
                                         <Box
                                             sx={{
                                                 display: 'flex',
@@ -2557,18 +2570,18 @@ export default function Reports() {
                                                     textAlign: 'center',
                                                 }}
                                             >
-                                                {t('elektron') || 'Электрон'}:{' '}
+                                                {'Терминал (Банк картаси)'}:{' '}
                                                 <span style={{ fontWeight: 700 }}>
                                                     {new Intl.NumberFormat('uz-UZ').format(
-                                                        bookings
-                                                            .filter(booking => booking.paymmentType === 'card' || booking.paymmentType === 'payme')
-                                                            .reduce((sum, booking) => sum + (booking.price || 0), 0)
-                                                    )} {t('sum') || 'сўм'}
+                                                        bookings.reduce((sum, booking) => sum + (booking.priceCard || 0), 0)
+                                                    )} {'сўм'}
                                                 </span>
                                             </Typography>
                                         </Box>
                                     </Grid>
-                                    <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex' }}>
+
+                                    {/* 4. Elektron (Payme) */}
+                                    <Grid item xs={12} sm={6} md={2.4} sx={{ display: 'flex' }}>
                                         <Box
                                             sx={{
                                                 display: 'flex',
@@ -2592,9 +2605,44 @@ export default function Reports() {
                                                     textAlign: 'center',
                                                 }}
                                             >
-                                                {t('completed_services') || 'Хизматлар сони'}:{' '}
+                                                {'Электрон (Payme)'}:{' '}
                                                 <span style={{ fontWeight: 700 }}>
-                                                    {bookings.length} {t('ta') || 'та'}
+                                                    {new Intl.NumberFormat('uz-UZ').format(
+                                                        bookings.reduce((sum, booking) => sum + (booking.priceElectron || 0), 0)
+                                                    )} {'сўм'}
+                                                </span>
+                                            </Typography>
+                                        </Box>
+                                    </Grid>
+
+                                    {/* 5. Ko'rsatilgan xizmatlar */}
+                                    <Grid item xs={12} sm={6} md={2.4} sx={{ display: 'flex' }}>
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                gap: 1,
+                                                px: 2,
+                                                py: 1.5,
+                                                borderRadius: '8px',
+                                                backgroundColor: '#e8f5e9',
+                                                border: '1px solid #4caf50',
+                                                width: '100%',
+                                                minHeight: '48px',
+                                            }}
+                                        >
+                                            <Typography
+                                                variant="body2"
+                                                sx={{
+                                                    fontWeight: 600,
+                                                    color: '#2e7d32',
+                                                    textAlign: 'center',
+                                                }}
+                                            >
+                                                {'Кўрсатилган хизматлар'}:{' '}
+                                                <span style={{ fontWeight: 700 }}>
+                                                    {bookings.length} {'та'}
                                                 </span>
                                             </Typography>
                                         </Box>
