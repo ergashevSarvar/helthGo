@@ -75,11 +75,19 @@ const isTokenExpired = (token) => {
     if (!token) return true;
 
     try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
+        // Use a more robust decoding method to handle UTF-8 characters in the payload
+        const base64Url = token.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+        
+        const payload = JSON.parse(jsonPayload);
         const currentTime = Date.now() / 1000;
         // Add 60-second buffer to handle minor clock skew
         return payload.exp < (currentTime + 60);
     } catch (error) {
+        console.error('Error decoding token:', error);
         return true; // If we can't parse it, consider it expired
     }
 };
