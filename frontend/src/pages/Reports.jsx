@@ -1642,27 +1642,6 @@ export default function Reports() {
                 {activeTab === 0 && (
                     <Fade in={activeTab === 0} timeout={300}>
                         <Box>
-                            {/* To'lov turlari bo'yicha yorliqlar */}
-                            <Box sx={{ mb: 3, display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                                {['Barchasi', 'Naqd', 'Terminal (Bank kartasi)', 'Elektron (Payme)'].map((label, idx) => (
-                                    <Box
-                                        key={idx}
-                                        sx={{
-                                            bgcolor: idx === 0 ? (isDark ? 'rgba(67, 160, 71, 0.2)' : '#e8f5e9') : (isDark ? 'rgba(255, 255, 255, 0.05)' : '#f5f5f5'),
-                                            color: idx === 0 ? (isDark ? '#81c784' : '#2e7d32') : 'text.primary',
-                                            px: 2,
-                                            py: 1,
-                                            borderRadius: '8px',
-                                            fontWeight: 600,
-                                            fontSize: '0.875rem',
-                                            border: idx === 0 ? `1px solid ${isDark ? '#4caf50' : '#4caf50'}` : '1px solid transparent',
-                                        }}
-                                    >
-                                        {label}
-                                    </Box>
-                                ))}
-                            </Box>
-
                             {/* Umumiy tab - Statistics */}
                             <Grid container spacing={3}>
                                 <Grid item xs={12} sm={6} md={3}>

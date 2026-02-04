@@ -930,6 +930,9 @@ public class BookingService {
         bookingData.put("description", booking.getDescription());
         bookingData.put("paymentType", booking.getPaymentType());
         bookingData.put("price", booking.getPrice());
+        bookingData.put("priceCash", booking.getPriceCash());
+        bookingData.put("priceCard", booking.getPriceCard());
+        bookingData.put("priceElectron", booking.getPriceElectron());
         bookingData.put("startTime", booking.getStartTime());
         bookingData.put("bookingTime", booking.getBookingTime());
         bookingData.put("finishedTime", booking.getFinishedTime());
