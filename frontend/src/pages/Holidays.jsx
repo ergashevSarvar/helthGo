@@ -728,13 +728,10 @@ export default function Holidays() {
                                     '& .MuiDataGrid-row': {
                                         '&:hover': {
                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.1) : hexToRgba(theme.colors.primary, 0.05),
-                                            transform: 'scale(1.001)',
-                                            boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.08)',
                                         },
                                         '&:nth-of-type(even)': {
                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
                                         },
-                                        transition: 'all 0.2s ease',
                                     },
                                     '& .MuiDataGrid-footerContainer': {
                                         borderTop: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,

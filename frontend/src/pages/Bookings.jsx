@@ -2651,11 +2651,37 @@ export default function Bookings() {
                 field: 'description',
                 headerName: t('deletion_reason') || "O'chirish sababi",
                 flex: 2,
-                minWidth: 180,
+                minWidth: 250,
                 renderCell: (params) => (
-                    <Typography variant="body2" color="error" sx={{ fontStyle: 'italic' }}>
-                        {params.value || '-'}
-                    </Typography>
+                    <Box
+                        sx={{
+                            width: '100%',
+                            height: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            py: 0.5,
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <textarea
+                            readOnly
+                            style={{
+                                width: '100%',
+                                height: '100%',
+                                resize: 'both',
+                                border: '1px solid rgba(211, 47, 47, 0.3)', // Red-ish border to match error color
+                                borderRadius: '4px',
+                                background: 'transparent',
+                                padding: '4px',
+                                fontFamily: 'inherit',
+                                fontSize: '0.875rem',
+                                color: '#d32f2f', // Error color
+                                fontStyle: 'italic',
+                                outline: 'none',
+                            }}
+                            value={params.value || '-'}
+                        />
+                    </Box>
                 ),
             });
         } else {
