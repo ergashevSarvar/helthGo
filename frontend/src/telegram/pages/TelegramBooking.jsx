@@ -1407,7 +1407,7 @@ export default function TelegramBooking() {
               status: 0,
               statusPayment: 0,
 
-              description: "Follow-up consultation",
+              description: "",
               paymentType: "cash",
               price: price,
 

@@ -2651,7 +2651,7 @@ export default function Bookings() {
                 field: 'description',
                 headerName: t('deletion_reason') || "O'chirish sababi",
                 flex: 2,
-                minWidth: 250,
+                minWidth: 180,
                 renderCell: (params) => (
                     <Typography variant="body2" color="error" sx={{ fontStyle: 'italic' }}>
                         {params.value || '-'}
@@ -3238,13 +3238,10 @@ export default function Bookings() {
                                     '& .MuiDataGrid-row': {
                                         '&:hover': {
                                             backgroundColor: isDark ? `${theme.colors.primary}1A` : hexToRgba(theme.colors.primary, 0.05),
-                                            transform: 'scale(1.001)',
-                                            boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.08)',
                                         },
                                         '&:nth-of-type(even)': {
                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.02),
                                         },
-                                        transition: 'all 0.2s ease',
                                     },
                                     '& .MuiDataGrid-footerContainer': {
                                         borderTop: 'none', // Removed border as it's handled in CustomPagination
