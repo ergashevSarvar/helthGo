@@ -2637,9 +2637,9 @@ export default function Bookings() {
         if (showDeleted) {
             cols.push({
                 field: 'description',
-                headerName: i18n.language === 'ru' ? 'Причина удаления' : "O'chirish sababi",
-                flex: 1.5,
-                minWidth: 200,
+                headerName: t('deletion_reason') || "O'chirish sababi",
+                flex: 2,
+                minWidth: 250,
                 renderCell: (params) => (
                     <Typography variant="body2" color="error" sx={{ fontStyle: 'italic' }}>
                         {params.value || '-'}
@@ -2722,10 +2722,10 @@ export default function Bookings() {
                                 size="small"
                                 onClick={() => handleOpenDialog('view', params.row)}
                                 sx={{
-                                    color: 'info.main',
-                                    bgcolor: 'rgba(2, 136, 209, 0.1)',
+                                    color: 'black',
+                                    bgcolor: 'rgba(0, 0, 0, 0.05)',
                                     '&:hover': {
-                                        bgcolor: 'rgba(2, 136, 209, 0.2)',
+                                        bgcolor: 'rgba(0, 0, 0, 0.1)',
                                     },
                                 }}
                                 title={t('view') || 'Ko\'rish'}
@@ -3112,6 +3112,30 @@ export default function Bookings() {
                             </Typography>
 
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, justifyContent: 'flex-end' }}>
+                                <Button
+                                    variant={showDeleted ? "contained" : "outlined"}
+                                    color="error"
+                                    onClick={() => {
+                                        setShowDeleted(!showDeleted);
+                                        // Trigger refresh automatically when toggling
+                                        setTimeout(() => fetchBookings(), 0);
+                                    }}
+                                    startIcon={<DeleteOutlineIcon />}
+                                    sx={{
+                                        height: '40px', // Smaller height
+                                        borderRadius: '10px', // Larger border radius
+                                        borderColor: showDeleted ? 'error.main' : (isDark ? 'rgba(255,255,255,0.23)' : 'rgba(0,0,0,0.23)'),
+                                        color: showDeleted ? '#fff' : 'error.main',
+                                        '&:hover': {
+                                            borderColor: 'error.dark',
+                                            backgroundColor: showDeleted ? 'error.dark' : 'rgba(211, 47, 47, 0.04)'
+                                        },
+                                        textTransform: 'none', // Optional: keep text casing natural if preferred
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    {t('deleted_bookings') || (i18n.language === 'ru' ? "Удаленные" : "O'chirilganlar")}
+                                </Button>
                                 <TextField
                                     size="small"
                                     variant="outlined"
@@ -3140,42 +3164,6 @@ export default function Bookings() {
                                         },
                                     }}
                                 />
-                                <Button
-                                    variant={showDeleted ? "contained" : "outlined"}
-                                    color="error"
-                                    onClick={() => {
-                                        setShowDeleted(!showDeleted);
-                                        // Trigger refresh automatically when toggling
-                                        setTimeout(() => fetchBookings(), 0);
-                                    }}
-                                    startIcon={<DeleteOutlineIcon />}
-                                    sx={{
-                                        height: 56,
-                                        borderColor: showDeleted ? 'error.main' : (isDark ? 'rgba(255,255,255,0.23)' : 'rgba(0,0,0,0.23)'),
-                                        color: showDeleted ? '#fff' : 'error.main',
-                                        '&:hover': {
-                                            borderColor: 'error.dark',
-                                            backgroundColor: showDeleted ? 'error.dark' : 'rgba(211, 47, 47, 0.04)'
-                                        }
-                                    }}
-                                >
-                                    {i18n.language === 'ru' ? "Удаленные" : "O'chirilganlar"}
-                                </Button>
-                                <IconButton
-                                    onClick={applyFilters}
-                                    sx={{
-                                        height: 56,
-                                        width: 56,
-                                        backgroundColor: theme.colors.primary,
-                                        color: '#ffffff',
-                                        borderRadius: '12px',
-                                        '&:hover': {
-                                            backgroundColor: theme.colors.primaryDark,
-                                        },
-                                    }}
-                                >
-                                    <SearchIcon />
-                                </IconButton>
                             </Box>
                         </Box>
 

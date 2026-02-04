@@ -11,7 +11,10 @@ const resources = {
             "dashboard": "Бош саҳифа",
             "pdf_loading": "Юкланмоқда...",
             "welcome": "Хуш келибсиз",
+            "welcome": "Хуш келибсиз",
             "search": "Қидириш...",
+            "deleted_bookings": "Ўчирилганлар",
+            "deletion_reason": "Ўчириш сабаби",
 
             // Stats Cards
             "total_students": "Жами Ўқувчилар",
