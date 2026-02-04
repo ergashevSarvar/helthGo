@@ -1323,6 +1323,7 @@ export default function TelegramBooking() {
           justifyContent: "center",
         }}
       >
+        {/* ESA-777: Booking button disabled
         <Button
           fullWidth
           variant="contained"
@@ -1454,6 +1455,7 @@ export default function TelegramBooking() {
         >
           {copy.button}
         </Button>
+        */}
       </Box>
     </Page>
   );
