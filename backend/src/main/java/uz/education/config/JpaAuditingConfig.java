@@ -21,10 +21,18 @@ public class JpaAuditingConfig {
                 return Optional.empty();
             }
 
-            if (authentication.getPrincipal() instanceof User) {
-                String userId = ((User) authentication.getPrincipal()).getId();
-                // System.out.println("JPA Auditing: Found authenticated user ID: " + userId);
-                return Optional.ofNullable(userId);
+            Object principal = authentication.getPrincipal();
+            if (principal instanceof User) {
+                return Optional.ofNullable(((User) principal).getId());
+            } else if (principal instanceof org.springframework.security.core.userdetails.UserDetails) {
+                // If it's a generic UserDetails, we might not have the ID directly unless we
+                // cast it
+                // But in this app, User implements UserDetails, so the first check should pass.
+                // Adding a fallback if username is used as ID (not ideal but better than empty)
+                return Optional.ofNullable(
+                        ((org.springframework.security.core.userdetails.UserDetails) principal).getUsername());
+            } else if (principal instanceof String) {
+                return Optional.of((String) principal);
             }
 
             return Optional.empty();

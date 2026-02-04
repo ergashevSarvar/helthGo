@@ -94,6 +94,9 @@ public class BookingController {
                 if (currentUser != null) {
                     booking.setInsUser(currentUser.getId());
                     booking.setUpdUser(currentUser.getId());
+                } else {
+                    // System.out.println("Warning: saveBooking (create) - No authenticated user
+                    // found in context");
                 }
                 savedBooking = bookingService.saveBooking(booking);
                 return ResponseEntity.ok(ApiResponse.success(savedBooking, "Booking muvaffaqiyatli yaratildi"));

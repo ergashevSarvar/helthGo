@@ -77,25 +77,21 @@ const isTokenExpired = (token) => {
     try {
         const payload = JSON.parse(atob(token.split('.')[1]));
         const currentTime = Date.now() / 1000;
-        return payload.exp < currentTime;
+        // Add 60-second buffer to handle minor clock skew
+        return payload.exp < (currentTime + 60);
     } catch (error) {
         return true; // If we can't parse it, consider it expired
     }
 };
 
-// Clear expired tokens on app startup
-const clearExpiredToken = () => {
-    const token = localStorage.getItem('token');
-    if (token && isTokenExpired(token)) {
-        console.log('Clearing expired token on startup');
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        localStorage.removeItem('userData');
-    }
+const clearSession = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('userData');
 };
 
-// Call this immediately
-clearExpiredToken();
+// REMOVED: clearExpiredToken() at top level to avoid logout on refresh if clock is slightly off
+// clearExpiredToken();
 
 // Debug: Log the API URL being used
 const baseURL = getBaseURL();
@@ -117,6 +113,17 @@ const api = axios.create({
 // Add JWT token to every request
 api.interceptors.request.use(config => {
     const token = localStorage.getItem('token');
+
+    // If token exists but is expired (with buffer), clear it before making the request
+    // This avoids making a request that we know will fail with 401
+    if (token && isTokenExpired(token)) {
+        console.warn('Token expired in request interceptor, clearing session');
+        clearSession();
+        // We return config; if the endpoint is public, it might still work.
+        // If not, the server will return 401 and the response interceptor will handle redirect.
+        return config;
+    }
+
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
