@@ -3334,12 +3334,10 @@ export default function Bookings() {
                             <Box sx={{
                                 display: 'flex',
                                 gap: 1,
-                                overflowX: 'auto',
-                                flex: 1,
+                                flexWrap: 'wrap',
+                                alignItems: 'center',
                                 mx: 2,
-                                '&::-webkit-scrollbar': { height: '4px' },
-                                '&::-webkit-scrollbar-track': { background: 'transparent' },
-                                '&::-webkit-scrollbar-thumb': { background: theme.colors.primary, borderRadius: '2px' }
+                                // Removed fixed overflowX to allow wrapping and full width usage
                             }}>
                                 {/* Total */}
                                 <Box sx={{
@@ -3349,10 +3347,10 @@ export default function Bookings() {
                                     whiteSpace: 'nowrap'
                                 }}>
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        Jami:
+                                        Жами:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.price || 0), 0))} sum
+                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.price || 0), 0))} сўм
                                     </Typography>
                                 </Box>
 
@@ -3364,10 +3362,10 @@ export default function Bookings() {
                                     whiteSpace: 'nowrap'
                                 }}>
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        Naqd:
+                                        Нақд:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.priceCash || 0), 0))} sum
+                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.priceCash || 0), 0))} сўм
                                     </Typography>
                                 </Box>
 
@@ -3379,10 +3377,10 @@ export default function Bookings() {
                                     whiteSpace: 'nowrap'
                                 }}>
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        Terminal:
+                                        Терминал:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.priceCard || 0), 0))} sum
+                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.priceCard || 0), 0))} сўм
                                     </Typography>
                                 </Box>
 
@@ -3394,10 +3392,10 @@ export default function Bookings() {
                                     whiteSpace: 'nowrap'
                                 }}>
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        Elektron:
+                                        Электрон:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.priceElectron || 0), 0))} sum
+                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.priceElectron || 0), 0))} сўм
                                     </Typography>
                                 </Box>
                             </Box>
