@@ -1773,6 +1773,21 @@ public class BookingService {
         LocalTime lunchEnd = LocalTime.of(14, 0);
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm"); // 24 hourly format
 
+        // Find the latest booking start time for this day to enforce sequential booking
+        LocalDateTime maxBookingStartTime = null;
+        for (BookingServiceItem item : allBookings) {
+            if (item.getStartTime() != null) {
+                if (maxBookingStartTime == null || item.getStartTime().isAfter(maxBookingStartTime)) {
+                    maxBookingStartTime = item.getStartTime();
+                }
+            }
+        }
+
+        // We only enforce this for the specific date requested
+        LocalTime maxTime = (maxBookingStartTime != null && maxBookingStartTime.toLocalDate().equals(date))
+                ? maxBookingStartTime.toLocalTime()
+                : null;
+
         while (currentDateTime.isBefore(endDateTime)) {
             LocalTime currentTime = currentDateTime.toLocalTime();
             // Skip slots that have already passed for today
@@ -1856,9 +1871,28 @@ public class BookingService {
             }
 
             if (!isBooked) {
-                // Format as 24 hourly format (e.g., "9:00", "9:25", "15:30")
-                String formattedTime = currentTime.format(formatter);
-                availableSlots.add(formattedTime);
+                // SEQUENTIAL CHECK: If we found a max booking time, ensure this slot is
+                // strictly AFTER it.
+                boolean isSequential = true;
+                if (maxTime != null) {
+                    // Check if current slot start time is before or equal to the latest booking
+                    // start time
+                    // We interpret "kichik bolishi mumkin emas" as strictly greater than max start
+                    // time?
+                    // Actually, if maxTime is 21:48, 22:00 is fine.
+                    // If we use !curr.isAfter(maxTime), then equal time is rejected too.
+                    // Usually slots shouldn't overlap, so strictly after maxTime is safer.
+                    // Let's use !currentTime.isAfter(maxTime) -> reject <= maxTime.
+                    if (!currentTime.isAfter(maxTime)) {
+                        isSequential = false;
+                    }
+                }
+
+                if (isSequential) {
+                    // Format as 24 hourly format (e.g., "9:00", "9:25", "15:30")
+                    String formattedTime = currentTime.format(formatter);
+                    availableSlots.add(formattedTime);
+                }
             }
 
             // Move to next slot
