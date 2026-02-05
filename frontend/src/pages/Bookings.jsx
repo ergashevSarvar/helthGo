@@ -3330,6 +3330,78 @@ export default function Bookings() {
                                 {t('booking_list')} ( {filteredBookings.length} ta )
                             </Typography>
 
+                            {/* Payment Statistics - Added as requested */}
+                            <Box sx={{
+                                display: 'flex',
+                                gap: 1,
+                                overflowX: 'auto',
+                                flex: 1,
+                                mx: 2,
+                                '&::-webkit-scrollbar': { height: '4px' },
+                                '&::-webkit-scrollbar-track': { background: 'transparent' },
+                                '&::-webkit-scrollbar-thumb': { background: theme.colors.primary, borderRadius: '2px' }
+                            }}>
+                                {/* Total */}
+                                <Box sx={{
+                                    display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, borderRadius: '6px',
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9',
+                                    border: `1px solid ${isDark ? theme.colors.success : '#4caf50'}`,
+                                    whiteSpace: 'nowrap'
+                                }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
+                                        Jami:
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
+                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.price || 0), 0))} sum
+                                    </Typography>
+                                </Box>
+
+                                {/* Cash */}
+                                <Box sx={{
+                                    display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, borderRadius: '6px',
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9',
+                                    border: `1px solid ${isDark ? theme.colors.success : '#4caf50'}`,
+                                    whiteSpace: 'nowrap'
+                                }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
+                                        Naqd:
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
+                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.priceCash || 0), 0))} sum
+                                    </Typography>
+                                </Box>
+
+                                {/* Card */}
+                                <Box sx={{
+                                    display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, borderRadius: '6px',
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9',
+                                    border: `1px solid ${isDark ? theme.colors.success : '#4caf50'}`,
+                                    whiteSpace: 'nowrap'
+                                }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
+                                        Terminal:
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
+                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.priceCard || 0), 0))} sum
+                                    </Typography>
+                                </Box>
+
+                                {/* Electronic */}
+                                <Box sx={{
+                                    display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, borderRadius: '6px',
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9',
+                                    border: `1px solid ${isDark ? theme.colors.success : '#4caf50'}`,
+                                    whiteSpace: 'nowrap'
+                                }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
+                                        Elektron:
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
+                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.priceElectron || 0), 0))} sum
+                                    </Typography>
+                                </Box>
+                            </Box>
+
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, justifyContent: 'flex-end' }}>
                                 <FormControlLabel
                                     control={
