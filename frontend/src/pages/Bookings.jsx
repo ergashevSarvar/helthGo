@@ -439,7 +439,7 @@ export default function Bookings() {
         priceCash: 0,
         priceCard: 0,
         priceElectronic: 0,
-        paymentMethod: 'electronic', // Default to Payme as requested
+        paymentMethod: 'cash',
         partnerId: '',
         selectedTimeSlot: '',
         startTime: '',
@@ -1960,7 +1960,7 @@ export default function Bookings() {
                 priceCash: 0,
                 priceCard: 0,
                 priceElectronic: 0,
-                paymentMethod: 'electronic',
+                paymentMethod: 'cash',
                 partnerId: '',
                 selectedTimeSlot: '',
                 startTime: '',
