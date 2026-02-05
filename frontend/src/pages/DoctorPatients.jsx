@@ -2626,7 +2626,20 @@ export default function DoctorPatients() {
                                             setSelectedTemplate(null);
                                         }
                                     }}
-                                    // onChange is not recommended for performance in jodit-react
+                                    onChange={newContent => {
+                                        // Real-time update for preview
+                                        if (newContent !== reportContent) {
+                                            setReportContent(newContent);
+                                            // Only clear template if content effectively changed? 
+                                            // Actually better to keep logic consistent.
+                                            // But clearing template on every keypress might be annoying if it has side effects.
+                                            // The active template state is mostly for UI selection.
+                                            // We can keep it or clear it. The original code cleared it on blur.
+                                            if (selectedTemplate) {
+                                                setSelectedTemplate(null);
+                                            }
+                                        }
+                                    }}
                                     style={{ height: '100%' }}
                                 />
                             </Paper>
