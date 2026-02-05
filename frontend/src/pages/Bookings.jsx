@@ -1157,7 +1157,8 @@ export default function Bookings() {
         if (!Array.isArray(slots) || slots.length === 0) return [];
         const now = new Date();
         const currentMinutes = now.getHours() * 60 + now.getMinutes();
-        return slots.filter((slot) => {
+
+        const filtered = slots.filter((slot) => {
             const m = slotToMinutes(slot);
             if (m === null) return false;
             // Agar m < currentMinutes bo'lsa, u yoki o'tib ketgan vaqt, yoki yarim tundan keyingi vaqt.
@@ -1166,6 +1167,18 @@ export default function Bookings() {
                 return (m + 1440) - currentMinutes <= 360;
             }
             return m >= currentMinutes;
+        });
+
+        // Sort chronologically relative to current time
+        return filtered.sort((a, b) => {
+            const mA = slotToMinutes(a);
+            const mB = slotToMinutes(b);
+
+            // Adjust calculation for next-day slots
+            const valA = (mA < currentMinutes) ? mA + 1440 : mA;
+            const valB = (mB < currentMinutes) ? mB + 1440 : mB;
+
+            return valA - valB;
         });
     };
 
