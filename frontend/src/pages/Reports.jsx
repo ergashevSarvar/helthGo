@@ -2552,7 +2552,7 @@ export default function Reports() {
                                                 {'Терминал (Банк картаси)'}:{' '}
                                                 <span style={{ fontWeight: 700 }}>
                                                     {new Intl.NumberFormat('uz-UZ').format(
-                                                        bookings.reduce((sum, booking) => sum + ((booking.priceCard || 0) - (booking.priceElectron || 0)), 0)
+                                                        bookings.reduce((sum, booking) => sum + (booking.priceCard || 0), 0)
                                                     )} {'сўм'}
                                                 </span>
                                             </Typography>

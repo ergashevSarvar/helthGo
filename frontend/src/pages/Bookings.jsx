@@ -2494,7 +2494,7 @@ export default function Bookings() {
                     return 1;
                 })(),
                 description: formData.description || '',
-                price: formData.price || 0,
+                price: totalExpected,
                 priceCash: formData.priceCash || 0,
                 priceCard: formData.priceCard || 0,
                 priceElectron: formData.priceElectronic || 0, // Frontend uses priceElectronic, backend priceElectron
@@ -2504,27 +2504,28 @@ export default function Bookings() {
                 startTime: startTimeValue,
                 finishedTime: formData.finishedTime,
                 serviceItems: serviceItems,
+                // Add insUser/updUser if needed, usually handled by backend
             };
 
             // Set payment type based on payment method
             if (formData.paymentMethod === 'cash') {
                 bookingData.paymentType = 'cash';
                 bookingData.paymmentType = 'cash';
-                bookingData.priceCash = bookingData.price;
+                bookingData.priceCash = totalExpected;
                 bookingData.priceCard = 0;
                 bookingData.priceElectron = 0;
             } else if (formData.paymentMethod === 'card') {
                 bookingData.paymentType = 'card';
                 bookingData.paymmentType = 'card';
                 bookingData.priceCash = 0;
-                bookingData.priceCard = bookingData.price;
+                bookingData.priceCard = totalExpected;
                 bookingData.priceElectron = 0;
             } else if (formData.paymentMethod === 'electronic') {
                 bookingData.paymentType = 'payme';
                 bookingData.paymmentType = 'payme';
                 bookingData.priceCash = 0;
                 bookingData.priceCard = 0;
-                bookingData.priceElectron = bookingData.price;
+                bookingData.priceElectron = totalExpected;
             } else if (formData.paymentMethod === 'mixed') {
                 bookingData.paymentType = 'mixed';
                 bookingData.paymmentType = 'mixed';

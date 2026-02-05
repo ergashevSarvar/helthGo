@@ -381,7 +381,7 @@ public class Booking extends AbstractAuditingEntity {
     @PreUpdate
     private void checkTime() {
         if (this.startTime != null && this.startTime.getHour() == 0 && this.startTime.getMinute() == 0) {
-            this.startTime = this.startTime.withHour(1).withMinute(0);
+            this.startTime = this.startTime.withMinute(1);
         }
     }
 }

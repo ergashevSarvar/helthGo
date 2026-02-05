@@ -3142,4 +3142,68 @@ public class BookingService {
 
         return result;
     }
+
+    /**
+     * Fix price distribution for today's bookings (one-time fix)
+     * payment_type=payme -> priceElectron
+     * payment_type=card -> priceCard
+     * payment_type=cash -> priceCash
+     */
+    @Transactional
+    public String fixPriceDistributionForToday() {
+        LocalDate today = LocalDate.now();
+        List<Booking> bookings = bookingRepository.findAllActive().stream()
+                .filter(b -> {
+                    if (b.getInsTime() == null)
+                        return false; // Use insTime (created date) or startTime? User said "bugun"
+                    // Usually "bugungi sana" refers to the booking date (startTime).
+                    // Let's check both or stick to startTime as it defines the "day" of the
+                    // booking.
+                    // Actually, if we want to fix specific date 2026-02-05 (today), let's use
+                    // startTime.
+                    if (b.getStartTime() == null)
+                        return false;
+                    return b.getStartTime().toLocalDate().equals(today);
+                })
+                .collect(Collectors.toList());
+
+        int count = 0;
+        for (Booking booking : bookings) {
+            boolean updated = false;
+            String paymentType = booking.getPaymentType();
+            Integer total = booking.getPrice();
+
+            if (total == null || total == 0)
+                continue;
+
+            if ("payme".equalsIgnoreCase(paymentType) || "electronic".equalsIgnoreCase(paymentType)) {
+                if (booking.getPriceElectron() == null || booking.getPriceElectron() == 0) {
+                    booking.setPriceElectron(total);
+                    booking.setPriceCash(0);
+                    booking.setPriceCard(0);
+                    updated = true;
+                }
+            } else if ("card".equalsIgnoreCase(paymentType)) {
+                if (booking.getPriceCard() == null || booking.getPriceCard() == 0) {
+                    booking.setPriceCard(total);
+                    booking.setPriceCash(0);
+                    booking.setPriceElectron(0);
+                    updated = true;
+                }
+            } else if ("cash".equalsIgnoreCase(paymentType)) {
+                if (booking.getPriceCash() == null || booking.getPriceCash() == 0) {
+                    booking.setPriceCash(total);
+                    booking.setPriceCard(0);
+                    booking.setPriceElectron(0);
+                    updated = true;
+                }
+            }
+
+            if (updated) {
+                bookingRepository.save(booking);
+                count++;
+            }
+        }
+        return "Fixed " + count + " bookings for date: " + today;
+    }
 }

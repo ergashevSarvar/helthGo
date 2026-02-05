@@ -527,4 +527,14 @@ public class BookingController {
             return ResponseEntity.ok(ApiResponse.error(79, "Booking o'chirishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
+
+    @GetMapping("/fix-prices")
+    public ResponseEntity<ApiResponse<String>> fixPrices() {
+        try {
+            String result = bookingService.fixPriceDistributionForToday();
+            return ResponseEntity.ok(ApiResponse.success(result));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(500, "Xatolik: " + e.getMessage()));
+        }
+    }
 }
