@@ -1675,15 +1675,15 @@ public class BookingService {
             }
         }
 
-        // 4. Get all paid booking items for this doctor on this date
+        // 4. Get all ACTIVE booking items for this doctor on this date (not just paid)
         LocalDateTime startOfDay = date.atStartOfDay();
         LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
         List<BookingServiceItem> allBookings = bookingServiceItemRepository
-                .findPaidByDoctorIdAndDate(doctorId, startOfDay, startOfNextDay);
+                .findActiveByDoctorIdAndDate(doctorId, startOfDay, startOfNextDay);
 
         // Also fetch main Booking records that might not have service items (e.g.,
         // existing online bookings)
-        List<Booking> mainBookings = bookingRepository.findPaidByDoctorIdAndDate(doctorId, startOfDay, startOfNextDay);
+        List<Booking> mainBookings = bookingRepository.findActiveByDoctorAndDate(doctorId, startOfDay, startOfNextDay);
 
         Set<String> bookingIdsWithItems = allBookings.stream()
                 .map(BookingServiceItem::getBookingId)

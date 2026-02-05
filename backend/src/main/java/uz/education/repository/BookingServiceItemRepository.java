@@ -35,4 +35,13 @@ public interface BookingServiceItemRepository extends JpaRepository<BookingServi
        List<BookingServiceItem> findPaidByDoctorIdAndDate(@Param("doctorId") String doctorId,
                      @Param("start") LocalDateTime start,
                      @Param("end") LocalDateTime end);
+
+       @Query("SELECT bsi FROM BookingServiceItem bsi " +
+                     "JOIN Booking b ON bsi.bookingId = b.id " +
+                     "WHERE bsi.isDeleted = 0 AND b.isDeleted = 0 " +
+                     "AND bsi.doctorId = :doctorId " +
+                     "AND bsi.startTime >= :start AND bsi.startTime < :end")
+       List<BookingServiceItem> findActiveByDoctorIdAndDate(@Param("doctorId") String doctorId,
+                     @Param("start") LocalDateTime start,
+                     @Param("end") LocalDateTime end);
 }
