@@ -1173,12 +1173,41 @@ export default function Bookings() {
         id: String(lowCat.id),
         name: getLowCategoryDisplayName(lowCat),
         price: getLowCategoryPrice(lowCat),
+        basePrice: getLowCategoryPrice(lowCat),
         topCategoryId: lowCat.topCategoryId || null,
         categoryId: lowCat.categoryId || null,
         doctorId: overrides.doctorId || '',
         partnerId: overrides.partnerId || '',
         timeSlot: overrides.timeSlot || '',
     });
+
+    const applyReissueAdjustment = (rows, isPaidEdit) => {
+        if (!isPaidEdit) return rows;
+
+        const credit = rows.filter(r => r.isDeleted).reduce((sum, r) => sum + (Number(r.price) || 0), 0);
+
+        if (credit === 0) {
+            // Reset to basePrice if available
+            return rows.map(r => (!r.isDeleted && r.basePrice !== undefined) ? { ...r, price: r.basePrice } : r);
+        }
+
+        const activeRows = rows.filter(r => !r.isDeleted);
+        if (activeRows.length === 0) return rows;
+
+        const targetRow = activeRows[activeRows.length - 1];
+        const targetId = targetRow.id;
+
+        return rows.map(r => {
+            if (r.id === targetId) {
+                const base = r.basePrice !== undefined ? r.basePrice : r.price;
+                return { ...r, price: base - credit };
+            }
+            if (!r.isDeleted) {
+                return (r.basePrice !== undefined) ? { ...r, price: r.basePrice } : r;
+            }
+            return r;
+        });
+    };
 
     const buildServiceRowsFromItems = (items) => {
         if (!Array.isArray(items)) return [];
@@ -1195,6 +1224,9 @@ export default function Bookings() {
             return {
                 ...baseRow,
                 price: item.price !== undefined && item.price !== null ? item.price : baseRow.price,
+                basePrice: item.price !== undefined && item.price !== null ? item.price : baseRow.price,
+                isPersisted: true, // Mark as existing in DB
+                isDeleted: item.isDeleted === 1 || item.deleted === 1,
             };
         }).filter(Boolean);
     };
@@ -1206,24 +1238,56 @@ export default function Bookings() {
         shouldAutoScrollRef.current = true;
         setSelectedServiceRows((prev) => {
             const exists = prev.some((row) => row.id === rowId);
-            if (exists) {
-                return prev.filter((row) => row.id !== rowId);
-            }
-            const overrides = { partnerId: formData.partnerId || '' };
+            let overrides = { partnerId: formData.partnerId || '' };
             if (isPaidEdit && prev.length > 0) {
                 overrides.timeSlot = prev[0].timeSlot;
                 overrides.doctorId = prev[0].doctorId;
             }
-            return [...prev, buildServiceRow(lowCat, overrides)];
+
+            let next;
+            if (exists) {
+                // If exists:
+                // 1. If persisted (from DB) -> toggle soft delete
+                // 2. If new (not persisted) -> remove physically
+                const existingRow = prev.find(r => r.id === rowId);
+                if (existingRow.isPersisted) {
+                    next = prev.map((row) => row.id === rowId ? { ...row, isDeleted: !row.isDeleted } : row);
+                } else {
+                    next = prev.filter(row => row.id !== rowId);
+                }
+            } else {
+                next = [...prev, buildServiceRow(lowCat, overrides)];
+            }
+
+            return applyReissueAdjustment(next, isPaidEdit);
         });
     };
 
     const updateServiceRow = (rowId, updates) => {
+        const isPaidEdit = dialogMode === 'edit' && formData.statusPayment === 1;
         setSelectedServiceRows((prev) => {
+            let next;
             if (updates?.remove) {
-                return prev.filter((row) => row.id !== String(rowId));
+                const existingRow = prev.find(r => r.id === String(rowId));
+                if (existingRow && existingRow.isPersisted) {
+                    next = prev.map((row) => (row.id === String(rowId) ? { ...row, isDeleted: true } : row));
+                } else {
+                    next = prev.filter(row => row.id !== String(rowId));
+                }
+            } else {
+                next = prev.map((row) => {
+                    if (row.id === String(rowId)) {
+                        const newRow = { ...row, ...updates };
+                        // If price is updated manually, update basePrice too
+                        if (updates.price !== undefined) {
+                            newRow.basePrice = updates.price;
+                        }
+                        return newRow;
+                    }
+                    return row;
+                });
             }
-            return prev.map((row) => (row.id === String(rowId) ? { ...row, ...updates } : row));
+            return applyReissueAdjustment(next, isPaidEdit);
         });
     };
 
@@ -1241,23 +1305,31 @@ export default function Bookings() {
         const isPaidEdit = dialogMode === 'edit' && formData.statusPayment === 1;
 
         setSelectedServiceRows((prev) => {
+            let next;
             if (alreadySelected) {
-                return prev.filter((row) => row.id !== rowId);
-            }
+                const existingRow = prev.find(r => r.id === rowId);
+                if (existingRow && existingRow.isPersisted) {
+                    next = prev.map((row) => row.id === rowId ? { ...row, isDeleted: !row.isDeleted } : row);
+                } else {
+                    next = prev.filter(row => row.id !== rowId);
+                }
+            } else {
+                const overrides = { partnerId: formData.partnerId || '' };
 
-            const overrides = { partnerId: formData.partnerId || '' };
-            if (isLab) {
-                // ESA-777: Do not use hardcoded UUID. Use first doctor if none specified.
-                overrides.doctorId = formData.doctorId || (doctors.length > 0 ? doctors[0].id : '');
-                const now = new Date();
-                overrides.timeSlot = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-            } else if (isPaidEdit && prev.length > 0) {
-                // Yangi xizmat qoshilsa va to'langan edit bo'lsa, 1-tanlangan xizmatdagi vaqt va shifokorni olamiz
-                overrides.timeSlot = prev[0].timeSlot;
-                overrides.doctorId = prev[0].doctorId;
+                // Priority: Reuse existing time if Paid Edit (even for Lab services)
+                if (isPaidEdit && prev.length > 0) {
+                    // Yangi xizmat qoshilsa va to'langan edit bo'lsa, 1-tanlangan xizmatdagi vaqt va shifokorni olamiz
+                    overrides.timeSlot = prev[0].timeSlot;
+                    overrides.doctorId = prev[0].doctorId;
+                } else if (isLab) {
+                    // ESA-777: Do not use hardcoded UUID. Use first doctor if none specified.
+                    overrides.doctorId = formData.doctorId || (doctors.length > 0 ? doctors[0].id : '');
+                    const now = new Date();
+                    overrides.timeSlot = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                }
+                next = [...prev, buildServiceRow(lowCat, overrides)];
             }
-
-            return [...prev, buildServiceRow(lowCat, overrides)];
+            return applyReissueAdjustment(next, isPaidEdit);
         });
 
         // Agar to'langan edit bo'lsa va allaqachon biror xizmat bo'lsa (vaqt avtomatik tushadi), servis pickerni ochmaymiz
@@ -1474,7 +1546,13 @@ export default function Bookings() {
         selectedServiceRows.forEach((row) => {
             ensureDoctorIdsForLowCategory(row.id);
         });
-    }, [selectedServiceRows, lowCategories, i18n.language]);
+
+        // If total price is negative (refund), force payment method to 'cash'
+        const total = selectedServiceRows.reduce((sum, row) => sum + (Number(row.price) || 0), 0);
+        if (total < 0 && formData.paymentMethod !== 'cash') {
+            setFormData(prev => ({ ...prev, paymentMethod: 'cash' }));
+        }
+    }, [selectedServiceRows, lowCategories, i18n.language, formData.paymentMethod]);
 
     const filteredLowCategoriesForServices = useMemo(() => {
         let list = [...lowCategories];
@@ -1960,6 +2038,7 @@ export default function Bookings() {
                                         timeSlot: formatTimeSlot(bookingData.startTime),
                                     }),
                                     price: bookingData.price || getLowCategoryPrice(lowCat),
+                                    isPersisted: true, // Mark as existing
                                 }
                             ]);
                             setSelectedServiceTopCategory(lowCat.topCategoryId || null);
@@ -2013,6 +2092,7 @@ export default function Bookings() {
                                         timeSlot: formatTimeSlot(booking.startTime),
                                     }),
                                     price: booking.price || getLowCategoryPrice(lowCat),
+                                    isPersisted: true, // Mark as existing
                                 }
                             ]);
                             setSelectedServiceTopCategory(lowCat.topCategoryId || null);
@@ -2070,10 +2150,13 @@ export default function Bookings() {
                     );
                     if (lowCat) {
                         setSelectedServiceRows([
-                            buildServiceRow(lowCat, {
-                                doctorId: booking.doctorId || '',
-                                partnerId: booking.partnerId || '',
-                            })
+                            {
+                                ...buildServiceRow(lowCat, {
+                                    doctorId: booking.doctorId || '',
+                                    partnerId: booking.partnerId || '',
+                                }),
+                                isPersisted: true, // Mark as existing
+                            }
                         ]);
                         setSelectedServiceTopCategory(lowCat.topCategoryId || null);
                         setSelectedServiceCategory(lowCat.categoryId || null);
@@ -2211,6 +2294,23 @@ export default function Bookings() {
                 paymentMethod: value,
             };
 
+            // Reset other payment fields if switching from Mixed to Single
+            if (prev.paymentMethod === 'mixed' && value !== 'mixed') {
+                if (value === 'cash') {
+                    newData.priceCash = prev.price;
+                    newData.priceCard = 0;
+                    newData.priceElectronic = 0;
+                } else if (value === 'card') {
+                    newData.priceCash = 0;
+                    newData.priceCard = prev.price;
+                    newData.priceElectronic = 0;
+                } else if (value === 'electronic') {
+                    newData.priceCash = 0;
+                    newData.priceCard = 0;
+                    newData.priceElectronic = prev.price;
+                }
+            }
+
             // Update statusPayment based on payment method
             if (value === 'electronic') {
                 newData.statusPayment = 0; // Elektron to'lov har doim to'lanmagan
@@ -2218,7 +2318,7 @@ export default function Bookings() {
                 newData.statusPayment = 1; // Naqd yoki Bank kartasi har doim to'langan
             } else if (value === 'mixed') {
                 // Aralash to'lovda elektron narxga qarab belgilanadi
-                newData.statusPayment = (prev.priceElectronic || 0) > 0 ? 0 : 1;
+                newData.statusPayment = (newData.priceElectronic || 0) > 0 ? 0 : 1;
             } else {
                 newData.statusPayment = 0;
             }
@@ -2236,6 +2336,26 @@ export default function Bookings() {
             if (!validateForm()) {
                 toast.error(t('booking_validation_error'));
                 return;
+            }
+
+            // Validate Mixed Payment Total
+            if (formData.paymentMethod === 'mixed') {
+                const totalEntered = (parseInt(formData.priceCash) || 0) + (parseInt(formData.priceCard) || 0) + (parseInt(formData.priceElectronic) || 0);
+
+                // Calculate total expected price from selected services
+                let totalExpected = 0;
+                if (selectedServiceRows.length > 0) {
+                    totalExpected = selectedServiceRows
+                        .filter(row => !row.isDeleted) // Exclude deleted from total
+                        .reduce((sum, row) => sum + (row.price || 0), 0);
+                } else {
+                    totalExpected = formData.price || 0;
+                }
+
+                if (totalEntered !== totalExpected) {
+                    toast.error(t('mixed_payment_mismatch', { total: totalExpected, entered: totalEntered }));
+                    return;
+                }
             }
 
             // Check if patient exists, if not create new patient
@@ -2295,6 +2415,8 @@ export default function Bookings() {
                 categoryId: row.categoryId || null,
                 lowCategoryId: Number(row.id),
                 price: row.price || 0,
+                // Pass isDeleted flag to backend
+                isDeleted: row.isDeleted ? 1 : 0,
                 startTime: `${currentDate}T${normalizeTimeSlot(row.timeSlot)}`,
             }));
 
@@ -2304,12 +2426,42 @@ export default function Bookings() {
                 return;
             }
 
+            // Fix for "Quyi kategoriya ID kiritilishi shart" error:
+            // Also populate category IDs from service items if missing
+            let mainLowCategoryId = formData.lowCategoryId;
+            let mainTopCategoryId = formData.topCategoryId;
+            let mainCategoryId = formData.categoryId;
+            let mainDoctorId = formData.doctorId;
+
+            // Determine doctorId and category IDs from first service item if missing
+            if (serviceItems.length > 0) {
+                const firstItem = serviceItems[0];
+
+                // Doctor ID logic (already added)
+                if (!mainDoctorId || !mainDoctorId.trim()) {
+                    if (firstItem.doctorId) {
+                        mainDoctorId = firstItem.doctorId;
+                    }
+                }
+
+                // Category IDs logic
+                if (!mainLowCategoryId) {
+                    mainLowCategoryId = firstItem.lowCategoryId;
+                }
+                if (!mainTopCategoryId) {
+                    mainTopCategoryId = firstItem.topCategoryId;
+                }
+                if (!mainCategoryId) {
+                    mainCategoryId = firstItem.categoryId;
+                }
+            }
+
             const bookingData = {
                 patientId: patientId,
-                doctorId: formData.doctorId,
-                lowCategoryId: formData.lowCategoryId,
-                topCategoryId: formData.topCategoryId,
-                categoryId: formData.categoryId,
+                doctorId: mainDoctorId,
+                lowCategoryId: mainLowCategoryId,
+                topCategoryId: mainTopCategoryId,
+                categoryId: mainCategoryId,
                 bookType: 'PC', // Always set to PC for frontend-created bookings
                 status: 0, // Default status
                 statusPayment: (() => {
@@ -2332,10 +2484,12 @@ export default function Bookings() {
                 price: formData.price || 0,
                 priceCash: formData.priceCash || 0,
                 priceCard: formData.priceCard || 0,
-                priceElectronic: formData.priceElectronic || 0, // Ensure this is passed
+                priceElectron: formData.priceElectronic || 0, // Frontend uses priceElectronic, backend priceElectron
+                paymentType: formData.paymentMethod,
+                paymmentType: formData.paymentMethod, // Support legacy typo if needed
+                notes: formData.notes || '',
                 startTime: startTimeValue,
                 finishedTime: formData.finishedTime,
-                partnerId: formData.partnerId || null,
                 serviceItems: serviceItems,
             };
 
@@ -3722,9 +3876,9 @@ export default function Bookings() {
                                                         disabled={!isPaymentMethodEditable}
                                                     >
                                                         <FormControlLabel value="cash" control={<Radio />} label={t('payment_method_cash')} disabled={!isPaymentMethodEditable} />
-                                                        <FormControlLabel value="card" control={<Radio />} label={t('payment_method_card')} disabled={!isPaymentMethodEditable} />
-                                                        <FormControlLabel value="electronic" control={<Radio />} label={t('payment_method_electronic')} disabled={!isPaymentMethodEditable} />
-                                                        <FormControlLabel value="mixed" control={<Radio />} label={t('payment_method_mixed')} disabled={!isPaymentMethodEditable} />
+                                                        <FormControlLabel value="card" control={<Radio />} label={t('payment_method_card')} disabled={!isPaymentMethodEditable || selectedServicesTotal < 0} />
+                                                        <FormControlLabel value="electronic" control={<Radio />} label={t('payment_method_electronic')} disabled={!isPaymentMethodEditable || selectedServicesTotal < 0} />
+                                                        <FormControlLabel value="mixed" control={<Radio />} label={t('payment_method_mixed')} disabled={!isPaymentMethodEditable || selectedServicesTotal < 0} />
                                                     </RadioGroup>
                                                     {validationErrors.paymentMethod && (
                                                         <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
@@ -4205,10 +4359,10 @@ export default function Bookings() {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Box>
                             <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                Xizmatlar soni: {selectedServiceRows.length} ta
+                                {t('services_qty')}: {selectedServiceRows.length}
                             </Typography>
                             <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>
-                                Jami summa: {selectedServicesTotal.toLocaleString('uz-UZ')} so'm
+                                {t('total_amount')}: {selectedServicesTotal.toLocaleString('uz-UZ')} {t('summa')}
                             </Typography>
                         </Box>
                     </Box>
@@ -4232,7 +4386,7 @@ export default function Bookings() {
             >
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                        Tanlangan xizmatlar
+                        {t('selected_services')}
                     </Typography>
                     <IconButton size="small" onClick={() => setSummaryAnchor(null)}>
                         <CloseIcon fontSize="small" />
@@ -4257,12 +4411,12 @@ export default function Bookings() {
                         <TableHead>
                             <TableRow>
                                 <TableCell sx={{ fontWeight: 600 }}>№</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }}>Navbat</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }}>Xizmat turi</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }}>Narxi</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }}>Shifokor</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }}>Hamkor</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }}>Vaqt</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>{t('queue_number')}</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>{t('service_type')}</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>{t('price_col')}</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>{t('doctor')}</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>{t('partner')}</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>{t('time_col')}</TableCell>
                                 <TableCell sx={{ fontWeight: 600, textAlign: 'center' }}>
                                     {!isViewMode && (isSuperAdmin || !isPaymentPaidForEdit) && (
                                         <DeleteIcon fontSize="small" sx={{ color: 'text.primary' }} />
@@ -4281,7 +4435,14 @@ export default function Bookings() {
                                 </TableRow>
                             ) : (
                                 selectedServiceRows.map((row, index) => (
-                                    <TableRow key={row.id}>
+                                    <TableRow
+                                        key={row.id}
+                                        sx={{
+                                            textDecoration: row.isDeleted ? 'line-through' : 'none',
+                                            backgroundColor: row.isDeleted ? (isDark ? 'rgba(255, 0, 0, 0.1)' : 'rgba(255, 0, 0, 0.05)') : 'inherit',
+                                            opacity: row.isDeleted ? 0.7 : 1
+                                        }}
+                                    >
                                         <TableCell>{index + 1}</TableCell>
                                         <TableCell>
                                             <Typography variant="body2" fontWeight="bold" color="primary">
@@ -4315,7 +4476,7 @@ export default function Bookings() {
                                                         }
                                                     }}
                                                     renderInput={(params) => (
-                                                        <TextField {...params} placeholder="Xizmatni tanlang" />
+                                                        <TextField {...params} placeholder={t('select_service')} />
                                                     )}
                                                 />
                                             ) : (
@@ -4378,7 +4539,7 @@ export default function Bookings() {
                                                     renderInput={(params) => (
                                                         <TextField
                                                             {...params}
-                                                            placeholder="Shifokorni tanlang"
+                                                            placeholder={t('select_doctor')}
                                                         />
                                                     )}
                                                 />
@@ -4430,7 +4591,7 @@ export default function Bookings() {
                                                 renderInput={(params) => (
                                                     <TextField
                                                         {...params}
-                                                        placeholder="Hamkorni tanlang"
+                                                        placeholder={t('select_partner')}
                                                     />
                                                 )}
                                             />

@@ -1267,8 +1267,8 @@ export default function TelegramBooking() {
               {copy.timesLabel}
             </Typography>
 
-            {/* ESA-777: faqatgina cacc445a-a1dc-4651-9002-fed7c0ccb6dd doctor_id uchun vaqtlar chiqsin */}
-            {displayedTimeOptions.length === 0 || (selectedDoctor?.id !== 'cacc445a-a1dc-4651-9002-fed7c0ccb6dd' && lockedDoctor?.id !== 'cacc445a-a1dc-4651-9002-fed7c0ccb6dd') ? (
+            {/* ESA-777: faqatgina cacc445a-a1dc-4651-9002-fed7c0ccb6dd va e97a7484-5814-46d0-898f-d22b705a9969 doctor_id uchun vaqtlar chiqsin */}
+            {displayedTimeOptions.length === 0 || !['cacc445a-a1dc-4651-9002-fed7c0ccb6dd', 'e97a7484-5814-46d0-898f-d22b705a9969'].includes(selectedDoctor?.id || lockedDoctor?.id) ? (
               <Typography color="#1d4ed8" fontSize="0.95rem">
                 VAQT TOPILMADI
               </Typography>
@@ -1323,139 +1323,140 @@ export default function TelegramBooking() {
           justifyContent: "center",
         }}
       >
-        {/* ESA-777: Booking button disabled
-        <Button
-          fullWidth
-          variant="contained"
-          disabled={!lowId || !selectedDoctor || !selectedTime}
-          onClick={async () => {
-            if (!lowId || !selectedDoctor || !selectedTime) return;
+        {/* ESA-777: Booking button enabled for specific doctors */}
+        {['cacc445a-a1dc-4651-9002-fed7c0ccb6dd', 'e97a7484-5814-46d0-898f-d22b705a9969'].includes(selectedDoctor?.id || lockedDoctor?.id) && (
+          <Button
+            fullWidth
+            variant="contained"
+            disabled={!lowId || !selectedDoctor || !selectedTime}
+            onClick={async () => {
+              if (!lowId || !selectedDoctor || !selectedTime) return;
 
-            // localStorage’dan patientni olish
-            let userData = null;
-            try {
-              userData = JSON.parse(localStorage.getItem("userData"));
-            } catch (e) {
-              alert("User ma’lumot noto‘g‘ri!");
-              return;
-            }
-
-            if (!userData?.id) {
-              alert("User aniqlanmadi! Qayta login qiling.");
-              return;
-            }
-
-            const realPatientId = userData.id; // 👈 ASOSIY JOY
-
-            const date = selectedDay?.value || selectedDate;
-            const treatTime =
-              selectedDoctor?.treatTime != null ? selectedDoctor.treatTime : 20;
-            const price = selectedDoctor?.price1 != null ? selectedDoctor.price1 : 0;
-
-            // Kategoriya ID larini ishonchli shakllantirish
-            let effectiveLowId = lowId;
-            let effectiveTopId = topId;
-            let effectiveCatId = catId;
-
-            // Agar lowId bo'sh bo'lsa, doktordan olishga harakat qilamiz
-            if (!effectiveLowId && selectedDoctor.lowCategoryId) {
-              effectiveLowId = selectedDoctor.lowCategoryId;
-            }
-
-            // Agar lowId bor, lekin top/category yo'q bo'lsa, lowCategories dan to'ldiramiz
-            if (effectiveLowId && (!effectiveTopId || !effectiveCatId)) {
-              const low = lowCategories.find(
-                (l) => String(l.id) === String(effectiveLowId)
-              );
-              if (low) {
-                if (!effectiveTopId) effectiveTopId = low.topCategoryId ?? null;
-                if (!effectiveCatId) effectiveCatId = low.categoryId ?? null;
+              // localStorage’dan patientni olish
+              let userData = null;
+              try {
+                userData = JSON.parse(localStorage.getItem("userData"));
+              } catch (e) {
+                alert("User ma’lumot noto‘g‘ri!");
+                return;
               }
-            }
 
-            // Hali ham kerakli ID lar yo'q bo'lsa, foydalanuvchiga xabar beramiz
-            if (!effectiveLowId || !effectiveTopId || !effectiveCatId) {
-              alert(
-                "Xizmat kategoriyasi aniqlanmadi. Iltimos yuqori/katеgoriya/қуйи kategoriya ni to'liq tanlang."
-              );
-              return;
-            }
-
-            // "2025-11-26T14:00:00" format qilish
-            const formatTime = (d, t) => {
-              const [h, m] = t.split(":");
-              return `${d}T${h.padStart(2, "0")}:${m.padStart(2, "0")}:00`;
-            };
-
-            const startTime = formatTime(date, selectedTime);
-
-            const finishedTime = (() => {
-              const [h, m] = selectedTime.split(":").map(Number);
-              const dt = new Date(`${date}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00`);
-              dt.setMinutes(dt.getMinutes() + treatTime);
-              return dt.toISOString().slice(0, 19);
-            })();
-
-            const payload = {
-              patientId: realPatientId,
-              doctorId: selectedDoctor.id,
-              lowCategoryId: Number(effectiveLowId),
-              topCategoryId: Number(effectiveTopId),
-              categoryId: Number(effectiveCatId),
-              bookType: "TG",
-
-              status: 0,
-              statusPayment: 0,
-
-              description: "",
-              paymentType: "cash",
-              price: price,
-
-              startTime: startTime,
-              bookingTime: null,
-              finishedTime: finishedTime,
-              realFinishedTime: null,
-
-              notes: ""
-            };
-
-            try {
-              const res = await api.post("/api/booking/save", payload);
-
-              if (res.data?.resultCode === 0) {
-                navigate("/telegram/booking/accept", {
-                  state: {
-                    booking: res.data.data,
-                    doctor: selectedDoctor,
-                    date,
-                    time: selectedTime,
-                    price,
-                  },
-                });
-
-              } else {
-                alert("Xatolik: " + (res.data?.resultNote || "Bron saqlanmadi"));
+              if (!userData?.id) {
+                alert("User aniqlanmadi! Qayta login qiling.");
+                return;
               }
-            } catch (e) {
-              console.error(e);
-              alert("Server xatosi!");
-            }
-          }}
+
+              const realPatientId = userData.id; // 👈 ASOSIY JOY
+
+              const date = selectedDay?.value || selectedDate;
+              const treatTime =
+                selectedDoctor?.treatTime != null ? selectedDoctor.treatTime : 20;
+              const price = selectedDoctor?.price1 != null ? selectedDoctor.price1 : 0;
+
+              // Kategoriya ID larini ishonchli shakllantirish
+              let effectiveLowId = lowId;
+              let effectiveTopId = topId;
+              let effectiveCatId = catId;
+
+              // Agar lowId bo'sh bo'lsa, doktordan olishga harakat qilamiz
+              if (!effectiveLowId && selectedDoctor.lowCategoryId) {
+                effectiveLowId = selectedDoctor.lowCategoryId;
+              }
+
+              // Agar lowId bor, lekin top/category yo'q bo'lsa, lowCategories dan to'ldiramiz
+              if (effectiveLowId && (!effectiveTopId || !effectiveCatId)) {
+                const low = lowCategories.find(
+                  (l) => String(l.id) === String(effectiveLowId)
+                );
+                if (low) {
+                  if (!effectiveTopId) effectiveTopId = low.topCategoryId ?? null;
+                  if (!effectiveCatId) effectiveCatId = low.categoryId ?? null;
+                }
+              }
+
+              // Hali ham kerakli ID lar yo'q bo'lsa, foydalanuvchiga xabar beramiz
+              if (!effectiveLowId || !effectiveTopId || !effectiveCatId) {
+                alert(
+                  "Xizmat kategoriyasi aniqlanmadi. Iltimos yuqori/katеgoriya/қуйи kategoriya ni to'liq tanlang."
+                );
+                return;
+              }
+
+              // "2025-11-26T14:00:00" format qilish
+              const formatTime = (d, t) => {
+                const [h, m] = t.split(":");
+                return `${d}T${h.padStart(2, "0")}:${m.padStart(2, "0")}:00`;
+              };
+
+              const startTime = formatTime(date, selectedTime);
+
+              const finishedTime = (() => {
+                const [h, m] = selectedTime.split(":").map(Number);
+                const dt = new Date(`${date}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00`);
+                dt.setMinutes(dt.getMinutes() + treatTime);
+                return dt.toISOString().slice(0, 19);
+              })();
+
+              const payload = {
+                patientId: realPatientId,
+                doctorId: selectedDoctor.id,
+                lowCategoryId: Number(effectiveLowId),
+                topCategoryId: Number(effectiveTopId),
+                categoryId: Number(effectiveCatId),
+                bookType: "TG",
+
+                status: 0,
+                statusPayment: 0,
+
+                description: "",
+                paymentType: "cash",
+                price: price,
+
+                startTime: startTime,
+                bookingTime: null,
+                finishedTime: finishedTime,
+                realFinishedTime: null,
+
+                notes: ""
+              };
+
+              try {
+                const res = await api.post("/api/booking/save", payload);
+
+                if (res.data?.resultCode === 0) {
+                  navigate("/telegram/booking/accept", {
+                    state: {
+                      booking: res.data.data,
+                      doctor: selectedDoctor,
+                      date,
+                      time: selectedTime,
+                      price,
+                    },
+                  });
+
+                } else {
+                  alert("Xatolik: " + (res.data?.resultNote || "Bron saqlanmadi"));
+                }
+              } catch (e) {
+                console.error(e);
+                alert("Server xatosi!");
+              }
+            }}
 
 
-          startIcon={<CreditCardRoundedIcon />}
-          sx={{
-            maxWidth: 540,
-            borderRadius: 2,
-            py: 0.8,
-            fontWeight: 700,
-            background: "linear-gradient(120deg,#2e5bff,#0d6efd)",
-            boxShadow: "0 18px 36px rgba(37,99,235,0.40)",
-          }}
-        >
-          {copy.button}
-        </Button>
-        */}
+            startIcon={<CreditCardRoundedIcon />}
+            sx={{
+              maxWidth: 540,
+              borderRadius: 2,
+              py: 0.8,
+              fontWeight: 700,
+              background: "linear-gradient(120deg,#2e5bff,#0d6efd)",
+              boxShadow: "0 18px 36px rgba(37,99,235,0.40)",
+            }}
+          >
+            {copy.button}
+          </Button>
+        )}
       </Box>
     </Page>
   );

@@ -38,6 +38,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class BookingService {
@@ -473,6 +474,15 @@ public class BookingService {
         // 3. Update status to 4 (Klininkada) if it's currently 0 or 3
         if (status == 0 || status == 3) {
             booking.setStatus(4);
+
+            // If this is an online booking (orderNumber == 999), assign a real order number
+            // now
+            // This covers cases where they go straight to status 4 without passing through
+            // 3
+            if (booking.getOrderNumber() != null && booking.getOrderNumber() == 999) {
+                assignNextOrderNumber(booking);
+            }
+
             booking = bookingRepository.save(booking);
             publishBookingChange("BOOKING_UPDATED", booking.getId());
         }
@@ -522,6 +532,12 @@ public class BookingService {
             }
             booking.setStatus(3);
             booking.setArrivedTime(LocalDateTime.now());
+
+            // If this is an online booking (orderNumber == 999), assign a real order number
+            // now
+            if (booking.getOrderNumber() != null && booking.getOrderNumber() == 999) {
+                assignNextOrderNumber(booking);
+            }
         } else {
             // Other statuses (including 3 - arrived) cannot be toggled back
             throw new IllegalStateException("INVALID_STATUS_FOR_TOGGLE");
@@ -629,30 +645,11 @@ public class BookingService {
                 // Laboratory services always get order number 1 (No queue)
                 booking.setOrderNumber(1);
             } else {
-                String bookType = booking.getBookType();
-                if (bookType != null && bookType.equalsIgnoreCase("TG")) {
+                if (booking.getBookType() != null && booking.getBookType().equalsIgnoreCase("TG")) {
                     // Online bookings get 999
                     booking.setOrderNumber(999);
                 } else {
-                    // Walk-in bookings get sequential number
-                    LocalDateTime referenceTime = booking.getStartTime();
-                    if (referenceTime == null) {
-                        if (booking.getInsTime() != null) {
-                            referenceTime = booking.getInsTime().toInstant()
-                                    .atZone(java.time.ZoneId.systemDefault())
-                                    .toLocalDateTime();
-                        } else {
-                            referenceTime = LocalDateTime.now();
-                        }
-                    }
-
-                    if (referenceTime != null) {
-                        java.time.LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
-                        // Count active bookings for this doctor today with an EARLIER start time
-                        long earlierCount = bookingRepository.countByDoctorIdAndStatusNotAndStartTimeBetween(
-                                booking.getDoctorId(), 2, startOfDay, referenceTime); // status 2 is cancelled
-                        booking.setOrderNumber((int) (earlierCount + 1));
-                    }
+                    assignNextOrderNumber(booking);
                 }
             }
         }
@@ -827,6 +824,146 @@ public class BookingService {
         }
     }
 
+    /**
+     * Finds the next available time slot for a walk-in patient.
+     * Skips over existing bookings (including future online bookings).
+     */
+    private LocalDateTime findNextAvailableSlot(String doctorId, LocalDateTime referenceTime) {
+        LocalDate date = referenceTime.toLocalDate();
+        LocalDateTime startOfDay = date.atStartOfDay();
+        LocalDateTime endOfDay = date.plusDays(1).atStartOfDay();
+
+        // Get all active bookings for the day, sorted by start time
+        List<Booking> dailyBookings = bookingRepository.findActiveByDoctorAndDate(doctorId, startOfDay, endOfDay);
+        // Sort in memory to be safe or rely on query order
+        dailyBookings.sort(java.util.Comparator.comparing(Booking::getStartTime));
+
+        // Start looking from MAX(NOW, referenceTime)
+        // Usually referenceTime is NOW for walk-ins.
+        // Round up to next 5 minutes to be clean? Or just use exact time?
+        // Let's use exact time but maybe align to minutes.
+        LocalDateTime candidateStats = referenceTime;
+        if (candidateStats.isBefore(LocalDateTime.now())) {
+            candidateStats = LocalDateTime.now();
+        }
+
+        // Default treatment time (gap needed)
+        long treatTimeMinutes = 15; // default, ideally fetch from doctor config
+
+        // We need to find a slot [candidate, candidate + treatTime] that doesn't
+        // overlap with any booking
+        boolean found = false;
+
+        while (!found) {
+            boolean collision = false;
+            LocalDateTime candidateEnd = candidateStats.plusMinutes(treatTimeMinutes);
+
+            // Check collision with any existing booking
+            for (Booking b : dailyBookings) {
+                if (b.getStartTime() == null)
+                    continue;
+
+                LocalDateTime bStart = b.getStartTime();
+                LocalDateTime bEnd = b.getFinishedTime();
+
+                // If bEnd is missing, estimate it
+                if (bEnd == null) {
+                    bEnd = bStart.plusMinutes(treatTimeMinutes);
+                }
+
+                // Check overlap: (StartA < EndB) and (EndA > StartB)
+                if (candidateStats.isBefore(bEnd) && candidateEnd.isAfter(bStart)) {
+                    // Collision!
+                    // Move candidate to end of this booking
+                    candidateStats = bEnd;
+                    // Add a small buffer? (e.g. 1 min clean up). Let's stick to strict time for
+                    // now.
+                    collision = true;
+                    break; // Restart check with new candidate
+                }
+            }
+
+            if (!collision) {
+                found = true;
+            } else {
+                // Should also check if we went past end of day?
+                if (candidateStats.isAfter(endOfDay)) {
+                    // Fallback: just return end of last booking or NOW?
+                    // If full, maybe just return the candidate (will overlap).
+                    // But requirement is to reserve slots.
+                    // For now, let's assume valid slot found or push to late.
+                    found = true;
+                }
+            }
+        }
+
+        return candidateStats;
+    }
+
+    /**
+     * Assigns the next sequential order number for a doctor on a specific day.
+     * Uses intelligent counting: Rank based on startTime.
+     */
+    private synchronized void assignNextOrderNumber(Booking booking) {
+        LocalDateTime referenceTime = booking.getStartTime();
+
+        // If start time is missing (walk-in), calculate next available slot
+        if (referenceTime == null) {
+            LocalDateTime now = LocalDateTime.now();
+            referenceTime = findNextAvailableSlot(booking.getDoctorId(), now);
+            booking.setStartTime(referenceTime);
+        }
+
+        if (referenceTime != null) {
+            java.time.LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
+            java.time.LocalDateTime endOfDay = referenceTime.toLocalDate().plusDays(1).atStartOfDay();
+
+            // Fetch all active bookings for the day
+            List<Booking> dailyBookings = bookingRepository.findActiveByDoctorAndDate(
+                    booking.getDoctorId(), startOfDay, endOfDay);
+
+            // Determine insTime for the current booking
+            if (booking.getInsTime() == null) {
+                booking.setInsTime(new java.util.Date());
+            }
+            Date currentInsTime = booking.getInsTime();
+
+            // Count rank: how many bookings are strictly BEFORE this one?
+            // Criteria:
+            // 1. startTime < current.startTime
+            // 2. startTime == current.startTime AND insTime < current.insTime
+
+            long rank = 0;
+            for (Booking b : dailyBookings) {
+                if (b.getStartTime() == null)
+                    continue;
+
+                if (b.getStartTime().isBefore(referenceTime)) {
+                    rank++;
+                } else if (b.getStartTime().equals(referenceTime)) {
+                    // Start times equal: resolve by insTime
+                    Date bInsTime = b.getInsTime();
+                    // If DB booking has no insTime (legacy), treat as "earlier" (smaller)
+                    if (bInsTime == null) {
+                        rank++;
+                    } else {
+                        // If b.insTime < current.insTime -> rank++
+                        if (bInsTime.before(currentInsTime)) {
+                            rank++;
+                        } else {
+                            // If insTime is same (unlikely) -> arbitrary tie break?
+                            // But since 'booking' is new (not in DB), and 'b' is in DB,
+                            // usually b was created earlier if times are same?
+                            // Let's assume strict inequality for now.
+                        }
+                    }
+                }
+            }
+
+            booking.setOrderNumber((int) rank + 1);
+        }
+    }
+
     private void saveBookingServiceItems(Booking booking, List<BookingServiceItem> items) {
         if (items == null || items.isEmpty()) {
             // If no service items provided (e.g. online booking), create a default one
@@ -875,6 +1012,9 @@ public class BookingService {
                     }
                 });
             }
+
+            // ESA-FIX: Ensure isDeleted flag is copied
+            entity.setDeleted(item.getIsDeleted());
 
             bookingServiceItemRepository.save(entity);
         }
@@ -1026,7 +1166,10 @@ public class BookingService {
         bookingData.put("categories", categories);
 
         // Service items (child rows)
-        List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findByBookingId(booking.getId());
+        // Service items (child rows)
+        // ESA-FIX: Use findAllByBookingId to include deleted items (isDeleted=1) for
+        // history/audit
+        List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findAllByBookingId(booking.getId());
         bookingData.put("serviceItems", serviceItems);
 
         // Doctor information
@@ -1162,67 +1305,156 @@ public class BookingService {
     }
 
     @CacheEvict(value = "timeSlots", allEntries = true)
+    @Transactional
     public Map<String, Object> updateBooking(String id, Booking bookingDetails) {
-        Optional<Booking> optionalBooking = bookingRepository.findActiveById(id);
-        if (optionalBooking.isPresent()) {
-            Booking booking = optionalBooking.get();
+        // Find existing booking
+        Booking existingBooking = bookingRepository.findActiveById(id).orElse(null);
+        if (existingBooking == null)
+            return null;
 
-            // Store old values to check if they changed (doctor/time for conflict
-            // cancellation)
-            String oldDoctorId = booking.getDoctorId();
-            LocalDateTime oldStartTime = booking.getStartTime();
+        // 1. Soft Delete Existing Booking
+        existingBooking.setDeleted(1);
+        existingBooking.setDescription("Xizmat turi o'zgargani munosabati bilan o'chirildi");
+        bookingRepository.save(existingBooking);
 
-            booking.setPatientId(bookingDetails.getPatientId());
-            booking.setDoctorId(bookingDetails.getDoctorId());
-            booking.setLowCategoryId(bookingDetails.getLowCategoryId());
-            booking.setTopCategoryId(bookingDetails.getTopCategoryId());
-            booking.setCategoryId(bookingDetails.getCategoryId());
-            booking.setBookType(bookingDetails.getBookType());
-            // status va status_payment — edit da o'zgartirilmaydi, mavjud qiymat saqlanadi
-            booking.setDescription(bookingDetails.getDescription());
-            if (bookingDetails.getServiceItems() != null && !bookingDetails.getServiceItems().isEmpty()) {
-                booking.setPrice(calculateServiceItemsTotal(bookingDetails.getServiceItems()));
-            } else {
-                booking.setPrice(bookingDetails.getPrice());
-            }
-            booking.setStartTime(bookingDetails.getStartTime());
-            booking.setFinishedTime(bookingDetails.getFinishedTime());
-            booking.setNotes(bookingDetails.getNotes());
-            booking.setPartnerId(bookingDetails.getPartnerId());
-            if (bookingDetails.getPaymentType() != null) {
-                booking.setPaymentType(bookingDetails.getPaymentType());
-            }
-            if (bookingDetails.getPaymmentType() != null) {
-                booking.setPaymmentType(bookingDetails.getPaymmentType());
-            }
-            if (bookingDetails.getPriceCash() != null) {
-                booking.setPriceCash(bookingDetails.getPriceCash());
-            }
-            if (bookingDetails.getPriceCard() != null) {
-                booking.setPriceCard(bookingDetails.getPriceCard());
-            }
-            if (bookingDetails.getUpdUser() != null) {
-                booking.setUpdUser(bookingDetails.getUpdUser());
-            }
-            Booking updated = bookingRepository.save(booking);
-
-            // Update service items if present in bookingDetails
-            if (bookingDetails.getServiceItems() != null) {
-                replaceBookingServiceItems(updated, bookingDetails.getServiceItems());
-            }
-
-            // Doctor yoki startTime o'zgarganda conflicting unpaid bronlarni bekor qilish
-            // (status/statusPayment edit da o'zgartirilmaydi)
-            boolean doctorOrTimeChanged = (oldDoctorId != null && !oldDoctorId.equals(updated.getDoctorId())) ||
-                    (oldStartTime != null && updated.getStartTime() != null &&
-                            !oldStartTime.equals(updated.getStartTime()));
-            if (doctorOrTimeChanged && updated.getStatusPayment() != null && updated.getStatusPayment() == 1) {
-                cancelConflictingUnpaidBookings(updated.getDoctorId(), updated.getStartTime(), updated.getId());
-            }
-            publishBookingChange("BOOKING_UPDATED", updated.getId());
-            return createEnhancedBookingResponse(updated);
+        // Soft delete existing service items logic (optional, but good for consistency)
+        List<BookingServiceItem> oldItems = bookingServiceItemRepository.findByBookingId(existingBooking.getId());
+        for (BookingServiceItem item : oldItems) {
+            item.setDeleted(1);
+            bookingServiceItemRepository.save(item);
         }
-        return null;
+
+        // 2. Create New Booking (Clone)
+        Booking newBooking = new Booking();
+
+        // Copy fields from existing booking as base, override with bookingDetails if
+        // present
+        newBooking.setPatientId(
+                bookingDetails.getPatientId() != null ? bookingDetails.getPatientId() : existingBooking.getPatientId());
+        newBooking.setDoctorId(
+                bookingDetails.getDoctorId() != null ? bookingDetails.getDoctorId() : existingBooking.getDoctorId());
+        newBooking.setLowCategoryId(bookingDetails.getLowCategoryId() != null ? bookingDetails.getLowCategoryId()
+                : existingBooking.getLowCategoryId());
+        newBooking.setTopCategoryId(bookingDetails.getTopCategoryId() != null ? bookingDetails.getTopCategoryId()
+                : existingBooking.getTopCategoryId());
+        newBooking.setCategoryId(bookingDetails.getCategoryId() != null ? bookingDetails.getCategoryId()
+                : existingBooking.getCategoryId());
+        newBooking.setBookType(
+                bookingDetails.getBookType() != null ? bookingDetails.getBookType() : existingBooking.getBookType());
+        newBooking.setDescription(bookingDetails.getDescription() != null ? bookingDetails.getDescription()
+                : existingBooking.getDescription());
+        newBooking.setNotes(bookingDetails.getNotes() != null ? bookingDetails.getNotes() : existingBooking.getNotes());
+        newBooking.setPartnerId(
+                bookingDetails.getPartnerId() != null ? bookingDetails.getPartnerId() : existingBooking.getPartnerId());
+        newBooking.setStartTime(
+                bookingDetails.getStartTime() != null ? bookingDetails.getStartTime() : existingBooking.getStartTime());
+        newBooking.setFinishedTime(bookingDetails.getFinishedTime() != null ? bookingDetails.getFinishedTime()
+                : existingBooking.getFinishedTime());
+
+        // Preserve fields that shouldn't change
+        newBooking.setOrderNumber(existingBooking.getOrderNumber());
+        newBooking.setInsUser(existingBooking.getInsUser());
+
+        // Update User
+        newBooking.setUpdUser(
+                bookingDetails.getUpdUser() != null ? bookingDetails.getUpdUser() : existingBooking.getUpdUser());
+
+        // Copy Statuses
+        newBooking.setStatus(
+                bookingDetails.getStatus() != null ? bookingDetails.getStatus() : existingBooking.getStatus());
+        newBooking.setStatusPayment(bookingDetails.getStatusPayment() != null ? bookingDetails.getStatusPayment()
+                : existingBooking.getStatusPayment());
+        newBooking.setPaymentType(bookingDetails.getPaymentType() != null ? bookingDetails.getPaymentType()
+                : existingBooking.getPaymentType());
+        newBooking.setPaymmentType(bookingDetails.getPaymmentType() != null ? bookingDetails.getPaymmentType()
+                : existingBooking.getPaymmentType());
+
+        // Copy Prices
+        newBooking.setPriceCash(
+                bookingDetails.getPriceCash() != null ? bookingDetails.getPriceCash() : existingBooking.getPriceCash());
+        newBooking.setPriceCard(
+                bookingDetails.getPriceCard() != null ? bookingDetails.getPriceCard() : existingBooking.getPriceCard());
+        newBooking.setPriceElectron(bookingDetails.getPriceElectron() != null ? bookingDetails.getPriceElectron()
+                : existingBooking.getPriceElectron());
+
+        // 3. Handle Service Items
+        List<BookingServiceItem> newServiceItems = new ArrayList<>();
+        int calculatedTotal = 0;
+
+        if (bookingDetails.getServiceItems() != null) {
+            for (BookingServiceItem itemDTO : bookingDetails.getServiceItems()) {
+                BookingServiceItem newItem = new BookingServiceItem();
+                // Reset ID to let generator create new UUID
+                newItem.setId(null);
+
+                newItem.setBooking(newBooking);
+                newItem.setDoctorId(itemDTO.getDoctorId() != null ? itemDTO.getDoctorId() : newBooking.getDoctorId());
+                // Remove invalid setPatientId call
+
+                newItem.setPartnerId(itemDTO.getPartnerId());
+                newItem.setTopCategoryId(itemDTO.getTopCategoryId());
+                newItem.setCategoryId(itemDTO.getCategoryId());
+                newItem.setLowCategoryId(itemDTO.getLowCategoryId());
+                newItem.setPrice(itemDTO.getPrice());
+                newItem.setPrice(itemDTO.getPrice());
+
+                // For PAID bookings, force synchronization of time with the original booking
+                // to preserve exact seconds (e.g. 10:00:25) as requested.
+                if (existingBooking.getStatusPayment() != null && existingBooking.getStatusPayment() == 1) {
+                    newItem.setStartTime(existingBooking.getStartTime());
+                    newItem.setFinishTime(existingBooking.getFinishedTime());
+                } else {
+                    newItem.setStartTime(itemDTO.getStartTime());
+                    newItem.setFinishTime(itemDTO.getFinishTime());
+                }
+
+                // IMPORTANT: Carry over the isDeleted flag
+                // Frontend Logic: Deleted items -> isDeleted=1. Active -> isDeleted=0 (or
+                // default)
+                newItem.setDeleted(itemDTO.getIsDeleted());
+
+                newServiceItems.add(newItem);
+
+                // Calculate Total Price (Active items only)
+                if (newItem.getIsDeleted() == 0) {
+                    calculatedTotal += (newItem.getPrice() != null ? newItem.getPrice() : 0);
+                }
+            }
+        }
+
+        newBooking.setServiceItems(newServiceItems);
+
+        // Set Total Price
+        // If items exist, use calculated total. Otherwise use provided price.
+        if (bookingDetails.getServiceItems() != null && !bookingDetails.getServiceItems().isEmpty()) {
+            newBooking.setPrice(calculatedTotal);
+        } else {
+            newBooking.setPrice(
+                    bookingDetails.getPrice() != null ? bookingDetails.getPrice() : existingBooking.getPrice());
+        }
+
+        // Always reset paid amounts to 0 for Reissue (new Booking = Adjustment
+        // invoice/refund)
+        if (existingBooking.getStatusPayment() != null && existingBooking.getStatusPayment() == 1) {
+            newBooking.setPriceCash(0);
+            newBooking.setPriceCard(0);
+            newBooking.setPriceElectron(0);
+        }
+
+        // Save New Booking
+        Booking savedNewBooking = bookingRepository.save(newBooking);
+
+        // ESA-FIX: Explicitly save service items because Booking.serviceItems is
+        // @Transient
+        saveBookingServiceItems(savedNewBooking, newServiceItems);
+
+        // Publish events
+        publishBookingChange("BOOKING_DELETED", existingBooking.getId());
+        publishBookingChange("BOOKING_UPDATED", savedNewBooking.getId()); // Use UPDATED for new booking so UI refreshes
+                                                                          // simply? Or CREATED? UPDATED is fine as it's
+                                                                          // an edit action.
+
+        return createEnhancedBookingResponse(savedNewBooking);
     }
 
     @CacheEvict(value = "timeSlots", allEntries = true)

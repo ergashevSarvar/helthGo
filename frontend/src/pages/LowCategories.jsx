@@ -244,20 +244,22 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
             hasErrors = true;
         }
 
-        if (!formData.price2 || formData.price2 === '' || parseInt(formData.price2) <= 0) {
-            newErrors.price2 = t('low_category_price2_required');
-            hasErrors = true;
-        }
+        // Allow price2 to be 0 or empty (optional)
+        // if (!formData.price2 || formData.price2 === '' || parseInt(formData.price2) <= 0) {
+        //     newErrors.price2 = t('low_category_price2_required');
+        //     hasErrors = true;
+        // }
 
         if (!formData.treatTime || formData.treatTime === '' || parseInt(formData.treatTime) <= 0) {
             newErrors.treatTime = t('low_category_treat_time_required');
             hasErrors = true;
         }
 
-        if (!formData.breakTime || formData.breakTime === '' || parseInt(formData.breakTime) <= 0) {
-            newErrors.breakTime = t('low_category_break_time_required');
-            hasErrors = true;
-        }
+        // Allow breakTime to be 0 (optional)
+        // if (!formData.breakTime || formData.breakTime === '' || parseInt(formData.breakTime) <= 0) {
+        //     newErrors.breakTime = t('low_category_break_time_required');
+        //     hasErrors = true;
+        // }
 
         // Error state'ni yangilash
         setErrors(newErrors);

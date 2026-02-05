@@ -2,6 +2,7 @@ package uz.education.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import uz.education.entity.Booking;
 
@@ -118,4 +119,21 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
                      java.time.LocalDateTime endOfDay);
 
        boolean existsByUnicodAndInsTimeBetween(String unicod, Date startTime, Date endTime);
+
+       @Query("SELECT COALESCE(MAX(b.orderNumber), 0) FROM Booking b WHERE b.doctorId = :doctorId AND b.status != 2 AND b.startTime >= :startOfDay AND b.startTime < :endOfDay AND b.isDeleted = 0 AND b.orderNumber < 999")
+       Integer findMaxOrderNumberForDoctorAndDate(@Param("doctorId") String doctorId,
+                     @Param("startOfDay") java.time.LocalDateTime startOfDay,
+                     @Param("endOfDay") java.time.LocalDateTime endOfDay);
+
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = :doctorId AND b.isDeleted = 0 AND b.startTime >= :startOfDay AND b.startTime < :endOfDay AND (b.startTime < :targetTime OR (b.startTime = :targetTime AND b.insTime < :targetInsTime))")
+       long countActiveForOrderNumber(@Param("doctorId") String doctorId,
+                     @Param("startOfDay") java.time.LocalDateTime startOfDay,
+                     @Param("endOfDay") java.time.LocalDateTime endOfDay,
+                     @Param("targetTime") java.time.LocalDateTime targetTime,
+                     @Param("targetInsTime") java.util.Date targetInsTime);
+
+       @Query("SELECT b FROM Booking b WHERE b.doctorId = :doctorId AND b.isDeleted = 0 AND b.startTime >= :startOfDay AND b.startTime < :endOfDay ORDER BY b.startTime ASC")
+       List<Booking> findActiveByDoctorAndDate(@Param("doctorId") String doctorId,
+                     @Param("startOfDay") java.time.LocalDateTime startOfDay,
+                     @Param("endOfDay") java.time.LocalDateTime endOfDay);
 }
