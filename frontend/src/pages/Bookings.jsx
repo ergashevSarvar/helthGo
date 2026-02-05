@@ -2352,18 +2352,19 @@ export default function Bookings() {
             }
 
             // Validate Mixed Payment Total
+            // Validate Mixed Payment Total
+            // Calculate total expected price from selected services (Global for function)
+            let totalExpected = 0;
+            if (selectedServiceRows.length > 0) {
+                totalExpected = selectedServiceRows
+                    .filter(row => !row.isDeleted) // Exclude deleted from total
+                    .reduce((sum, row) => sum + (row.price || 0), 0);
+            } else {
+                totalExpected = formData.price || 0;
+            }
+
             if (formData.paymentMethod === 'mixed') {
                 const totalEntered = (parseInt(formData.priceCash) || 0) + (parseInt(formData.priceCard) || 0) + (parseInt(formData.priceElectronic) || 0);
-
-                // Calculate total expected price from selected services
-                let totalExpected = 0;
-                if (selectedServiceRows.length > 0) {
-                    totalExpected = selectedServiceRows
-                        .filter(row => !row.isDeleted) // Exclude deleted from total
-                        .reduce((sum, row) => sum + (row.price || 0), 0);
-                } else {
-                    totalExpected = formData.price || 0;
-                }
 
                 if (totalEntered !== totalExpected) {
                     toast.error(t('mixed_payment_mismatch', { total: totalExpected, entered: totalEntered }));
