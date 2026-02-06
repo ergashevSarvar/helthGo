@@ -64,8 +64,8 @@ const PgAdmin = () => {
         setLoading(true);
         try {
             const requestBody = {
-                dateFrom: dateFrom ? `${dateFrom} 00:00:00` : null,
-                dateTo: dateTo ? `${dateTo} 23:59:59` : null
+                dateFrom: dateFrom || null,
+                dateTo: dateTo || null
             };
 
             const response = await api.post('/api/booking/getRaw', requestBody);

@@ -160,9 +160,10 @@ public class BookingController {
             }
 
             // Fetch raw entities (including deleted)
-            List<Booking> rawBookings = bookingService.getRawBookingsByDateRange(
-                    java.sql.Date.valueOf(request.getDateFrom()),
-                    java.sql.Date.valueOf(request.getDateTo()));
+            java.util.Date start = java.sql.Timestamp.valueOf(request.getDateFrom().atStartOfDay());
+            java.util.Date end = java.sql.Timestamp.valueOf(request.getDateTo().atTime(23, 59, 59));
+
+            List<Booking> rawBookings = bookingService.getRawBookingsByDateRange(start, end);
 
             return ResponseEntity.ok(ApiResponse.success(rawBookings, "Raw data muvaffaqiyatli olindi"));
         } catch (Exception e) {
