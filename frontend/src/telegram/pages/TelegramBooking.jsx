@@ -588,6 +588,10 @@ export default function TelegramBooking() {
           setSelectedDate(activeDateKey);
         }
 
+        const dayDoctorsRaw =
+          (activeDateKey && Array.isArray(data[activeDateKey]) && data[activeDateKey]) ||
+          [];
+
         const normalized = dayDoctorsRaw.map((entry) => ({
           id: entry.doctorId,
           doctorId: entry.doctorId,

@@ -266,6 +266,19 @@ export default function Bookings() {
     const [bookings, setBookings] = useState([]);
     const [filteredBookings, setFilteredBookings] = useState([]);
 
+    // Derived patients list from enriched bookings to avoid loading all users
+    const patients = useMemo(() => {
+        const list = [];
+        const seen = new Set();
+        bookings.forEach(b => {
+            if (b.patient && b.patient.id && !seen.has(b.patient.id)) {
+                list.push(b.patient);
+                seen.add(b.patient.id);
+            }
+        });
+        return list;
+    }, [bookings]);
+
     // FETCH DOCTORS with React Query
     const { data: doctors = [] } = useQuery({
         queryKey: ['doctors', userData?.userType, userData?.id],
@@ -5431,7 +5444,7 @@ export default function Bookings() {
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_birth_date')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
-                                                    const p = patients.find(u => u.id === checkBooking.patientId);
+                                                    const p = checkBooking.patient || (patients && patients.find(u => u.id === checkBooking.patientId));
                                                     const dob = p?.birthDate || p?.birth_date || p?.birthdate;
                                                     if (!dob) return '---';
                                                     return safeDateToISOString(dob, 'date').split('-').reverse().join('.');
