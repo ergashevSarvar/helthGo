@@ -264,7 +264,6 @@ export default function TelegramProfile() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!validate()) {
-            toast.warn(lang === 'uz' ? 'Илтимос, барча майдонларни тўлдиринг' : 'Пожалуйста, заполните все поля');
             return;
         }
 
@@ -452,7 +451,7 @@ export default function TelegramProfile() {
                 </Box>
             </form>
 
-            <ToastContainer position="top-center" autoClose={2000} hideProgressBar />
+            <ToastContainer position="bottom-center" autoClose={2000} hideProgressBar />
         </Page>
     );
 }
