@@ -666,6 +666,8 @@ export default function Reports() {
                         bookingsData = bookingsData.filter(booking => booking.paymmentType === 'card');
                     } else if (paymentTypeFilter === 'payme') {
                         bookingsData = bookingsData.filter(booking => booking.paymmentType === 'payme');
+                    } else if (paymentTypeFilter === 'mixed') {
+                        bookingsData = bookingsData.filter(booking => booking.paymmentType === 'mixed');
                     }
                 }
 
@@ -2219,6 +2221,7 @@ export default function Reports() {
                                                     <MenuItem value="naqd">{'Нақд'}</MenuItem>
                                                     <MenuItem value="terminal">{'Терминал (Банк картаси)'}</MenuItem>
                                                     <MenuItem value="payme">{'Электрон (Payme)'}</MenuItem>
+                                                    <MenuItem value="mixed">{'Аралаш'}</MenuItem>
                                                 </Select>
                                             </FormControl>
 
@@ -2859,6 +2862,9 @@ export default function Reports() {
                                                 category: categoryName,
                                                 lowCategory: lowCategoryName,
                                                 summa: booking.price || 0,
+                                                priceCash: booking.priceCash || 0,
+                                                priceCard: booking.priceCard || 0,
+                                                priceElectron: booking.priceElectron || 0,
                                                 doctor: doctorName,
                                                 partner: partnerName,
                                                 partnerShare: partnerShare,
@@ -3000,6 +3006,69 @@ export default function Reports() {
                                                             textAlign: 'right',
                                                             width: '100%',
                                                             fontSize: '0.8125rem', // 13px
+                                                        }}>
+                                                            {new Intl.NumberFormat('uz-UZ').format(params.value)}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'priceCash',
+                                                headerName: t('price_cash') || 'Нақд',
+                                                width: 120,
+                                                headerAlign: 'right',
+                                                align: 'right',
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem',
+                                                            fontWeight: 500
+                                                        }}>
+                                                            {new Intl.NumberFormat('uz-UZ').format(params.value)}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'priceCard',
+                                                headerName: t('price_card') || 'Терминал',
+                                                width: 120,
+                                                headerAlign: 'right',
+                                                align: 'right',
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem',
+                                                            fontWeight: 500
+                                                        }}>
+                                                            {new Intl.NumberFormat('uz-UZ').format(params.value)}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'priceElectron',
+                                                headerName: t('price_electron') || 'Электрон',
+                                                width: 120,
+                                                headerAlign: 'right',
+                                                align: 'right',
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem',
+                                                            fontWeight: 500
                                                         }}>
                                                             {new Intl.NumberFormat('uz-UZ').format(params.value)}
                                                         </Box>
