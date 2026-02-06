@@ -3222,6 +3222,103 @@ export default function Bookings() {
         return cols;
     }, [filteredBookings, paginationModel, showDeleted, isSuperAdmin, t, i18n.language, filters]);
 
+    // Excel Export Function
+    const handleExportExcel = async () => {
+        try {
+            const startDateTitle = safeDateToISOString(filters.dateFrom || new Date(), 'date');
+            const endDateTitle = safeDateToISOString(filters.dateTo || new Date(), 'date');
+            const workbook = new ExcelJS.Workbook();
+            const worksheet = workbook.addWorksheet('Bookings');
+
+            // Columns config
+            worksheet.columns = [
+                { header: '№', key: 'number', width: 5 },
+                { header: t('patient') || 'Bemor', key: 'patient', width: 25 },
+                { header: t('doctor') || 'Shifokor', key: 'doctor', width: 25 },
+                { header: 'Kategoriya', key: 'category', width: 20 },
+                { header: t('summa') || 'Summa', key: 'summa', width: 15 },
+                { header: t('filter_cash') || 'Naqd', key: 'priceCash', width: 15 },
+                { header: t('filter_card') || 'Terminal', key: 'priceCard', width: 15 },
+                { header: t('filter_electronic') || 'Elektron', key: 'priceElectron', width: 15 },
+                { header: 'Status', key: 'status', width: 15 },
+                { header: 'To\'lov', key: 'paymentStatus', width: 15 },
+                { header: 'Sana', key: 'date', width: 15 },
+            ];
+
+            // Style Header
+            const headerRow = worksheet.getRow(1);
+            headerRow.height = 30;
+            headerRow.eachCell((cell) => {
+                cell.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4472C4' } };
+                cell.alignment = { vertical: 'middle', horizontal: 'center' };
+                cell.border = {
+                    top: { style: 'thin' },
+                    left: { style: 'thin' },
+                    bottom: { style: 'thin' },
+                    right: { style: 'thin' }
+                };
+            });
+
+            // Add Data
+            filteredBookings.forEach((booking, index) => {
+                const statusMap = {
+                    0: t('booking_status_created'),
+                    1: t('booking_status_completed'),
+                    2: t('booking_status_cancelled'),
+                    3: t('booking_status_arrived'),
+                    4: 'Klinikada'
+                };
+                const paymentStatusMap = {
+                    0: t('booking_payment_pending'),
+                    1: t('booking_payment_paid')
+                };
+
+                const categoryName = booking.categories?.lowCategory?.[i18n.language === 'ru' ? 'nameRu' : 'nameUz'] || '';
+                const doctorName = getDoctorName(booking.doctorId);
+                const patientName = getPatientName(booking.patientId);
+
+                const row = worksheet.addRow({
+                    number: index + 1,
+                    patient: patientName,
+                    doctor: doctorName,
+                    category: categoryName,
+                    summa: booking.price || 0,
+                    priceCash: booking.priceCash || 0,
+                    priceCard: booking.priceCard || 0,
+                    priceElectron: booking.priceElectron || 0,
+                    status: statusMap[booking.status] || booking.status,
+                    paymentStatus: paymentStatusMap[booking.statusPayment] || booking.statusPayment,
+                    date: safeDateToISOString(booking.startTime, 'date')
+                });
+
+                // Style Data Row
+                row.alignment = { vertical: 'middle', horizontal: 'center' };
+                row.eachCell((cell) => {
+                    cell.border = {
+                        top: { style: 'thin' },
+                        left: { style: 'thin' },
+                        bottom: { style: 'thin' },
+                        right: { style: 'thin' }
+                    };
+                });
+                if (index % 2 === 0) {
+                    row.eachCell((cell) => {
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } };
+                    });
+                }
+            });
+
+            // Generate Buffer
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            saveAs(blob, `Bookings_${startDateTitle}_${endDateTitle}.xlsx`);
+        } catch (error) {
+            console.error('Export Error:', error);
+            toast.error(t('export_error') || 'Export xatolik');
+        }
+    };
+
     if (loading) {
         return (
             <ModernLayout
@@ -3464,28 +3561,7 @@ export default function Bookings() {
                                 </IconButton>
                             </Grid>
 
-                            {/* Excel Export Button */}
-                            <Grid item xs={6} sm={4} md={1}>
-                                <IconButton
-                                    onClick={handleExportExcel}
-                                    sx={{
-                                        backgroundColor: '#10b981', // Emerald green for Excel
-                                        color: '#fff',
-                                        width: 40,
-                                        height: 40,
-                                        borderRadius: '12px',
-                                        '&:hover': {
-                                            backgroundColor: '#059669',
-                                            transform: 'scale(1.05)',
-                                        },
-                                        transition: 'all 0.2s',
-                                        boxShadow: `0 4px 10px rgba(16, 185, 129, 0.4)`
-                                    }}
-                                    title="Export Excel"
-                                >
-                                    <FileDownloadRoundedIcon />
-                                </IconButton>
-                            </Grid>
+
 
                             {/* Search Button (Icon) */}
                             <Grid item xs={6} sm={4} md={1} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
