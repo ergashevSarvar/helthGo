@@ -1285,6 +1285,9 @@ export default function Reports() {
                     [t('categories') || 'Категориялар']: categoryName,
                     [t('low_categories') || 'Қуйи категориялар']: lowCategoryName,
                     [t('summa') || 'Сумма']: booking.price || 0,
+                    [t('price_cash') || 'Нақд']: booking.priceCash || 0,
+                    [t('price_card') || 'Терминал']: booking.priceCard || 0,
+                    [t('price_electron') || 'Электрон']: booking.priceElectron || 0,
                     [t('doctor') || 'Шифокор']: doctorName,
                     [t('partner') || 'Ҳамкор']: partnerName,
                     [t('partner_share') || 'Ҳамкор улуши']: partnerShare,
@@ -1310,6 +1313,9 @@ export default function Reports() {
                 { header: t('categories') || 'Категориялар', key: 'category', width: 25 },
                 { header: t('low_categories') || 'Қуйи категориялар', key: 'lowCategory', width: 25 },
                 { header: t('summa') || 'Сумма', key: 'summa', width: 18 },
+                { header: t('price_cash') || 'Нақд', key: 'priceCash', width: 15 },
+                { header: t('price_card') || 'Терминал', key: 'priceCard', width: 15 },
+                { header: t('price_electron') || 'Электрон', key: 'priceElectron', width: 15 },
                 { header: t('doctor') || 'Шифокор', key: 'doctor', width: 30 },
                 { header: t('partner') || 'Ҳамкор', key: 'partner', width: 30 },
                 { header: t('partner_share') || 'Ҳамкор улуши', key: 'partnerShare', width: 18 },
@@ -1360,6 +1366,9 @@ export default function Reports() {
                     category: row[t('categories') || 'Категориялар'] || '',
                     lowCategory: row[t('low_categories') || 'Қуйи категориялар'] || '',
                     summa: row[t('summa') || 'Сумма'] || 0,
+                    priceCash: row[t('price_cash') || 'Нақд'] || 0,
+                    priceCard: row[t('price_card') || 'Терминал'] || 0,
+                    priceElectron: row[t('price_electron') || 'Электрон'] || 0,
                     doctor: row[t('doctor') || 'Шифокор'] || '',
                     partner: row[t('partner') || 'Ҳамкор'] || '',
                     partnerShare: row[t('partner_share') || 'Ҳамкор улуши'] || 0,
@@ -1394,6 +1403,9 @@ export default function Reports() {
 
             // Add footer row with total sum
             const totalSum = allData.reduce((sum, row) => sum + (row[t('summa') || 'Сумма'] || 0), 0);
+            const totalCash = allData.reduce((sum, row) => sum + (row[t('price_cash') || 'Нақд'] || 0), 0);
+            const totalCard = allData.reduce((sum, row) => sum + (row[t('price_card') || 'Терминал'] || 0), 0);
+            const totalElectron = allData.reduce((sum, row) => sum + (row[t('price_electron') || 'Электрон'] || 0), 0);
             const totalPartnerShare = allData.reduce((sum, row) => sum + (row[t('partner_share') || 'Ҳамкор улуши'] || 0), 0);
 
             const totalRow = worksheet.addRow({
@@ -1405,6 +1417,9 @@ export default function Reports() {
                 category: '',
                 lowCategory: '',
                 summa: totalSum,
+                priceCash: totalCash,
+                priceCard: totalCard,
+                priceElectron: totalElectron,
                 doctor: '',
                 partner: '',
                 partnerShare: totalPartnerShare,
