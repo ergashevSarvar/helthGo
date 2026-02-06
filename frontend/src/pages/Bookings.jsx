@@ -36,6 +36,7 @@ import {
     FormControlLabel,
     FormLabel,
     Switch,
+    Tooltip,
 } from '@mui/material';
 import {
     DataGrid,
@@ -66,7 +67,13 @@ import {
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
+import ExcelJS from 'exceljs';
+import { saveAs } from 'file-saver';
+import FileDownloadRoundedIcon from '@mui/icons-material/FileDownloadRounded';
 import { QRCodeCanvas } from 'qrcode.react';
+import ExcelJS from 'exceljs';
+import { saveAs } from 'file-saver';
+import FileDownloadRoundedIcon from '@mui/icons-material/FileDownloadRounded';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import ModernLayout from '../components/ModernLayout';
@@ -2985,12 +2992,77 @@ export default function Bookings() {
                 minWidth: 100,
                 renderCell: (params) => {
                     const total = (params.row.priceCash || 0) + (params.row.priceCard || 0) + (params.row.priceElectron || 0);
-                    const displayPrice = total > 0 ? total : (params.value || 0);
-                    return (
-                        <Typography variant="body2" fontWeight="600">
+
+                    // Dynamic Price Display based on Filter
+                    const paymentFilter = (filters.paymentType || '').toLowerCase();
+                    let displayPrice = 0;
+
+                    if (paymentFilter === 'cash') {
+                        displayPrice = params.row.priceCash || 0;
+                    } else if (paymentFilter === 'card') {
+                        displayPrice = params.row.priceCard || 0;
+                    } else if (paymentFilter === 'payme' || paymentFilter === 'electronic') {
+                        displayPrice = params.row.priceElectron || 0;
+                    } else {
+                        // If no specific payment filter or 'all'/'mixed', show total (or fallback to params.value if simple)
+                        displayPrice = total > 0 ? total : (params.value || 0);
+                    }
+
+                    // Mixed Payment Styling and Tooltip
+                    // Check strict mixed type or implied mixed if multiple components > 0
+                    const isMixed = params.row.paymentType === 'mixed';
+
+                    const content = (
+                        <Typography variant="body2" fontWeight="600"
+                            sx={{
+                                width: '100%',
+                                height: '100%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                backgroundColor: isMixed ? '#FFF9C4' : 'transparent', // Light yellow for mixed
+                                color: 'inherit',
+                                borderRadius: '4px',
+                                padding: '0 8px'
+                            }}
+                        >
                             {displayPrice.toLocaleString()} {i18n.language === 'ru' ? 'сум' : 'so\'m'}
                         </Typography>
                     );
+
+                    if (isMixed) {
+                        return (
+                            <Tooltip
+                                title={
+                                    <Box sx={{ textAlign: 'left', p: 0.5 }}>
+                                        <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                                            <span>{t('filter_cash') || 'Naqd'}:</span>
+                                            <b>{(params.row.priceCash || 0).toLocaleString()}</b>
+                                        </Typography>
+                                        <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                                            <span>{t('filter_card') || 'Terminal'}:</span>
+                                            <b>{(params.row.priceCard || 0).toLocaleString()}</b>
+                                        </Typography>
+                                        <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                                            <span>{t('filter_electronic') || 'Elektron'}:</span>
+                                            <b>{(params.row.priceElectron || 0).toLocaleString()}</b>
+                                        </Typography>
+                                        <Divider sx={{ my: 0.5, borderColor: 'rgba(255,255,255,0.2)' }} />
+                                        <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                                            <span>Jami:</span>
+                                            <b>{total.toLocaleString()}</b>
+                                        </Typography>
+                                    </Box>
+                                }
+                                arrow
+                                placement="top"
+                            >
+                                {content}
+                            </Tooltip>
+                        );
+                    }
+
+                    return content;
                 },
             },
             {
@@ -3150,7 +3222,7 @@ export default function Bookings() {
         );
 
         return cols;
-    }, [filteredBookings, paginationModel, showDeleted, isSuperAdmin, t, i18n.language]);
+    }, [filteredBookings, paginationModel, showDeleted, isSuperAdmin, t, i18n.language, filters]);
 
     if (loading) {
         return (
@@ -3369,6 +3441,52 @@ export default function Bookings() {
                                         <MenuItem value="mixed">{t('filter_mixed')}</MenuItem>
                                     </Select>
                                 </FormControl>
+                            </Grid>
+
+                            {/* Excel Export Button */}
+                            <Grid item xs={6} sm={4} md={1}>
+                                <IconButton
+                                    onClick={handleExportExcel}
+                                    sx={{
+                                        backgroundColor: '#10b981', // Emerald green for Excel
+                                        color: '#fff',
+                                        width: 40,
+                                        height: 40,
+                                        borderRadius: '12px',
+                                        '&:hover': {
+                                            backgroundColor: '#059669',
+                                            transform: 'scale(1.05)',
+                                        },
+                                        transition: 'all 0.2s',
+                                        boxShadow: `0 4px 10px rgba(16, 185, 129, 0.4)`
+                                    }}
+                                    title="Export Excel"
+                                >
+                                    <FileDownloadRoundedIcon />
+                                </IconButton>
+                            </Grid>
+
+                            {/* Excel Export Button */}
+                            <Grid item xs={6} sm={4} md={1}>
+                                <IconButton
+                                    onClick={handleExportExcel}
+                                    sx={{
+                                        backgroundColor: '#10b981', // Emerald green for Excel
+                                        color: '#fff',
+                                        width: 40,
+                                        height: 40,
+                                        borderRadius: '12px',
+                                        '&:hover': {
+                                            backgroundColor: '#059669',
+                                            transform: 'scale(1.05)',
+                                        },
+                                        transition: 'all 0.2s',
+                                        boxShadow: `0 4px 10px rgba(16, 185, 129, 0.4)`
+                                    }}
+                                    title="Export Excel"
+                                >
+                                    <FileDownloadRoundedIcon />
+                                </IconButton>
                             </Grid>
 
                             {/* Search Button (Icon) */}
