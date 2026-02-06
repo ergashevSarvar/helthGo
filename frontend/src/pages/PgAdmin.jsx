@@ -69,7 +69,7 @@ const PgAdmin = () => {
             };
 
             const response = await api.post('/api/booking/getRaw', requestBody);
-            if (response.data && response.data.success) {
+            if (response.data && response.data.resultCode === 0) {
                 // Ensure each row has an id for DataGrid
                 const data = response.data.data.map(item => ({
                     ...item,
@@ -78,7 +78,7 @@ const PgAdmin = () => {
                 }));
                 setBookings(data);
             } else {
-                showSnackbar('Error fetching bookings: ' + response.data.message, 'error');
+                showSnackbar('Error fetching bookings: ' + response.data.resultNote, 'error');
             }
         } catch (error) {
             console.error('Fetch error:', error);
