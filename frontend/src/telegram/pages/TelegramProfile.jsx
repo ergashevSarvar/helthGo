@@ -190,10 +190,16 @@ export default function TelegramProfile() {
     const handleInputChange = (e) => {
         const { name, value } = e.target;
 
-        // Name fieldlar uchun avtomatik kapitalizatsiya
+        // Name fieldlar uchun validatsiya va avtomatik kapitalizatsiya
         if (name === 'firstname' || name === 'lastname' || name === 'middlename') {
+            // Faqat lotin/kiril harflari, bo'sh joy va ' belgisi ruxsat etiladi
+            // Emojilar va boshqa symbollar tozalanadi
+            if (value.length > 0 && !/^[a-zA-Zа-яА-ЯёЁ\s']*$/.test(value)) {
+                return;
+            }
+
             const formattedValue = value.length > 0
-                ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
+                ? value.charAt(0).toUpperCase() + value.slice(1)
                 : value;
             setFormData((prev) => ({
                 ...prev,
@@ -249,6 +255,16 @@ export default function TelegramProfile() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
+
+        // Validate required name fields
+        if (!formData.firstname?.trim() || !formData.lastname?.trim() || !formData.middlename?.trim()) {
+            toast.error(lang === 'uz'
+                ? 'Исм, фамилия ва отасининг исми тўлдирилиши шарт!'
+                : 'Имя, фамилия и отчество обязательны!'
+            );
+            setLoading(false);
+            return;
+        }
 
         try {
             const token = localStorage.getItem('token');

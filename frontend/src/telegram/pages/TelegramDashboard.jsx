@@ -640,7 +640,18 @@ export default function TelegramDashboard() {
   };
 
   const filteredDoctors = useMemo(() => {
-    const list = !localSearch ? doctors : doctors.filter(doc => smartMatch(doc.fullname, localSearch));
+    const user = JSON.parse(localStorage.getItem("userData") || "{}");
+    const userLogin = user.login || "";
+    const RESTRICTED_DOCTOR_ID = "cacc445a-a1dc-4651-9002-fed7c0ccb6dd";
+    const AUTHORIZED_USER_LOGIN = "998931792019";
+
+    let list = !localSearch ? doctors : doctors.filter(doc => smartMatch(doc.fullname, localSearch));
+
+    // Visibility restriction logic
+    if (userLogin !== AUTHORIZED_USER_LOGIN) {
+      list = list.filter(doc => String(doc.id) !== RESTRICTED_DOCTOR_ID);
+    }
+
     return [...list].sort((a, b) => (a.fullname || "").localeCompare(b.fullname || "", undefined, { sensitivity: "base" }));
   }, [doctors, localSearch]);
 

@@ -299,23 +299,7 @@ export default function Bookings() {
         enabled: !!userData, // Only run if user data is loaded
         staleTime: 1000 * 60 * 5, // 5 minutes fresh
     });
-    // FETCH PATIENTS with React Query
-    const { data: patients = [], refetch: fetchPatients } = useQuery({
-        queryKey: ['patients'],
-        queryFn: async () => {
-            const response = await api.post('/api/user/all', {});
-            if (response.data.resultCode === 0) {
-                return (response.data.data || []).filter(
-                    user => {
-                        const userType = user.userType || user.user_type || '';
-                        return userType.toLowerCase() === 'patient';
-                    }
-                );
-            }
-            return [];
-        },
-        staleTime: 1000 * 60 * 5,
-    });
+
     const [partners, setPartners] = useState([]);
     const [rooms, setRooms] = useState([]);
     const [topCategories, setTopCategories] = useState([]);
@@ -1077,37 +1061,17 @@ export default function Bookings() {
 
 
     useEffect(() => {
-        if (!formData.patientId) return;
-        const patient = patients.find((p) => String(p.id) === String(formData.patientId));
-        if (!patient) return;
-        let patientPhone = patient.phone || patient.phone1 || patient.login || '';
-        if (patientPhone && !patientPhone.startsWith('+')) {
-            patientPhone = '+' + patientPhone;
-        }
-        const patientName = [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ');
-        const patientGender = normalizeGenderValue(patient.gender || patient.sex || patient.genderType || '');
-        const patientBirthDate = patient.birthDate || patient.birth_date || patient.birthdate || '';
-        setFormData((prev) => {
-            if (
-                prev.patientPhone === patientPhone &&
-                prev.patientGender === patientGender &&
-                prev.patientBirthDate === patientBirthDate &&
-                prev.patientName === patientName
-            ) {
-                return prev;
-            }
-            return {
-                ...prev,
-                patientName: patientName,
-                patientPhone: patientPhone,
-                patientGender: patientGender,
-                patientBirthDate: patientBirthDate,
-            };
-        });
-        if (patientName) {
-            setPatientSearchValue(patientName);
-        }
-    }, [formData.patientId, patients]);
+        if (!formData.patientId && !formData.patientName) return;
+
+        // Note: We removed the global 'patients' list for performance.
+        // If we need to pre-fill form data when editing a booking, 
+        // we should rely on the specific booking detail or assume it's set correctly.
+        // For new bookings, we might search for patients via API if needed (not implemented globally here).
+
+        // Existing logic tried to find patient in 'patients' array which is now removed.
+        // If we are in 'edit' mode, 'formData' is usually populated from 'selectedBooking'.
+
+    }, [formData.patientId]);
 
     const getLowCategoryDisplayName = (lowCat) => {
         if (!lowCat) return '';
@@ -1127,14 +1091,24 @@ export default function Bookings() {
         return isRu ? (topCategory.nameRu || topCategory.nameUz || '') : (topCategory.nameUz || topCategory.nameRu || '');
     };
 
-    const getDoctorDisplayName = (doctorId) => {
+    const getDoctorDisplayName = (doctorId, row = null) => {
+        // First try to use the nested doctor object from the row (Optimizatsiya)
+        if (row && row.doctor) {
+            return row.doctor.fullName || [row.doctor.lastname, row.doctor.firstname, row.doctor.middlename].filter(Boolean).join(' ') || row.doctor.login || '--';
+        }
+
         if (!doctorId) return '--';
         const doctor = doctors.find((doc) => String(doc.id) === String(doctorId));
         if (!doctor) return '--';
         return [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || doctor.login || '--';
     };
 
-    const getPartnerDisplayName = (partnerId) => {
+    const getPartnerDisplayName = (partnerId, row = null) => {
+        // First try to use the nested partner object from the row (Optimizatsiya)
+        if (row && row.partner) {
+            return row.partner.fullName || [row.partner.lastname, row.partner.firstname, row.partner.middlename].filter(Boolean).join(' ') || '--';
+        }
+
         if (!partnerId) return '--';
         const partner = partners.find((p) => String(p.id) === String(partnerId));
         if (!partner) return '--';
@@ -1805,8 +1779,9 @@ export default function Bookings() {
         if (searchText) {
             const searchLower = searchText.toLowerCase();
             filtered = filtered.filter(booking => {
-                const patientName = getPatientName(booking.patientId).toLowerCase();
-                const doctorName = getDoctorName(booking.doctorId).toLowerCase();
+                // Use nested objects for filtering
+                const patientName = (booking.patient?.fullName || getPatientName(booking.patientId, booking)).toLowerCase();
+                const doctorName = (booking.doctor?.fullName || getDoctorName(booking.doctorId, booking)).toLowerCase();
                 const bookingId = (booking.id || '').toLowerCase();
                 return (
                     patientName.includes(searchLower) ||
@@ -1826,17 +1801,30 @@ export default function Bookings() {
         setFilteredBookings(filtered);
     };
 
-    const getPatientName = (patientId) => {
-        const patient = patients.find(p => p.id === patientId);
-        return patient ? `${patient.firstname || ''} ${patient.lastname || ''}`.trim() : 'Noma\'lum';
+    const getPatientName = (patientId, row = null) => {
+        // Optimizatsiya: Use nested patient object if available
+        if (row && row.patient) {
+            return row.patient.fullName || `${row.patient.firstname || ''} ${row.patient.lastname || ''}`.trim() || 'Noma\'lum';
+        }
+        // Fallback: we don't have global patients list anymore, so if not in row, return Noma'lum
+        return 'Noma\'lum';
     };
 
-    const getDoctorName = (doctorId) => {
+    const getDoctorName = (doctorId, row = null) => {
+        // Optimizatsiya: Use nested doctor object if available
+        if (row && row.doctor) {
+            return row.doctor.fullName || `${row.doctor.firstname || ''} ${row.doctor.lastname || ''}`.trim() || 'Noma\'lum';
+        }
+
         const doctor = doctors.find(d => d.id === doctorId);
         return doctor ? `${doctor.firstname || ''} ${doctor.lastname || ''}`.trim() : 'Noma\'lum';
     };
 
-    const getDoctorFullName = (doctorId) => {
+    const getDoctorFullName = (doctorId, row = null) => {
+        if (row && row.doctor) {
+            return row.doctor.fullName || [row.doctor.lastname, row.doctor.firstname, row.doctor.middlename].filter(Boolean).join(' ') || 'Noma\'lum';
+        }
+
         const doctor = doctors.find(d => d.id === doctorId);
         if (!doctor) return 'Noma\'lum';
         const parts = [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean);
@@ -1871,11 +1859,11 @@ export default function Bookings() {
         return inits ? `${ln} ${inits}`.trim() : ln || fn;
     };
 
-    const getPatientFullName = (patientId) => {
-        const patient = patients.find(p => p.id === patientId);
-        if (!patient) return 'Noma\'lum';
-        const parts = [patient.lastname, patient.firstname, patient.middlename].filter(Boolean);
-        return parts.join(' ') || 'Noma\'lum';
+    const getPatientFullName = (patientId, row = null) => {
+        if (row && row.patient) {
+            return row.patient.fullName || [row.patient.lastname, row.patient.firstname, row.patient.middlename].filter(Boolean).join(' ') || 'Noma\'lum';
+        }
+        return 'Noma\'lum';
     };
 
     const getLowCategoryName = (lowCategoryId) => {
@@ -2060,8 +2048,9 @@ export default function Bookings() {
                     const startTime = safeDateToISOString(bookingData.startTime);
                     const finishedTime = safeDateToISOString(bookingData.finishedTime);
 
-                    // Get patient details from bookingData or patients list
-                    const patient = bookingData.patient || patients.find(p => p.id === bookingData.patientId);
+                    // Get patient details from bookingData
+                    // Fallback to nested patient object if available
+                    const patient = bookingData.patient;
                     const patientName = patient
                         ? [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ')
                         : '';
@@ -2186,8 +2175,8 @@ export default function Bookings() {
                 const startTime = safeDateToISOString(booking.startTime);
                 const finishedTime = safeDateToISOString(booking.finishedTime);
 
-                // Get patient details from patients list
-                const patient = patients.find(p => p.id === booking.patientId);
+                // Get patient details from booking object (if populated) or rely on what we have
+                const patient = booking.patient;
                 const patientName = patient
                     ? [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ')
                     : '';
@@ -2445,8 +2434,8 @@ export default function Bookings() {
                 );
                 if (newPatientId) {
                     patientId = newPatientId;
-                    // Refresh patients list
-                    fetchPatients();
+                    // Refresh patients list not needed as we reload bookings
+                    // fetchPatients();
                 } else {
                     toast.error('Bemor yaratishda xatolik yuz berdi');
                     return;

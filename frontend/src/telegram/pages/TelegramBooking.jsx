@@ -458,17 +458,30 @@ export default function TelegramBooking() {
         if (!active) return;
         if (res.data?.resultCode === 0) {
           const list = Array.isArray(res.data.data) ? res.data.data : [];
-          const normalized = list.map((d) => ({
-            id: d.id,
-            firstname: d.firstname,
-            lastname: d.lastname,
-            middlename: d.middlename,
-            fullname: [d.lastname, d.firstname, d.middlename].filter(Boolean).join(" ").trim() || [d.firstname, d.lastname].filter(Boolean).join(" ").trim(),
-            doctorName: [d.firstname, d.lastname].filter(Boolean).join(" ").trim(),
-            specialityName: d.specialityName || d.description?.split("|").pop() || "",
-            photo: d.photo,
-            lowCategoryId: d.lowCategoryId,
-          }));
+
+          const user = JSON.parse(localStorage.getItem("userData") || "{}");
+          const userLogin = user.login || "";
+          const RESTRICTED_DOCTOR_ID = "cacc445a-a1dc-4651-9002-fed7c0ccb6dd";
+          const AUTHORIZED_USER_LOGIN = "998931792019";
+
+          const normalized = list
+            .filter(d => {
+              if (userLogin !== AUTHORIZED_USER_LOGIN && String(d.id) === RESTRICTED_DOCTOR_ID) {
+                return false;
+              }
+              return true;
+            })
+            .map((d) => ({
+              id: d.id,
+              firstname: d.firstname,
+              lastname: d.lastname,
+              middlename: d.middlename,
+              fullname: [d.lastname, d.firstname, d.middlename].filter(Boolean).join(" ").trim() || [d.firstname, d.lastname].filter(Boolean).join(" ").trim(),
+              doctorName: [d.firstname, d.lastname].filter(Boolean).join(" ").trim(),
+              specialityName: d.specialityName || d.description?.split("|").pop() || "",
+              photo: d.photo,
+              lowCategoryId: d.lowCategoryId,
+            }));
           setModalDoctorList(normalized);
         } else {
           setModalDoctorList([]);
@@ -575,10 +588,6 @@ export default function TelegramBooking() {
           setSelectedDate(activeDateKey);
         }
 
-        const dayDoctorsRaw =
-          (activeDateKey && Array.isArray(data[activeDateKey]) && data[activeDateKey]) ||
-          [];
-
         const normalized = dayDoctorsRaw.map((entry) => ({
           id: entry.doctorId,
           doctorId: entry.doctorId,
@@ -593,7 +602,17 @@ export default function TelegramBooking() {
           price1: entry.price1 ?? null,
         }));
 
-        let finalDoctors = normalized;
+        const user = JSON.parse(localStorage.getItem("userData") || "{}");
+        const userLogin = user.login || "";
+        const RESTRICTED_DOCTOR_ID = "cacc445a-a1dc-4651-9002-fed7c0ccb6dd";
+        const AUTHORIZED_USER_LOGIN = "998931792019";
+
+        let finalDoctors = normalized.filter(doc => {
+          if (userLogin !== AUTHORIZED_USER_LOGIN && String(doc.id) === RESTRICTED_DOCTOR_ID) {
+            return false;
+          }
+          return true;
+        });
 
         // MODE 2: Doctor mode – faqat lockedDoctor ga mos doktorga filter qilamiz
         if (lockedDoctor && lockedDoctor.id) {
@@ -682,19 +701,31 @@ export default function TelegramBooking() {
 
           if (res.data?.resultCode === 0) {
             const list = Array.isArray(res.data.data) ? res.data.data : [];
-            const normalized = list.map((doc) => ({
-              id: doc.id,
-              firstname: doc.firstname,
-              lastname: doc.lastname,
-              doctorName:
-                [doc.firstname, doc.lastname].filter(Boolean).join(" ").trim() ||
-                doc.doctorName ||
-                doc.name ||
-                "",
-              lowCategoryId: doc.lowCategoryId,
-              photo: doc.photo,
-              specialityName: doc.specialityName || doc.specialization || "",
-            }));
+            const normalized = list
+              .filter(doc => {
+                const user = JSON.parse(localStorage.getItem("userData") || "{}");
+                const userLogin = user.login || "";
+                const RESTRICTED_DOCTOR_ID = "cacc445a-a1dc-4651-9002-fed7c0ccb6dd";
+                const AUTHORIZED_USER_LOGIN = "998931792019";
+
+                if (userLogin !== AUTHORIZED_USER_LOGIN && String(doc.id) === RESTRICTED_DOCTOR_ID) {
+                  return false;
+                }
+                return true;
+              })
+              .map((doc) => ({
+                id: doc.id,
+                firstname: doc.firstname,
+                lastname: doc.lastname,
+                doctorName:
+                  [doc.firstname, doc.lastname].filter(Boolean).join(" ").trim() ||
+                  doc.doctorName ||
+                  doc.name ||
+                  "",
+                lowCategoryId: doc.lowCategoryId,
+                photo: doc.photo,
+                specialityName: doc.specialityName || doc.specialization || "",
+              }));
             setDoctors(normalized);
             setSelectedDoctor(null);
             setSelectedTime("");
@@ -1411,6 +1442,7 @@ export default function TelegramBooking() {
                 description: "",
                 paymentType: "payme",
                 price: price,
+                priceElectron: price,
 
                 startTime: startTime,
                 bookingTime: null,

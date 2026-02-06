@@ -1,0 +1,7 @@
+# Local Development Configuration
+telegram:
+  bot:
+    token: "8584784350:AAFEfDK3Ti6i32LCoTxXyTUa6rKpgUaX0lw"
+    username: "Mactactestbot"
+    web-app-url: "localhost:3000"
+    webhook-url: ""

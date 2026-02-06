@@ -671,6 +671,8 @@ public class BookingService {
         if (booking.getBookType() != null && booking.getBookType().equalsIgnoreCase("TG")) {
             booking.setPaymentType("payme");
             booking.setPaymmentType("payme");
+            // Telegram bookings are always electronic (Payme)
+            booking.setPriceElectron(booking.getPrice());
         }
 
         // Order Number Logic
