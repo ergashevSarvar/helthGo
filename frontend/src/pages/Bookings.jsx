@@ -473,6 +473,8 @@ export default function Bookings() {
             dateTo: today,
             paymentType: 'all',
             statusPayment: 'all',
+            doctor: 'all',
+            bookingType: 'all',
         };
         if (savedFilters) {
             try {
@@ -1660,17 +1662,17 @@ export default function Bookings() {
         });
     }, [selectedServiceRows, lowCategories, i18n.language]);
 
-    // Calculate statistics based on RAW bookings (fetched data), not filtered view
+    // Calculate statistics based on FILTERED bookings
     // Only count bookings with statusPayment === 1 (Paid)
     const statistics = useMemo(() => {
-        const paidBookings = bookings.filter(b => b.statusPayment === 1);
+        const paidBookings = filteredBookings.filter(b => b.statusPayment === 1);
         return {
             total: paidBookings.reduce((sum, b) => sum + (b.price || 0), 0),
             cash: paidBookings.reduce((sum, b) => sum + (b.priceCash || 0), 0),
             card: paidBookings.reduce((sum, b) => sum + (b.priceCard || 0), 0),
             electronic: paidBookings.reduce((sum, b) => sum + (b.priceElectron || 0), 0),
         };
-    }, [bookings]);
+    }, [filteredBookings]);
 
     const createPatientIfNotExists = async (name, phone, gender = '', birthDate = '') => {
         if (!name || !name.trim()) {
@@ -1735,6 +1737,20 @@ export default function Bookings() {
         // Filter by payment type (paymentType)
         if (filters.paymentType && filters.paymentType !== 'all') {
             filtered = filtered.filter(booking => booking.paymentType === filters.paymentType);
+        }
+
+        // Filter by Doctor
+        if (filters.doctor && filters.doctor !== 'all') {
+            filtered = filtered.filter(booking => String(booking.doctorId) === String(filters.doctor));
+        }
+
+        // Filter by Booking Type (Bron turi)
+        if (filters.bookingType && filters.bookingType !== 'all') {
+            if (filters.bookingType === 'online') {
+                filtered = filtered.filter(booking => String(booking.bookType).toUpperCase() === 'TG');
+            } else if (filters.bookingType === 'offline') {
+                filtered = filtered.filter(booking => String(booking.bookType).toUpperCase() !== 'TG');
+            }
         }
 
         // Filter by date range (based on start_time and finished_time)
@@ -3156,7 +3172,7 @@ export default function Bookings() {
                 }}>
                     {/* Filters */}
                     <Paper elevation={0} sx={{
-                        p: 3,
+                        p: 2,
                         borderRadius: 3,
                         border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.2)}`,
                         background: isDark ? hexToRgba(theme.colors.surface, 0.8) : hexToRgba(theme.colors.surface, 0.6),
@@ -3166,7 +3182,8 @@ export default function Bookings() {
                     }}>
 
                         <Grid container spacing={2} alignItems="center">
-                            <Grid item xs={12} sm={6} md={2}>
+                            {/* Date From - Compact */}
+                            <Grid item xs={6} sm={4} md={1.5}>
                                 <TextField
                                     fullWidth
                                     size="small"
@@ -3177,33 +3194,18 @@ export default function Bookings() {
                                     onChange={handleFilterChange}
                                     InputLabelProps={{ shrink: true }}
                                     sx={{
+                                        '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
                                         '& .MuiOutlinedInput-root': {
                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        },
-                                        '& .MuiInputLabel-root': {
-                                            '&.Mui-focused': {
-                                                color: theme.colors.primary,
-                                            },
-                                        },
+                                            borderRadius: '10px',
+                                            '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: theme.colors.primary },
+                                            '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: theme.colors.primary },
+                                        }
                                     }}
                                 />
                             </Grid>
-                            <Grid item xs={12} sm={6} md={2}>
+                            {/* Date To - Compact */}
+                            <Grid item xs={6} sm={4} md={1.5}>
                                 <TextField
                                     fullWidth
                                     size="small"
@@ -3214,33 +3216,70 @@ export default function Bookings() {
                                     onChange={handleFilterChange}
                                     InputLabelProps={{ shrink: true }}
                                     sx={{
+                                        '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
                                         '& .MuiOutlinedInput-root': {
                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
-                                        },
-                                        '& .MuiInputLabel-root': {
-                                            '&.Mui-focused': {
-                                                color: theme.colors.primary,
-                                            },
-                                        },
+                                            borderRadius: '10px',
+                                            '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: theme.colors.primary },
+                                            '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: theme.colors.primary },
+                                        }
                                     }}
                                 />
                             </Grid>
-                            <Grid item xs={12} sm={6} md={2}>
+
+                            {/* Booking Type (Bron turi) */}
+                            <Grid item xs={6} sm={4} md={1.5}>
+                                <FormControl fullWidth size="small">
+                                    <InputLabel>Bron turi</InputLabel>
+                                    <Select
+                                        name="bookingType"
+                                        value={filters.bookingType || 'all'}
+                                        onChange={handleFilterChange}
+                                        label="Bron turi"
+                                        sx={{
+                                            height: 40,
+                                            borderRadius: '10px',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            fontSize: '0.875rem',
+                                            '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
+                                        }}
+                                    >
+                                        <MenuItem value="all">Barchasi</MenuItem>
+                                        <MenuItem value="offline">Jonli</MenuItem>
+                                        <MenuItem value="online">Online</MenuItem>
+                                    </Select>
+                                </FormControl>
+                            </Grid>
+
+                            {/* Doctor Filter */}
+                            <Grid item xs={6} sm={4} md={2}>
+                                <FormControl fullWidth size="small">
+                                    <InputLabel>{t('doctor')}</InputLabel>
+                                    <Select
+                                        name="doctor"
+                                        value={filters.doctor || 'all'}
+                                        onChange={handleFilterChange}
+                                        label={t('doctor')}
+                                        sx={{
+                                            height: 40,
+                                            borderRadius: '10px',
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            fontSize: '0.875rem',
+                                            '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
+                                        }}
+                                    >
+                                        <MenuItem value="all">Barchasi</MenuItem>
+                                        {doctors.map((doc) => (
+                                            <MenuItem key={doc.id} value={doc.id}>
+                                                {[doc.lastname, doc.firstname].filter(Boolean).join(' ')}
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                </FormControl>
+                            </Grid>
+
+                            {/* Status */}
+                            <Grid item xs={6} sm={4} md={1.5}>
                                 <FormControl fullWidth size="small">
                                     <InputLabel>{t('booking_filter_status')}</InputLabel>
                                     <Select
@@ -3249,22 +3288,11 @@ export default function Bookings() {
                                         onChange={handleFilterChange}
                                         label={t('booking_filter_status')}
                                         sx={{
+                                            height: 40,
+                                            borderRadius: '10px',
                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
+                                            fontSize: '0.875rem',
+                                            '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
                                         }}
                                     >
                                         <MenuItem value="all">{t('booking_all_status')}</MenuItem>
@@ -3275,7 +3303,9 @@ export default function Bookings() {
                                     </Select>
                                 </FormControl>
                             </Grid>
-                            <Grid item xs={12} sm={6} md={2}>
+
+                            {/* Payment Status */}
+                            <Grid item xs={6} sm={4} md={1.5}>
                                 <FormControl fullWidth size="small">
                                     <InputLabel>{t('booking_filter_payment')}</InputLabel>
                                     <Select
@@ -3284,22 +3314,11 @@ export default function Bookings() {
                                         onChange={handleFilterChange}
                                         label={t('booking_filter_payment')}
                                         sx={{
+                                            height: 40,
+                                            borderRadius: '10px',
                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
+                                            fontSize: '0.875rem',
+                                            '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
                                         }}
                                     >
                                         <MenuItem value="all">{t('booking_all_payment')}</MenuItem>
@@ -3308,7 +3327,9 @@ export default function Bookings() {
                                     </Select>
                                 </FormControl>
                             </Grid>
-                            <Grid item xs={12} sm={6} md={2}>
+
+                            {/* Payment Type */}
+                            <Grid item xs={6} sm={4} md={1.5}>
                                 <FormControl fullWidth size="small">
                                     <InputLabel>Тўлов тури</InputLabel>
                                     <Select
@@ -3317,22 +3338,11 @@ export default function Bookings() {
                                         onChange={handleFilterChange}
                                         label="Тўлов тури"
                                         sx={{
+                                            height: 40,
+                                            borderRadius: '10px',
                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                            borderRadius: '12px',
-                                            transition: 'all 0.3s ease',
-                                            '&:hover': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                },
-                                            },
-                                            '&.Mui-focused': {
-                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                    borderColor: theme.colors.primary,
-                                                    borderWidth: '2px',
-                                                },
-                                            },
+                                            fontSize: '0.875rem',
+                                            '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
                                         }}
                                     >
                                         <MenuItem value="all">{t('filter_all')}</MenuItem>
@@ -3343,24 +3353,28 @@ export default function Bookings() {
                                     </Select>
                                 </FormControl>
                             </Grid>
-                            <Grid item xs={12} sm={12} md={2} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                <Button
-                                    variant="contained"
+
+                            {/* Search Button (Icon) */}
+                            <Grid item xs={6} sm={4} md={1} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <IconButton
                                     onClick={handleDateFilterChange}
                                     sx={{
-                                        height: '40px',
-                                        minWidth: '160px',
-                                        width: '100%',
-                                        maxWidth: '200px',
-                                        background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                        backgroundColor: theme.colors.primary,
+                                        color: '#fff',
+                                        width: 40,
+                                        height: 40,
                                         borderRadius: '12px',
                                         '&:hover': {
-                                            background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                                            backgroundColor: theme.colors.primaryDark,
+                                            transform: 'scale(1.05)',
                                         },
+                                        transition: 'all 0.2s',
+                                        boxShadow: `0 4px 10px ${hexToRgba(theme.colors.primary, 0.4)}`
                                     }}
+                                    title={t('search')}
                                 >
-                                    {t('search')}
-                                </Button>
+                                    <SearchIcon />
+                                </IconButton>
                             </Grid>
                         </Grid>
                     </Paper>

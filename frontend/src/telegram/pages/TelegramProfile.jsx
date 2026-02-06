@@ -29,7 +29,7 @@ import { getTelegramInitData } from '../../utils/telegram';
 const Page = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
     backgroundColor: '#ffffff',
-    padding: theme.spacing(2.5, 2.5, 4),
+    padding: theme.spacing(2.5, 2.5, 15), // Increased bottom padding for scroll
     fontFamily: "'Inter', 'Poppins', system-ui, -apple-system, sans-serif",
     color: '#111827',
     maxWidth: 430,
