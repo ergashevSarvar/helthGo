@@ -68,7 +68,7 @@ const PgAdmin = () => {
                 dateTo: dateTo ? `${dateTo} 23:59:59` : null
             };
 
-            const response = await api.post('/booking/getRaw', requestBody);
+            const response = await api.post('/api/booking/getRaw', requestBody);
             if (response.data && response.data.success) {
                 // Ensure each row has an id for DataGrid
                 const data = response.data.data.map(item => ({
@@ -80,38 +80,8 @@ const PgAdmin = () => {
             } else {
                 showSnackbar('Error fetching bookings: ' + response.data.message, 'error');
             }
-        } catch (error) {
-            console.error('Fetch error:', error);
-            showSnackbar('Error fetching bookings', 'error');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (dateFrom && dateTo && tabValue === 0) {
-            fetchBookings();
-        }
-    }, [dateFrom, dateTo, tabValue]);
-
-    const handleProcessRowUpdate = async (newRow, oldRow) => {
-        try {
-            const payload = { ...newRow };
-
-            // Ensure numeric fields are numbers
-            if (payload.status) payload.status = Number(payload.status);
-            if (payload.statusPayment) payload.statusPayment = Number(payload.statusPayment);
-            if (payload.price) payload.price = Number(payload.price);
-            if (payload.priceCash) payload.priceCash = Number(payload.priceCash);
-            if (payload.priceCard) payload.priceCard = Number(payload.priceCard);
-            if (payload.priceElectron) payload.priceElectron = Number(payload.priceElectron);
-            if (payload.orderNumber) payload.orderNumber = Number(payload.orderNumber);
-            if (payload.alarm1) payload.alarm1 = Number(payload.alarm1);
-            if (payload.alarm3) payload.alarm3 = Number(payload.alarm3);
-            if (payload.isDeleted) payload.isDeleted = Number(payload.isDeleted);
-
-
-            const response = await api.post('/booking/save', payload);
+            // ...
+            const response = await api.post('/api/booking/save', payload);
 
             if (response.data && response.data.success) {
                 showSnackbar('Update successful', 'success');
