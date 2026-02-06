@@ -1660,6 +1660,18 @@ export default function Bookings() {
         });
     }, [selectedServiceRows, lowCategories, i18n.language]);
 
+    // Calculate statistics based on RAW bookings (fetched data), not filtered view
+    // Only count bookings with statusPayment === 1 (Paid)
+    const statistics = useMemo(() => {
+        const paidBookings = bookings.filter(b => b.statusPayment === 1);
+        return {
+            total: paidBookings.reduce((sum, b) => sum + (b.price || 0), 0),
+            cash: paidBookings.reduce((sum, b) => sum + (b.priceCash || 0), 0),
+            card: paidBookings.reduce((sum, b) => sum + (b.priceCard || 0), 0),
+            electronic: paidBookings.reduce((sum, b) => sum + (b.priceElectron || 0), 0),
+        };
+    }, [bookings]);
+
     const createPatientIfNotExists = async (name, phone, gender = '', birthDate = '') => {
         if (!name || !name.trim()) {
             return null;
@@ -3397,7 +3409,7 @@ export default function Bookings() {
                                         Жами:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.price || 0), 0))} сўм
+                                        {new Intl.NumberFormat('uz-UZ').format(statistics.total)} сўм
                                     </Typography>
                                 </Box>
 
@@ -3412,7 +3424,7 @@ export default function Bookings() {
                                         Нақд:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.priceCash || 0), 0))} сўм
+                                        {new Intl.NumberFormat('uz-UZ').format(statistics.cash)} сўм
                                     </Typography>
                                 </Box>
 
@@ -3427,7 +3439,7 @@ export default function Bookings() {
                                         Терминал:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.priceCard || 0), 0))} сўм
+                                        {new Intl.NumberFormat('uz-UZ').format(statistics.card)} сўм
                                     </Typography>
                                 </Box>
 
@@ -3442,7 +3454,7 @@ export default function Bookings() {
                                         Электрон:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {new Intl.NumberFormat('uz-UZ').format(filteredBookings.reduce((sum, b) => sum + (b.priceElectron || 0), 0))} сўм
+                                        {new Intl.NumberFormat('uz-UZ').format(statistics.electronic)} сўм
                                     </Typography>
                                 </Box>
                             </Box>
