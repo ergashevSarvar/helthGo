@@ -30,7 +30,6 @@ import MedicalReportsReport from '../pages/reports/MedicalReportsReport';
 import PaymentTransactionReport from '../pages/reports/PaymentTransactionReport';
 import HolidayWorkingHoursReport from '../pages/reports/HolidayWorkingHoursReport';
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
-import TelegramRoutes from '../telegram/routes/TelegramRoutes';
 import PublicMedicalReport from '../pages/PublicMedicalReport';
 import PgAdmin from '../pages/PgAdmin';
 
