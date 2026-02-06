@@ -27,9 +27,11 @@ import { getTelegramLang } from '../utils/language';
 import { getTelegramInitData } from '../../utils/telegram';
 
 const Page = styled(Box)(({ theme }) => ({
-    minHeight: '100vh',
-    backgroundColor: '#ffffff',
-    padding: theme.spacing(2.5, 2.5, 15),
+    minHeight: '100dvh',
+    overflowY: 'auto',
+    WebkitOverflowScrolling: 'touch',
+    background: '#ffffff',
+    padding: '24px 20px 110px',
     fontFamily: "'Inter', 'Poppins', system-ui, -apple-system, sans-serif",
     color: '#111827',
     maxWidth: 430,

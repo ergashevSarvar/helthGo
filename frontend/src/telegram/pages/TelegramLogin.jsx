@@ -15,7 +15,9 @@ import { getTelegramLang } from '../utils/language';
 import { getTelegramInitData, getUrlParams, isTelegramProfileComplete } from '../../utils/telegram';
 
 const TelegramContainer = styled(Box)(({ theme }) => ({
-    minHeight: '100vh',
+    minHeight: '100dvh',
+    overflowY: 'auto',
+    WebkitOverflowScrolling: 'touch',
     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
     display: 'flex',
     flexDirection: 'column',
@@ -203,8 +205,8 @@ export default function TelegramLogin() {
                 // Agar bazada user mavjud bo'lsa va login va fullname (firstname, lastname, middlename) to'liq bo'lsa, darhol dashboard'ga o'tamiz
                 const hasLogin = normalizedUser.login && normalizedUser.login.trim();
                 const hasFullName = normalizedUser.firstname && normalizedUser.firstname.trim() &&
-                                    normalizedUser.lastname && normalizedUser.lastname.trim() &&
-                                    normalizedUser.middlename && normalizedUser.middlename.trim();
+                    normalizedUser.lastname && normalizedUser.lastname.trim() &&
+                    normalizedUser.middlename && normalizedUser.middlename.trim();
 
                 if (hasLogin && hasFullName && !userWasMissing) {
                     // Bazada user mavjud, login va fullname to'liq - darhol dashboard'ga o'tamiz
@@ -215,25 +217,25 @@ export default function TelegramLogin() {
                     }, 500);
                 } else {
                     // Profil to'liq emas yoki yangi user - profil sahifasiga yuboramiz
-                const needsProfile = !isTelegramProfileComplete(normalizedUser);
+                    const needsProfile = !isTelegramProfileComplete(normalizedUser);
 
-                if (needsProfile) {
-                    if (userWasMissing) {
-                        setStatusKey(StatusKeys.PROFILE_NEW);
-                        toast.success(copyForEffect.toasts.profileNew);
+                    if (needsProfile) {
+                        if (userWasMissing) {
+                            setStatusKey(StatusKeys.PROFILE_NEW);
+                            toast.success(copyForEffect.toasts.profileNew);
+                        } else {
+                            setStatusKey(StatusKeys.PROFILE_INCOMPLETE);
+                            toast.success(copyForEffect.toasts.profileIncomplete);
+                        }
+                        setTimeout(() => {
+                            navigate('/telegram/profile');
+                        }, 1000);
                     } else {
-                        setStatusKey(StatusKeys.PROFILE_INCOMPLETE);
-                        toast.success(copyForEffect.toasts.profileIncomplete);
-                    }
-                    setTimeout(() => {
-                        navigate('/telegram/profile');
-                    }, 1000);
-                } else {
-                    setStatusKey(StatusKeys.SUCCESS);
-                    toast.success(copyForEffect.toasts.success);
-                    setTimeout(() => {
-                        navigate('/telegram/dashboard');
-                    }, 1000);
+                        setStatusKey(StatusKeys.SUCCESS);
+                        toast.success(copyForEffect.toasts.success);
+                        setTimeout(() => {
+                            navigate('/telegram/dashboard');
+                        }, 1000);
                     }
                 }
 
@@ -281,8 +283,8 @@ export default function TelegramLogin() {
                 )}
             </LoadingCard>
 
-            <ToastContainer 
-                position="top-center" 
+            <ToastContainer
+                position="top-center"
                 autoClose={3000}
                 hideProgressBar={false}
                 newestOnTop={false}

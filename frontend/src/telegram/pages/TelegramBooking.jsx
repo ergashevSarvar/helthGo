@@ -69,9 +69,11 @@ const smartMatch = (target, search) => {
 // STYLES
 // ---------------------------------------------
 const Page = styled(Box)({
-  minHeight: "100vh",
+  minHeight: "100dvh",
+  overflowY: "auto",
+  WebkitOverflowScrolling: "touch",
   background: "linear-gradient(180deg, #f7f8ff 0%, #f3f6ff 30%, #ffffff 100%)",
-  padding: "16px 14px 80px",
+  padding: "16px 14px 110px",
   maxWidth: 540,
   margin: "0 auto",
 });

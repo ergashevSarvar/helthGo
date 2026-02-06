@@ -16,9 +16,11 @@ import useTelegramViewport from '../hooks/useTelegramViewport';
 import { getTelegramLang } from '../utils/language';
 
 const Page = styled(Box)({
-    minHeight: '100vh',
+    minHeight: '100dvh',
+    overflowY: 'auto',
+    WebkitOverflowScrolling: 'touch',
     backgroundColor: '#ffffff',
-    padding: '18px 18px 32px',
+    padding: '18px 18px 100px',
     fontFamily: "'Inter', 'Poppins', system-ui, -apple-system, sans-serif",
     color: '#0f172a',
     maxWidth: 540,

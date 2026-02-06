@@ -97,9 +97,11 @@ const smartMatch = (target, search) => {
 
 // Umumiy sahifa
 const Page = styled(Box)({
-  minHeight: "100vh",
+  minHeight: "100dvh",
+  overflowY: "auto",
+  WebkitOverflowScrolling: "touch",
   background: "#ffffff",
-  padding: "20px 16px 100px",
+  padding: "20px 16px 110px",
   fontFamily: "'Inter', 'Poppins', system-ui, sans-serif",
   color: "#0f172a",
   maxWidth: 540,
