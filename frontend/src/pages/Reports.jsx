@@ -661,11 +661,20 @@ export default function Reports() {
                 // Filter by payment type (naqd, terminal, payme) on frontend
                 if (paymentTypeFilter !== 'all') {
                     if (paymentTypeFilter === 'naqd') {
-                        bookingsData = bookingsData.filter(booking => booking.paymmentType === 'cash');
+                        bookingsData = bookingsData.filter(booking =>
+                            booking.paymmentType === 'cash' ||
+                            (booking.paymmentType === 'mixed' && (booking.priceCash || 0) > 0)
+                        );
                     } else if (paymentTypeFilter === 'terminal') {
-                        bookingsData = bookingsData.filter(booking => booking.paymmentType === 'card');
+                        bookingsData = bookingsData.filter(booking =>
+                            booking.paymmentType === 'card' ||
+                            (booking.paymmentType === 'mixed' && (booking.priceCard || 0) > 0)
+                        );
                     } else if (paymentTypeFilter === 'payme') {
-                        bookingsData = bookingsData.filter(booking => booking.paymmentType === 'payme');
+                        bookingsData = bookingsData.filter(booking =>
+                            booking.paymmentType === 'payme' ||
+                            (booking.paymmentType === 'mixed' && (booking.priceElectron || 0) > 0)
+                        );
                     } else if (paymentTypeFilter === 'mixed') {
                         bookingsData = bookingsData.filter(booking => booking.paymmentType === 'mixed');
                     }

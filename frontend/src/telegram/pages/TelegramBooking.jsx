@@ -1409,7 +1409,7 @@ export default function TelegramBooking() {
                 statusPayment: 0,
 
                 description: "",
-                paymentType: "cash",
+                paymentType: "payme",
                 price: price,
 
                 startTime: startTime,
