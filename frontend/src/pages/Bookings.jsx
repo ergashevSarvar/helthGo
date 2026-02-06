@@ -3018,9 +3018,9 @@ export default function Bookings() {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                backgroundColor: isMixed ? '#FFF9C4' : 'transparent', // Light yellow for mixed
+                                backgroundColor: isMixed ? '#FFE0B2' : 'transparent', // Light orange for mixed
                                 color: 'inherit',
-                                borderRadius: '4px',
+                                borderRadius: '8px',
                                 padding: '0 8px'
                             }}
                         >
@@ -3538,33 +3538,8 @@ export default function Bookings() {
                                 </FormControl>
                             </Grid>
 
-                            {/* Excel Export Button */}
-                            <Grid item xs={6} sm={4} md={1}>
-                                <IconButton
-                                    onClick={handleExportExcel}
-                                    sx={{
-                                        backgroundColor: '#10b981', // Emerald green for Excel
-                                        color: '#fff',
-                                        width: 40,
-                                        height: 40,
-                                        borderRadius: '12px',
-                                        '&:hover': {
-                                            backgroundColor: '#059669',
-                                            transform: 'scale(1.05)',
-                                        },
-                                        transition: 'all 0.2s',
-                                        boxShadow: `0 4px 10px rgba(16, 185, 129, 0.4)`
-                                    }}
-                                    title="Export Excel"
-                                >
-                                    <FileDownloadRoundedIcon />
-                                </IconButton>
-                            </Grid>
-
-
-
                             {/* Search Button (Icon) */}
-                            <Grid item xs={6} sm={4} md={1} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                            <Grid item xs={6} sm={4} md={1}>
                                 <IconButton
                                     onClick={handleDateFilterChange}
                                     sx={{
@@ -3583,6 +3558,29 @@ export default function Bookings() {
                                     title={t('search')}
                                 >
                                     <SearchIcon />
+                                </IconButton>
+                            </Grid>
+
+                            {/* Excel Export Button */}
+                            <Grid item xs={6} sm={4} md={1} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <IconButton
+                                    onClick={handleExportExcel}
+                                    sx={{
+                                        backgroundColor: '#10b981', // Emerald green for Excel
+                                        color: '#fff',
+                                        width: 40,
+                                        height: 40,
+                                        borderRadius: '12px',
+                                        '&:hover': {
+                                            backgroundColor: '#059669',
+                                            transform: 'scale(1.05)',
+                                        },
+                                        transition: 'all 0.2s',
+                                        boxShadow: `0 4px 10px rgba(16, 185, 129, 0.4)`
+                                    }}
+                                    title="Export Excel"
+                                >
+                                    <FileDownloadRoundedIcon />
                                 </IconButton>
                             </Grid>
                         </Grid>
