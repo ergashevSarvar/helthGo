@@ -3367,7 +3367,7 @@ export default function Bookings() {
 
                         <Grid container spacing={2} alignItems="center">
                             {/* Date From - Compact */}
-                            <Grid item xs={6} sm={4} md={1.5}>
+                            <Grid item xs={6} sm={4} md={1}>
                                 <TextField
                                     fullWidth
                                     size="small"
@@ -3389,7 +3389,7 @@ export default function Bookings() {
                                 />
                             </Grid>
                             {/* Date To - Compact */}
-                            <Grid item xs={6} sm={4} md={1.5}>
+                            <Grid item xs={6} sm={4} md={1}>
                                 <TextField
                                     fullWidth
                                     size="small"
@@ -3423,7 +3423,7 @@ export default function Bookings() {
                                         sx={{
                                             height: 40,
                                             borderRadius: '10px',
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            backgroundColor: filters.bookingType && filters.bookingType !== 'all' ? '#FFE0B2' : (isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03)),
                                             fontSize: '0.875rem',
                                             '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
                                         }}
@@ -3447,7 +3447,7 @@ export default function Bookings() {
                                         sx={{
                                             height: 40,
                                             borderRadius: '10px',
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            backgroundColor: filters.doctor && filters.doctor !== 'all' ? '#FFE0B2' : (isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03)),
                                             fontSize: '0.875rem',
                                             '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
                                         }}
@@ -3474,7 +3474,7 @@ export default function Bookings() {
                                         sx={{
                                             height: 40,
                                             borderRadius: '10px',
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            backgroundColor: filters.status && filters.status !== 'all' ? '#FFE0B2' : (isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03)),
                                             fontSize: '0.875rem',
                                             '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
                                         }}
@@ -3500,7 +3500,7 @@ export default function Bookings() {
                                         sx={{
                                             height: 40,
                                             borderRadius: '10px',
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            backgroundColor: filters.statusPayment && filters.statusPayment !== 'all' ? '#FFE0B2' : (isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03)),
                                             fontSize: '0.875rem',
                                             '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
                                         }}
@@ -3524,7 +3524,7 @@ export default function Bookings() {
                                         sx={{
                                             height: 40,
                                             borderRadius: '10px',
-                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            backgroundColor: filters.paymentType && filters.paymentType !== 'all' ? '#FFE0B2' : (isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03)),
                                             fontSize: '0.875rem',
                                             '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
                                         }}
