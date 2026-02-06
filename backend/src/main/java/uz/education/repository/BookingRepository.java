@@ -101,15 +101,6 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
        long sumPaidPrice();
 
-       @Query("SELECT COALESCE(SUM(b.priceCash), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
-       long sumPriceCash();
-
-       @Query("SELECT COALESCE(SUM(b.priceCard), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
-       long sumPriceCard();
-
-       @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
-       long sumPriceElectron();
-
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
        long countAllActiveByDateRange(Date start, Date end);
 
@@ -122,14 +113,23 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
        long sumPaidPriceByDateRange(Date start, Date end);
 
-       @Query("SELECT COALESCE(SUM(b.priceCash), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
+       @Query("SELECT COALESCE(SUM(b.priceCash), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.paymentType = 'cash' AND b.insTime >= ?1 AND b.insTime <= ?2")
        long sumPriceCashByDateRange(Date start, Date end);
 
-       @Query("SELECT COALESCE(SUM(b.priceCard), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
+       @Query("SELECT COALESCE(SUM(b.priceCard), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.paymentType = 'card' AND b.insTime >= ?1 AND b.insTime <= ?2")
        long sumPriceCardByDateRange(Date start, Date end);
 
-       @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
+       @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND (b.paymentType = 'payme' OR b.paymentType = 'electronic') AND b.insTime >= ?1 AND b.insTime <= ?2")
        long sumPriceElectronByDateRange(Date start, Date end);
+
+       @Query("SELECT COALESCE(SUM(b.priceCash), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.paymentType = 'cash'")
+       long sumPriceCash();
+
+       @Query("SELECT COALESCE(SUM(b.priceCard), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.paymentType = 'card'")
+       long sumPriceCard();
+
+       @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND (b.paymentType = 'payme' OR b.paymentType = 'electronic')")
+       long sumPriceElectron();
 
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = ?1 AND b.status != ?2 AND b.startTime >= ?3 AND b.startTime < ?4 AND b.isDeleted = 0")
        long countByDoctorIdAndStatusNotAndStartTimeBetween(String doctorId, Integer status,

@@ -667,6 +667,12 @@ public class BookingService {
             booking.setPrice(calculateServiceItemsTotal(booking.getServiceItems()));
         }
 
+        // Force paymentType to 'payme' for Telegram bookings
+        if (booking.getBookType() != null && booking.getBookType().equalsIgnoreCase("TG")) {
+            booking.setPaymentType("payme");
+            booking.setPaymmentType("payme");
+        }
+
         // Order Number Logic
         if (booking.getOrderNumber() == null) {
             // Check for Laboratory (TopCategory = 2)
