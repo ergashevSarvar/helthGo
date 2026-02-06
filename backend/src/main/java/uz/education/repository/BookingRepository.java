@@ -136,4 +136,8 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        List<Booking> findActiveByDoctorAndDate(@Param("doctorId") String doctorId,
                      @Param("startOfDay") java.time.LocalDateTime startOfDay,
                      @Param("endOfDay") java.time.LocalDateTime endOfDay);
+
+       @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 AND b.bookType = 'TG' AND b.statusPayment = 0 AND b.insTime >= :startOfDay AND b.insTime <= :threshold")
+       List<Booking> findExpiredTelegramBookings(@Param("startOfDay") Date startOfDay,
+                     @Param("threshold") Date threshold);
 }
