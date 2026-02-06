@@ -20,8 +20,10 @@ import uz.education.repository.DoctorsWHRepository;
 import uz.education.repository.DoctorServicesRepository;
 import uz.education.repository.UserRepository;
 import uz.education.repository.HolidayRepository;
+import uz.education.repository.LowCategoryRepository;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Date;
 import java.time.LocalDateTime;
@@ -59,6 +61,9 @@ public class BookingService {
 
     @Autowired
     private DoctorServicesRepository doctorServicesRepository;
+
+    @Autowired
+    private LowCategoryRepository lowCategoryRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -205,6 +210,17 @@ public class BookingService {
                     .toList();
         }
         return bookingRepository.findAllActive();
+    }
+
+    /**
+     * Get ALL bookings (including deleted) filtered by insTime range.
+     * Returns raw entities without transformation.
+     */
+    public List<Booking> getRawBookingsByDateRange(Date startDate, Date endDate) {
+        if (startDate != null && endDate != null) {
+            return bookingRepository.findAllByInsTimeBetween(startDate, endDate);
+        }
+        return new ArrayList<>();
     }
 
     /**
@@ -673,8 +689,8 @@ public class BookingService {
             }
 
             if (topCatId != null && topCatId == 2L) {
-                // Laboratory services always get order number 1 (No queue)
-                booking.setOrderNumber(1);
+                // Laboratory services get sequential order numbers (daily reset)
+                assignNextOrderNumberForLab(booking);
             } else {
                 if (booking.getBookType() != null && booking.getBookType().equalsIgnoreCase("TG")) {
                     // Online bookings get 999
@@ -933,7 +949,8 @@ public class BookingService {
 
     /**
      * Assigns the next sequential order number for a doctor on a specific day.
-     * Uses intelligent counting: Rank based on startTime.
+     * Uses Time-Slot based counting: (BookingTime - Shift Start) / (TreatTime +
+     * BreakTime) + 1.
      */
     private synchronized void assignNextOrderNumber(Booking booking) {
         LocalDateTime referenceTime = booking.getStartTime();
@@ -945,54 +962,108 @@ public class BookingService {
             booking.setStartTime(referenceTime);
         }
 
-        if (referenceTime != null) {
-            java.time.LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
-            java.time.LocalDateTime endOfDay = referenceTime.toLocalDate().plusDays(1).atStartOfDay();
+        if (referenceTime != null && booking.getDoctorId() != null) {
+            try {
+                // 1. Get Doctor's Working Hours for the specific day
+                DoctorsWH doctorsWH = doctorsWHRepository.findByUserId(booking.getDoctorId()).orElse(null);
+                LocalTime shiftStartTime = null;
 
-            // Fetch all active bookings for the day
-            List<Booking> dailyBookings = bookingRepository.findActiveByDoctorAndDate(
-                    booking.getDoctorId(), startOfDay, endOfDay);
-
-            // Determine insTime for the current booking
-            if (booking.getInsTime() == null) {
-                booking.setInsTime(new java.util.Date());
-            }
-            Date currentInsTime = booking.getInsTime();
-
-            // Count rank: how many bookings are strictly BEFORE this one?
-            // Criteria:
-            // 1. startTime < current.startTime
-            // 2. startTime == current.startTime AND insTime < current.insTime
-
-            long rank = 0;
-            for (Booking b : dailyBookings) {
-                if (b.getStartTime() == null)
-                    continue;
-
-                if (b.getStartTime().isBefore(referenceTime)) {
-                    rank++;
-                } else if (b.getStartTime().equals(referenceTime)) {
-                    // Start times equal: resolve by insTime
-                    Date bInsTime = b.getInsTime();
-                    // If DB booking has no insTime (legacy), treat as "earlier" (smaller)
-                    if (bInsTime == null) {
-                        rank++;
-                    } else {
-                        // If b.insTime < current.insTime -> rank++
-                        if (bInsTime.before(currentInsTime)) {
-                            rank++;
-                        } else {
-                            // If insTime is same (unlikely) -> arbitrary tie break?
-                            // But since 'booking' is new (not in DB), and 'b' is in DB,
-                            // usually b was created earlier if times are same?
-                            // Let's assume strict inequality for now.
-                        }
+                if (doctorsWH != null) {
+                    DayOfWeek dayOfWeek = referenceTime.getDayOfWeek();
+                    switch (dayOfWeek) {
+                        case MONDAY:
+                            shiftStartTime = doctorsWH.getMondayStartTime();
+                            break;
+                        case TUESDAY:
+                            shiftStartTime = doctorsWH.getTuesdayStartTime();
+                            break;
+                        case WEDNESDAY:
+                            shiftStartTime = doctorsWH.getWednesdayStartTime();
+                            break;
+                        case THURSDAY:
+                            shiftStartTime = doctorsWH.getThursdayStartTime();
+                            break;
+                        case FRIDAY:
+                            shiftStartTime = doctorsWH.getFridayStartTime();
+                            break;
+                        case SATURDAY:
+                            shiftStartTime = doctorsWH.getSaturdayStartTime();
+                            break;
+                        case SUNDAY:
+                            shiftStartTime = doctorsWH.getSundayStartTime();
+                            break;
                     }
                 }
-            }
 
-            booking.setOrderNumber((int) rank + 1);
+                // Default shift start to 08:00 if not found
+                if (shiftStartTime == null) {
+                    shiftStartTime = LocalTime.of(8, 0);
+                }
+
+                // 2. Get TreatTime and BreakTime
+                int treatTime = 20; // Default
+                int breakTime = 5; // Default
+
+                if (booking.getLowCategoryId() != null) {
+                    LowCategory lowCategory = lowCategoryRepository.findById(booking.getLowCategoryId()).orElse(null);
+                    if (lowCategory != null) {
+                        treatTime = lowCategory.getTreatTime() != null ? lowCategory.getTreatTime() : 20;
+                        breakTime = lowCategory.getBreakTime() != null ? lowCategory.getBreakTime() : 5;
+                    }
+                }
+
+                // 3. Calculate Slot Index
+                // Order Number = (Minutes from Shift Start / (TreatTime + BreakTime)) + 1
+                int cycleDuration = treatTime + breakTime;
+                if (cycleDuration <= 0)
+                    cycleDuration = 25; // Prevent division by zero
+
+                LocalDateTime shiftStartDateTime = referenceTime.toLocalDate().atTime(shiftStartTime);
+                long minutesDiff = Duration.between(shiftStartDateTime, referenceTime).toMinutes();
+
+                // If booking is before shift start (shouldn't happen for valid slots, but
+                // handle safely), set to 1
+                if (minutesDiff < 0) {
+                    minutesDiff = 0;
+                }
+
+                int slotIndex = (int) (minutesDiff / cycleDuration);
+                int orderNumber = slotIndex + 1;
+
+                booking.setOrderNumber(orderNumber);
+
+            } catch (Exception e) {
+                System.err.println("Error calculating order number: " + e.getMessage());
+                // Fallback to legacy logic or safe default if error occurs
+                booking.setOrderNumber(999);
+            }
+        } else {
+            // Fallback if no reference time
+            booking.setOrderNumber(999);
         }
+    }
+
+    /**
+     * Assigns the next sequential order number for Laboratory (TopCat=2) bookings.
+     * Resets daily based on startTime.
+     */
+    private synchronized void assignNextOrderNumberForLab(Booking booking) {
+        LocalDateTime referenceTime = booking.getStartTime();
+
+        // If start time is missing, use NOW
+        if (referenceTime == null) {
+            referenceTime = LocalDateTime.now();
+            booking.setStartTime(referenceTime);
+        }
+
+        java.time.LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
+        java.time.LocalDateTime endOfDay = referenceTime.toLocalDate().plusDays(1).atStartOfDay();
+
+        // Count existing bookings for TopCategoryId=2 on this day
+        long count = bookingRepository.countByTopCategoryIdAndStartTimeBetween(2L, startOfDay, endOfDay);
+
+        // Assign next number
+        booking.setOrderNumber((int) count + 1);
     }
 
     private void saveBookingServiceItems(Booking booking, List<BookingServiceItem> items) {

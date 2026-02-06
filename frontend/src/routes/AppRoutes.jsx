@@ -30,7 +30,9 @@ import MedicalReportsReport from '../pages/reports/MedicalReportsReport';
 import PaymentTransactionReport from '../pages/reports/PaymentTransactionReport';
 import HolidayWorkingHoursReport from '../pages/reports/HolidayWorkingHoursReport';
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
+import TelegramRoutes from '../telegram/routes/TelegramRoutes';
 import PublicMedicalReport from '../pages/PublicMedicalReport';
+import PgAdmin from '../pages/PgAdmin';
 
 // Legacy Telegram entry that keeps old /telegram-login links working
 const TelegramLoginRedirect = () => {
@@ -183,6 +185,11 @@ export default function AppRoutes() {
                         <p>Bu sahifa hozircha ishlab chiqilmoqda...</p>
                     </div>
                 </RoleProtectedRoute>
+            } />
+            <Route path="/pg-admin" element={
+                <ProtectedRoute>
+                    <PgAdmin />
+                </ProtectedRoute>
             } />
             <Route path="/telegram-login" element={<TelegramLoginRedirect />} />
             {/* Telegram Bot Routes */}

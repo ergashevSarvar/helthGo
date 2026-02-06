@@ -1502,16 +1502,16 @@ export default function Reports() {
                     },
                 }}
             >
-                <CardContent sx={{ p: 3.5, '&:last-child': { pb: 3.5 } }}>
-                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 2.5 }}>
-                        <Box sx={{ flex: 1, pr: 2 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 2 }}>
+                        <Box sx={{ flex: 1, pr: 1.5 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
                                 <Typography
                                     variant="h6"
                                     sx={{
                                         color: isDark ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 0, 0, 0.8)',
                                         fontWeight: 600,
-                                        fontSize: '1.1rem',
+                                        fontSize: '0.95rem',
                                         lineHeight: 1.3,
                                     }}
                                 >
@@ -1557,7 +1557,7 @@ export default function Reports() {
                                     >
                                         <InfoIcon
                                             sx={{
-                                                fontSize: '1rem',
+                                                fontSize: '0.9rem',
                                                 color: isDark ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.5)',
                                                 cursor: 'help',
                                                 '&:hover': {
@@ -1572,8 +1572,8 @@ export default function Reports() {
                         {showNumber ? (
                             <Box
                                 sx={{
-                                    width: '3rem',
-                                    height: '3rem',
+                                    width: '2.5rem',
+                                    height: '2.5rem',
                                     borderRadius: '50%',
                                     backgroundColor: hexToRgba(color || theme.colors.primary, isDark ? 0.2 : 0.1),
                                     display: 'flex',
@@ -1587,7 +1587,7 @@ export default function Reports() {
                                     sx={{
                                         fontWeight: 700,
                                         color: color || theme.colors.primary,
-                                        fontSize: '1.75rem',
+                                        fontSize: '1.4rem',
                                     }}
                                 >
                                     {number}
@@ -1596,7 +1596,7 @@ export default function Reports() {
                         ) : (
                             <Icon
                                 sx={{
-                                    fontSize: '2.5rem',
+                                    fontSize: '2rem',
                                     color: color || theme.colors.primary,
                                     flexShrink: 0,
                                 }}
@@ -1608,12 +1608,12 @@ export default function Reports() {
                         sx={{
                             fontWeight: 700,
                             color: isDark ? '#ffffff' : '#1a1a1a',
-                            fontSize: '2rem',
+                            fontSize: '1.75rem',
                             lineHeight: 1.2,
                         }}
                     >
                         {loadingStatistics ? (
-                            <CircularProgress size={28} sx={{ color: theme.colors.primary }} />
+                            <CircularProgress size={24} sx={{ color: theme.colors.primary }} />
                         ) : (
                             formatNumber(value, isRevenue)
                         )}
@@ -1703,7 +1703,7 @@ export default function Reports() {
                                 }}
                             >
                                 <TextField
-                                    label={t('date_from') || 'Dan'}
+                                    label={t('from_date') || 'Dan'}
                                     type="date"
                                     value={generalStatsDateFrom}
                                     onChange={(e) => setGeneralStatsDateFrom(e.target.value)}
@@ -1712,7 +1712,7 @@ export default function Reports() {
                                     sx={{ width: 150 }}
                                 />
                                 <TextField
-                                    label={t('date_to') || 'Gacha'}
+                                    label={t('to_date') || 'Gacha'}
                                     type="date"
                                     value={generalStatsDateTo}
                                     onChange={(e) => setGeneralStatsDateTo(e.target.value)}
@@ -1723,8 +1723,20 @@ export default function Reports() {
                             </Paper>
 
                             {/* Umumiy tab - Statistics */}
-                            <Grid container spacing={3}>
-                                <Grid item xs={12} sm={6} md={3}>
+                            <Box
+                                sx={{
+                                    display: 'grid',
+                                    gap: 2,
+                                    gridTemplateColumns: {
+                                        xs: '1fr',
+                                        sm: '1fr 1fr',
+                                        md: 'repeat(4, 1fr)',
+                                        xl: 'repeat(5, 1fr)', // 5 columns on large screens
+                                    },
+                                    mb: 3
+                                }}
+                            >
+                                <Box>
                                     <StatCard
                                         title={'Умумий даромад'}
                                         value={generalStatistics?.totalRevenue || 0}
@@ -1733,8 +1745,8 @@ export default function Reports() {
                                         isRevenue={true}
                                         infoKey="total_revenue_info"
                                     />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
+                                </Box>
+                                <Box>
                                     <StatCard
                                         title={'Нақд'}
                                         value={generalStatistics?.cashRevenue || 0}
@@ -1743,8 +1755,8 @@ export default function Reports() {
                                         isRevenue={true}
                                         infoKey="cash_revenue_info"
                                     />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
+                                </Box>
+                                <Box>
                                     <StatCard
                                         title={'Терминал (Банк картаси)'}
                                         value={generalStatistics?.cardRevenue || 0}
@@ -1753,8 +1765,8 @@ export default function Reports() {
                                         isRevenue={true}
                                         infoKey="card_revenue_info"
                                     />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
+                                </Box>
+                                <Box>
                                     <StatCard
                                         title={'Электрон'}
                                         value={generalStatistics?.electronicRevenue || 0}
@@ -1763,8 +1775,8 @@ export default function Reports() {
                                         isRevenue={true}
                                         infoKey="electronic_revenue_info"
                                     />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
+                                </Box>
+                                <Box>
                                     <StatCard
                                         title={t('completed_services') || 'Кўрсатилган хизматлар'}
                                         value={generalStatistics?.completedServices || 0}
@@ -1773,8 +1785,8 @@ export default function Reports() {
                                         isRevenue={false}
                                         infoKey="completed_services_info"
                                     />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
+                                </Box>
+                                <Box>
                                     <StatCard
                                         title={t('total_doctors') || 'Докторлар'}
                                         value={generalStatistics?.totalDoctors || 0}
@@ -1783,8 +1795,8 @@ export default function Reports() {
                                         isRevenue={false}
                                         infoKey="total_doctors_info"
                                     />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
+                                </Box>
+                                <Box>
                                     <StatCard
                                         title={t('top_categories') || 'Юқори категориялар'}
                                         value={generalStatistics?.topCategories || 0}
@@ -1795,72 +1807,72 @@ export default function Reports() {
                                         number={1}
                                         infoKey="top_categories_info"
                                     />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
+                                </Box>
+                                <Box>
                                     <StatCard
                                         title={t('categories') || 'Категориялар'}
                                         value={generalStatistics?.categories || 0}
-                                        icon={LabelIcon}
+                                        icon={CategoryIcon}
                                         color="#00bcd4"
                                         isRevenue={false}
                                         showNumber={true}
                                         number={2}
                                         infoKey="categories_info"
                                     />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
+                                </Box>
+                                <Box>
                                     <StatCard
                                         title={t('low_categories') || 'Қуйи категориялар'}
                                         value={generalStatistics?.lowCategories || 0}
-                                        icon={FolderIcon}
+                                        icon={CategoryIcon}
                                         color="#795548"
                                         isRevenue={false}
                                         showNumber={true}
                                         number={3}
                                         infoKey="low_categories_info"
                                     />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
+                                </Box>
+                                <Box>
                                     <StatCard
-                                        title={t('cancelled_bookings') || 'Бекор қилинганлар'}
+                                        title={t('cancelled_bookings') || 'Бекор қилинган бронлар'}
                                         value={generalStatistics?.cancelledBookings || 0}
                                         icon={CancelIcon}
                                         color="#e91e63"
                                         isRevenue={false}
                                         infoKey="cancelled_bookings_info"
                                     />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
+                                </Box>
+                                <Box>
                                     <StatCard
-                                        title={t('total_bookings') || 'Жами бронлар'}
+                                        title={t('total_bookings') || 'Умумий бронлар'}
                                         value={generalStatistics?.totalBookings || 0}
                                         icon={BookingIcon}
                                         color="#607d8b"
                                         isRevenue={false}
                                         infoKey="total_bookings_info"
                                     />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
+                                </Box>
+                                <Box>
                                     <StatCard
-                                        title={t('total_holidays') || 'Жами таътиллар'}
+                                        title={t('total_holidays') || 'Умумий таътиллар'}
                                         value={generalStatistics?.totalHolidays || 0}
                                         icon={HolidayIcon}
                                         color="#ff5722"
                                         isRevenue={false}
                                         infoKey="total_holidays_info"
                                     />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
+                                </Box>
+                                <Box>
                                     <StatCard
-                                        title={t('total_medical_reports') || 'Жами хулосалар'}
+                                        title={t('total_reports') || 'Умумий хулосалар'}
                                         value={generalStatistics?.totalMedicalReports || 0}
                                         icon={ReportIcon}
                                         color="#009688"
                                         isRevenue={false}
-                                        infoKey="total_medical_reports_info"
+                                        infoKey="total_reports_info"
                                     />
-                                </Grid>
-                            </Grid>
+                                </Box>
+                            </Box>
                         </Box>
                     </Fade>
                 )}
@@ -2822,7 +2834,7 @@ export default function Reports() {
 
                                             if (paymentType === 'cash') {
                                                 paymentTypeText = t('naqd') || 'Нақд';
-                                            } else if (paymentType === 'card') {
+                                            } else if (paymentType === 'card' || paymentType === 'terminal') {
                                                 paymentTypeText = t('terminal') || 'Терминал (Банк картаси)';
                                             } else if (paymentType === 'payme') {
                                                 paymentTypeText = t('elektron') || 'Электрон (Payme)';

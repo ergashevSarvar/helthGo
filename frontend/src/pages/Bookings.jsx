@@ -2829,7 +2829,7 @@ export default function Bookings() {
                         size="small"
                         color={params.row.orderNumber === 999 ? "warning" : "default"}
                         variant={params.row.orderNumber === 999 ? "outlined" : "filled"}
-                        sx={{ fontWeight: 'bold', cursor: 'pointer' }}
+                        sx={{ fontWeight: 'bold', cursor: 'default' }}
                         onDoubleClick={(e) => {
                             e.stopPropagation(); // Prevent row click
                             handleEditOrderClick(params.row);

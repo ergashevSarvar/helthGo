@@ -22,23 +22,43 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
             activeBookings.forEach(booking => {
                 if (!booking.arrivedTime) return;
 
-                // Parse arrivedTime and ensure it is treated as UTC if no offset is present
+                // Parse arrivedTime 
+                // We assume server sends Local Time (e.g., "2024-02-06T15:30:00")
+                // We trust the browser to interpret this as Local Time matching the server's timezone (Uzbekistan)
                 let arrivedStr = booking.arrivedTime;
-                if (!arrivedStr.includes('Z') && !arrivedStr.includes('+')) {
-                    arrivedStr += 'Z';
+
+                // If it's an array (Jackson default for LocalDateTime sometimes), convert to string
+                if (Array.isArray(arrivedStr)) {
+                    // [yyyy, MM, dd, HH, mm, ss]
+                    const [y, m, d, h, min, s] = arrivedStr;
+                    arrivedStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}:${String(s || 0).padStart(2, '0')}`;
                 }
+
+                // Do NOT force Z if it looks like an ISO string without offset (Local Time).
+                // Only if we are sure it's UTC should we append Z.
+                // Given the issue described, we'll try treating it as Local.
                 const arrived = new Date(arrivedStr);
 
                 // Calculate total time: treatTime + breakTime (minutes)
+                // Default to 20 + 5 if not found
                 let treatTime = 20;
                 let breakTime = 5;
 
-                const cat = booking.categories?.lowCategory || booking.lowCategory;
-                if (cat) {
-                    treatTime = cat.treatTime || 20;
-                    breakTime = cat.breakTime || 5;
+                // Data flow: backend returns 'categories' map with 'lowCategory' inside
+                // Check multiple possible paths for robustness
+                const lowCat = booking.categories?.lowCategory || booking.lowCategory;
+
+                if (lowCat) {
+                    // Ensure values are numbers
+                    if (lowCat.treatTime !== undefined && lowCat.treatTime !== null) {
+                        treatTime = Number(lowCat.treatTime);
+                    }
+                    if (lowCat.breakTime !== undefined && lowCat.breakTime !== null) {
+                        breakTime = Number(lowCat.breakTime);
+                    }
                 }
 
+                // User Request: treat_time + break_time
                 const totalMinutes = treatTime + breakTime;
                 const endTime = new Date(arrived.getTime() + totalMinutes * 60000);
 
@@ -52,7 +72,8 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
                 newTimers[booking.id] = {
                     minutes,
                     seconds: String(seconds).padStart(2, '0'),
-                    isOverdue
+                    isOverdue,
+                    // Debug info (optional, removed for production cleanliness)
                 };
             });
 

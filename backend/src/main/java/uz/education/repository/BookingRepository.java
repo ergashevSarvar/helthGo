@@ -161,4 +161,11 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 AND b.bookType = 'TG' AND b.statusPayment = 0 AND b.insTime >= :startOfDay AND b.insTime <= :threshold")
        List<Booking> findExpiredTelegramBookings(@Param("startOfDay") Date startOfDay,
                      @Param("threshold") Date threshold);
+
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.topCategoryId = ?1 AND b.isDeleted = 0 AND b.startTime >= ?2 AND b.startTime < ?3")
+       long countByTopCategoryIdAndStartTimeBetween(Long topCategoryId, java.time.LocalDateTime startOfDay,
+                     java.time.LocalDateTime endOfDay);
+
+       @Query("SELECT b FROM Booking b WHERE b.insTime >= ?1 AND b.insTime <= ?2 ORDER BY b.insTime DESC")
+       List<Booking> findAllByInsTimeBetween(Date startDate, Date endDate);
 }

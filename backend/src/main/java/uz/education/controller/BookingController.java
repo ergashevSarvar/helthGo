@@ -151,6 +151,25 @@ public class BookingController {
         }
     }
 
+    @PostMapping("/getRaw")
+    public ResponseEntity<ApiResponse<List<Booking>>> getRawBookings(
+            @RequestBody(required = false) BookingRequest request) {
+        try {
+            if (request == null || request.getDateFrom() == null || request.getDateTo() == null) {
+                return ResponseEntity.ok(ApiResponse.error(60, "Sana oralig'i (dateFrom, dateTo) kiritilishi shart"));
+            }
+
+            // Fetch raw entities (including deleted)
+            List<Booking> rawBookings = bookingService.getRawBookingsByDateRange(
+                    java.sql.Date.valueOf(request.getDateFrom()),
+                    java.sql.Date.valueOf(request.getDateTo()));
+
+            return ResponseEntity.ok(ApiResponse.success(rawBookings, "Raw data muvaffaqiyatli olindi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(67, "Raw data olishda xatolik: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/getAll")
     public ResponseEntity<ApiResponse<?>> getAllBookings(@RequestBody(required = false) BookingRequest request) {
         try {
