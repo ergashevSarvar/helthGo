@@ -5,12 +5,12 @@ import {
     Button,
     FormControl,
     IconButton,
-    InputLabel,
     MenuItem,
     Select,
     Stack,
-    TextField,
     Typography,
+    InputBase,
+    FormHelperText,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
@@ -29,7 +29,7 @@ import { getTelegramInitData } from '../../utils/telegram';
 const Page = styled(Box)(({ theme }) => ({
     minHeight: '100vh',
     backgroundColor: '#ffffff',
-    padding: theme.spacing(2.5, 2.5, 15), // Increased bottom padding for scroll
+    padding: theme.spacing(2.5, 2.5, 15),
     fontFamily: "'Inter', 'Poppins', system-ui, -apple-system, sans-serif",
     color: '#111827',
     maxWidth: 430,
@@ -38,32 +38,65 @@ const Page = styled(Box)(({ theme }) => ({
 
 const FieldLabel = styled(Typography)({
     fontWeight: 700,
-    fontSize: '1rem',
-    marginBottom: 4,
-    color: '#000000',
+    fontSize: '0.95rem',
+    marginBottom: 8,
+    color: '#374151', // Slightly softer black
+    marginLeft: 4,
 });
 
-const InputShell = styled(Box)({
-    borderRadius: 22,
-    backgroundColor: '#eef3ff',
-    padding: '10px 16px',
-    marginBottom: 16,
-});
-
-const FilledTextField = styled(TextField)({
-    '& .MuiInputBase-root': {
-        backgroundColor: 'transparent',
-        padding: 0,
+const InputShell = styled(Box, {
+    shouldForwardProp: (prop) => prop !== 'error' && prop !== 'readOnly'
+})(({ error, readOnly }) => ({
+    borderRadius: 16,
+    backgroundColor: readOnly ? '#f3f4f6' : '#f0f4ff', // Greyish if readonly, soft blue otherwise
+    padding: '4px 16px',
+    marginBottom: error ? 4 : 20,
+    border: error ? '1.5px solid #ef4444' : '1.5px solid transparent',
+    transition: 'all 0.2s ease-in-out',
+    height: 54, // Unified height
+    display: 'flex',
+    alignItems: 'center',
+    '&:focus-within': {
+        border: error ? '1.5px solid #ef4444' : '1.5px solid #3b82f6',
+        backgroundColor: readOnly ? '#f3f4f6' : '#ffffff',
+        boxShadow: error ? '0 0 0 3px rgba(239, 68, 68, 0.1)' : '0 0 0 3px rgba(59, 130, 246, 0.1)',
     },
+}));
+
+const StyledInput = styled(InputBase)({
+    width: '100%',
     '& .MuiInputBase-input': {
-        padding: 0,
-        fontSize: '0.98rem',
+        fontSize: '1rem',
+        fontWeight: 500,
+        color: '#1f2937',
+        '&::placeholder': {
+            color: '#9ca3af',
+            opacity: 1,
+        },
     },
-    '& .MuiInput-underline:before, & .MuiInput-underline:after': {
-        borderBottom: 'none',
-    },
-    '& .MuiInputLabel-root': {
-        display: 'none',
+});
+
+const ErrorText = styled(FormHelperText)({
+    color: '#ef4444',
+    fontSize: '0.75rem',
+    fontWeight: 500,
+    marginLeft: 12,
+    marginBottom: 12,
+});
+
+const DatePickerInput = styled('input')({
+    width: '100%',
+    border: 'none',
+    background: 'none',
+    outline: 'none',
+    fontSize: '1rem',
+    fontWeight: 500,
+    color: '#1f2937',
+    fontFamily: 'inherit',
+    appearance: 'none',
+    '&::-webkit-calendar-picker-indicator': {
+        filter: 'invert(37%) sepia(93%) saturate(747%) hue-rotate(190deg) brightness(95%) contrast(105%)', // Blue-ish icon
+        cursor: 'pointer',
     },
 });
 
@@ -74,20 +107,22 @@ const languageCopy = {
         firstname: "Исм",
         middlename: "Отасининг исми",
         mainPhone: "Асосий телефон рақам",
-        extraPhone: "Қўшимча телефон рақам",
+        extraPhone: "Қўшимча телефон рақам (ихтиёрий)",
         gender: "Жинси",
         birthDate: "Туғилган сана",
-        birthPlaceholder: "КК / ОО / ЙЙЙЙ",
         genderOptions: {
             female: "Аёл",
             male: "Эркак",
         },
         save: "Сақлаш",
         saving: "Сақланмоқда...",
-        toggleLabel: "Тилни ўзгартириш",
         success: "Профиль муваффақиятли янгиланди!",
-        tokenError: "Токен топилмади. Илтимос, қайта кириң.",
+        tokenError: "Токен топилмади. Илтимос, қайта киринг.",
         error: "Профиль янгиланишида хатолик",
+        validation: {
+            required: "Ушбу майдон тўлдирилиши шарт",
+            phoneFormat: "+998 XX XXX XX XX форматида бўлиши керак"
+        }
     },
     ru: {
         title: "Данные пользователя",
@@ -95,20 +130,22 @@ const languageCopy = {
         firstname: "Имя",
         middlename: "Отчество",
         mainPhone: "Основной номер телефона",
-        extraPhone: "Дополнительный номер телефона",
+        extraPhone: "Доп. номер телефона (опционально)",
         gender: "Пол",
         birthDate: "Дата рождения",
-        birthPlaceholder: "ДД / ММ / ГГГГ",
         genderOptions: {
             female: "Женщина",
             male: "Мужчина",
         },
         save: "Сохранить",
         saving: "Сохраняем...",
-        toggleLabel: "Сменить язык",
         success: "Профиль успешно обновлён!",
         tokenError: "Токен не найден. Войдите снова.",
         error: "Ошибка при обновлении профиля",
+        validation: {
+            required: "Это поле обязательно для заполнения",
+            phoneFormat: "Должен быть в формате +998 XX XXX XX XX"
+        }
     },
 };
 
@@ -118,71 +155,63 @@ export default function TelegramProfile() {
     const { i18n } = useTranslation();
     const lang = getTelegramLang(i18n.language);
     const copy = languageCopy[lang];
+
     useSwipeNavigation();
     useTelegramBackButton(() => navigate(-1), [navigate]);
     useTelegramViewport();
+
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState({
         firstname: '',
         lastname: '',
         middlename: '',
         phone: '',
-        email: '',
-        address: '',
         gender: '',
         birthDate: '',
         phone1: '',
     });
+    const [errors, setErrors] = useState({});
 
     useEffect(() => {
         const storedUserData = localStorage.getItem('userData');
         const state = location.state || {};
-        const hasPhoneAndTelegramId = state.phone && state.telegramId;
 
         if (storedUserData) {
             const user = JSON.parse(storedUserData);
 
-            // Agar bazada login va fullname (firstname, lastname, middlename) to'liq bo'lsa, darhol dashboard'ga o'tamiz
+            // If profile is fully complete, skip to dashboard
             const hasLogin = user.login && user.login.trim();
             const hasFullName = user.firstname && user.firstname.trim() &&
                 user.lastname && user.lastname.trim() &&
                 user.middlename && user.middlename.trim();
+            const hasBirthDate = user.birthDate || user.birth_date;
 
-            if (hasLogin && hasFullName) {
-                // Ma'lumotlar to'liq - darhol dashboard'ga o'tamiz
+            if (hasLogin && hasFullName && hasBirthDate) {
                 navigate('/telegram/dashboard');
                 return;
             }
 
-            // Convert gender from database format (M/F) to frontend format (erkak/ayol)
             let genderValue = user.gender || '';
-            if (genderValue === 'M' || genderValue === 'm') {
-                genderValue = 'erkak';
-            } else if (genderValue === 'F' || genderValue === 'f') {
-                genderValue = 'ayol';
-            }
+            if (genderValue === 'M' || genderValue === 'm') genderValue = 'erkak';
+            else if (genderValue === 'F' || genderValue === 'f') genderValue = 'ayol';
 
-            setFormData((prev) => ({
-                ...prev,
+            setFormData({
                 firstname: user.firstname || '',
                 lastname: user.lastname || '',
                 middlename: user.middlename || '',
                 phone: user.phone || '',
-                email: user.email || '',
-                address: user.address || '',
                 gender: genderValue,
                 birthDate: user.birthDate || user.birth_date || '',
                 phone1: user.phone1 || '',
-            }));
-        } else if (hasPhoneAndTelegramId) {
-            // Deleted user flow: no token, came from login with phone+telegramId in state
+            });
+        } else if (state.phone && state.telegramId) {
             const phoneNorm = (state.phone || '').replace(/\D/g, '');
             const phoneDisplay = phoneNorm.startsWith('998') ? '+' + phoneNorm : (phoneNorm ? '+998' + phoneNorm : state.phone || '');
-            setFormData((prev) => ({
+            setFormData(prev => ({
                 ...prev,
                 phone: phoneDisplay,
-                firstname: state.firstName || prev.firstname,
-                lastname: state.lastName || prev.lastname,
+                firstname: state.firstName || '',
+                lastname: state.lastName || '',
             }));
         }
     }, [navigate, location.state]);
@@ -190,233 +219,93 @@ export default function TelegramProfile() {
     const handleInputChange = (e) => {
         const { name, value } = e.target;
 
-        // Name fieldlar uchun validatsiya va avtomatik kapitalizatsiya
-        if (name === 'firstname' || name === 'lastname' || name === 'middlename') {
-            // Faqat lotin/kiril harflari, bo'sh joy va ' belgisi ruxsat etiladi
-            // Emojilar va boshqa symbollar tozalanadi
-            if (value.length > 0 && !/^[a-zA-Zа-яА-ЯёЁ\s']*$/.test(value)) {
-                return;
-            }
+        // Clear error for this field
+        if (errors[name]) {
+            setErrors(prev => ({ ...prev, [name]: null }));
+        }
 
-            const formattedValue = value.length > 0
-                ? value.charAt(0).toUpperCase() + value.slice(1)
-                : value;
-            setFormData((prev) => ({
-                ...prev,
-                [name]: formattedValue,
-            }));
+        if (['firstname', 'lastname', 'middlename'].includes(name)) {
+            if (value.length > 0 && !/^[a-zA-Zа-яА-ЯёЁ\s']*$/.test(value)) return;
+            const formatted = value.length > 0 ? value.charAt(0).toUpperCase() + value.slice(1) : value;
+            setFormData(prev => ({ ...prev, [name]: formatted }));
             return;
         }
 
-        // Phone1 uchun faqat raqamlar va + belgisi
         if (name === 'phone1') {
-            // Agar bo'sh bo'lsa, ruxsat ber
-            if (value === '') {
-                setFormData((prev) => ({
-                    ...prev,
-                    [name]: '',
-                }));
-                return;
-            }
-
-            // Faqat + belgisi va raqamlar qolsin
-            let cleanValue = value.replace(/[^0-9+]/g, '');
-
-            // Agar + bilan boshlanmasa va raqam kiritilsa, + qo'shamiz
-            if (cleanValue.length > 0 && !cleanValue.startsWith('+')) {
-                cleanValue = '+' + cleanValue;
-            }
-
-            // O'zbekiston raqami uchun: +998 dan boshlanishi kerak va maksimum 13 ta belgi
-            if (cleanValue.startsWith('+')) {
-                // Maksimum uzunlik: +998XXXXXXXXX = 13 belgi
-                if (cleanValue.length <= 13) {
-                    setFormData((prev) => ({
-                        ...prev,
-                        [name]: cleanValue,
-                    }));
-                }
-            } else {
-                setFormData((prev) => ({
-                    ...prev,
-                    [name]: cleanValue,
-                }));
+            let clean = value.replace(/[^0-9+]/g, '');
+            if (clean.length > 0 && !clean.startsWith('+')) clean = '+' + clean;
+            if (clean.length <= 13) {
+                setFormData(prev => ({ ...prev, [name]: clean }));
             }
             return;
         }
 
-        // Boshqa fieldlar uchun oddiy o'zgartirish
-        setFormData((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
+        setFormData(prev => ({ ...prev, [name]: value }));
+    };
+
+    const validate = () => {
+        const newErrors = {};
+        if (!formData.lastname.trim()) newErrors.lastname = copy.validation.required;
+        if (!formData.firstname.trim()) newErrors.firstname = copy.validation.required;
+        if (!formData.middlename.trim()) newErrors.middlename = copy.validation.required;
+        if (!formData.gender) newErrors.gender = copy.validation.required;
+        if (!formData.birthDate) newErrors.birthDate = copy.validation.required;
+
+        if (formData.phone1 && formData.phone1.trim() !== '') {
+            if (!formData.phone1.startsWith('+998') || formData.phone1.length !== 13) {
+                newErrors.phone1 = copy.validation.phoneFormat;
+            }
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setLoading(true);
-
-        // Validate required name fields
-        if (!formData.firstname?.trim() || !formData.lastname?.trim() || !formData.middlename?.trim()) {
-            toast.error(lang === 'uz'
-                ? 'Исм, фамилия ва отасининг исми тўлдирилиши шарт!'
-                : 'Имя, фамилия и отчество обязательны!'
-            );
-            setLoading(false);
+        if (!validate()) {
+            toast.warn(lang === 'uz' ? 'Илтимос, барча майдонларни тўлдиринг' : 'Пожалуйста, заполните все поля');
             return;
         }
 
+        setLoading(true);
         try {
             const token = localStorage.getItem('token');
             const state = location.state || {};
-            const isCompleteProfileFlow = !token && state.phone && state.telegramId;
-
-            // Validate phone1 if provided
-            if (formData.phone1 && formData.phone1.trim() !== '') {
-                const phone1Clean = formData.phone1.trim();
-                // Phone1 +998 bilan boshlanishi va 13 ta belgidan iborat bo'lishi kerak
-                if (!phone1Clean.startsWith('+998') || phone1Clean.length !== 13) {
-                    toast.error(lang === 'uz'
-                        ? 'Қўшимча телефон рақам +998 XX XXX XX XX форматида бўлиши керак (13 та белги)'
-                        : 'Дополнительный номер телефона должен быть в формате +998 XX XXX XX XX (13 символов)'
-                    );
-                    setLoading(false);
-                    return;
-                }
-
-                // Faqat + va raqamlar borligini tekshirish
-                const digitsOnly = phone1Clean.replace('+', '');
-                if (!/^\d+$/.test(digitsOnly)) {
-                    toast.error(lang === 'uz'
-                        ? 'Телефон рақам фақат рақамлардан иборат бўлиши керак'
-                        : 'Номер телефона должен содержать только цифры'
-                    );
-                    setLoading(false);
-                    return;
-                }
-            }
-
-            if (isCompleteProfileFlow) {
-                // Deleted user: complete profile (reactivate or new user), no token yet
-                const phoneClean = (formData.phone || state.phone || '').replace(/\D/g, '');
-                const phoneForApi = phoneClean.startsWith('998') ? phoneClean : '998' + phoneClean;
-
-                const telegramData = getTelegramInitData();
-                const telegramUser = telegramData?.user;
-
-                const completeData = {
-                    phone: phoneForApi.startsWith('+') ? phoneForApi : '+' + phoneForApi,
-                    telegramId: state.telegramId,
-                    tgUserId: telegramUser?.id ? String(telegramUser.id) : '',
-                    tgUsername: telegramUser?.username || '',
-                    firstname: formData.firstname || null,
-                    lastname: formData.lastname || null,
-                    middlename: formData.middlename || null,
-                    gender: formData.gender || null,
-                    email: formData.email || null,
-                    address: formData.address || null,
-                    birthDate: formData.birthDate || null,
-                    phone1: formData.phone1 || null,
-                    phone2: formData.phone2 || null,
-                };
-                const response = await api.post('/api/auth/telegram-complete-profile', completeData);
-                const user = response.data.user;
-                const newToken = response.data.token;
-                const fullName = response.data.fullName || 'User';
-                localStorage.setItem('token', newToken);
-                localStorage.setItem('user', fullName);
-                localStorage.setItem('telegramUser', 'true');
-                localStorage.setItem('userData', JSON.stringify(user || {}));
-                window.dispatchEvent(new Event('userDataUpdated'));
-                toast.success(copy.success);
-                setTimeout(() => navigate('/telegram/dashboard'), 1500);
-                return;
-            }
-
-            if (!token) {
-                toast.error(copy.tokenError);
-                navigate('/telegram/login');
-                return;
-            }
-
-            // Normal profile update (has token)
+            const isCompleteFlow = !token && state.phone && state.telegramId;
             const telegramData = getTelegramInitData();
             const telegramUser = telegramData?.user;
 
-            const updateData = {
-                firstname: formData.firstname || null,
-                lastname: formData.lastname || null,
-                middlename: formData.middlename || null,
-                phone: formData.phone || null,
-                email: formData.email || null,
-                address: formData.address || null,
-                gender: formData.gender || null,
-                birthDate: formData.birthDate || null,
-                phone1: formData.phone1 || null,
-                phone2: formData.phone2 || null,
-                telegramId: state?.telegramId || '',
+            const payload = {
+                ...formData,
+                telegramId: state.telegramId || '',
                 tgUserId: telegramUser?.id ? String(telegramUser.id) : '',
                 tgUsername: telegramUser?.username || '',
             };
 
-            console.log('=== Profile Update Request ===');
-            console.log('API baseURL:', api.defaults.baseURL);
-            console.log('Update data:', updateData);
+            if (isCompleteFlow) {
+                // Formatting phone for API if needed
+                if (!payload.phone.startsWith('+')) payload.phone = '+' + payload.phone;
 
-            const response = await api.put('/api/user/profile', updateData);
-            const updatedUser = response.data;
-            localStorage.setItem('userData', JSON.stringify(updatedUser));
-            localStorage.setItem(
-                'user',
-                `${updatedUser.firstname || ''} ${updatedUser.lastname || ''}`.trim() || 'User'
-            );
+                const response = await api.post('/api/auth/telegram-complete-profile', payload);
+                const { user, token: newToken, fullName } = response.data;
+                localStorage.setItem('token', newToken);
+                localStorage.setItem('user', fullName || 'User');
+                localStorage.setItem('telegramUser', 'true');
+                localStorage.setItem('userData', JSON.stringify(user || {}));
+                window.dispatchEvent(new Event('userDataUpdated'));
+            } else {
+                if (!token) throw new Error('Unauthorized');
+                const response = await api.put('/api/user/profile', payload);
+                localStorage.setItem('userData', JSON.stringify(response.data));
+                localStorage.setItem('user', `${response.data.firstname} ${response.data.lastname}`.trim());
+            }
 
             toast.success(copy.success);
-            setTimeout(() => {
-                navigate('/telegram/dashboard');
-            }, 1500);
-        } catch (error) {
-            console.error('=== Profile Update Error ===');
-            console.error('Error object:', error);
-            console.error('Error message:', error.message);
-            console.error('Error response:', error.response);
-            console.error('Error status:', error.response?.status);
-            console.error('Error data:', error.response?.data);
-            console.error('Error headers:', error.response?.headers);
-
-            if (error.response?.status === 403) {
-                toast.error(lang === 'uz'
-                    ? 'Рухсат йўқ (403). Илтимос, ботни қайта ишга туширинг.'
-                    : 'Доступ запрещён (403). Перезапустите бота.'
-                );
-            } else if (error.response?.status === 401) {
-                toast.error(lang === 'uz'
-                    ? 'Токен муддати тугади (401). Илтимос, ботни қайта ишга туширинг.'
-                    : 'Токен истёк (401). Перезапустите бота.'
-                );
-                // Clear and redirect to telegram login
-                localStorage.removeItem('token');
-                localStorage.removeItem('telegramUser');
-                setTimeout(() => {
-                    navigate('/telegram/login');
-                }, 2000);
-            } else if (error.response?.status === 500) {
-                toast.error(lang === 'uz'
-                    ? 'Сервер хатолиги (500). Илтимос, қайта уриниб кўринг.'
-                    : 'Ошибка сервера (500). Попробуйте снова.'
-                );
-            } else if (error.code === 'ERR_NETWORK') {
-                toast.error(lang === 'uz'
-                    ? 'Тармоқ хатолиги. Интернет уланишини текширинг.'
-                    : 'Ошибка сети. Проверьте подключение к интернету.'
-                );
-            } else {
-                const errorMsg = error.response?.data?.message ||
-                    error.response?.data?.resultNote ||
-                    error.message ||
-                    copy.error;
-                toast.error(errorMsg);
-            }
+            setTimeout(() => navigate('/telegram/dashboard'), 1500);
+        } catch (err) {
+            console.error(err);
+            toast.error(err.response?.data?.message || copy.error);
         } finally {
             setLoading(false);
         }
@@ -424,185 +313,121 @@ export default function TelegramProfile() {
 
     return (
         <Page>
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    mb: 3,
-                    gap: 1,
-                }}
-            >
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
                 <Stack direction="row" alignItems="center" spacing={1}>
-                    <IconButton
-                        size="small"
-                        onClick={() => navigate(-1)}
-                        sx={{ color: '#2563eb' }}
-                    >
-                        <ArrowBackIosNewRoundedIcon />
+                    <IconButton size="small" onClick={() => navigate(-1)} sx={{ color: '#3b82f6' }}>
+                        <ArrowBackIosNewRoundedIcon fontSize="small" />
                     </IconButton>
-                    <Typography
-                        fontWeight={800}
-                        fontSize="1.3rem"
-                        color="#2563eb"
-                        textAlign="center"
-                    >
+                    <Typography fontWeight={800} fontSize="1.25rem" color="#1e3a8a">
                         {copy.title}
                     </Typography>
                 </Stack>
-                <TelegramLanguageToggle ariaLabel={copy.toggleLabel} />
+                <TelegramLanguageToggle />
             </Box>
 
             <form onSubmit={handleSubmit}>
                 <FieldLabel>{copy.lastname}</FieldLabel>
-                <InputShell>
-                    <FilledTextField
-                        fullWidth
-                        variant="standard"
+                <InputShell error={!!errors.lastname}>
+                    <StyledInput
                         name="lastname"
                         value={formData.lastname}
                         onChange={handleInputChange}
+                        placeholder="..."
                     />
                 </InputShell>
+                {errors.lastname && <ErrorText>{errors.lastname}</ErrorText>}
 
                 <FieldLabel>{copy.firstname}</FieldLabel>
-                <InputShell>
-                    <FilledTextField
-                        fullWidth
-                        variant="standard"
+                <InputShell error={!!errors.firstname}>
+                    <StyledInput
                         name="firstname"
                         value={formData.firstname}
                         onChange={handleInputChange}
+                        placeholder="..."
                     />
                 </InputShell>
+                {errors.firstname && <ErrorText>{errors.firstname}</ErrorText>}
 
                 <FieldLabel>{copy.middlename}</FieldLabel>
-                <InputShell>
-                    <FilledTextField
-                        fullWidth
-                        variant="standard"
+                <InputShell error={!!errors.middlename}>
+                    <StyledInput
                         name="middlename"
                         value={formData.middlename}
                         onChange={handleInputChange}
+                        placeholder="..."
                     />
                 </InputShell>
+                {errors.middlename && <ErrorText>{errors.middlename}</ErrorText>}
 
                 <FieldLabel>{copy.mainPhone}</FieldLabel>
-                <InputShell>
-                    <FilledTextField
-                        fullWidth
-                        variant="standard"
+                <InputShell readOnly>
+                    <StyledInput
                         name="phone"
                         value={formData.phone}
-                        onChange={handleInputChange}
-                        disabled
+                        readOnly
                     />
                 </InputShell>
 
                 <FieldLabel>{copy.extraPhone}</FieldLabel>
-                <InputShell>
-                    <FilledTextField
-                        fullWidth
-                        variant="standard"
+                <InputShell error={!!errors.phone1}>
+                    <StyledInput
                         name="phone1"
                         value={formData.phone1}
                         onChange={handleInputChange}
                         placeholder="+998"
-                        helperText={
-                            formData.phone1 && formData.phone1.length > 0
-                                ? `${formData.phone1.length}/13 - Format: +998XXXXXXXXX`
-                                : 'Format: +998XXXXXXXXX'
-                        }
-                        FormHelperTextProps={{
-                            style: { fontSize: '0.75rem', color: '#64748b', marginTop: 4 }
-                        }}
                     />
                 </InputShell>
+                {errors.phone1 && <ErrorText>{errors.phone1}</ErrorText>}
 
                 <FieldLabel>{copy.gender}</FieldLabel>
-                <InputShell>
+                <InputShell error={!!errors.gender}>
                     <FormControl fullWidth variant="standard">
-                        <InputLabel shrink={false} sx={{ display: 'none' }}>
-                            {copy.gender}
-                        </InputLabel>
                         <Select
                             name="gender"
                             value={formData.gender}
                             onChange={handleInputChange}
                             disableUnderline
+                            sx={{ fontWeight: 500 }}
+                            displayEmpty
                         >
+                            <MenuItem disabled value="">
+                                <Typography color="text.secondary">...</Typography>
+                            </MenuItem>
                             <MenuItem value="ayol">{copy.genderOptions.female}</MenuItem>
                             <MenuItem value="erkak">{copy.genderOptions.male}</MenuItem>
                         </Select>
                     </FormControl>
                 </InputShell>
+                {errors.gender && <ErrorText>{errors.gender}</ErrorText>}
 
                 <FieldLabel>{copy.birthDate}</FieldLabel>
-                <InputShell>
-                    <FilledTextField
-                        fullWidth
-                        variant="standard"
-                        name="birthDate"
+                <InputShell error={!!errors.birthDate}>
+                    <DatePickerInput
                         type="date"
+                        name="birthDate"
                         value={(() => {
                             if (!formData.birthDate) return '';
-                            try {
-                                // Convert DD/MM/YYYY to YYYY-MM-DD for date input
-                                if (formData.birthDate.includes('/')) {
-                                    const parts = formData.birthDate.split('/');
-                                    if (parts.length === 3) {
-                                        const day = parts[0].padStart(2, '0');
-                                        const month = parts[1].padStart(2, '0');
-                                        const year = parts[2];
-                                        // Validate date
-                                        const date = new Date(`${year}-${month}-${day}`);
-                                        if (!isNaN(date.getTime())) {
-                                            return `${year}-${month}-${day}`;
-                                        }
-                                    }
-                                }
-                                // If already in YYYY-MM-DD format, return as is
-                                if (formData.birthDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
-                                    return formData.birthDate;
-                                }
-                            } catch (e) {
-                                console.error('Date conversion error:', e);
+                            // Handle DD/MM/YYYY to YYYY-MM-DD
+                            if (formData.birthDate.includes('/')) {
+                                const [d, m, y] = formData.birthDate.split('/');
+                                return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
                             }
-                            return '';
+                            return formData.birthDate.substring(0, 10);
                         })()}
                         onChange={(e) => {
-                            const dateValue = e.target.value;
-                            // Convert YYYY-MM-DD to DD/MM/YYYY for storage
-                            if (dateValue) {
-                                try {
-                                    const date = new Date(dateValue + 'T00:00:00');
-                                    if (!isNaN(date.getTime())) {
-                                        const day = String(date.getDate()).padStart(2, '0');
-                                        const month = String(date.getMonth() + 1).padStart(2, '0');
-                                        const year = date.getFullYear();
-                                        setFormData(prev => ({
-                                            ...prev,
-                                            birthDate: `${day}/${month}/${year}`
-                                        }));
-                                    }
-                                } catch (e) {
-                                    console.error('Date parsing error:', e);
-                                }
+                            const val = e.target.value;
+                            if (val) {
+                                const [y, m, d] = val.split('-');
+                                setFormData(p => ({ ...p, birthDate: `${d}/${m}/${y}` }));
                             } else {
-                                setFormData(prev => ({
-                                    ...prev,
-                                    birthDate: ''
-                                }));
+                                setFormData(p => ({ ...p, birthDate: '' }));
                             }
+                            if (errors.birthDate) setErrors(prev => ({ ...prev, birthDate: null }));
                         }}
-                        InputLabelProps={{
-                            shrink: true,
-                        }}
-                        inputProps={{
-                            max: new Date().toISOString().split('T')[0], // Max date is today
-                        }}
+                        max={new Date().toISOString().split('T')[0]}
                     />
                 </InputShell>
+                {errors.birthDate && <ErrorText>{errors.birthDate}</ErrorText>}
 
                 <Box sx={{ mt: 4 }}>
                     <Button
@@ -611,13 +436,15 @@ export default function TelegramProfile() {
                         variant="contained"
                         disabled={loading}
                         sx={{
-                            borderRadius: 50,
-                            paddingY: 1.6,
+                            borderRadius: 18,
+                            paddingY: 1.8,
                             fontWeight: 800,
                             textTransform: 'none',
-                            fontSize: '1rem',
-                            background: 'linear-gradient(120deg, #2e5bff 0%, #0d6efd 100%)',
-                            boxShadow: '0 18px 36px rgba(13,110,253,0.32)',
+                            fontSize: '1.05rem',
+                            background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                            boxShadow: '0 12px 24px rgba(59, 130, 246, 0.3)',
+                            '&:active': { transform: 'scale(0.98)' },
+                            transition: 'all 0.1s ease',
                         }}
                     >
                         {loading ? copy.saving : copy.save}
@@ -625,17 +452,7 @@ export default function TelegramProfile() {
                 </Box>
             </form>
 
-            <ToastContainer
-                position="top-center"
-                autoClose={3000}
-                hideProgressBar={false}
-                newestOnTop={false}
-                closeOnClick
-                rtl={false}
-                pauseOnFocusLoss
-                draggable
-                pauseOnHover
-            />
+            <ToastContainer position="top-center" autoClose={2000} hideProgressBar />
         </Page>
     );
 }
