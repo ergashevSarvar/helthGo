@@ -225,7 +225,8 @@ export default function TelegramProfile() {
         }
 
         if (['firstname', 'lastname', 'middlename'].includes(name)) {
-            if (value.length > 0 && !/^[a-zA-Zа-яА-ЯёЁ\s']*$/.test(value)) return;
+            // Faqat lotin/kiril harflari, bo'sh joy va ' ` ‘ ’ belgilariga ruxsat beriladi
+            if (value.length > 0 && !/^[a-zA-Zа-яА-ЯёЁ\s'`‘’]*$/.test(value)) return;
             const formatted = value.length > 0 ? value.charAt(0).toUpperCase() + value.slice(1) : value;
             setFormData(prev => ({ ...prev, [name]: formatted }));
             return;
