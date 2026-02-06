@@ -1736,7 +1736,24 @@ export default function Bookings() {
 
         // Filter by payment type (paymentType)
         if (filters.paymentType && filters.paymentType !== 'all') {
-            filtered = filtered.filter(booking => booking.paymentType === filters.paymentType);
+            filtered = filtered.filter(booking => {
+                const pType = (booking.paymentType || '').toLowerCase();
+                const fType = filters.paymentType.toLowerCase();
+
+                if (fType === 'cash') {
+                    return pType === 'cash' || (pType === 'mixed' && (booking.priceCash || 0) > 0);
+                }
+                if (fType === 'card') {
+                    return pType === 'card' || (pType === 'mixed' && (booking.priceCard || 0) > 0);
+                }
+                if (fType === 'payme' || fType === 'electronic') {
+                    return pType === 'payme' || pType === 'electronic' || (pType === 'mixed' && (booking.priceElectron || 0) > 0);
+                }
+                if (fType === 'mixed') {
+                    return pType === 'mixed';
+                }
+                return pType === fType;
+            });
         }
 
         // Filter by Doctor
@@ -3230,12 +3247,12 @@ export default function Bookings() {
                             {/* Booking Type (Bron turi) */}
                             <Grid item xs={6} sm={4} md={1.5}>
                                 <FormControl fullWidth size="small">
-                                    <InputLabel>Bron turi</InputLabel>
+                                    <InputLabel>{t('booking_type_label')}</InputLabel>
                                     <Select
                                         name="bookingType"
                                         value={filters.bookingType || 'all'}
                                         onChange={handleFilterChange}
-                                        label="Bron turi"
+                                        label={t('booking_type_label')}
                                         sx={{
                                             height: 40,
                                             borderRadius: '10px',
@@ -3244,9 +3261,9 @@ export default function Bookings() {
                                             '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
                                         }}
                                     >
-                                        <MenuItem value="all">Barchasi</MenuItem>
-                                        <MenuItem value="offline">Jonli</MenuItem>
-                                        <MenuItem value="online">Online</MenuItem>
+                                        <MenuItem value="all">{t('booking_type_all')}</MenuItem>
+                                        <MenuItem value="offline">{t('booking_type_live')}</MenuItem>
+                                        <MenuItem value="online">{t('booking_type_online')}</MenuItem>
                                     </Select>
                                 </FormControl>
                             </Grid>

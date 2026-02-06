@@ -13,6 +13,10 @@ const resources = {
             "welcome": "Хуш келибсиз",
             "welcome": "Хуш келибсиз",
             "search": "Қидириш...",
+            "booking_type_label": "Брон тури",
+            "booking_type_all": "Барчаси",
+            "booking_type_live": "Жонли",
+            "booking_type_online": "Онлайн",
             "deleted_bookings": "Ўчирилганлар",
             "deletion_reason": "Ўчириш сабаби",
 
@@ -790,6 +794,11 @@ const resources = {
             "dashboard": "Главная",
             "welcome": "Добро пожаловать",
             "search": "Поиск...",
+            "booking_type_label": "Тип бронирования",
+            "booking_type_all": "Все",
+            "booking_type_live": "Живой (Оффлайн)",
+            "booking_type_online": "Онлайн",
+            "deleted_bookings": "Удаленные",
 
             // Stats Cards
             "total_students": "Всего студентов",

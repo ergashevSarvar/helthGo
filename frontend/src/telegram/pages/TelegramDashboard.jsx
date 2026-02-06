@@ -621,7 +621,10 @@ export default function TelegramDashboard() {
     setDeletingId(bookingToDelete.id);
     try {
       const token = localStorage.getItem("token");
-      const res = await api.post("/api/booking/delete", { id: bookingToDelete.id }, {
+      const res = await api.post("/api/booking/delete", {
+        id: bookingToDelete.id,
+        description: "Foydalanuvchi tomonidan bekor qilingan"
+      }, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.data.resultCode === 0) {
