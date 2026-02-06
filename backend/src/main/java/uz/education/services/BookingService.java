@@ -549,6 +549,37 @@ public class BookingService {
     }
 
     /**
+     * Update booking order number
+     * 
+     * @param bookingId      The booking ID
+     * @param newOrderNumber The new order number
+     * @return Enhanced booking data
+     */
+    @CacheEvict(value = "timeSlots", allEntries = true)
+    public Map<String, Object> updateOrderNumber(String bookingId, Integer newOrderNumber) {
+        // Trim and validate booking ID
+        if (bookingId == null || newOrderNumber == null) {
+            return null;
+        }
+        bookingId = bookingId.trim();
+        if (bookingId.isEmpty()) {
+            return null;
+        }
+
+        Optional<Booking> bookingOpt = bookingRepository.findById(bookingId);
+        if (!bookingOpt.isPresent()) {
+            return null;
+        }
+
+        Booking booking = bookingOpt.get();
+        booking.setOrderNumber(newOrderNumber);
+
+        Booking saved = bookingRepository.save(booking);
+        publishBookingChange("BOOKING_UPDATED", saved.getId());
+        return createEnhancedBookingResponse(saved);
+    }
+
+    /**
      * Finish booking treatment (set status to 1 and realFinishedTime to now)
      */
     @CacheEvict(value = "timeSlots", allEntries = true)

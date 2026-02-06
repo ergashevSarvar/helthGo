@@ -188,10 +188,18 @@ export default function DoctorWorkingHours() {
     const [workingHours, setWorkingHours] = useState([]);
     const [doctors, setDoctors] = useState([]);
     const [searchText, setSearchText] = useState('');
-    const [paginationModel, setPaginationModel] = useState({
-        page: 0,
-        pageSize: 10,
+    const [paginationModel, setPaginationModel] = useState(() => {
+        const savedPageSize = localStorage.getItem('doctorWorkingHoursPageSize');
+        return {
+            page: 0,
+            pageSize: savedPageSize ? parseInt(savedPageSize, 10) : 10,
+        };
     });
+
+    // Save pageSize to localStorage whenever it changes
+    useEffect(() => {
+        localStorage.setItem('doctorWorkingHoursPageSize', paginationModel.pageSize);
+    }, [paginationModel.pageSize]);
     const [openDialog, setOpenDialog] = useState(false);
     const [dialogMode, setDialogMode] = useState('create'); // create, edit, view
     const [selectedWorkingHour, setSelectedWorkingHour] = useState(null);

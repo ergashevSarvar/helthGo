@@ -210,15 +210,41 @@ public class StatisticsService {
      * Get general statistics for reports page
      * All statistics are calculated for all time (isDeleted = 0)
      */
-    public GeneralStatistics getGeneralStatistics() {
-        long totalRevenue = bookingRepository.sumPaidPrice();
-        long cashRevenue = bookingRepository.sumPriceCash();
-        long cardRevenue = bookingRepository.sumPriceCard();
-        long electronicRevenue = bookingRepository.sumPriceElectron();
-        // status 1=completed, 3=arrived — both count as "rendered" services
-        long completedServices = bookingRepository.countByStatusIn(Arrays.asList(1, 3));
-        long cancelledBookings = bookingRepository.countByStatus(2);
-        long totalBookings = bookingRepository.countAllActive();
+    /**
+     * Get general statistics for reports page
+     * Can filter by date range if provided
+     */
+    public GeneralStatistics getGeneralStatistics(Date startDate, Date endDate) {
+        long totalRevenue;
+        long cashRevenue;
+        long cardRevenue;
+        long electronicRevenue;
+        long completedServices;
+        long cancelledBookings;
+        long totalBookings;
+        long totalMedicalReports;
+
+        if (startDate != null && endDate != null) {
+            totalRevenue = bookingRepository.sumPaidPriceByDateRange(startDate, endDate);
+            cashRevenue = bookingRepository.sumPriceCashByDateRange(startDate, endDate);
+            cardRevenue = bookingRepository.sumPriceCardByDateRange(startDate, endDate);
+            electronicRevenue = bookingRepository.sumPriceElectronByDateRange(startDate, endDate);
+            // status 1=completed, 3=arrived
+            completedServices = bookingRepository.countByStatusInAndDateRange(Arrays.asList(1, 3), startDate, endDate);
+            cancelledBookings = bookingRepository.countByStatusAndDateRange(2, startDate, endDate);
+            totalBookings = bookingRepository.countAllActiveByDateRange(startDate, endDate);
+            totalMedicalReports = medicalReportRepository.countAllActiveByDateRange(startDate, endDate);
+        } else {
+            totalRevenue = bookingRepository.sumPaidPrice();
+            cashRevenue = bookingRepository.sumPriceCash();
+            cardRevenue = bookingRepository.sumPriceCard();
+            electronicRevenue = bookingRepository.sumPriceElectron();
+            // status 1=completed, 3=arrived
+            completedServices = bookingRepository.countByStatusIn(Arrays.asList(1, 3));
+            cancelledBookings = bookingRepository.countByStatus(2);
+            totalBookings = bookingRepository.countAllActive();
+            totalMedicalReports = medicalReportRepository.countAllActive();
+        }
 
         // Total doctors (userType = 'doctor', isDeleted = 0)
         Long totalDoctors = userRepository.countAllDoctors();
@@ -237,9 +263,6 @@ public class StatisticsService {
         // Total holidays (isDeleted = 0)
         long totalHolidays = holidayRepository.countAllActive();
 
-        // Total medical reports (isDeleted = 0)
-        long totalMedicalReports = medicalReportRepository.countAllActive();
-
         return new GeneralStatistics(
                 totalRevenue,
                 cashRevenue,
@@ -254,6 +277,10 @@ public class StatisticsService {
                 totalBookings,
                 totalHolidays,
                 totalMedicalReports);
+    }
+
+    public GeneralStatistics getGeneralStatistics() {
+        return getGeneralStatistics(null, null);
     }
 
     /**

@@ -210,10 +210,18 @@ export default function Doctors() {
     const [photoPreview, setPhotoPreview] = useState(null);
     const [validationErrors, setValidationErrors] = useState({});
     const [searchText, setSearchText] = useState('');
-    const [paginationModel, setPaginationModel] = useState({
-        page: 0,
-        pageSize: 10,
+    const [paginationModel, setPaginationModel] = useState(() => {
+        const savedPageSize = localStorage.getItem('doctorsPageSize');
+        return {
+            page: 0,
+            pageSize: savedPageSize ? parseInt(savedPageSize, 10) : 10,
+        };
     });
+
+    // Save pageSize to localStorage whenever it changes
+    useEffect(() => {
+        localStorage.setItem('doctorsPageSize', paginationModel.pageSize);
+    }, [paginationModel.pageSize]);
     const [servicesDialogOpen, setServicesDialogOpen] = useState(false);
     const [availableServices, setAvailableServices] = useState([]);
     const [selectedServices, setSelectedServices] = useState([]);

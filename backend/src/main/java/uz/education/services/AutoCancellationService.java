@@ -22,6 +22,15 @@ public class AutoCancellationService {
     @Autowired
     private BookingServiceItemRepository bookingServiceItemRepository;
 
+    @Autowired
+    private uz.education.services.TelegramBotService telegramBotService;
+
+    @Autowired
+    private uz.education.repository.CategoryRepository categoryRepository;
+
+    @Autowired
+    private uz.education.repository.LowCategoryRepository lowCategoryRepository;
+
     /**
      * Har 7 daqiqada ishlaydi.
      * Bugungi sanada tushgan (insTime >= bugun 00:00),
@@ -66,12 +75,77 @@ public class AutoCancellationService {
                         bookingServiceItemRepository.saveAll(items);
                     }
 
+                    // Send Telegram notification to patient
+                    sendCancellationNotification(booking);
+
                     System.out.println(
                             "AutoCancellationService: Cancelled booking " + booking.getId() + " and its items.");
                 }
             }
         } catch (Exception e) {
             System.err.println("Error in AutoCancellationService: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    private void sendCancellationNotification(Booking booking) {
+        try {
+            if (booking.getPatient() != null && booking.getPatient().getTelegramId() != null
+                    && !booking.getPatient().getTelegramId().isEmpty()) {
+
+                String patientName = booking.getPatient().getLastname() + " " + booking.getPatient().getFirstname()
+                        + " " + booking.getPatient().getMiddlename();
+                String doctorName = booking.getDoctor() != null
+                        ? booking.getDoctor().getLastname() + " " + booking.getDoctor().getFirstname()
+                        : "Noma'lum";
+
+                // Get service name
+                String serviceName = "Noma'lum";
+                String categoryName = "";
+                String lowCategoryName = "";
+
+                if (booking.getCategoryId() != null) {
+                    categoryName = categoryRepository.findById(booking.getCategoryId())
+                            .map(c -> c.getNameUz() != null ? c.getNameUz() : c.getNameRu())
+                            .orElse("");
+                }
+
+                if (booking.getLowCategoryId() != null) {
+                    lowCategoryName = lowCategoryRepository.findById(booking.getLowCategoryId())
+                            .map(lc -> lc.getNameUz() != null ? lc.getNameUz() : lc.getNameRu())
+                            .orElse("");
+                }
+
+                if (!categoryName.isEmpty() && !lowCategoryName.isEmpty()) {
+                    serviceName = categoryName + " - " + lowCategoryName;
+                } else if (!categoryName.isEmpty()) {
+                    serviceName = categoryName;
+                } else if (!lowCategoryName.isEmpty()) {
+                    serviceName = lowCategoryName;
+                }
+
+                // Format date
+                String startTime = "";
+                if (booking.getStartTime() != null) {
+                    java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter
+                            .ofPattern("dd.MM.yyyy HH:mm");
+                    startTime = booking.getStartTime().format(formatter);
+                }
+
+                String message = String.format(
+                        "⚠️ OGOHLANTIRISH!\n" +
+                                "👤 Bemor: %s\n" +
+                                "👨‍⚕️ Doktor: %s\n" +
+                                "🏥 Xizmat: %s\n" +
+                                "⏰ boshlanish vaqti: %s\n\n" +
+                                "❗30 daqiqa davomida to'lov amalga oshirilmaganligi sababli ushbu xizmat bekor qilindi. Iltimos navbat band qilinishi uchun to'lov qilinganligiga ishonch hosil qiling!",
+                        patientName.trim(), doctorName, serviceName, startTime);
+
+                telegramBotService.sendReminderMessage(booking.getPatient().getTelegramId(), message);
+            }
+        } catch (Exception e) {
+            System.err.println(
+                    "Error sending cancellation notification for booking " + booking.getId() + ": " + e.getMessage());
             e.printStackTrace();
         }
     }

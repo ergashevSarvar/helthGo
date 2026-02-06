@@ -8,7 +8,8 @@ import uz.education.services.StatisticsService;
 
 @RestController
 @RequestMapping("/api/statistics")
-@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000", "https://mermaid.uz", "https://www.mermaid.uz", "https://mctac.uz", "https://www.mctac.uz", "http://www.mctac.uz"})
+@CrossOrigin(origins = { "http://localhost:3000", "http://127.0.0.1:3000", "https://mermaid.uz",
+        "https://www.mermaid.uz", "https://mctac.uz", "https://www.mctac.uz", "http://www.mctac.uz" })
 public class StatisticsController {
 
     @Autowired
@@ -27,15 +28,36 @@ public class StatisticsController {
     }
 
     @GetMapping("/general")
-    public ResponseEntity<ApiResponse<StatisticsService.GeneralStatistics>> getGeneralStatistics() {
+    public ResponseEntity<ApiResponse<StatisticsService.GeneralStatistics>> getGeneralStatistics(
+            @RequestParam(required = false) String dateFrom,
+            @RequestParam(required = false) String dateTo) {
         try {
-            StatisticsService.GeneralStatistics statistics = statisticsService.getGeneralStatistics();
+            java.util.Date start = null;
+            java.util.Date end = null;
+
+            if (dateFrom != null && !dateFrom.isEmpty() && dateTo != null && !dateTo.isEmpty()) {
+                // Parse dates assuming yyyy-MM-dd format
+                java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd");
+                start = sdf.parse(dateFrom);
+                java.util.Date endDateRaw = sdf.parse(dateTo);
+
+                // Set end date to end of day
+                java.util.Calendar cal = java.util.Calendar.getInstance();
+                cal.setTime(endDateRaw);
+                cal.set(java.util.Calendar.HOUR_OF_DAY, 23);
+                cal.set(java.util.Calendar.MINUTE, 59);
+                cal.set(java.util.Calendar.SECOND, 59);
+                cal.set(java.util.Calendar.MILLISECOND, 999);
+                end = cal.getTime();
+            }
+
+            StatisticsService.GeneralStatistics statistics = statisticsService.getGeneralStatistics(start, end);
             return ResponseEntity.ok(ApiResponse.success(statistics, "Umumiy statistika muvaffaqiyatli olindi"));
         } catch (Exception e) {
             System.err.println("Get general statistics error: " + e.getMessage());
             e.printStackTrace();
-            return ResponseEntity.ok(ApiResponse.error(1, "Umumiy statistikani olishda xatolik yuz berdi: " + e.getMessage()));
+            return ResponseEntity
+                    .ok(ApiResponse.error(1, "Umumiy statistikani olishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
 }
-

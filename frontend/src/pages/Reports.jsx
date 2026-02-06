@@ -153,7 +153,7 @@ const CustomPagination = () => {
     const isDark = muiTheme.palette.mode === 'dark';
     const { t } = useTranslation();
 
-    // Get current page size from state
+    // Get current page size from state or localStorage (handled in parent component, but we access state here)
     const paginationModel = useGridSelector(apiRef, (state) => state.pagination.paginationModel);
     const pageSize = paginationModel?.pageSize || 10;
     const totalRows = useGridSelector(apiRef, (state) => state.rows.totalRowCount);
@@ -272,6 +272,20 @@ export default function Reports() {
     const [dummyData] = useState(generateDummyData());
     const [generalStatistics, setGeneralStatistics] = useState(null);
     const [loadingStatistics, setLoadingStatistics] = useState(true);
+    const [generalStatsDateFrom, setGeneralStatsDateFrom] = useState(() => {
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    });
+    const [generalStatsDateTo, setGeneralStatsDateTo] = useState(() => {
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    });
     const [stats2Bookings, setStats2Bookings] = useState([]);
     const [loadingStats2, setLoadingStats2] = useState(false);
     const [stats2Range, setStats2Range] = useState(null);
@@ -404,6 +418,19 @@ export default function Reports() {
     const [categories, setCategories] = useState([]);
     const [lowCategories, setLowCategories] = useState([]);
     const [doctors, setDoctors] = useState([]);
+    const [paginationModel, setPaginationModel] = useState(() => {
+        const savedPageSize = localStorage.getItem('reportsPageSize');
+        return {
+            page: 0,
+            pageSize: savedPageSize ? parseInt(savedPageSize, 10) : 10,
+        };
+    });
+
+    // Save pageSize to localStorage whenever it changes
+    useEffect(() => {
+        localStorage.setItem('reportsPageSize', paginationModel.pageSize);
+    }, [paginationModel.pageSize]);
+
     const [patients, setPatients] = useState([]);
     const [partners, setPartners] = useState([]);
 
@@ -422,7 +449,11 @@ export default function Reports() {
     const fetchGeneralStatistics = async () => {
         try {
             setLoadingStatistics(true);
-            const response = await api.get('/api/statistics/general');
+            const params = {};
+            if (generalStatsDateFrom) params.dateFrom = generalStatsDateFrom;
+            if (generalStatsDateTo) params.dateTo = generalStatsDateTo;
+
+            const response = await api.get('/api/statistics/general', { params });
             if (response.data.resultCode === 0) {
                 setGeneralStatistics(response.data.data);
             }
@@ -679,7 +710,7 @@ export default function Reports() {
         } else if (activeTab === 2 || activeTab === 3 || activeTab === 4) {
             fetchFilterOptions();
         }
-    }, [activeTab]);
+    }, [activeTab, generalStatsDateFrom, generalStatsDateTo]);
 
     useEffect(() => {
         if (activeTab === 1) {
@@ -1219,12 +1250,26 @@ export default function Reports() {
                 }
 
                 // Get payment type
+                // Get payment type
                 const paymentType = booking.paymmentType || booking.paymentType || '';
-                const paymentTypeText = paymentType === 'cash'
-                    ? (t('naqd') || 'Нақд')
-                    : paymentType === 'card' || paymentType === 'payme'
-                        ? (t('elektron') || 'Электрон')
-                        : 'Noma\'lum';
+                let paymentTypeText = 'Noma\'lum';
+
+                if (paymentType === 'cash') {
+                    paymentTypeText = t('naqd') || 'Нақд';
+                } else if (paymentType === 'card') {
+                    paymentTypeText = t('terminal') || 'Терминал (Банк картаси)';
+                } else if (paymentType === 'payme') {
+                    paymentTypeText = t('elektron') || 'Электрон (Payme)';
+                } else {
+                    // Try to infer from price fields if payment type is missing/unknown
+                    if (booking.priceCash > 0) {
+                        paymentTypeText = t('naqd') || 'Нақд';
+                    } else if (booking.priceCard > 0) {
+                        paymentTypeText = t('terminal') || 'Терминал (Банк картаси)';
+                    } else if (booking.priceElectron > 0) {
+                        paymentTypeText = t('elektron') || 'Электрон (Payme)';
+                    }
+                }
 
                 // Yaratilgan sana — dd.mm.yyyy soat:minute
                 const createdAt = booking.insTime ? formatReportDateTime(booking.insTime) : 'Noma\'lum';
@@ -1642,6 +1687,41 @@ export default function Reports() {
                 {activeTab === 0 && (
                     <Fade in={activeTab === 0} timeout={300}>
                         <Box>
+                            {/* Date Filter for General Statistics #1 */}
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    p: 2,
+                                    mb: 3,
+                                    borderRadius: '12px',
+                                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                                    border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 2,
+                                    width: 'fit-content'
+                                }}
+                            >
+                                <TextField
+                                    label={t('date_from') || 'Dan'}
+                                    type="date"
+                                    value={generalStatsDateFrom}
+                                    onChange={(e) => setGeneralStatsDateFrom(e.target.value)}
+                                    size="small"
+                                    InputLabelProps={{ shrink: true }}
+                                    sx={{ width: 150 }}
+                                />
+                                <TextField
+                                    label={t('date_to') || 'Gacha'}
+                                    type="date"
+                                    value={generalStatsDateTo}
+                                    onChange={(e) => setGeneralStatsDateTo(e.target.value)}
+                                    size="small"
+                                    InputLabelProps={{ shrink: true }}
+                                    sx={{ width: 150 }}
+                                />
+                            </Paper>
+
                             {/* Umumiy tab - Statistics */}
                             <Grid container spacing={3}>
                                 <Grid item xs={12} sm={6} md={3}>
@@ -2654,6 +2734,9 @@ export default function Reports() {
                                         slots={{
                                             pagination: CustomPagination,
                                         }}
+                                        paginationModel={paginationModel}
+                                        onPaginationModelChange={setPaginationModel}
+                                        pageSizeOptions={[5, 10, 25, 50, 100]}
                                         rows={bookings.map((booking, index) => {
                                             // Get patient name
                                             let patientName = 'Noma\'lum';
@@ -2733,12 +2816,26 @@ export default function Reports() {
                                             }
 
                                             // Get payment type
+                                            // Get payment type
                                             const paymentType = booking.paymmentType || booking.paymentType || '';
-                                            const paymentTypeText = paymentType === 'cash'
-                                                ? (t('naqd') || 'Нақд')
-                                                : paymentType === 'card' || paymentType === 'payme'
-                                                    ? (t('elektron') || 'Электрон')
-                                                    : 'Noma\'lum';
+                                            let paymentTypeText = 'Noma\'lum';
+
+                                            if (paymentType === 'cash') {
+                                                paymentTypeText = t('naqd') || 'Нақд';
+                                            } else if (paymentType === 'card') {
+                                                paymentTypeText = t('terminal') || 'Терминал (Банк картаси)';
+                                            } else if (paymentType === 'payme') {
+                                                paymentTypeText = t('elektron') || 'Электрон (Payme)';
+                                            } else {
+                                                // Try to infer from price fields if payment type is missing/unknown
+                                                if (booking.priceCash > 0) {
+                                                    paymentTypeText = t('naqd') || 'Нақд';
+                                                } else if (booking.priceCard > 0) {
+                                                    paymentTypeText = t('terminal') || 'Терминал (Банк картаси)';
+                                                } else if (booking.priceElectron > 0) {
+                                                    paymentTypeText = t('elektron') || 'Электрон (Payme)';
+                                                }
+                                            }
 
                                             return {
                                                 id: booking.id || index,

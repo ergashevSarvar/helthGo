@@ -120,6 +120,37 @@ public class BookingController {
         }
     }
 
+    @PostMapping("/updateOrderNumber")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> updateOrderNumber(
+            @RequestBody Map<String, Object> request) {
+        try {
+            String bookingId = (String) request.get("id");
+            Integer orderNumber = null;
+            if (request.get("orderNumber") != null) {
+                try {
+                    orderNumber = Integer.parseInt(request.get("orderNumber").toString());
+                } catch (NumberFormatException e) {
+                    return ResponseEntity.ok(ApiResponse.error(63, "Navbat raqami noto'g'ri formatda"));
+                }
+            }
+
+            if (bookingId == null || bookingId.isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(60, "Bron ID topilmadi"));
+            }
+            if (orderNumber == null) {
+                return ResponseEntity.ok(ApiResponse.error(61, "Navbat raqami kiritilishi shart"));
+            }
+
+            Map<String, Object> result = bookingService.updateOrderNumber(bookingId, orderNumber);
+            if (result != null) {
+                return ResponseEntity.ok(ApiResponse.success(result, "Navbat raqami yangilandi"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(62, "Bron topilmadi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(66, "Yangilashda xatolik: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/getAll")
     public ResponseEntity<ApiResponse<?>> getAllBookings(@RequestBody(required = false) BookingRequest request) {
         try {

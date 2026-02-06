@@ -197,10 +197,18 @@ export default function Holidays() {
     });
     const [validationErrors, setValidationErrors] = useState({});
     const [searchText, setSearchText] = useState('');
-    const [paginationModel, setPaginationModel] = useState({
-        page: 0,
-        pageSize: 10,
+    const [paginationModel, setPaginationModel] = useState(() => {
+        const savedPageSize = localStorage.getItem('holidaysPageSize');
+        return {
+            page: 0,
+            pageSize: savedPageSize ? parseInt(savedPageSize, 10) : 10,
+        };
     });
+
+    // Save pageSize to localStorage whenever it changes
+    useEffect(() => {
+        localStorage.setItem('holidaysPageSize', paginationModel.pageSize);
+    }, [paginationModel.pageSize]);
     const apiRef = useGridApiRef();
 
     useEffect(() => {

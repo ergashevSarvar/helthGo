@@ -35,7 +35,8 @@ import {
     gridPageCountSelector,
     gridPageSelector,
     useGridApiContext,
-    useGridSelector
+    useGridSelector,
+    useGridApiRef
 } from '@mui/x-data-grid';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -92,7 +93,7 @@ const CustomPagination = () => {
     const isDark = muiTheme.palette.mode === 'dark';
     const { t } = useTranslation();
 
-    // Get current page size from state
+    // Get current page size from state or localStorage
     const paginationModel = useGridSelector(apiRef, (state) => state.pagination.paginationModel);
     const pageSize = paginationModel?.pageSize || 10;
     const totalRows = useGridSelector(apiRef, (state) => state.rows.totalRowCount);
@@ -203,6 +204,19 @@ export default function DoctorPatients() {
     const { theme, actualMode } = useTheme();
     const muiTheme = useMuiTheme();
     const isDark = actualMode === 'dark';
+    const [paginationModel, setPaginationModel] = useState(() => {
+        const savedPageSize = localStorage.getItem('doctorPatientsPageSize');
+        return {
+            page: 0,
+            pageSize: savedPageSize ? parseInt(savedPageSize, 10) : 10,
+        };
+    });
+
+    // Save pageSize to localStorage whenever it changes
+    useEffect(() => {
+        localStorage.setItem('doctorPatientsPageSize', paginationModel.pageSize);
+    }, [paginationModel.pageSize]);
+    const apiRef = useGridApiRef();
     const [activeItem, setActiveItem] = useState('doctor_patients');
     const [loading, setLoading] = useState(true);
     const [userData, setUserData] = useState(null);
@@ -2138,6 +2152,7 @@ export default function DoctorPatients() {
                         overflow: 'hidden',
                     }}>
                         <DataGrid
+                            apiRef={apiRef}
                             rows={filteredBookings}
                             columns={columns.filter(col => {
                                 // Hide column if hide function returns true
@@ -2150,6 +2165,9 @@ export default function DoctorPatients() {
                             slots={{
                                 pagination: CustomPagination,
                             }}
+                            paginationModel={paginationModel}
+                            onPaginationModelChange={setPaginationModel}
+                            pageSizeOptions={[5, 10, 25, 50, 100]}
                             disableSelectionOnClick
                             autoHeight={false}
                             sx={{

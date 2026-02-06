@@ -377,6 +377,9 @@ export default function Bookings() {
     const [loadingQr, setLoadingQr] = useState(false);
     const [checkDialogOpen, setCheckDialogOpen] = useState(false);
     const [checkBooking, setCheckBooking] = useState(null);
+    const [editOrderDialogOpen, setEditOrderDialogOpen] = useState(false);
+    const [editingOrderBooking, setEditingOrderBooking] = useState(null);
+    const [newOrderNumber, setNewOrderNumber] = useState('');
     const { t, i18n } = useTranslation();
     // Fix: Treat 'admin' like 'superadmin' for doctor filtering purposes
     const isSuperAdmin = [userData?.userType, userData?.user_type, userData?.role].some(
@@ -485,10 +488,18 @@ export default function Bookings() {
 
     const [validationErrors, setValidationErrors] = useState({});
     const [searchText, setSearchText] = useState('');
-    const [paginationModel, setPaginationModel] = useState({
-        page: 0,
-        pageSize: 10,
+    const [paginationModel, setPaginationModel] = useState(() => {
+        const savedPageSize = localStorage.getItem('bookingsPageSize');
+        return {
+            page: 0,
+            pageSize: savedPageSize ? parseInt(savedPageSize, 10) : 10,
+        };
     });
+
+    // Save pageSize to localStorage whenever it changes
+    useEffect(() => {
+        localStorage.setItem('bookingsPageSize', paginationModel.pageSize);
+    }, [paginationModel.pageSize]);
     const apiRef = useGridApiRef();
     const bookingsFetchRef = useRef(null);
     const servicePanelRef = useRef(null);
@@ -2705,6 +2716,38 @@ export default function Bookings() {
         window.print();
     };
 
+    const handleEditOrderClick = (booking) => {
+        setEditingOrderBooking(booking);
+        setNewOrderNumber(booking.orderNumber || '');
+        setEditOrderDialogOpen(true);
+    };
+
+    const handleSaveOrderNumber = async () => {
+        if (!editingOrderBooking || !newOrderNumber) return;
+
+        try {
+            const response = await api.post('/api/booking/updateOrderNumber', {
+                id: editingOrderBooking.id,
+                orderNumber: newOrderNumber
+            });
+
+            if (response.data.resultCode === 0) {
+                toast.success('Navbat raqami yangilandi');
+                setEditOrderDialogOpen(false);
+                fetchBookings(); // Refresh data
+            } else {
+                toast.error(response.data.resultNote || 'Xatolik yuz berdi');
+            }
+        } catch (error) {
+            console.error('Error updating order number:', error);
+            const errorMessage = error.response?.data?.resultNote ||
+                error.response?.data?.message ||
+                error.message ||
+                'Xatolik yuz berdi';
+            toast.error(errorMessage);
+        }
+    };
+
 
     // DataGrid columns definition
     const columns = useMemo(() => {
@@ -2786,7 +2829,11 @@ export default function Bookings() {
                         size="small"
                         color={params.row.orderNumber === 999 ? "warning" : "default"}
                         variant={params.row.orderNumber === 999 ? "outlined" : "filled"}
-                        sx={{ fontWeight: 'bold' }}
+                        sx={{ fontWeight: 'bold', cursor: 'pointer' }}
+                        onDoubleClick={(e) => {
+                            e.stopPropagation(); // Prevent row click
+                            handleEditOrderClick(params.row);
+                        }}
                     />
                 ),
             },
@@ -5268,6 +5315,32 @@ export default function Bookings() {
                     >
                         {t('check_print')}
                     </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Edit Order Number Dialog */}
+            <Dialog
+                open={editOrderDialogOpen}
+                onClose={() => setEditOrderDialogOpen(false)}
+                maxWidth="xs"
+                fullWidth
+            >
+                <DialogTitle>Navbat raqamini o'zgartirish</DialogTitle>
+                <DialogContent>
+                    <Box sx={{ mt: 2 }}>
+                        <TextField
+                            fullWidth
+                            label="Navbat raqami"
+                            type="number"
+                            value={newOrderNumber}
+                            onChange={(e) => setNewOrderNumber(e.target.value)}
+                            size="small"
+                        />
+                    </Box>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setEditOrderDialogOpen(false)}>Bekor qilish</Button>
+                    <Button onClick={handleSaveOrderNumber} variant="contained">Saqlash</Button>
                 </DialogActions>
             </Dialog>
 

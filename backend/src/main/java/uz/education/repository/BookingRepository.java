@@ -110,6 +110,27 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
        long sumPriceElectron();
 
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
+       long countAllActiveByDateRange(Date start, Date end);
+
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.status = ?1 AND b.insTime >= ?2 AND b.insTime <= ?3")
+       long countByStatusAndDateRange(Integer status, Date start, Date end);
+
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.status IN ?1 AND b.insTime >= ?2 AND b.insTime <= ?3")
+       long countByStatusInAndDateRange(java.util.List<Integer> statuses, Date start, Date end);
+
+       @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
+       long sumPaidPriceByDateRange(Date start, Date end);
+
+       @Query("SELECT COALESCE(SUM(b.priceCash), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
+       long sumPriceCashByDateRange(Date start, Date end);
+
+       @Query("SELECT COALESCE(SUM(b.priceCard), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
+       long sumPriceCardByDateRange(Date start, Date end);
+
+       @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
+       long sumPriceElectronByDateRange(Date start, Date end);
+
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = ?1 AND b.status != ?2 AND b.startTime >= ?3 AND b.startTime < ?4 AND b.isDeleted = 0")
        long countByDoctorIdAndStatusNotAndStartTimeBetween(String doctorId, Integer status,
                      java.time.LocalDateTime startOfDay, java.time.LocalDateTime endOfDay);
