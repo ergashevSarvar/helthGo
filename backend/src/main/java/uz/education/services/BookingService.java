@@ -2808,9 +2808,16 @@ public class BookingService {
                 doctorIds = java.util.Collections.singletonList(targetId);
             } else {
                 // Doctor doesn't provide this service!
-                System.out
-                        .println("DEBUG: Doctor ID " + targetId + " NOT found in service providers list " + doctorIds);
-                doctorIds = new ArrayList<>();
+                // BUT if this is an admin request (isExtended=true), we allow it anyway
+                if (Boolean.TRUE.equals(isExtended)) {
+                    System.out.println("DEBUG: Doctor " + targetId + " not in service list, but forcing for admin.");
+                    doctorIds = java.util.Collections.singletonList(targetId);
+                } else {
+                    System.out
+                            .println("DEBUG: Doctor ID " + targetId + " NOT found in service providers list "
+                                    + doctorIds);
+                    doctorIds = new ArrayList<>();
+                }
             }
         }
         long queryEndTime = System.currentTimeMillis();
