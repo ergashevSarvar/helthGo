@@ -2112,6 +2112,7 @@ export default function Bookings() {
                         startTime: startTime,
                         finishedTime: finishedTime,
                     });
+                    setPatientSearchValue(patientName || '');
                     setSelectedBooking(bookingData);
                     if (bookingData.serviceItems && bookingData.serviceItems.length) {
                         const rows = buildServiceRowsFromItems(bookingData.serviceItems);
@@ -2147,7 +2148,6 @@ export default function Bookings() {
                     // Fallback to using the data from the table
                     const startTime = safeDateToISOString(booking.startTime);
                     const finishedTime = safeDateToISOString(booking.finishedTime);
-
                     setFormData({
                         patientId: booking.patientId || '',
                         doctorId: booking.doctorId || '',
@@ -2167,6 +2167,24 @@ export default function Bookings() {
                         startTime: startTime,
                         finishedTime: finishedTime,
                     });
+
+                    // Also set patient details in fallback
+                    const patientFull = booking.patient;
+                    const pName = patientFull
+                        ? [patientFull.lastname, patientFull.firstname, patientFull.middlename].filter(Boolean).join(' ')
+                        : '';
+                    const pPhone = patientFull ? (patientFull.phone || patientFull.phone1 || patientFull.login || '') : '';
+                    const pGender = patientFull ? normalizeGenderValue(patientFull.gender || '') : '';
+                    const pBirthDate = patientFull ? (patientFull.birthDate || '') : '';
+
+                    setFormData(prev => ({
+                        ...prev,
+                        patientName: pName,
+                        patientPhone: pPhone,
+                        patientGender: pGender,
+                        patientBirthDate: pBirthDate
+                    }));
+                    setPatientSearchValue(pName || '');
                     if (booking.serviceItems && booking.serviceItems.length) {
                         const rows = buildServiceRowsFromItems(booking.serviceItems);
                         setSelectedServiceRows(rows);
@@ -2238,6 +2256,7 @@ export default function Bookings() {
                     startTime: startTime,
                     finishedTime: finishedTime,
                 });
+                setPatientSearchValue(patientName || '');
                 if (booking.lowCategoryId) {
                     const lowCat = lowCategories.find(
                         (lc) => String(lc.id) === String(booking.lowCategoryId)
@@ -2586,6 +2605,10 @@ export default function Bookings() {
                 startTime: startTimeValue,
                 finishedTime: formData.finishedTime,
                 serviceItems: serviceItems,
+                patientName: formData.patientName || '',
+                patientPhone: formData.patientPhone || '',
+                patientBirthDate: formData.patientBirthDate || '',
+                patientGender: formData.patientGender || '',
                 // Add insUser/updUser if needed, usually handled by backend
             };
 
@@ -3961,9 +3984,8 @@ export default function Bookings() {
                                                     options={patients}
                                                     getOptionLabel={(option) => {
                                                         if (typeof option === 'string') return option;
-                                                        const phone = option.phone || option.phone1 || option.login || '';
                                                         const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
-                                                        return phone ? `${phone} - ${name}` : name;
+                                                        return name;
                                                     }}
                                                     filterOptions={(options, params) => {
                                                         const { inputValue } = params;
@@ -4003,7 +4025,9 @@ export default function Bookings() {
                                                             if (newInputValue && newInputValue.trim()) {
                                                                 setFormData(prev => ({
                                                                     ...prev,
-                                                                    patientId: '', // Clear patient ID when typing free text
+                                                                    // Only clear patientId if we are NOT in edit mode and user is typing something new
+                                                                    // In edit mode, we assume user is editing the existing patient's details
+                                                                    patientId: dialogMode === 'edit' ? prev.patientId : '',
                                                                     patientName: capitalized.trim()
                                                                 }));
                                                             } else {
@@ -4097,12 +4121,10 @@ export default function Bookings() {
                                                         />
                                                     )}
                                                     renderOption={(props, option) => {
-                                                        const phone = option.phone || option.phone1 || option.login || '';
                                                         const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
-                                                        const displayText = phone ? `${phone} - ${name}` : name;
                                                         return (
                                                             <li {...props} key={option.id}>
-                                                                {displayText}
+                                                                {name}
                                                             </li>
                                                         );
                                                     }}

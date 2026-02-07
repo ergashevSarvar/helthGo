@@ -1353,6 +1353,42 @@ public class BookingService {
         return bookingData;
     }
 
+    /**
+     * Helper to parse Uzbek full name into parts: lastname, firstname, middlename
+     * Matches logic in Bookings.jsx parseUzbekName
+     */
+    private Map<String, String> parseUzbekName(String fullName) {
+        Map<String, String> result = new HashMap<>();
+        if (fullName == null || fullName.trim().isEmpty()) {
+            result.put("firstname", "");
+            result.put("lastname", "");
+            result.put("middlename", "");
+            return result;
+        }
+
+        String[] parts = fullName.trim().split("\\s+");
+        if (parts.length == 1) {
+            result.put("firstname", parts[0]);
+            result.put("lastname", "");
+            result.put("middlename", "");
+        } else if (parts.length == 2) {
+            result.put("firstname", parts[1]);
+            result.put("lastname", parts[0]);
+            result.put("middlename", "");
+        } else {
+            result.put("firstname", parts[1]);
+            result.put("lastname", parts[0]);
+            StringBuilder middlename = new StringBuilder();
+            for (int i = 2; i < parts.length; i++) {
+                if (i > 2)
+                    middlename.append(" ");
+                middlename.append(parts[i]);
+            }
+            result.put("middlename", middlename.toString());
+        }
+        return result;
+    }
+
     @CacheEvict(value = "timeSlots", allEntries = true)
     @Transactional
     public Map<String, Object> updateBooking(String id, Booking bookingDetails) {
@@ -1361,14 +1397,84 @@ public class BookingService {
         if (existingBooking == null)
             return null;
 
+        // 0. Update User (Patient) Information always if provided
+        if (bookingDetails.getPatientName() != null && !bookingDetails.getPatientName().trim().isEmpty()) {
+            userRepository.findById(existingBooking.getPatientId()).ifPresent(patient -> {
+                Map<String, String> nameParts = parseUzbekName(bookingDetails.getPatientName());
+                patient.setFirstname(nameParts.getOrDefault("firstname", ""));
+                patient.setLastname(nameParts.getOrDefault("lastname", ""));
+                patient.setMiddlename(nameParts.getOrDefault("middlename", ""));
+
+                if (bookingDetails.getPatientPhone() != null) {
+                    patient.setPhone(bookingDetails.getPatientPhone());
+                }
+                if (bookingDetails.getPatientBirthDate() != null) {
+                    patient.setBirthDate(bookingDetails.getPatientBirthDate());
+                }
+                if (bookingDetails.getPatientGender() != null) {
+                    patient.setGender(bookingDetails.getPatientGender());
+                }
+                userRepository.save(patient);
+            });
+        }
+
+        // 1. Detect if Service Items have changed
+        List<BookingServiceItem> existingItems = bookingServiceItemRepository.findByBookingId(id);
+        List<BookingServiceItem> newItems = bookingDetails.getServiceItems();
+
+        boolean serviceItemsChanged = false;
+        if (newItems == null) {
+            serviceItemsChanged = false; // No new items provided, keep existing
+        } else if (existingItems.size() != newItems.size()) {
+            serviceItemsChanged = true;
+        } else {
+            // Compare items one-by-one
+            for (int i = 0; i < newItems.size(); i++) {
+                BookingServiceItem ni = newItems.get(i);
+                BookingServiceItem ei = existingItems.get(i);
+                if (!String.valueOf(ni.getLowCategoryId()).equals(String.valueOf(ei.getLowCategoryId())) ||
+                        (ni.getIsDeleted() != ei.getIsDeleted())) {
+                    serviceItemsChanged = true;
+                    break;
+                }
+            }
+        }
+
+        // 2. Perform Update based on change type
+        if (!serviceItemsChanged) {
+            // IN-PLACE UPDATE for simple fields
+            existingBooking.setPaymentType(bookingDetails.getPaymentType() != null ? bookingDetails.getPaymentType()
+                    : existingBooking.getPaymentType());
+            existingBooking.setPaymmentType(bookingDetails.getPaymmentType() != null ? bookingDetails.getPaymmentType()
+                    : existingBooking.getPaymmentType());
+            existingBooking.setDescription(bookingDetails.getDescription() != null ? bookingDetails.getDescription()
+                    : existingBooking.getDescription());
+            existingBooking.setNotes(
+                    bookingDetails.getNotes() != null ? bookingDetails.getNotes() : existingBooking.getNotes());
+            existingBooking.setUpdUser(bookingDetails.getUpdUser());
+
+            // Preserve prices
+            existingBooking.setPriceCash(bookingDetails.getPriceCash() != null ? bookingDetails.getPriceCash()
+                    : existingBooking.getPriceCash());
+            existingBooking.setPriceCard(bookingDetails.getPriceCard() != null ? bookingDetails.getPriceCard()
+                    : existingBooking.getPriceCard());
+            existingBooking.setPriceElectron(
+                    bookingDetails.getPriceElectron() != null ? bookingDetails.getPriceElectron()
+                            : existingBooking.getPriceElectron());
+
+            Booking savedBooking = bookingRepository.save(existingBooking);
+            publishBookingChange("BOOKING_UPDATED", savedBooking.getId());
+            return createEnhancedBookingResponse(savedBooking);
+        }
+
+        // CLONING LOGIC (Fallback if services changed)
         // 1. Soft Delete Existing Booking
         existingBooking.setDeleted(1);
         existingBooking.setDescription("Xizmat turi o'zgargani munosabati bilan o'chirildi");
         bookingRepository.save(existingBooking);
 
-        // Soft delete existing service items logic (optional, but good for consistency)
-        List<BookingServiceItem> oldItems = bookingServiceItemRepository.findByBookingId(existingBooking.getId());
-        for (BookingServiceItem item : oldItems) {
+        // Soft delete existing service items logic
+        for (BookingServiceItem item : existingItems) {
             item.setDeleted(1);
             bookingServiceItemRepository.save(item);
         }
@@ -1427,28 +1533,21 @@ public class BookingService {
                 : existingBooking.getPriceElectron());
 
         // 3. Handle Service Items
-        List<BookingServiceItem> newServiceItems = new ArrayList<>();
+        List<BookingServiceItem> newServiceItemsCloned = new ArrayList<>();
         int calculatedTotal = 0;
 
         if (bookingDetails.getServiceItems() != null) {
             for (BookingServiceItem itemDTO : bookingDetails.getServiceItems()) {
                 BookingServiceItem newItem = new BookingServiceItem();
-                // Reset ID to let generator create new UUID
                 newItem.setId(null);
-
                 newItem.setBooking(newBooking);
                 newItem.setDoctorId(itemDTO.getDoctorId() != null ? itemDTO.getDoctorId() : newBooking.getDoctorId());
-                // Remove invalid setPatientId call
-
                 newItem.setPartnerId(itemDTO.getPartnerId());
                 newItem.setTopCategoryId(itemDTO.getTopCategoryId());
                 newItem.setCategoryId(itemDTO.getCategoryId());
                 newItem.setLowCategoryId(itemDTO.getLowCategoryId());
                 newItem.setPrice(itemDTO.getPrice());
-                newItem.setPrice(itemDTO.getPrice());
 
-                // For PAID bookings, force synchronization of time with the original booking
-                // to preserve exact seconds (e.g. 10:00:25) as requested.
                 if (existingBooking.getStatusPayment() != null && existingBooking.getStatusPayment() == 1) {
                     newItem.setStartTime(existingBooking.getStartTime());
                     newItem.setFinishTime(existingBooking.getFinishedTime());
@@ -1457,24 +1556,17 @@ public class BookingService {
                     newItem.setFinishTime(itemDTO.getFinishTime());
                 }
 
-                // IMPORTANT: Carry over the isDeleted flag
-                // Frontend Logic: Deleted items -> isDeleted=1. Active -> isDeleted=0 (or
-                // default)
                 newItem.setDeleted(itemDTO.getIsDeleted());
+                newServiceItemsCloned.add(newItem);
 
-                newServiceItems.add(newItem);
-
-                // Calculate Total Price (Active items only)
                 if (newItem.getIsDeleted() == 0) {
                     calculatedTotal += (newItem.getPrice() != null ? newItem.getPrice() : 0);
                 }
             }
         }
 
-        newBooking.setServiceItems(newServiceItems);
+        newBooking.setServiceItems(newServiceItemsCloned);
 
-        // Set Total Price
-        // If items exist, use calculated total. Otherwise use provided price.
         if (bookingDetails.getServiceItems() != null && !bookingDetails.getServiceItems().isEmpty()) {
             newBooking.setPrice(calculatedTotal);
         } else {
@@ -1482,28 +1574,13 @@ public class BookingService {
                     bookingDetails.getPrice() != null ? bookingDetails.getPrice() : existingBooking.getPrice());
         }
 
-        // Always reset paid amounts to 0 for Reissue (new Booking = Adjustment
-        // invoice/refund)
-        // ESA-FIX: User requested to PRESERVE these values.
-        // if (existingBooking.getStatusPayment() != null &&
-        // existingBooking.getStatusPayment() == 1) {
-        // newBooking.setPriceCash(0);
-        // newBooking.setPriceCard(0);
-        // newBooking.setPriceElectron(0);
-        // }
-
         // Save New Booking
         Booking savedNewBooking = bookingRepository.save(newBooking);
-
-        // ESA-FIX: Explicitly save service items because Booking.serviceItems is
-        // @Transient
-        saveBookingServiceItems(savedNewBooking, newServiceItems);
+        saveBookingServiceItems(savedNewBooking, newServiceItemsCloned);
 
         // Publish events
         publishBookingChange("BOOKING_DELETED", existingBooking.getId());
-        publishBookingChange("BOOKING_UPDATED", savedNewBooking.getId()); // Use UPDATED for new booking so UI refreshes
-                                                                          // simply? Or CREATED? UPDATED is fine as it's
-                                                                          // an edit action.
+        publishBookingChange("BOOKING_UPDATED", savedNewBooking.getId());
 
         return createEnhancedBookingResponse(savedNewBooking);
     }

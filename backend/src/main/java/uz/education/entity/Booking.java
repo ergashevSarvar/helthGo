@@ -129,6 +129,18 @@ public class Booking extends AbstractAuditingEntity {
     @Transient
     private List<BookingServiceItem> serviceItems;
 
+    @Transient
+    private String patientName;
+
+    @Transient
+    private String patientPhone;
+
+    @Transient
+    private String patientBirthDate;
+
+    @Transient
+    private String patientGender;
+
     public Integer getPriceCash() {
         return priceCash;
     }
@@ -343,6 +355,38 @@ public class Booking extends AbstractAuditingEntity {
 
     public void setServiceItems(List<BookingServiceItem> serviceItems) {
         this.serviceItems = serviceItems;
+    }
+
+    public String getPatientName() {
+        return patientName;
+    }
+
+    public void setPatientName(String patientName) {
+        this.patientName = patientName;
+    }
+
+    public String getPatientPhone() {
+        return patientPhone;
+    }
+
+    public void setPatientPhone(String patientPhone) {
+        this.patientPhone = patientPhone;
+    }
+
+    public String getPatientBirthDate() {
+        return patientBirthDate;
+    }
+
+    public void setPatientBirthDate(String patientBirthDate) {
+        this.patientBirthDate = patientBirthDate;
+    }
+
+    public String getPatientGender() {
+        return patientGender;
+    }
+
+    public void setPatientGender(String patientGender) {
+        this.patientGender = patientGender;
     }
 
     public Integer getAlarm1() {
