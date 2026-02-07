@@ -3286,6 +3286,7 @@ export default function Bookings() {
             // Columns config
             worksheet.columns = [
                 { header: '№', key: 'number', width: 5 },
+                { header: 'Navbat', key: 'orderNumber', width: 10 },
                 { header: t('patient') || 'Bemor', key: 'patient', width: 25 },
                 { header: t('doctor') || 'Shifokor', key: 'doctor', width: 25 },
                 { header: 'Kategoriya', key: 'category', width: 20 },
@@ -3335,6 +3336,7 @@ export default function Bookings() {
 
                 const row = worksheet.addRow({
                     number: index + 1,
+                    orderNumber: booking.orderNumber || (booking.bookType === 'TG' ? 999 : '-'),
                     patient: patientName,
                     doctor: doctorName,
                     category: categoryName,
@@ -5497,7 +5499,7 @@ export default function Bookings() {
                                         {/* Patient Information */}
                                         <Box sx={{ mb: 1.5, textAlign: 'left', display: 'inline-block', width: '100%' }}>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientName(checkBooking.patientId)}</Box>
+                                                {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientName(checkBooking.patientId, checkBooking)}</Box>
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_birth_date')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
