@@ -2199,6 +2199,8 @@ public class BookingService {
         while (currentDateTime.isBefore(endDateTime)) {
             LocalTime currentTime = currentDateTime.toLocalTime();
             // Skip slots that have already passed for today
+            // Skip slots that have already passed for today
+            // For admins (isExtended=true), we show ALL slots, even past ones.
             if (!Boolean.TRUE.equals(isExtended) && date.equals(LocalDate.now())
                     && currentDateTime.toLocalDate().equals(date)
                     && currentTime.isBefore(LocalTime.now())) {
