@@ -33,8 +33,12 @@ public class BookingController {
         if (authentication != null && authentication.getPrincipal() instanceof User) {
             User user = (User) authentication.getPrincipal();
             String type = user.getUserType();
-            if (type != null && (type.equals("admin") || type.equals("superadmin"))) {
-                return true;
+            if (type != null) {
+                String normalizedType = type.trim().toLowerCase();
+                if (normalizedType.equals("admin") || normalizedType.equals("superadmin")
+                        || normalizedType.contains("admin")) { // Flexible check
+                    return true;
+                }
             }
         }
         return false;
