@@ -227,8 +227,9 @@ export default function Bookings() {
 
     // Filters
     const [showDeleted, setShowDeleted] = useState(false);
-    const [filterAnchorEl, setFilterAnchorEl] = useState(null);
 
+    const [checkDialogOpen, setCheckDialogOpen] = useState(false);
+    const [checkBooking, setCheckBooking] = useState(null);
     const [userData, setUserData] = useState(null);
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
@@ -406,6 +407,19 @@ export default function Bookings() {
     }, [rooms]);
 
 
+
+    const checkItems = useMemo(() => {
+        if (!checkBooking) return [];
+        if (checkBooking.serviceItems?.length) return checkBooking.serviceItems;
+        return [{
+            id: checkBooking.id,
+            lowCategoryId: checkBooking.lowCategoryId,
+            price: checkBooking.price,
+            startTime: checkBooking.startTime,
+            doctorId: checkBooking.doctorId,
+            partnerId: checkBooking.partnerId,
+        }];
+    }, [checkBooking]);
 
     // Get current date in YYYY-MM-DD format (Local time)
     const getCurrentDate = () => {
@@ -2671,9 +2685,17 @@ export default function Bookings() {
         }
 
 
-        // Removed setCheckBooking(currentBooking) and setCheckDialogOpen(true) as requested.
-        // The activation logic above ensures queue number is generated.
-        // If the user wants to see the "Hisob", they can use the existing view/edit dialogs.
+        setCheckBooking(currentBooking);
+        setCheckDialogOpen(true);
+    };
+
+    const handleCheckDialogClose = () => {
+        setCheckDialogOpen(false);
+        setCheckBooking(null);
+    };
+
+    const handlePrintCheck = () => {
+        window.print();
     };
 
     const handleDeleteClick = (booking) => {
@@ -5332,6 +5354,262 @@ export default function Bookings() {
 
 
 
+            {/* Check/Receipt Dialog */}
+            <Dialog
+                open={checkDialogOpen}
+                onClose={handleCheckDialogClose}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{
+                    sx: {
+                        borderRadius: '16px',
+                        boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        backgroundImage: 'none',
+                        maxHeight: '90vh',
+                        display: 'flex',
+                        flexDirection: 'column'
+                    }
+                }}
+            >
+                <DialogTitle sx={{
+                    pb: 1,
+                    background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                    color: 'white',
+                    borderRadius: '16px 16px 0 0',
+                    flexShrink: 0
+                }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{
+                            bgcolor: 'rgba(255,255,255,0.2)',
+                            borderRadius: '50%',
+                            p: 1,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                        }}>
+                            <PrintIcon sx={{ fontSize: 28 }} />
+                        </Box>
+                        <Typography variant="h6" fontWeight="bold">
+                            {t('check_dialog_title') || 'Chek'}
+                        </Typography>
+                    </Box>
+                </DialogTitle>
+
+                <DialogContent sx={{
+                    pt: 3,
+                    pb: 2,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                }}>
+                    {checkItems.length > 0 && (
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                            {checkItems.map((item, index) => {
+                                const startTime = item.startTime ? new Date(item.startTime) : null;
+                                const visitTime = startTime && !isNaN(startTime)
+                                    ? startTime.toLocaleTimeString(checkLocale, { hour: '2-digit', minute: '2-digit' })
+                                    : '--:--';
+                                const doctor = doctors.find((doc) => String(doc.id) === String(item.doctorId));
+                                const roomText = doctor?.room !== null && doctor?.room !== undefined
+                                    ? String(doctor.room)
+                                    : (doctor?.doctorRoomId ? roomNumberById.get(String(doctor.doctorRoomId)) || String(doctor.doctorRoomId) : '-');
+                                return (
+                                    <Box
+                                        key={`${item.id || item.lowCategoryId || index}`}
+                                        className="check-content"
+                                        sx={{
+                                            width: '100%',
+                                            margin: '0 auto',
+                                            fontFamily: 'monospace',
+                                            fontSize: '14px',
+                                            lineHeight: '1.4',
+                                            textAlign: 'center',
+                                            pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
+                                            breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
+                                            '@media print': {
+                                                maxWidth: '72mm',
+                                                margin: '0 auto',
+                                                fontSize: '16px !important',
+                                                fontWeight: '600',
+                                                lineHeight: '1.3 !important',
+                                                pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
+                                                breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
+                                                display: 'block !important',
+                                                visibility: 'visible !important',
+                                                textAlign: 'center !important',
+                                                padding: '0 !important',
+                                            },
+                                        }}
+                                    >
+                                        {/* Header with Date/Time */}
+                                        <Box sx={{ textAlign: 'center', mb: 2, fontSize: '16px' }}>
+                                            {(() => {
+                                                const now = new Date();
+                                                const date = now.toLocaleDateString(checkLocale, {
+                                                    day: '2-digit',
+                                                    month: '2-digit',
+                                                    year: 'numeric',
+                                                });
+                                                const time = now.toLocaleTimeString(checkLocale, {
+                                                    hour: '2-digit',
+                                                    minute: '2-digit',
+                                                });
+                                                return `${date}, ${time}`;
+                                            })()}
+                                        </Box>
+
+                                        {/* Logo */}
+                                        <Box sx={{ textAlign: 'center', mb: 2 }}>
+                                            <Box
+                                                component="img"
+                                                src={logoImage}
+                                                alt="Hadicha Medical"
+                                                sx={{
+                                                    maxWidth: '120px',
+                                                    height: 'auto',
+                                                    '@media print': {
+                                                        maxWidth: '45mm !important',
+                                                        width: '45mm !important',
+                                                        height: 'auto !important',
+                                                    },
+                                                }}
+                                            />
+                                            <Typography variant="h6" fontWeight="bold" sx={{ mt: 1 }}>Hadicha Medical</Typography>
+                                            <Typography variant="body2">Tibbiyot Markazi</Typography>
+                                        </Box>
+
+                                        {/* Navbat info */}
+                                        <Typography variant="h4" sx={{
+                                            textAlign: 'center',
+                                            fontWeight: '900',
+                                            mb: 1,
+                                            mt: 1,
+                                            fontSize: '24px',
+                                            '@media print': {
+                                                fontSize: '28px !important',
+                                                fontWeight: '900 !important',
+                                            }
+                                        }}>
+                                            {t('booking_order')} - {checkBooking.orderNumber || (checkBooking.bookType === 'TG' ? 999 : '-')}
+                                        </Typography>
+                                        <Box sx={{ borderTop: '2px dashed #000', mb: 2, width: '100%' }} />
+
+                                        {/* Patient Information */}
+                                        <Box sx={{ mb: 1.5, textAlign: 'left', display: 'inline-block', width: '100%' }}>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
+                                                {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientName(checkBooking.patientId)}</Box>
+                                            </Typography>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
+                                                {t('check_birth_date')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
+                                                    const p = checkBooking.patient || (patients && patients.find(u => u.id === checkBooking.patientId));
+                                                    const dob = p?.birthDate || p?.birth_date || p?.birthdate;
+                                                    if (!dob) return '---';
+                                                    return safeDateToISOString(dob, 'date').split('-').reverse().join('.');
+                                                })()}</Box>
+                                            </Typography>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
+                                                {t('check_visit_time')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{visitTime}</Box>
+                                            </Typography>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
+                                                {t('check_room')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{roomText}</Box>
+                                            </Typography>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
+                                                {t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getDoctorShortNameForCheck(item.doctorId)}</Box>
+                                            </Typography>
+                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
+                                                {t('check_registrator')}: <Box component="span" sx={{ fontWeight: 'bold' }}>
+                                                    {getRegistrarShortNameForCheck(checkBooking.registrar)}
+                                                </Box>
+                                            </Typography>
+                                        </Box>
+
+                                        {/* Separator */}
+                                        <Box sx={{ borderTop: '2px dashed #000', my: 1 }} />
+
+                                        {/* Service Table Header */}
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                mb: 0.5,
+                                                fontWeight: 'bold',
+                                                fontSize: '16px',
+                                            }}
+                                        >
+                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontSize: 'inherit' }}>{t('check_service')}</Typography>
+                                            <Typography variant="body2" sx={{ width: '100px', textAlign: 'right', fontSize: 'inherit' }}>{t('check_price')}</Typography>
+                                        </Box>
+
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                mb: 0.5,
+                                                fontSize: 'inherit',
+                                                '@media print': {
+                                                    display: 'flex !important',
+                                                    visibility: 'visible !important',
+                                                },
+                                            }}
+                                        >
+                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontWeight: 'bold', fontSize: 'inherit' }}>
+                                                {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ width: '90px', textAlign: 'right', fontSize: 'inherit' }}>
+                                                {item.price ? item.price.toLocaleString() : '0'}
+                                            </Typography>
+                                        </Box>
+                                    </Box>
+                                );
+                            })}
+                        </Box>
+                    )}
+                </DialogContent>
+
+                <DialogActions sx={{
+                    p: 3,
+                    pt: 2,
+                    flexShrink: 0,
+                    gap: 2,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
+                    <Button
+                        onClick={handleCheckDialogClose}
+                        variant="outlined"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'grey.300',
+                            color: 'text.primary',
+                            '&:hover': {
+                                borderColor: isDark ? 'rgba(255, 255, 255, 0.5)' : 'grey.400',
+                                bgcolor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'grey.50'
+                            }
+                        }}
+                    >
+                        {t('close')}
+                    </Button>
+                    <Button
+                        onClick={handlePrintCheck}
+                        variant="contained"
+                        startIcon={<PrintIcon />}
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${theme.colors.primaryDark} 0%, ${hexToRgba(theme.colors.primaryDark, 0.8)} 100%)`,
+                            },
+                        }}
+                    >
+                        {t('check_print')}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
             {/* Edit Order Number Dialog */}
             <Dialog
                 open={editOrderDialogOpen}
@@ -5358,10 +5636,127 @@ export default function Bookings() {
                 </DialogActions>
             </Dialog>
 
-
-
             {/* Print Styles - Receipt Format (80mm thermal printer) */}
-
+            <style>{`
+                @media print {
+                    @page {
+                        margin: 0;
+                        size: auto;
+                    }
+                    * {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                    body * {
+                        visibility: hidden;
+                    }
+                    .MuiDialog-root {
+                        position: absolute !important;
+                        top: 0 !important;
+                        left: 0 !important;
+                        width: 100% !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        z-index: 999999 !important;
+                        background: white !important;
+                        visibility: visible !important;
+                        display: block !important;
+                    }
+                    .MuiDialog-container {
+                        position: static !important;
+                        display: block !important;
+                        height: auto !important;
+                        width: 100% !important;
+                        overflow: visible !important;
+                        visibility: visible !important;
+                        padding: 0 !important;
+                        margin: 0 !important;
+                    }
+                    .MuiBackdrop-root {
+                        display: none !important;
+                        visibility: hidden !important;
+                    }
+                    .MuiDialog-paper {
+                        position: static !important;
+                        box-shadow: none !important;
+                        margin: 0 !important;
+                        max-width: none !important;
+                        width: 80mm !important;
+                        min-width: 80mm !important;
+                        height: auto !important;
+                        max-height: none !important;
+                        border: none !important;
+                        background: white !important;
+                        visibility: visible !important;
+                        display: block !important;
+                        transform: none !important;
+                        padding: 0 !important;
+                        overflow: visible !important;
+                    }
+                    .MuiDialogTitle-root,
+                    .MuiDialogActions-root {
+                        display: none !important;
+                        visibility: hidden !important;
+                    }
+                    .MuiDialogContent-root {
+                        padding: 0 !important;
+                        overflow: visible !important;
+                        height: auto !important;
+                        max-height: none !important;
+                        visibility: visible !important;
+                        display: block !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                    }
+                    .check-content {
+                        position: relative !important;
+                        left: 0 !important;
+                        top: 0 !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        margin: 0 !important;
+                        padding: 2mm !important;
+                        visibility: visible !important;
+                        display: block !important;
+                        page-break-after: always !important;
+                        break-after: page !important;
+                        page-break-inside: avoid !important;
+                    }
+                    .check-content:last-child {
+                        page-break-after: auto !important;
+                        break-after: auto !important;
+                    }
+                    .check-content * {
+                        visibility: visible !important;
+                        color: black !important;
+                        background: white !important;
+                    }
+                    .check-content .MuiBox-root,
+                    .check-content .MuiTypography-root {
+                        visibility: visible !important;
+                        font-size: inherit !important;
+                    }
+                    .check-content .MuiBox-root[style*="display: flex"] {
+                        display: flex !important;
+                    }
+                    .check-content img {
+                        max-width: 45mm !important;
+                        width: 45mm !important;
+                        height: auto !important;
+                    }
+                    .check-content .MuiTypography-h6 {
+                        font-size: 18px !important;
+                        font-weight: bold !important;
+                    }
+                    .check-content .MuiTypography-body2 {
+                        font-size: 12px !important;
+                    }
+                    .check-content .MuiBox-root[style*="fontSize"] {
+                        font-size: 12px !important;
+                    }
+                }
+                }
+            `}</style>
 
             <ToastContainer position="top-right" autoClose={3000} />
         </>
