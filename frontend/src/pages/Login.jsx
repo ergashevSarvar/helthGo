@@ -6,7 +6,7 @@ import {
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import backgroundImage from '../assets/background.jpg';
+import backgroundImage from '../assets/bg_main.jpg';
 import logoImage from '../assets/logo_main.png';
 import { styled } from '@mui/material/styles';
 import { Visibility as VisibilityIcon, VisibilityOff as VisibilityOffIcon } from '@mui/icons-material';

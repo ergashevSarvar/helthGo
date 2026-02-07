@@ -228,8 +228,7 @@ export default function Bookings() {
     // Filters
     const [showDeleted, setShowDeleted] = useState(false);
     const [filterAnchorEl, setFilterAnchorEl] = useState(null);
-    const [checkDialogOpen, setCheckDialogOpen] = useState(false);
-    const [checkBooking, setCheckBooking] = useState(null);
+
     const [userData, setUserData] = useState(null);
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
@@ -2682,17 +2681,10 @@ export default function Bookings() {
             }
         }
 
-        setCheckBooking(currentBooking);
-        setCheckDialogOpen(true);
-    };
 
-    const handlePrintCheck = () => {
-        window.print();
-    };
-
-    const handleCheckDialogClose = () => {
-        setCheckDialogOpen(false);
-        setCheckBooking(null);
+        // Removed setCheckBooking(currentBooking) and setCheckDialogOpen(true) as requested.
+        // The activation logic above ensures queue number is generated.
+        // If the user wants to see the "Hisob", they can use the existing view/edit dialogs.
     };
 
     const handleDeleteClick = (booking) => {
@@ -5631,198 +5623,10 @@ export default function Bookings() {
                 </DialogActions>
             </Dialog>
 
-            {/* Check Dialog */}
-            <Dialog
-                open={checkDialogOpen}
-                onClose={handleCheckDialogClose}
-                maxWidth="sm"
-                fullWidth={false}
-                PaperProps={{
-                    sx: {
-                        width: '80mm',
-                        minHeight: 'auto',
-                        p: 0,
-                        m: 0,
-                        overflow: 'hidden'
-                    }
-                }}
-            >
-                <DialogContent sx={{ p: 2, id: 'printable-area' }}>
-                    <Box sx={{ textAlign: 'center', mb: 2 }}>
-                        <Typography variant="h6" fontWeight="bold">MED-S</Typography>
-                        <Typography variant="body2">Tibbiyot Markazi</Typography>
-                    </Box>
 
-                    <Divider sx={{ my: 1, borderStyle: 'dashed' }} />
-
-                    <Box sx={{ textAlign: 'center', my: 2 }}>
-                        <Typography variant="h3" fontWeight="bold" sx={{ fontSize: '3rem' }}>
-                            {checkBooking?.orderNumber || '---'}
-                        </Typography>
-                        <Typography variant="subtitle1" color="text.secondary">
-                            Navbat raqami
-                        </Typography>
-                    </Box>
-
-                    <Divider sx={{ my: 1, borderStyle: 'dashed' }} />
-
-                    <Box sx={{ my: 2 }}>
-                        <Grid container spacing={1}>
-                            <Grid item xs={12}>
-                                <Typography variant="body2" color="text.secondary">Bemor:</Typography>
-                                <Typography variant="body1" fontWeight="600">
-                                    {checkBooking ? getPatientDisplayName(checkBooking.patientId, checkBooking) : ''}
-                                </Typography>
-                            </Grid>
-                            <Grid item xs={12}>
-                                <Typography variant="body2" color="text.secondary">Shifokor:</Typography>
-                                <Typography variant="body1" fontWeight="600">
-                                    {checkBooking ? getDoctorDisplayName(checkBooking.doctorId, checkBooking) : ''}
-                                </Typography>
-                            </Grid>
-                            <Grid item xs={12}>
-                                <Typography variant="body2" color="text.secondary">Sana va vaqt:</Typography>
-                                <Typography variant="body1" fontWeight="600">
-                                    {checkBooking?.startTime ? new Date(checkBooking.startTime).toLocaleString('ru-RU') : ''}
-                                </Typography>
-                            </Grid>
-                        </Grid>
-                    </Box>
-
-                    <Box sx={{ textAlign: 'center', mt: 4, mb: 2 }}>
-                        {checkBooking && <QRCodeCanvas value={`BOOKING:${checkBooking.id}`} size={100} />}
-                    </Box>
-
-                </DialogContent>
-                <DialogActions sx={{ display: 'flex', justifyContent: 'center', pb: 2, '@media print': { display: 'none' } }}>
-                    <Button onClick={handleCheckDialogClose} color="inherit">Yopish</Button>
-                    <Button onClick={handlePrintCheck} variant="contained" startIcon={<PrintIcon />}>
-                        Chop etish
-                    </Button>
-                </DialogActions>
-            </Dialog>
 
             {/* Print Styles - Receipt Format (80mm thermal printer) */}
-            <style>{`
-                @media print {
-                    @page {
-                        margin: 0;
-                        size: auto;
-                    }
-                    * {
-                        -webkit-print-color-adjust: exact !important;
-                        print-color-adjust: exact !important;
-                    }
-                    body * {
-                        visibility: hidden;
-                    }
-                    .MuiDialog-root {
-                        position: absolute !important;
-                        top: 0 !important;
-                        left: 0 !important;
-                        width: 100% !important;
-                        margin: 0 !important;
-                        padding: 0 !important;
-                        z-index: 999999 !important;
-                        background: white !important;
-                        visibility: visible !important;
-                        display: block !important;
-                    }
-                    .MuiDialog-container {
-                        position: static !important;
-                        display: block !important;
-                        height: auto !important;
-                        width: 100% !important;
-                        overflow: visible !important;
-                        visibility: visible !important;
-                        padding: 0 !important;
-                        margin: 0 !important;
-                    }
-                    .MuiBackdrop-root {
-                        display: none !important;
-                        visibility: hidden !important;
-                    }
-                    .MuiDialog-paper {
-                        position: static !important;
-                        box-shadow: none !important;
-                        margin: 0 !important;
-                        max-width: none !important;
-                        width: 80mm !important;
-                        min-width: 80mm !important;
-                        height: auto !important;
-                        max-height: none !important;
-                        border: none !important;
-                        background: white !important;
-                        visibility: visible !important;
-                        display: block !important;
-                        transform: none !important;
-                        padding: 0 !important;
-                        overflow: visible !important;
-                    }
-                    .MuiDialogTitle-root,
-                    .MuiDialogActions-root {
-                        display: none !important;
-                        visibility: hidden !important;
-                    }
-                    .MuiDialogContent-root {
-                        padding: 0 !important;
-                        overflow: visible !important;
-                        height: auto !important;
-                        max-height: none !important;
-                        visibility: visible !important;
-                        display: block !important;
-                        width: 100% !important;
-                        max-width: 100% !important;
-                    }
-                    .check-content {
-                        position: relative !important;
-                        left: 0 !important;
-                        top: 0 !important;
-                        width: 100% !important;
-                        max-width: 100% !important;
-                        margin: 0 !important;
-                        padding: 2mm !important;
-                        visibility: visible !important;
-                        display: block !important;
-                        page-break-after: always !important;
-                        break-after: page !important;
-                        page-break-inside: avoid !important;
-                    }
-                    .check-content:last-child {
-                        page-break-after: auto !important;
-                        break-after: auto !important;
-                    }
-                    .check-content * {
-                        visibility: visible !important;
-                        color: black !important;
-                        background: white !important;
-                    }
-                    .check-content .MuiBox-root,
-                    .check-content .MuiTypography-root {
-                        visibility: visible !important;
-                        font-size: inherit !important;
-                    }
-                    .check-content .MuiBox-root[style*="display: flex"] {
-                        display: flex !important;
-                    }
-                    .check-content img {
-                        max-width: 45mm !important;
-                        width: 45mm !important;
-                        height: auto !important;
-                    }
-                    .check-content .MuiTypography-h6 {
-                        font-size: 18px !important;
-                        font-weight: bold !important;
-                    }
-                    .check-content .MuiTypography-body2 {
-                        font-size: 12px !important;
-                    }
-                    .check-content .MuiBox-root[style*="fontSize"] {
-                        font-size: 12px !important;
-                    }
-                }
-                }
-            `}</style>
+
 
             <ToastContainer position="top-right" autoClose={3000} />
         </>
