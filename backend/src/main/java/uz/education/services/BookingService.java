@@ -2119,6 +2119,12 @@ public class BookingService {
                 break;
         }
 
+        if (Boolean.TRUE.equals(isExtended)) {
+            isWorkingDay = true;
+            startTime = LocalTime.MIN;
+            endTime = LocalTime.of(23, 59, 59);
+        }
+
         if (!isWorkingDay || startTime == null || endTime == null) {
             return availableSlots; // Not a working day
         }
