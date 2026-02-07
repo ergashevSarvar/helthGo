@@ -691,6 +691,7 @@ public class BookingService {
                             // ignore or handle
                         }
                     }
+
                     // Optionally set it back to booking for consistency
                     booking.setTopCategoryId(topCatId);
                 }
