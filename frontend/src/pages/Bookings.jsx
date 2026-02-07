@@ -379,8 +379,7 @@ export default function Bookings() {
     const [qrDialogOpen, setQrDialogOpen] = useState(false);
     const [qrCodeUrl, setQrCodeUrl] = useState('');
     const [loadingQr, setLoadingQr] = useState(false);
-    const [checkDialogOpen, setCheckDialogOpen] = useState(false);
-    const [checkBooking, setCheckBooking] = useState(null);
+
     const [editOrderDialogOpen, setEditOrderDialogOpen] = useState(false);
     const [editingOrderBooking, setEditingOrderBooking] = useState(null);
     const [newOrderNumber, setNewOrderNumber] = useState('');
