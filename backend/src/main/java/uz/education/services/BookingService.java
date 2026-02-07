@@ -1484,11 +1484,13 @@ public class BookingService {
 
         // Always reset paid amounts to 0 for Reissue (new Booking = Adjustment
         // invoice/refund)
-        if (existingBooking.getStatusPayment() != null && existingBooking.getStatusPayment() == 1) {
-            newBooking.setPriceCash(0);
-            newBooking.setPriceCard(0);
-            newBooking.setPriceElectron(0);
-        }
+        // ESA-FIX: User requested to PRESERVE these values.
+        // if (existingBooking.getStatusPayment() != null &&
+        // existingBooking.getStatusPayment() == 1) {
+        // newBooking.setPriceCash(0);
+        // newBooking.setPriceCard(0);
+        // newBooking.setPriceElectron(0);
+        // }
 
         // Save New Booking
         Booking savedNewBooking = bookingRepository.save(newBooking);
