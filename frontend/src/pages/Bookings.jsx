@@ -1075,6 +1075,32 @@ export default function Bookings() {
         return '';
     };
 
+    /** Qidiruv uchun matnni normalizatsiya qiladi (Kirill -> Lotin, H/X -> H va h.k.) */
+    const normalizeForSearch = (text) => {
+        if (!text) return '';
+        let s = text.toString().toLowerCase().trim();
+
+        const cyrillicToLatinMap = {
+            'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'j', 'з': 'z',
+            'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r',
+            'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'h', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'ъ': '',
+            'ы': 'i', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya', 'ў': 'o', 'қ': 'q', 'ғ': 'g', 'ҳ': 'h'
+        };
+
+        let result = '';
+        for (let char of s) {
+            result += cyrillicToLatinMap[char] || char;
+        }
+
+        // H va X harflarini bir xil deb hisoblaymiz
+        result = result.replace(/x/g, 'h');
+
+        // Maxsus belgilarni olib tashlaymiz (o', g' va h.k.)
+        result = result.replace(/['`‘’ʻ]/g, '');
+
+        return result;
+    };
+
 
     useEffect(() => {
         if (!formData.patientId && !formData.patientName) return;
@@ -3999,20 +4025,23 @@ export default function Bookings() {
                                                         // Filter options based on search term
                                                         return options.filter(option => {
                                                             const phone = (option.phone || option.phone1 || option.login || '').toLowerCase();
-                                                            const lastname = (option.lastname || '').toLowerCase();
-                                                            const firstname = (option.firstname || '').toLowerCase();
-                                                            const middlename = (option.middlename || '').toLowerCase();
                                                             const fullName = [option.lastname, option.firstname, option.middlename]
                                                                 .filter(Boolean)
                                                                 .join(' ')
                                                                 .toLowerCase();
 
-                                                            // Search in phone, full name, or individual name parts
+                                                            const normSearch = normalizeForSearch(searchTerm);
+                                                            const normFullName = normalizeForSearch(fullName);
+                                                            const normLastname = normalizeForSearch(option.lastname || '');
+                                                            const normFirstname = normalizeForSearch(option.firstname || '');
+                                                            const normMiddlename = normalizeForSearch(option.middlename || '');
+
+                                                            // Search in phone, full name, or individual name parts (all normalized)
                                                             return phone.includes(searchTerm) ||
-                                                                fullName.includes(searchTerm) ||
-                                                                lastname.includes(searchTerm) ||
-                                                                firstname.includes(searchTerm) ||
-                                                                middlename.includes(searchTerm);
+                                                                normFullName.includes(normSearch) ||
+                                                                normLastname.includes(normSearch) ||
+                                                                normFirstname.includes(normSearch) ||
+                                                                normMiddlename.includes(normSearch);
                                                         });
                                                     }}
                                                     value={formData.patientId ? patients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) : patientSearchValue}
@@ -4122,9 +4151,15 @@ export default function Bookings() {
                                                     )}
                                                     renderOption={(props, option) => {
                                                         const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
+                                                        const phone = option.phone || option.phone1 || option.login || '';
                                                         return (
-                                                            <li {...props} key={option.id}>
-                                                                {name}
+                                                            <li {...props} key={option.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', padding: '8px 16px' }}>
+                                                                <Typography variant="body1" sx={{ fontWeight: 600 }}>{name}</Typography>
+                                                                {phone && (
+                                                                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
+                                                                        {phone}
+                                                                    </Typography>
+                                                                )}
                                                             </li>
                                                         );
                                                     }}
