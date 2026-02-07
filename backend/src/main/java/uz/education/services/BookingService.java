@@ -1285,7 +1285,7 @@ public class BookingService {
 
         // Doctor information
         if (booking.getDoctorId() != null) {
-            Optional<User> doctorOpt = userRepository.findById(booking.getDoctorId());
+            Optional<User> doctorOpt = userRepository.findById(booking.getDoctorId().trim());
             if (doctorOpt.isPresent()) {
                 User doctor = doctorOpt.get();
                 Map<String, Object> doctorData = new HashMap<>();
@@ -1355,7 +1355,7 @@ public class BookingService {
 
         // Patient information
         if (booking.getPatientId() != null) {
-            Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
+            Optional<User> patientOpt = userRepository.findById(booking.getPatientId().trim());
             if (patientOpt.isPresent()) {
                 User patient = patientOpt.get();
                 Map<String, Object> patientData = new HashMap<>();
@@ -1584,6 +1584,15 @@ public class BookingService {
             LocalDateTime referenceTime = booking.getStartTime();
             if (referenceTime == null) {
                 referenceTime = LocalDateTime.now();
+            }
+
+            // ESA-FIX: Prevent early activation (more than 30 mins before start time)
+            if (referenceTime != null) {
+                LocalDateTime now = LocalDateTime.now();
+                if (referenceTime.isAfter(now.plusMinutes(30))) {
+                    throw new IllegalStateException(
+                            "Navbatga turish uchun belgilangan vaqtdan kamida 30 daqiqa oldin kelish mumkin.");
+                }
             }
 
             if (referenceTime != null) {

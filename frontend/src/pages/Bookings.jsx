@@ -228,6 +228,8 @@ export default function Bookings() {
     // Filters
     const [showDeleted, setShowDeleted] = useState(false);
     const [filterAnchorEl, setFilterAnchorEl] = useState(null);
+    const [checkDialogOpen, setCheckDialogOpen] = useState(false);
+    const [checkBooking, setCheckBooking] = useState(null);
     const [userData, setUserData] = useState(null);
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
@@ -1102,6 +1104,21 @@ export default function Bookings() {
         if (!topCategory) return '';
         const isRu = i18n.language === 'ru';
         return isRu ? (topCategory.nameRu || topCategory.nameUz || '') : (topCategory.nameUz || topCategory.nameRu || '');
+    };
+
+    const getPatientDisplayName = (patientId, row = null) => {
+        // First try to use the nested patient object from the row (Optimizatsiya)
+        if (row && row.patient) {
+            return row.patient.fullName || [row.patient.lastname, row.patient.firstname, row.patient.middlename].filter(Boolean).join(' ') || '--';
+        }
+
+        if (!patientId) return '--';
+        // Note: patients array might be empty for doctors
+        // const patient = patients.find((p) => String(p.id) === String(patientId));
+        // if (!patient) return '--';
+        // return [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ') || '--';
+
+        return "Noma'lum"; // Fallback if not found in embedded data or list
     };
 
     const getDoctorDisplayName = (doctorId, row = null) => {
@@ -2624,6 +2641,61 @@ export default function Bookings() {
         }
     };
 
+    const handleCheckClick = async (booking) => {
+        let currentBooking = booking;
+
+        // If order number is 999 (online placeholder), activate it to get real queue number
+        if (booking && booking.orderNumber === 999) {
+            // Check if payment is made
+            if (booking.statusPayment !== 1) {
+                toast.error("Bemor tomonidan to'lov amalga oshirilmagan");
+                return;
+            }
+
+            // Check if it is too early (more than 30 mins before start time)
+            if (booking.startTime) {
+                const bookingTime = new Date(booking.startTime);
+                const now = new Date();
+                const diffMinutes = (bookingTime - now) / (1000 * 60);
+                if (diffMinutes > 30) {
+                    toast.error("Navbatga turish uchun belgilangan vaqtdan kamida 30 daqiqa oldin kelish mumkin.");
+                    return;
+                }
+            }
+
+            try {
+                const response = await api.post('/api/booking/activate', { id: booking.id });
+                if (response.data.resultCode === 0 && response.data.data) {
+                    currentBooking = response.data.data;
+                    // Update the local list to reflect the new number
+                    setFilteredBookings(prev =>
+                        prev.map(b => b.id === currentBooking.id ? currentBooking : b)
+                    );
+                    toast.success('Navbat raqami yangilandi: ' + currentBooking.orderNumber);
+                }
+            } catch (error) {
+                console.error("Error activating booking:", error);
+                const errorMessage = error.response?.data?.resultNote ||
+                    error.response?.data?.message ||
+                    error.message ||
+                    'Xatolik yuz berdi';
+                toast.error(errorMessage);
+            }
+        }
+
+        setCheckBooking(currentBooking);
+        setCheckDialogOpen(true);
+    };
+
+    const handlePrintCheck = () => {
+        window.print();
+    };
+
+    const handleCheckDialogClose = () => {
+        setCheckDialogOpen(false);
+        setCheckBooking(null);
+    };
+
     const handleDeleteClick = (booking) => {
         setBookingToDelete(booking);
         setDeleteComment('');
@@ -2861,14 +2933,14 @@ export default function Bookings() {
                 headerName: t('booking_patient'),
                 flex: 1.2,
                 minWidth: 150,
-                valueGetter: (params) => getPatientName(params.row.patientId),
+                valueGetter: (params) => getPatientDisplayName(params.row.patientId, params.row),
             },
             {
                 field: 'doctorName',
                 headerName: t('booking_doctor'),
                 flex: 1.2,
                 minWidth: 150,
-                valueGetter: (params) => getDoctorName(params.row.doctorId),
+                valueGetter: (params) => getDoctorDisplayName(params.row.doctorId, params.row),
             },
             {
                 field: 'orderNumber',
@@ -3193,6 +3265,20 @@ export default function Bookings() {
                                 </IconButton>
                                 <IconButton
                                     size="small"
+                                    onClick={() => handleCheckClick(params.row)}
+                                    sx={{
+                                        color: 'info.main',
+                                        bgcolor: 'rgba(3, 169, 244, 0.1)',
+                                        '&:hover': {
+                                            bgcolor: 'rgba(3, 169, 244, 0.2)',
+                                        },
+                                    }}
+                                    title="Chek chiqarish"
+                                >
+                                    <PrintIcon fontSize="small" />
+                                </IconButton>
+                                <IconButton
+                                    size="small"
                                     onClick={() => {
                                         if (isSuperAdmin) handleDeleteClick(params.row);
                                     }}
@@ -3244,6 +3330,8 @@ export default function Bookings() {
                 { header: t('filter_electronic') || 'Elektron', key: 'priceElectron', width: 15 },
                 { header: 'Status', key: 'status', width: 15 },
                 { header: 'To\'lov', key: 'paymentStatus', width: 15 },
+                { header: 'Qabul vaqti', key: 'startTime', width: 20 },
+                { header: 'Yaratilgan vaqt', key: 'insTime', width: 20 },
                 { header: 'Sana', key: 'date', width: 15 },
             ];
 
@@ -3277,8 +3365,8 @@ export default function Bookings() {
                 };
 
                 const categoryName = booking.categories?.lowCategory?.[i18n.language === 'ru' ? 'nameRu' : 'nameUz'] || '';
-                const doctorName = getDoctorName(booking.doctorId);
-                const patientName = getPatientName(booking.patientId);
+                const doctorName = getDoctorDisplayName(booking.doctorId, booking);
+                const patientName = getPatientDisplayName(booking.patientId, booking);
 
                 const row = worksheet.addRow({
                     number: index + 1,
@@ -3291,6 +3379,8 @@ export default function Bookings() {
                     priceElectron: booking.priceElectron || 0,
                     status: statusMap[booking.status] || booking.status,
                     paymentStatus: paymentStatusMap[booking.statusPayment] || booking.statusPayment,
+                    startTime: booking.startTime ? new Date(booking.startTime).toLocaleString('ru-RU') : '',
+                    insTime: booking.insTime ? new Date(booking.insTime).toLocaleString('ru-RU') : '',
                     date: safeDateToISOString(booking.startTime, 'date')
                 });
 
@@ -5576,6 +5666,77 @@ export default function Bookings() {
                 <DialogActions>
                     <Button onClick={() => setEditOrderDialogOpen(false)}>Bekor qilish</Button>
                     <Button onClick={handleSaveOrderNumber} variant="contained">Saqlash</Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Check Dialog */}
+            <Dialog
+                open={checkDialogOpen}
+                onClose={handleCheckDialogClose}
+                maxWidth="sm"
+                fullWidth={false}
+                PaperProps={{
+                    sx: {
+                        width: '80mm',
+                        minHeight: 'auto',
+                        p: 0,
+                        m: 0,
+                        overflow: 'hidden'
+                    }
+                }}
+            >
+                <DialogContent sx={{ p: 2, id: 'printable-area' }}>
+                    <Box sx={{ textAlign: 'center', mb: 2 }}>
+                        <Typography variant="h6" fontWeight="bold">MED-S</Typography>
+                        <Typography variant="body2">Tibbiyot Markazi</Typography>
+                    </Box>
+
+                    <Divider sx={{ my: 1, borderStyle: 'dashed' }} />
+
+                    <Box sx={{ textAlign: 'center', my: 2 }}>
+                        <Typography variant="h3" fontWeight="bold" sx={{ fontSize: '3rem' }}>
+                            {checkBooking?.orderNumber || '---'}
+                        </Typography>
+                        <Typography variant="subtitle1" color="text.secondary">
+                            Navbat raqami
+                        </Typography>
+                    </Box>
+
+                    <Divider sx={{ my: 1, borderStyle: 'dashed' }} />
+
+                    <Box sx={{ my: 2 }}>
+                        <Grid container spacing={1}>
+                            <Grid item xs={12}>
+                                <Typography variant="body2" color="text.secondary">Bemor:</Typography>
+                                <Typography variant="body1" fontWeight="600">
+                                    {checkBooking ? getPatientDisplayName(checkBooking.patientId, checkBooking) : ''}
+                                </Typography>
+                            </Grid>
+                            <Grid item xs={12}>
+                                <Typography variant="body2" color="text.secondary">Shifokor:</Typography>
+                                <Typography variant="body1" fontWeight="600">
+                                    {checkBooking ? getDoctorDisplayName(checkBooking.doctorId, checkBooking) : ''}
+                                </Typography>
+                            </Grid>
+                            <Grid item xs={12}>
+                                <Typography variant="body2" color="text.secondary">Sana va vaqt:</Typography>
+                                <Typography variant="body1" fontWeight="600">
+                                    {checkBooking?.startTime ? new Date(checkBooking.startTime).toLocaleString('ru-RU') : ''}
+                                </Typography>
+                            </Grid>
+                        </Grid>
+                    </Box>
+
+                    <Box sx={{ textAlign: 'center', mt: 4, mb: 2 }}>
+                        {checkBooking && <QRCodeCanvas value={`BOOKING:${checkBooking.id}`} size={100} />}
+                    </Box>
+
+                </DialogContent>
+                <DialogActions sx={{ display: 'flex', justifyContent: 'center', pb: 2, '@media print': { display: 'none' } }}>
+                    <Button onClick={handleCheckDialogClose} color="inherit">Yopish</Button>
+                    <Button onClick={handlePrintCheck} variant="contained" startIcon={<PrintIcon />}>
+                        Chop etish
+                    </Button>
                 </DialogActions>
             </Dialog>
 
