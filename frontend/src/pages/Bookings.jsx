@@ -3228,20 +3228,7 @@ export default function Bookings() {
                                 >
                                     <QrCodeIcon fontSize="small" />
                                 </IconButton>
-                                <IconButton
-                                    size="small"
-                                    onClick={() => handleCheckClick(params.row)}
-                                    sx={{
-                                        color: 'info.main',
-                                        bgcolor: 'rgba(3, 169, 244, 0.1)',
-                                        '&:hover': {
-                                            bgcolor: 'rgba(3, 169, 244, 0.2)',
-                                        },
-                                    }}
-                                    title="Chek chiqarish"
-                                >
-                                    <PrintIcon fontSize="small" />
-                                </IconButton>
+
                                 <IconButton
                                     size="small"
                                     onClick={() => {

@@ -973,81 +973,19 @@ public class BookingService {
 
         if (referenceTime != null && booking.getDoctorId() != null) {
             try {
-                // 1. Get Doctor's Working Hours for the specific day
-                DoctorsWH doctorsWH = doctorsWHRepository.findByUserId(booking.getDoctorId()).orElse(null);
-                LocalTime shiftStartTime = null;
+                LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
+                LocalDateTime endOfDay = referenceTime.toLocalDate().atTime(23, 59, 59);
 
-                if (doctorsWH != null) {
-                    DayOfWeek dayOfWeek = referenceTime.getDayOfWeek();
-                    switch (dayOfWeek) {
-                        case MONDAY:
-                            shiftStartTime = doctorsWH.getMondayStartTime();
-                            break;
-                        case TUESDAY:
-                            shiftStartTime = doctorsWH.getTuesdayStartTime();
-                            break;
-                        case WEDNESDAY:
-                            shiftStartTime = doctorsWH.getWednesdayStartTime();
-                            break;
-                        case THURSDAY:
-                            shiftStartTime = doctorsWH.getThursdayStartTime();
-                            break;
-                        case FRIDAY:
-                            shiftStartTime = doctorsWH.getFridayStartTime();
-                            break;
-                        case SATURDAY:
-                            shiftStartTime = doctorsWH.getSaturdayStartTime();
-                            break;
-                        case SUNDAY:
-                            shiftStartTime = doctorsWH.getSundayStartTime();
-                            break;
-                    }
-                }
+                // Get max order number for this doctor on this day
+                Integer maxOrder = bookingRepository.findMaxOrderNumberForDoctorAndDate(
+                        booking.getDoctorId(), startOfDay, endOfDay);
 
-                // Default shift start to 08:00 if not found
-                if (shiftStartTime == null) {
-                    shiftStartTime = LocalTime.of(8, 0);
-                }
-
-                // 2. Get TreatTime and BreakTime
-                int treatTime = 20; // Default
-                int breakTime = 5; // Default
-
-                if (booking.getLowCategoryId() != null) {
-                    LowCategory lowCategory = lowCategoryRepository.findById(booking.getLowCategoryId()).orElse(null);
-                    if (lowCategory != null) {
-                        treatTime = lowCategory.getTreatTime() != null ? lowCategory.getTreatTime() : 20;
-                        breakTime = lowCategory.getBreakTime() != null ? lowCategory.getBreakTime() : 5;
-                    }
-                }
-
-                // 3. Calculate Slot Index
-                // Order Number = (Minutes from Shift Start / (TreatTime + BreakTime)) + 1
-                int cycleDuration = treatTime + breakTime;
-                if (cycleDuration <= 0)
-                    cycleDuration = 25; // Prevent division by zero
-
-                LocalDateTime shiftStartDateTime = referenceTime.toLocalDate().atTime(shiftStartTime);
-                long minutesDiff = Duration.between(shiftStartDateTime, referenceTime).toMinutes();
-
-                // If booking is before shift start (shouldn't happen for valid slots, but
-                // handle safely), set to 1
-                if (minutesDiff < 0) {
-                    minutesDiff = 0;
-                }
-
-                int slotIndex = (int) (minutesDiff / cycleDuration);
-                int orderNumber = slotIndex + 1;
-
-                booking.setOrderNumber(orderNumber);
-
+                booking.setOrderNumber((maxOrder == null ? 0 : maxOrder) + 1);
             } catch (Exception e) {
                 System.err.println("Error calculating order number: " + e.getMessage());
-                // Fallback to legacy logic or safe default if error occurs
                 booking.setOrderNumber(999);
             }
         } else {
-            // Fallback if no reference time
             booking.setOrderNumber(999);
         }
     }
