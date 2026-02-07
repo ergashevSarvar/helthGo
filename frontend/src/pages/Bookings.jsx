@@ -1447,7 +1447,7 @@ export default function Bookings() {
         }
         setServicePickerLoading(true);
         const slots = await fetchAvailableTimeSlotsForRow(doctorId, rowId);
-        const futureSlots = filterSlotsFromCurrentTime(slots);
+        const futureSlots = isSuperAdmin ? slots : filterSlotsFromCurrentTime(slots);
         const usedSlots = usedTimeSlotsByDoctor.get(String(doctorId)) || new Set();
         const filteredSlots = futureSlots.filter((slot) => !usedSlots.has(slot));
         setServicePickerTimes(filteredSlots);
@@ -1511,7 +1511,7 @@ export default function Bookings() {
         setTimeSlotRowId(row.id);
         setTimeSlotLoading(true);
         const slots = await fetchAvailableTimeSlotsForRow(row.doctorId, row.id);
-        const futureSlots = filterSlotsFromCurrentTime(slots);
+        const futureSlots = isSuperAdmin ? slots : filterSlotsFromCurrentTime(slots);
         const usedSlots = usedTimeSlotsByDoctor.get(String(row.doctorId)) || new Set();
         const filteredSlots = futureSlots.filter((slot) => !usedSlots.has(slot) || slot === row.timeSlot);
         setTimeSlotOptions(filteredSlots);

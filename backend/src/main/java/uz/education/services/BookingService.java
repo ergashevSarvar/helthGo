@@ -1928,7 +1928,8 @@ public class BookingService {
         while (currentDateTime.isBefore(endDateTime)) {
             LocalTime currentTime = currentDateTime.toLocalTime();
             // Skip slots that have already passed for today
-            if (date.equals(LocalDate.now()) && currentDateTime.toLocalDate().equals(date)
+            if (!Boolean.TRUE.equals(isExtended) && date.equals(LocalDate.now())
+                    && currentDateTime.toLocalDate().equals(date)
                     && currentTime.isBefore(LocalTime.now())) {
                 currentDateTime = currentDateTime.plusMinutes(step);
                 continue;
@@ -2011,7 +2012,7 @@ public class BookingService {
                 // SEQUENTIAL CHECK: If we found a max booking time, ensure this slot is
                 // strictly AFTER it.
                 boolean isSequential = true;
-                if (maxTime != null) {
+                if (maxTime != null && !Boolean.TRUE.equals(isExtended)) {
                     // Check if current slot start time is before or equal to the latest booking
                     // start time
                     // We interpret "kichik bolishi mumkin emas" as strictly greater than max start
@@ -2198,7 +2199,8 @@ public class BookingService {
         while (currentDateTime.isBefore(endDateTime)) {
             LocalTime currentTime = currentDateTime.toLocalTime();
             // Skip slots that have already passed for today
-            if (date.equals(LocalDate.now()) && currentDateTime.toLocalDate().equals(date)
+            if (!Boolean.TRUE.equals(isExtended) && date.equals(LocalDate.now())
+                    && currentDateTime.toLocalDate().equals(date)
                     && currentTime.isBefore(LocalTime.now())) {
                 currentDateTime = currentDateTime.plusMinutes(step);
                 continue;
