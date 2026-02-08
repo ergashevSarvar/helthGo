@@ -44,8 +44,14 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
 @Service
 public class BookingService {
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Autowired
     private BookingRepository bookingRepository;
@@ -737,7 +743,8 @@ public class BookingService {
         return false;
     }
 
-    /** Yangi bron saqlash — ocheredga qo'yiladi: bir nechta odam bir vaqtda save bosganda ham tartib raqam takrorlanmaydi (doctor+kun bo'yicha max+1). */
+    /** Yangi bron saqlash — ocheredga qo'yiladi: bir nechta odam bir vaqtda save bosganda ham tartib raqam takrorlanmaydi (doctor+kun bo'yicha max+1). TG+to'langan online bronlar ham tartibda hisoblanadi (bo'sh slot tashlanadi). */
+    @Transactional
     @CacheEvict(value = "timeSlots", allEntries = true)
     public synchronized Map<String, Object> saveBooking(Booking booking) {
         // Update patient info (birth date, gender, phone if provided)
@@ -1056,7 +1063,15 @@ public class BookingService {
                 // Kun bo'yicha barcha bronlarni o'z ichiga olish: startTime < keyingi kun 00:00:00
                 LocalDateTime endOfDay = referenceTime.toLocalDate().plusDays(1).atStartOfDay();
 
-                // Bugungi shu doctor uchun maksimal order_number + 1 (takrorlanmasligi kafolatlanadi)
+                // Doctor+kun bo'yicha DB lock: bir nechta save bir vaqtda kelsa ham tartib raqam takrorlanmaydi (key = doctorId, kun)
+                long lockKey1 = (long) (booking.getDoctorId().hashCode() & 0xFFFFFFFFL);
+                long lockKey2 = referenceTime.toLocalDate().toEpochDay();
+                entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(CAST(:k1 AS bigint), CAST(:k2 AS bigint))")
+                        .setParameter("k1", lockKey1)
+                        .setParameter("k2", lockKey2)
+                        .getSingleResult();
+
+                // Bugungi shu doctor uchun maksimal order_number + 1 (TG+status_payment=1 online bronlar ham hisobga olinadi — bo'sh slot tashlanadi)
                 Integer maxOrder = bookingRepository.findMaxOrderNumberForDoctorAndDate(
                         booking.getDoctorId(), startOfDay, endOfDay);
 
