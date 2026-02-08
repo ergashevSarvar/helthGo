@@ -737,8 +737,9 @@ public class BookingService {
         return false;
     }
 
+    /** Yangi bron saqlash — ocheredga qo'yiladi: bir nechta odam bir vaqtda save bosganda ham tartib raqam takrorlanmaydi (doctor+kun bo'yicha max+1). */
     @CacheEvict(value = "timeSlots", allEntries = true)
-    public Map<String, Object> saveBooking(Booking booking) {
+    public synchronized Map<String, Object> saveBooking(Booking booking) {
         // Update patient info (birth date, gender, phone if provided)
         updatePatientInfo(booking);
 
@@ -1052,9 +1053,10 @@ public class BookingService {
         if (referenceTime != null && booking.getDoctorId() != null) {
             try {
                 LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
-                LocalDateTime endOfDay = referenceTime.toLocalDate().atTime(23, 59, 59);
+                // Kun bo'yicha barcha bronlarni o'z ichiga olish: startTime < keyingi kun 00:00:00
+                LocalDateTime endOfDay = referenceTime.toLocalDate().plusDays(1).atStartOfDay();
 
-                // Get max order number for this doctor on this day
+                // Bugungi shu doctor uchun maksimal order_number + 1 (takrorlanmasligi kafolatlanadi)
                 Integer maxOrder = bookingRepository.findMaxOrderNumberForDoctorAndDate(
                         booking.getDoctorId(), startOfDay, endOfDay);
 
