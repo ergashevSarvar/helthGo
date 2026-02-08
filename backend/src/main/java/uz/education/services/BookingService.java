@@ -754,6 +754,10 @@ public class BookingService {
             booking.setPriceElectron(booking.getPrice());
         }
 
+        // price_electron=0 -> status_payment=1 (to'langan), price_electron>0 (Payme qo'shilgan) -> status_payment=0 (to'lanmadi)
+        int priceElectronVal = booking.getPriceElectron() != null ? booking.getPriceElectron() : 0;
+        booking.setStatusPayment(priceElectronVal <= 0 ? 1 : 0);
+
         // Order Number Logic
         if (booking.getOrderNumber() == null) {
             // Check for Laboratory (TopCategory = 2)
@@ -1560,6 +1564,9 @@ public class BookingService {
             existingBooking.setPriceElectron(
                     bookingDetails.getPriceElectron() != null ? bookingDetails.getPriceElectron()
                             : existingBooking.getPriceElectron());
+            // price_electron=0 -> status_payment=1, price_electron>0 -> status_payment=0
+            int priceElectronValUpdate = existingBooking.getPriceElectron() != null ? existingBooking.getPriceElectron() : 0;
+            existingBooking.setStatusPayment(priceElectronValUpdate <= 0 ? 1 : 0);
 
             Booking savedBooking = bookingRepository.save(existingBooking);
             publishBookingChange("BOOKING_UPDATED", savedBooking.getId());
@@ -1630,6 +1637,9 @@ public class BookingService {
                 bookingDetails.getPriceCard() != null ? bookingDetails.getPriceCard() : existingBooking.getPriceCard());
         newBooking.setPriceElectron(bookingDetails.getPriceElectron() != null ? bookingDetails.getPriceElectron()
                 : existingBooking.getPriceElectron());
+        // price_electron=0 -> status_payment=1, price_electron>0 -> status_payment=0
+        int priceElectronValNew = newBooking.getPriceElectron() != null ? newBooking.getPriceElectron() : 0;
+        newBooking.setStatusPayment(priceElectronValNew <= 0 ? 1 : 0);
 
         // 3. Handle Service Items
         List<BookingServiceItem> newServiceItemsCloned = new ArrayList<>();

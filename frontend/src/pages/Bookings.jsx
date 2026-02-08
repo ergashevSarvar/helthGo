@@ -2800,20 +2800,9 @@ export default function Bookings() {
                     return 0; // Default status
                 })(),
                 statusPayment: (() => {
-                    // Elektron to'lov har doim to'lanmagan (0)
-                    if (formData.paymentMethod === 'electronic') {
-                        return 0;
-                    }
-                    // Aralash to'lovda elektron narx > 0 bo'lsa to'lanmagan (0)
-                    if (formData.paymentMethod === 'mixed' && (formData.priceElectronic || 0) > 0) {
-                        return 0;
-                    }
-                    // Naqd yoki Bank kartasi har doim to'langan (1)
-                    if (formData.paymentMethod === 'cash' || formData.paymentMethod === 'card') {
-                        return 1;
-                    }
-                    // Boshqa holatlar (masalan, aralash lekin elektron narx = 0)
-                    return 1;
+                    // price_electron=0 -> to'langan (1), price_electron>0 (Payme qo'shilgan) -> to'lanmadi (0)
+                    const priceElectronVal = formData.priceElectronic ?? 0;
+                    return (priceElectronVal <= 0 || !priceElectronVal) ? 1 : 0;
                 })(),
                 description: formData.description || '',
                 price: totalExpected,
@@ -2861,7 +2850,9 @@ export default function Bookings() {
                 bookingData.priceElectron = formData.priceElectronic || 0;
             }
 
-            // statusPayment is already set correctly above based on payment method and electronic price
+            // price_electron=0 -> status_payment=1 (to'langan), price_electron>0 -> status_payment=0 (to'lanmadi / Payme qo'shilgan)
+            const finalPriceElectron = bookingData.priceElectron ?? 0;
+            bookingData.statusPayment = (finalPriceElectron <= 0 || !finalPriceElectron) ? 1 : 0;
 
             if (dialogMode === 'edit') {
                 bookingData.id = selectedBooking.id;
