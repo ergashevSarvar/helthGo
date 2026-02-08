@@ -332,8 +332,8 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
 
     return (
         <Tooltip
-            title={tooltipContent}
-            open={open}
+            title={isMixed ? tooltipContent : ""} // Only show for mixed type
+            open={isMixed && open}
             onOpen={handleOpen}
             onClose={handleClose}
             arrow
