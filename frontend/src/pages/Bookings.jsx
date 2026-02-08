@@ -232,7 +232,7 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
 
         try {
             setLoading(true);
-            const res = await api.get(`/booking/payme-status/${params.row.id}`);
+            const res = await api.get(`/api/booking/payme-status/${params.row.id}`);
             if (res.data && res.data.success) {
                 setPaymeStatus(res.data.data.status); // "PAID" or "NOT_PAID"
             }
@@ -270,7 +270,8 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
     const content = (
         <Typography variant="body2" fontWeight="600"
             sx={{
-                width: '100%',
+                width: 'auto', // Allow it to fit content
+                minWidth: '100%', // But at least fill the cell if possible
                 height: '100%',
                 display: 'flex',
                 alignItems: 'center',
@@ -278,7 +279,9 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
                 backgroundColor: isMixed ? '#FFE0B2' : 'transparent',
                 color: 'inherit',
                 borderRadius: '8px',
-                padding: '0 8px',
+                padding: '0 8px', // Ensure padding
+                boxSizing: 'border-box',
+                whiteSpace: 'nowrap',
                 cursor: 'pointer' // Indicate interactivity
             }}
         >
@@ -334,7 +337,7 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
             onOpen={handleOpen}
             onClose={handleClose}
             arrow
-            placement="top"
+            placement="bottom"
             disableInteractive={false} // Allow interacting with tooltip content if needed
             enterTouchDelay={0} // Improve mobile experience
         >
@@ -3244,7 +3247,7 @@ export default function Bookings() {
                 field: 'price',
                 headerName: t('booking_price'),
                 flex: 0.7,
-                minWidth: 100,
+                minWidth: 120, // Increased from 100
                 renderCell: (params) => (
                     <PriceWithTooltip params={params} filters={filters} t={t} i18n={i18n} />
                 ),
