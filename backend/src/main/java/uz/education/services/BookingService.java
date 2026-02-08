@@ -667,8 +667,7 @@ public class BookingService {
     }
 
     /**
-     * Print bosilganda tartib raqam berish: shu doctorga shu kun bo'yicha barcha faol bronlarni start_time bo'yicha tartiblab 1, 2, 3... beradi va Booking.orderNumber + order_date yangilaydi.
-     * Key: start_time — qancha kech vaqt bo'lsa shuncha keyingi tartib raqam.
+     * Print bosilganda tartib raqam berish: faqat shu bron uchun max+1 beriladi. Bir kunda ishlatilgan raqam qayta ishlatilmaydi (o'chirilgan bronlar ham max ga kiritiladi).
      */
     @CacheEvict(value = "timeSlots", allEntries = true)
     @Transactional
@@ -682,6 +681,11 @@ public class BookingService {
             return null;
         }
         Booking booking = bookingOpt.get();
+        // Agar allaqachon tartib raqam berilgan bo'lsa (0 va 999 dan boshqa), qaytaramiz
+        Integer existing = booking.getOrderNumber();
+        if (existing != null && existing != 0 && existing < 999) {
+            return createEnhancedBookingResponse(booking);
+        }
         LocalDateTime startTime = booking.getStartTime();
         String doctorId = booking.getDoctorId();
         if (startTime == null || doctorId == null) {
@@ -696,17 +700,12 @@ public class BookingService {
                 .setParameter("k2", lockKey2)
                 .getSingleResult();
         java.time.LocalDate date = startTime.toLocalDate();
-        // Barcha shu doctor+date bronlarida (o'chirilganlar ham) order_number/order_date ni null qilamiz — keyin 1,2,3... beramiz, duplicate unique bo'lmasin
-        bookingRepository.clearOrderNumberAndDateForDoctorAndDate(doctorId, startOfDay, endOfDay);
-        entityManager.flush();
-        entityManager.clear();
-        List<Booking> list = bookingRepository.findActiveByDoctorAndDate(doctorId, startOfDay, endOfDay);
-        for (int i = 0; i < list.size(); i++) {
-            Booking b = list.get(i);
-            b.setOrderNumber(i + 1);
-            b.setOrderDate(date);
-            bookingRepository.save(b);
-        }
+        // Bir kunda ishlatilgan raqam qayta ishlatilmasin: o'chirilganlar ham hisobga olinadi, yangi bron max+1 oladi
+        Integer maxOrder = bookingRepository.findMaxOrderNumberForDoctorAndDateIncludingDeleted(doctorId, startOfDay, endOfDay);
+        int nextOrder = (maxOrder == null ? 0 : maxOrder) + 1;
+        booking.setOrderNumber(nextOrder);
+        booking.setOrderDate(date);
+        bookingRepository.save(booking);
         entityManager.flush();
         publishBookingChange("BOOKING_UPDATED", bookingId);
         Booking updated = bookingRepository.findById(bookingId).orElse(booking);
