@@ -2298,7 +2298,8 @@ export default function Bookings() {
                         : '';
                     const patientPhone = patient ? (patient.phone || patient.phone1 || patient.login || '') : '';
                     const patientGender = patient ? normalizeGenderValue(patient.gender || '') : '';
-                    const patientBirthDate = patient ? (patient.birthDate || '') : '';
+                    const patientBirthDateRaw = patient ? (patient.birthDate || patient.birth_date || '') : '';
+                    const patientBirthDate = normalizeBirthDate(patientBirthDateRaw);
 
                     setFormData({
                         patientId: bookingData.patientId || '',
@@ -2386,7 +2387,8 @@ export default function Bookings() {
                         : '';
                     const pPhone = patientFull ? (patientFull.phone || patientFull.phone1 || patientFull.login || '') : '';
                     const pGender = patientFull ? normalizeGenderValue(patientFull.gender || '') : '';
-                    const pBirthDate = patientFull ? (patientFull.birthDate || '') : '';
+                    const pBirthDateRaw = patientFull ? (patientFull.birthDate || patientFull.birth_date || '') : '';
+                    const pBirthDate = normalizeBirthDate(pBirthDateRaw);
 
                     setFormData(prev => ({
                         ...prev,
@@ -2442,7 +2444,8 @@ export default function Bookings() {
                     : '';
                 const patientPhone = patient ? (patient.phone || patient.phone1 || patient.login || '') : '';
                 const patientGender = patient ? normalizeGenderValue(patient.gender || '') : '';
-                const patientBirthDate = patient ? (patient.birthDate || '') : '';
+                const patientBirthDateRaw = patient ? (patient.birthDate || patient.birth_date || '') : '';
+                const patientBirthDate = normalizeBirthDate(patientBirthDateRaw);
 
                 setFormData({
                     patientId: booking.patientId || '',
