@@ -2955,12 +2955,18 @@ export default function Bookings() {
             return;
         }
 
+        // Check va jadvalda tartib raqam backenddan kelgan currentBooking da; getCheckData dan keyin ham saqlab qolamiz
         setCheckBooking(currentBooking);
         setCheckDialogOpen(true);
         try {
             const res = await api.post('/api/booking/getCheckData', { id: currentBooking.id });
             if (res.data?.resultCode === 0 && res.data?.data) {
-                setCheckBooking(res.data.data);
+                const checkData = res.data.data;
+                // Tartib raqam backenddan: getCheckData yangilangan bookingni qaytaradi; agar bo'lmasa assign javobidagi raqamni ishlatamiz
+                const orderNumber = checkData.orderNumber != null && checkData.orderNumber !== 0
+                    ? checkData.orderNumber
+                    : (currentBooking.orderNumber ?? 0);
+                setCheckBooking({ ...checkData, orderNumber });
             }
         } catch (err) {
             console.error('Check ma\'lumotlarini olishda xatolik:', err);
