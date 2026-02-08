@@ -747,6 +747,16 @@ public class BookingService {
     @Transactional
     @CacheEvict(value = "timeSlots", allEntries = true)
     public synchronized Map<String, Object> saveBooking(Booking booking) {
+        // Bir shifokor bir vaqtda faqat bitta bemorga xizmat qiladi — (doctor_id, start_time) band bo'lmasligi kerak
+        if (booking.getDoctorId() != null && booking.getStartTime() != null) {
+            String excludeId = (booking.getId() != null && !booking.getId().trim().isEmpty()) ? booking.getId() : null;
+            long sameSlot = bookingRepository.countByDoctorIdAndStartTimeAndIsDeleted0(
+                    booking.getDoctorId(), booking.getStartTime(), excludeId);
+            if (sameSlot > 0) {
+                throw new RuntimeException("Bu vaqt shu shifokor uchun band. Boshqa vaqtni tanlang.");
+            }
+        }
+
         // Update patient info (birth date, gender, phone if provided)
         updatePatientInfo(booking);
 
@@ -1528,6 +1538,15 @@ public class BookingService {
         Booking existingBooking = bookingRepository.findActiveById(id).orElse(null);
         if (existingBooking == null)
             return null;
+
+        // Bir shifokor bir vaqtda faqat bitta bemorga — yangi start_time band bo'lmasligi kerak (boshqa bron band qilgan bo'lmasin)
+        if (bookingDetails.getDoctorId() != null && bookingDetails.getStartTime() != null) {
+            long sameSlot = bookingRepository.countByDoctorIdAndStartTimeAndIsDeleted0(
+                    bookingDetails.getDoctorId(), bookingDetails.getStartTime(), id);
+            if (sameSlot > 0) {
+                throw new RuntimeException("Bu vaqt shu shifokor uchun band. Boshqa vaqtni tanlang.");
+            }
+        }
 
         // 0. Update User (Patient) Information always if provided
         // Use the comprehensive updatePatientInfo method which uses the patient ID from

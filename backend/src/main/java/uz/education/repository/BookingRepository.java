@@ -80,6 +80,12 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        List<Booking> findConflictingUnpaidBookings(String doctorId, java.time.LocalDateTime startTime,
                      String excludeBookingId);
 
+       /** Bir shifokor uchun berilgan start_time band yoki yo'q (boshqa aktiv bron bor-yo'q). excludeId bo'lsa shu bron chiqarib tashlanadi (update uchun). */
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = :doctorId AND b.startTime = :startTime AND b.isDeleted = 0 AND (:excludeId IS NULL OR b.id <> :excludeId)")
+       long countByDoctorIdAndStartTimeAndIsDeleted0(@Param("doctorId") String doctorId,
+                     @Param("startTime") java.time.LocalDateTime startTime,
+                     @Param("excludeId") String excludeId);
+
        /**
         * Find paid bookings (statusPayment = 1) that start within a time range
         * Used for sending reminder notifications
