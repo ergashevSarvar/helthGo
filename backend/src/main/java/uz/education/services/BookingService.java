@@ -1844,6 +1844,10 @@ public class BookingService {
         // existing online bookings)
         List<Booking> mainBookings = bookingRepository.findActiveByDoctorAndDate(doctorId, startOfDay, startOfNextDay);
 
+        // EXTRA SAFETY: Filter out any deleted items
+        allBookings.removeIf(item -> item.getIsDeleted() == 1);
+        mainBookings.removeIf(b -> b.getIsDeleted() == 1);
+
         Set<String> bookingIdsWithItems = allBookings.stream()
                 .map(BookingServiceItem::getBookingId)
                 .collect(Collectors.toSet());
@@ -2940,6 +2944,10 @@ public class BookingService {
                 // Also fetch main Booking records that might not have service items
                 List<Booking> mainBookings = bookingRepository.findByDoctorIdInAndDate(doctorIds, startOfDay,
                         startOfNextDay);
+
+                // EXTRA SAFETY: Filter out any deleted items
+                allBookings.removeIf(item -> item.getIsDeleted() == 1);
+                mainBookings.removeIf(b -> b.getIsDeleted() == 1);
 
                 // Filter only paid and active bookings and merge if items are missing
                 Set<String> bookingIdsWithItems = allBookings.stream()

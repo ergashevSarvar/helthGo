@@ -409,6 +409,11 @@ export default function TelegramProfile() {
                         name="birthDate"
                         value={(() => {
                             if (!formData.birthDate) return '';
+                            // Handle DD.MM.YYYY to YYYY-MM-DD
+                            if (formData.birthDate.includes('.')) {
+                                const [d, m, y] = formData.birthDate.split('.');
+                                return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+                            }
                             // Handle DD/MM/YYYY to YYYY-MM-DD
                             if (formData.birthDate.includes('/')) {
                                 const [d, m, y] = formData.birthDate.split('/');
@@ -420,7 +425,7 @@ export default function TelegramProfile() {
                             const val = e.target.value;
                             if (val) {
                                 const [y, m, d] = val.split('-');
-                                setFormData(p => ({ ...p, birthDate: `${d}/${m}/${y}` }));
+                                setFormData(p => ({ ...p, birthDate: `${d}.${m}.${y}` }));
                             } else {
                                 setFormData(p => ({ ...p, birthDate: '' }));
                             }

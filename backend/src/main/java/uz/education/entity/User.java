@@ -1,6 +1,7 @@
 package uz.education.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.security.core.GrantedAuthority;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -129,6 +130,7 @@ public class User extends AbstractAuditingEntity implements UserDetails {
 
     @Column(name = "birth_date", length = 50)
     @Builder.Default
+    @NotBlank(message = "Birth date cannot be empty")
     private String birthDate = "";
 
     @Column(name = "theme_mode", length = 20)

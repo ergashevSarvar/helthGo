@@ -458,6 +458,12 @@ public class UserService implements UserDetailsService {
             throw new RuntimeException("Login is required");
         }
 
+        // Validate and normalize birthDate
+        if (user.getBirthDate() == null || user.getBirthDate().trim().isEmpty()) {
+            throw new RuntimeException("Birth date is required");
+        }
+        user.setBirthDate(uz.education.util.DateUtils.normalizeDate(user.getBirthDate()));
+
         Optional<User> existingUser = Optional.empty();
         if (user.getId() != null && !user.getId().trim().isEmpty()) {
             existingUser = userRepository.findById(user.getId());
@@ -484,6 +490,7 @@ public class UserService implements UserDetailsService {
             existing.setLastname(user.getLastname() != null ? user.getLastname() : existing.getLastname());
             existing.setUpdTime(new Date());
             existing.setMiddlename(user.getMiddlename() != null ? user.getMiddlename() : existing.getMiddlename());
+            existing.setBirthDate(user.getBirthDate() != null ? user.getBirthDate() : existing.getBirthDate());
             existing.setAddress(user.getAddress() != null ? user.getAddress() : existing.getAddress());
             existing.setPhone(user.getPhone() != null ? user.getPhone() : existing.getPhone());
             existing.setEmail(user.getEmail() != null ? user.getEmail() : existing.getEmail());
@@ -842,8 +849,13 @@ public class UserService implements UserDetailsService {
             user.setEmail(request.email());
         if (request.address() != null)
             user.setAddress(request.address());
-        if (request.birthDate() != null)
-            user.setBirthDate(request.birthDate());
+        if (request.birthDate() != null) {
+            // Validation: birthDate is required
+            if (request.birthDate().trim().isEmpty()) {
+                throw new RuntimeException("Birth date is required");
+            }
+            user.setBirthDate(uz.education.util.DateUtils.normalizeDate(request.birthDate()));
+        }
         if (request.phone1() != null)
             user.setPhone1(request.phone1());
         if (request.phone2() != null)
@@ -880,8 +892,12 @@ public class UserService implements UserDetailsService {
             user.setAddress(request.address());
         if (request.gender() != null)
             user.setGender(convertGenderToDatabase(request.gender()));
-        if (request.birthDate() != null)
-            user.setBirthDate(request.birthDate());
+        if (request.birthDate() != null) {
+            if (request.birthDate().trim().isEmpty()) {
+                throw new RuntimeException("Birth date is required");
+            }
+            user.setBirthDate(uz.education.util.DateUtils.normalizeDate(request.birthDate()));
+        }
         if (request.phone1() != null)
             user.setPhone1(request.phone1());
         if (request.phone2() != null)
