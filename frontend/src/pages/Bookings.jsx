@@ -3194,18 +3194,18 @@ export default function Bookings() {
 
             // Add Deleted User Column
             cols.push({
-                field: 'deletedUser',
-                headerName: t('deleted_by'), // Make sure to add this translation key "deleted_by": "O'chirgan xodim"
+                field: 'deletedUserFullName',
+                headerName: t('deleted_by') || "O'chirgan xodim",
                 flex: 1,
                 minWidth: 150,
                 renderCell: (params) => (
-                    <Tooltip title={params.value?.fullName || '-'}>
+                    <Tooltip title={params.value || '-'}>
                         <Typography variant="body2" noWrap>
-                            {params.value?.fullName || '-'}
+                            {params.value || '-'}
                         </Typography>
                     </Tooltip>
                 ),
-                valueGetter: (params) => params.row.deletedUser?.fullName || '-'
+                valueGetter: (params) => params.row.deletedUserFullName || params.row.deletedUser?.fullName || '-'
             });
 
         } else {

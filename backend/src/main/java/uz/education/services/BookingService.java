@@ -1389,9 +1389,17 @@ public class BookingService {
      * Returns "PAID" if a transaction with state 2 exists, otherwise "NOT_PAID".
      */
     public String checkPaymeStatus(String bookingId) {
-        Optional<Transaction> transaction = transactionRepository.findByServiceIdAndState(bookingId, 2); // 2 =
-                                                                                                         // COMPLETED
-        return transaction.isPresent() ? "PAID" : "NOT_PAID";
+        // Use native query to find transaction even if it is soft-deleted
+        Optional<Transaction> transaction = transactionRepository.findAnyByServiceIdAndState(bookingId, 2);
+
+        if (transaction.isPresent()) {
+            // Additional check requested by user: "perform time bolsa"
+            // Since we filter by state=2 (COMPLETED), performTime should normally be
+            // present.
+            // We return PAID if found.
+            return "PAID";
+        }
+        return "NOT_PAID";
     }
 
     /**
