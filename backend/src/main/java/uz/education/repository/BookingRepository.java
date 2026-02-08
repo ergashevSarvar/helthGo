@@ -147,9 +147,15 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
        boolean existsByUnicodAndInsTimeBetween(String unicod, Date startTime, Date endTime);
 
-       /** Shu doctor va kun bo'yicha berilgan eng katta order_number (o'chirilgan bronlar ham hisobga olinadi — raqam qayta ishlatilmasin). */
+       /** Shu doctor va kun bo'yicha berilgan eng katta order_number (o'chirilgan bronlar ham hisobga olinadi — raqam qayta ishlatilmasin). JPQL ba'zi sessiya/filter ta'sirida qolishi mumkin, shuning uchun native query ishlatamiz. */
        @Query("SELECT COALESCE(MAX(b.orderNumber), 0) FROM Booking b WHERE b.doctorId = :doctorId AND b.status != 2 AND b.startTime >= :startOfDay AND b.startTime < :endOfDay AND b.orderNumber < 999")
        Integer findMaxOrderNumberForDoctorAndDate(@Param("doctorId") String doctorId,
+                     @Param("startOfDay") java.time.LocalDateTime startOfDay,
+                     @Param("endOfDay") java.time.LocalDateTime endOfDay);
+
+       /** Xuddi shu logika, lekin native SQL — o'chirilgan (isdeleted=1) qatorlar ham max ga kiritiladi, tartib raqam hech qachon qayta ishlatilmaydi. */
+       @Query(value = "SELECT COALESCE(MAX(order_number), 0) FROM booking WHERE doctor_id = :doctorId AND status != 2 AND start_time >= :startOfDay AND start_time < :endOfDay AND (order_number IS NULL OR order_number < 999)", nativeQuery = true)
+       Integer findMaxOrderNumberForDoctorAndDateIncludingDeleted(@Param("doctorId") String doctorId,
                      @Param("startOfDay") java.time.LocalDateTime startOfDay,
                      @Param("endOfDay") java.time.LocalDateTime endOfDay);
 

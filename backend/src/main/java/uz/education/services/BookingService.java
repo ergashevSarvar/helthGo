@@ -1081,8 +1081,8 @@ public class BookingService {
                         .setParameter("k2", lockKey2)
                         .getSingleResult();
 
-                // Bugungi shu doctor uchun maksimal order_number + 1 (TG+status_payment=1 online bronlar ham hisobga olinadi — bo'sh slot tashlanadi)
-                Integer maxOrder = bookingRepository.findMaxOrderNumberForDoctorAndDate(
+                // Bugungi shu doctor uchun maksimal order_number + 1; o'chirilgan bronlar ham hisobga olinadi (native query) — 1 o'chirilsa 2 qayta berilmasin, 3 beriladi
+                Integer maxOrder = bookingRepository.findMaxOrderNumberForDoctorAndDateIncludingDeleted(
                         booking.getDoctorId(), startOfDay, endOfDay);
 
                 int nextOrder = (maxOrder == null ? 0 : maxOrder) + 1;
