@@ -269,17 +269,40 @@ export default function Bookings() {
     const [filteredBookings, setFilteredBookings] = useState([]);
 
     // Derived patients list from enriched bookings to avoid loading all users
-    const patients = useMemo(() => {
-        const list = [];
-        const seen = new Set();
-        bookings.forEach(b => {
-            if (b.patient && b.patient.id && !seen.has(b.patient.id)) {
-                list.push(b.patient);
-                seen.add(b.patient.id);
+    // const patients = useMemo(() => {
+    //     const list = [];
+    //     const seen = new Set();
+    //     bookings.forEach(b => {
+    //         if (b.patient && b.patient.id && !seen.has(b.patient.id)) {
+    //             list.push(b.patient);
+    //             seen.add(b.patient.id);
+    //         }
+    //     });
+    //     return list;
+    // }, [bookings]);
+
+    const [allPatients, setAllPatients] = useState([]);
+    const [loadingPatients, setLoadingPatients] = useState(false);
+
+    const fetchAllPatients = async () => {
+        setLoadingPatients(true);
+        try {
+            const response = await api.post('/api/user/all', {});
+            if (response.data.resultCode === 0) {
+                const users = response.data.data || [];
+                // Filter only patients
+                const patientsList = users.filter(u =>
+                    (u.userType === 'patient' || u.user_type === 'patient')
+                );
+                setAllPatients(patientsList);
             }
-        });
-        return list;
-    }, [bookings]);
+        } catch (error) {
+            console.error('Error fetching all patients:', error);
+            // toast.error('Bemorlarni yuklashda xatolik'); // Optional: don't spam errors
+        } finally {
+            setLoadingPatients(false);
+        }
+    };
 
     // FETCH DOCTORS with React Query
     const { data: doctors = [] } = useQuery({
@@ -2062,6 +2085,9 @@ export default function Bookings() {
         setSelectedBooking(booking);
 
         if (mode === 'create') {
+            // Fetch all patients when opening create dialog
+            fetchAllPatients();
+
             setFormData({
                 patientId: '',
                 patientName: '',
@@ -2097,6 +2123,8 @@ export default function Bookings() {
             setSelectedServiceCategory(null);
         } else if ((mode === 'edit' || mode === 'view') && booking) {
             setDialogLoading(true);
+            // Fetch all patients when opening edit dialog too, so we can change patient if needed or see correct name
+            fetchAllPatients();
             try {
                 const response = await api.post('/api/booking/getById', { id: booking.id });
 
@@ -4007,7 +4035,8 @@ export default function Bookings() {
                                             <Grid item xs={12} sm={3}>
                                                 <Autocomplete
                                                     freeSolo
-                                                    options={patients}
+                                                    options={allPatients}
+                                                    loading={loadingPatients}
                                                     getOptionLabel={(option) => {
                                                         if (typeof option === 'string') return option;
                                                         const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
@@ -4044,7 +4073,8 @@ export default function Bookings() {
                                                                 normMiddlename.includes(normSearch);
                                                         });
                                                     }}
-                                                    value={formData.patientId ? patients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) : patientSearchValue}
+
+                                                    value={formData.patientId ? allPatients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) : patientSearchValue}
                                                     inputValue={patientSearchValue}
                                                     onInputChange={(event, newInputValue, reason) => {
                                                         const capitalized = capitalizeEachWord(newInputValue);
@@ -5546,7 +5576,7 @@ export default function Bookings() {
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_birth_date')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
-                                                    const p = checkBooking.patient || (patients && patients.find(u => u.id === checkBooking.patientId));
+                                                    const p = checkBooking.patient || (allPatients && allPatients.find(u => u.id === checkBooking.patientId));
                                                     const dob = p?.birthDate || p?.birth_date || p?.birthdate;
                                                     if (!dob) return '---';
                                                     return safeDateToISOString(dob, 'date').split('-').reverse().join('.');
