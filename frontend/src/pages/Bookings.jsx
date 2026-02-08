@@ -3408,30 +3408,41 @@ export default function Bookings() {
                                 >
                                     <EditIcon fontSize="small" />
                                 </IconButton>
-                                <IconButton
-                                    size="small"
-                                    onClick={() => {
-                                        // Only allow QR code generation if payment is not paid
-                                        if (params.row.statusPayment !== 1) {
-                                            handleQrCodeClick(params.row);
-                                        }
-                                    }}
-                                    disabled={params.row.statusPayment === 1}
-                                    sx={{
-                                        color: params.row.statusPayment === 1 ? 'grey.500' : 'success.main',
-                                        bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.1)',
-                                        '&:hover': {
-                                            bgcolor: params.row.statusPayment === 1 ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.2)',
-                                        },
-                                        '&.Mui-disabled': {
-                                            color: 'grey.500',
-                                            bgcolor: 'rgba(158, 158, 158, 0.1)',
-                                        },
-                                    }}
-                                    title={params.row.statusPayment === 1 ? 'To\'lov to\'langan, QR kod yaratib bo\'lmaydi' : 'QR kod yaratish'}
-                                >
-                                    <QrCodeIcon fontSize="small" />
-                                </IconButton>
+                                {(() => {
+                                    const paymentType = (params.row.paymentType || params.row.paymmentType || '').toLowerCase();
+                                    const priceElectronVal = params.row.priceElectron ?? params.row.price_electron ?? 0;
+                                    const isMixedNoElectron = paymentType === 'mixed' && (priceElectronVal <= 0 || !priceElectronVal);
+                                    const isQrDisabled = params.row.statusPayment === 1 || isMixedNoElectron;
+                                    return (
+                                        <IconButton
+                                            size="small"
+                                            onClick={() => {
+                                                if (!isQrDisabled) handleQrCodeClick(params.row);
+                                            }}
+                                            disabled={isQrDisabled}
+                                            sx={{
+                                                color: isQrDisabled ? 'grey.500' : 'success.main',
+                                                bgcolor: isQrDisabled ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.1)',
+                                                '&:hover': {
+                                                    bgcolor: isQrDisabled ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.2)',
+                                                },
+                                                '&.Mui-disabled': {
+                                                    color: 'grey.500',
+                                                    bgcolor: 'rgba(158, 158, 158, 0.1)',
+                                                },
+                                            }}
+                                            title={
+                                                params.row.statusPayment === 1
+                                                    ? 'To\'lov to\'langan, QR kod yaratib bo\'lmaydi'
+                                                    : isMixedNoElectron
+                                                        ? 'Payme orqali to\'lov summasi yo\'q, QR kod ko\'rsatilmaydi'
+                                                        : 'QR kod yaratish'
+                                            }
+                                        >
+                                            <QrCodeIcon fontSize="small" />
+                                        </IconButton>
+                                    );
+                                })()}
 
                                 <IconButton
                                     size="small"

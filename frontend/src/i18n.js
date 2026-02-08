@@ -1050,6 +1050,7 @@ const resources = {
             "role_doctor": "Доктор",
             "role_nurse": "Ҳамшира",
             "role_registrar": "Регистратор",
+            "role_admin": "Администратор",
             "registrars_list": "Регистраторлар рўйхати",
             "search_registrars": "Регистратор қидириш...",
             "no_registrars_empty": "Регистраторлар топилмади",
@@ -1764,6 +1765,7 @@ const resources = {
             "role_doctor": "Врач",
             "role_nurse": "Медсестра",
             "role_registrar": "Регистратор",
+            "role_admin": "Администратор",
 
             // Bookings
             "bookings": "Бронирования",
@@ -2120,6 +2122,7 @@ const resources = {
             "role_doctor": "Врач",
             "role_nurse": "Медсестра",
             "role_registrar": "Регистратор",
+            "role_admin": "Администратор",
 
             // Legal Entity Info
             "legal_entity_info": "Информация о юридическом лице",
