@@ -57,76 +57,26 @@ const prefetchTelegramScreens = () => {
     }
 };
 
-const languageCopy = {
-    uz: {
-        brandTitle: 'Hadicha Medical',
-        subtitle: 'Telegram веб-илова',
-        instruction: 'Муаммо бўлса, ботни қайта ишга туширинг',
-        toggleLabel: 'Тилни ўзгартириш',
-        statuses: {
-            connecting: 'Telegram орқали кирилмоқда...',
-            missingParams: 'Telegram маълумотлари топилмади',
-            checkingUser: 'Фойдаланувчи маълумотлари текширилмоқда...',
-            profileNew: 'Янги профиль яратилди. Маълумотларни тўлдиринг...',
-            profileIncomplete: 'Профиль маълумотларини тўлдиринг...',
-            success: 'Муваффақиятли! Дашборд очилмоқда...',
-            error: 'Хатолик юз берди',
-        },
-        toasts: {
-            missingParams: 'Илтимос, Telegram бот орқали кириң',
-            profileNew: 'Telegram орқали янги фойдаланувчи яратилди. Профиль маълумотларини тўлдиринг.',
-            profileIncomplete: 'Telegram орқали муваффақиятли кириш! Профиль маълумотларини тўлдиринг.',
-            success: 'Telegram орқали муваффақиятли кириш!',
-            error: 'Telegram орқали киришда хатолик',
-        },
-    },
-    ru: {
-        brandTitle: 'Hadicha Medical',
-        subtitle: 'Telegram веб-приложение',
-        instruction: 'Если возникли проблемы, перезапустите бота',
-        toggleLabel: 'Сменить язык',
-        statuses: {
-            connecting: 'Выполняется вход через Telegram...',
-            missingParams: 'Данные от Telegram не найдены',
-            checkingUser: 'Проверяем данные пользователя...',
-            profileNew: 'Создан новый профиль. Заполните данные...',
-            profileIncomplete: 'Заполните данные профиля...',
-            success: 'Готово! Загружаем панель...',
-            error: 'Произошла ошибка',
-        },
-        toasts: {
-            missingParams: 'Пожалуйста, войдите через Telegram-бота',
-            profileNew: 'Через Telegram создан новый пользователь. Заполните профиль.',
-            profileIncomplete: 'Успешный вход через Telegram! Заполните профиль.',
-            success: 'Успешный вход через Telegram!',
-            error: 'Ошибка входа через Telegram',
-        },
-    },
-};
-
 const StatusKeys = {
-    CONNECTING: 'connecting',
-    MISSING_PARAMS: 'missingParams',
-    CHECKING: 'checkingUser',
-    PROFILE_NEW: 'profileNew',
-    PROFILE_INCOMPLETE: 'profileIncomplete',
-    SUCCESS: 'success',
-    ERROR: 'error',
+    CONNECTING: 'tg_status_connecting',
+    MISSING_PARAMS: 'tg_status_missing_params',
+    CHECKING: 'tg_status_checking_user',
+    PROFILE_NEW: 'tg_status_profile_new',
+    PROFILE_INCOMPLETE: 'tg_status_profile_incomplete',
+    SUCCESS: 'tg_status_success',
+    ERROR: 'tg_status_error',
 };
 
 export default function TelegramLogin() {
-    const { i18n } = useTranslation();
-    const lang = getTelegramLang(i18n.language);
-    const copy = languageCopy[lang];
+    const { i18n, t } = useTranslation();
     const [loading, setLoading] = useState(true);
     const [statusKey, setStatusKey] = useState(StatusKeys.CONNECTING);
     const navigate = useNavigate();
-    const statusText = copy.statuses[statusKey] || copy.statuses.connecting;
+    const statusText = t(statusKey);
     useTelegramViewport();
 
     useEffect(() => {
         prefetchTelegramScreens();
-        const copyForEffect = languageCopy[getTelegramLang(i18n.language)];
         const handleTelegramAuth = async () => {
             try {
                 setStatusKey(StatusKeys.CONNECTING);
@@ -135,7 +85,7 @@ export default function TelegramLogin() {
 
                 if (!urlParams.phone || !urlParams.telegram_id) {
                     setStatusKey(StatusKeys.MISSING_PARAMS);
-                    toast.error(copyForEffect.toasts.missingParams);
+                    toast.error(t('tg_toast_missing_params'));
                     return;
                 }
 
@@ -159,7 +109,7 @@ export default function TelegramLogin() {
                 // User was deleted (isDeleted=1) — redirect to profile to complete/reactivate, no token
                 if (res.data.profileRequired === true) {
                     setStatusKey(StatusKeys.PROFILE_INCOMPLETE);
-                    toast.info(lang === 'uz' ? 'Профиль маълумотларини тўлдиринг' : 'Заполните данные профиля');
+                    toast.info(t('tg_fill_profile'));
                     setTimeout(() => {
                         navigate('/telegram/profile', {
                             state: {
@@ -211,7 +161,7 @@ export default function TelegramLogin() {
                 if (hasLogin && hasFullName && !userWasMissing) {
                     // Bazada user mavjud, login va fullname to'liq - darhol dashboard'ga o'tamiz
                     setStatusKey(StatusKeys.SUCCESS);
-                    toast.success(copyForEffect.toasts.success);
+                    toast.success(t('tg_toast_success'));
                     setTimeout(() => {
                         navigate('/telegram/dashboard');
                     }, 500);
@@ -222,17 +172,17 @@ export default function TelegramLogin() {
                     if (needsProfile) {
                         if (userWasMissing) {
                             setStatusKey(StatusKeys.PROFILE_NEW);
-                            toast.success(copyForEffect.toasts.profileNew);
+                            toast.success(t('tg_toast_profile_new'));
                         } else {
                             setStatusKey(StatusKeys.PROFILE_INCOMPLETE);
-                            toast.success(copyForEffect.toasts.profileIncomplete);
+                            toast.success(t('tg_toast_profile_incomplete'));
                         }
                         setTimeout(() => {
                             navigate('/telegram/profile');
                         }, 1000);
                     } else {
                         setStatusKey(StatusKeys.SUCCESS);
-                        toast.success(copyForEffect.toasts.success);
+                        toast.success(t('tg_toast_success'));
                         setTimeout(() => {
                             navigate('/telegram/dashboard');
                         }, 1000);
@@ -242,7 +192,7 @@ export default function TelegramLogin() {
             } catch (err) {
                 console.error('Telegram auth error:', err);
                 setStatusKey(StatusKeys.ERROR);
-                toast.error(err.response?.data?.message || copyForEffect.toasts.error);
+                toast.error(err.response?.data?.message || t('tg_toast_error'));
             } finally {
                 setLoading(false);
             }
@@ -255,14 +205,14 @@ export default function TelegramLogin() {
         <TelegramContainer>
             <LoadingCard elevation={3}>
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-                    <TelegramLanguageToggle ariaLabel={copy.toggleLabel} />
+                    <TelegramLanguageToggle ariaLabel={t('tg_toggle_label')} />
                 </Box>
                 <Box sx={{ mb: 3 }}>
                     <Typography variant="h4" fontWeight="bold" color="primary" gutterBottom>
-                        {copy.brandTitle}
+                        {t('tg_brand_title')}
                     </Typography>
                     <Typography variant="h6" color="text.secondary">
-                        {copy.subtitle}
+                        {t('tg_subtitle')}
                     </Typography>
                 </Box>
 
@@ -278,7 +228,7 @@ export default function TelegramLogin() {
 
                 {!loading && (
                     <Typography variant="body2" color="text.secondary">
-                        {copy.instruction}
+                        {t('tg_instruction')}
                     </Typography>
                 )}
             </LoadingCard>

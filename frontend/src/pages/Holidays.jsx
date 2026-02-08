@@ -453,9 +453,9 @@ export default function Holidays() {
 
     const getTypeName = (type) => {
         const types = {
-            0: i18n.language === 'ru' ? 'Обычный' : 'Oddiy',
-            1: i18n.language === 'ru' ? 'Больничный' : 'Kasallik',
-            2: i18n.language === 'ru' ? 'Отпуск' : 'Dam olish',
+            0: t('holiday_type_ordinary'),
+            1: t('holiday_type_sick'),
+            2: t('holiday_type_vacation'),
         };
         return types[type] || '-';
     };
@@ -851,9 +851,9 @@ export default function Holidays() {
                                         label={t('holiday_type')}
                                         disabled={dialogMode === 'view'}
                                     >
-                                        <MenuItem value={0}>{i18n.language === 'ru' ? 'Обычный' : 'Oddiy'}</MenuItem>
-                                        <MenuItem value={1}>{i18n.language === 'ru' ? 'Больничный' : 'Kasallik'}</MenuItem>
-                                        <MenuItem value={2}>{i18n.language === 'ru' ? 'Отпуск' : 'Dam olish'}</MenuItem>
+                                        <MenuItem value={0}>{t('holiday_type_ordinary')}</MenuItem>
+                                        <MenuItem value={1}>{t('holiday_type_sick')}</MenuItem>
+                                        <MenuItem value={2}>{t('holiday_type_vacation')}</MenuItem>
                                     </Select>
                                 </FormControl>
                             </Grid>
@@ -971,32 +971,24 @@ export default function Holidays() {
                             <DeleteIcon sx={{ fontSize: 28, color: 'error.main' }} />
                         </Box>
                         <Typography variant="h6" fontWeight="bold">
-                            {i18n.language === 'ru' ? 'Подтверждение удаления' : 'O\'chirishni tasdiqlash'}
+                            {t('delete_confirmation_title')}
                         </Typography>
                         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                             {holidayToDelete && (
                                 <>
-                                    {i18n.language === 'ru'
-                                        ? `Вы уверены, что хотите удалить отпуск для ${getDoctorName(holidayToDelete.userId)}?`
-                                        : `Siz ${getDoctorName(holidayToDelete.userId)} uchun ta'tilni o'chirishni xohlaysizmi?`}
+                                    {t('delete_holiday_confirm_text', { name: getDoctorName(holidayToDelete.userId) })}
                                     <br />
                                     <Typography component="span" variant="body2" sx={{ mt: 1, display: 'block', fontWeight: 'bold' }}>
-                                        {i18n.language === 'ru'
-                                            ? `Тип: ${getTypeName(holidayToDelete.type)}`
-                                            : `Tur: ${getTypeName(holidayToDelete.type)}`}
+                                        {t('delete_holiday_type_label')}: {getTypeName(holidayToDelete.type)}
                                     </Typography>
                                     <Typography component="span" variant="body2" sx={{ mt: 0.5, display: 'block' }}>
-                                        {i18n.language === 'ru'
-                                            ? `Период: ${formatDateTime(holidayToDelete.startDateTime)} - ${formatDateTime(holidayToDelete.endDateTime)}`
-                                            : `Davr: ${formatDateTime(holidayToDelete.startDateTime)} - ${formatDateTime(holidayToDelete.endDateTime)}`}
+                                        {t('delete_holiday_period_label')}: {formatDateTime(holidayToDelete.startDateTime)} - {formatDateTime(holidayToDelete.endDateTime)}
                                     </Typography>
                                 </>
                             )}
                         </Typography>
                         <Typography variant="caption" color="error" sx={{ mt: 1 }}>
-                            {i18n.language === 'ru'
-                                ? 'Это действие нельзя отменить'
-                                : 'Bu amalni bekor qilib bo\'lmaydi'}
+                            {t('action_cannot_be_undone')}
                         </Typography>
                     </Box>
                 </DialogContent>
@@ -1019,7 +1011,7 @@ export default function Holidays() {
                             },
                         }}
                     >
-                        {i18n.language === 'ru' ? 'Отмена' : 'Bekor qilish'}
+                        {t('cancel')}
                     </Button>
                     <Button
                         onClick={handleDeleteConfirm}
@@ -1038,7 +1030,7 @@ export default function Holidays() {
                         }}
                         startIcon={<DeleteIcon />}
                     >
-                        {i18n.language === 'ru' ? 'Удалить' : 'O\'chirish'}
+                        {t('delete')}
                     </Button>
                 </DialogActions>
             </Dialog>

@@ -194,11 +194,7 @@ const tabsContainerSx = {
 
 // ===================== QR MODAL =====================
 const QrModal = ({ open, onClose, bookingId }) => {
-  const lang = getTelegramLang();
-  const t = {
-    uz: { title: "Bron QR kodi", subtitle: "Muassasaga tashrif buyurganingizda ushbu QR-kodni resepshinga taqdim eting va bron chekini chiqarib oling", tip: "Telefonni yaqinlashtiring", button: "Yopish" },
-    ru: { title: "QR-код брони", subtitle: "При посещении учреждения предъявите данный QR-код на ресепшене и получите свой чек бронирования.", tip: "Поднесите телефон", button: "Закрыть" },
-  }[lang];
+  const { t } = useTranslation();
 
   return (
     <Modal open={open} onClose={onClose}>
@@ -209,16 +205,16 @@ const QrModal = ({ open, onClose, bookingId }) => {
         border: "1px solid rgba(139,92,246,0.12)",
       }}>
         <Box sx={{ height: 6, borderRadius: "30px 30px 0 0", background: "linear-gradient(90deg, #8b5cf6, #ec4899, #10b981)", position: "absolute", top: 0, left: 0, right: 0 }} />
-        <Typography fontWeight={900} fontSize={{ xs: "1.55rem", sm: "1.75rem" }} color="#1e293b" mb={1.5}>{t.title}</Typography>
+        <Typography fontWeight={900} fontSize={{ xs: "1.55rem", sm: "1.75rem" }} color="#1e293b" mb={1.5}>{t('tg_qr_title')}</Typography>
         <Box sx={{ position: "relative", display: "inline-block", p: 4, borderRadius: "50%", background: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)", boxShadow: "inset 0 10px 30px rgba(0,0,0,0.08), 0 20px 50px rgba(139,92,246,0.2)", mb: 3 }}>
           <Box sx={{ position: "absolute", inset: 8, borderRadius: "50%", background: "#fff" }} />
           <Box sx={{ position: "relative", zIndex: 2, p: 3, bgcolor: "#fff", borderRadius: 28, boxShadow: "0 12px 35px rgba(0,0,0,0.15)" }}>
             <QRCodeCanvas value={`${bookingId}`} size={220} level="H" includeMargin={false} imageSettings={{ src: "https://api.mctac.uz/logo_main.png", height: 48, width: 48, excavate: true, opacity: 1 }} />
           </Box>
         </Box>
-        <Typography fontSize="1.1rem" color="#64748b" mb={1} fontWeight={600}>{t.subtitle}</Typography>
-        <Typography fontSize="0.95rem" color="#94a3b8" mb={4}>{t.tip}</Typography>
-        <Button onClick={onClose} variant="contained" fullWidth size="large" sx={{ py: 2.2, borderRadius: 2, fontWeight: 900, fontSize: "1.15rem", textTransform: "none" }}>{t.button}</Button>
+        <Typography fontSize="1.1rem" color="#64748b" mb={1} fontWeight={600}>{t('tg_qr_subtitle')}</Typography>
+        <Typography fontSize="0.95rem" color="#94a3b8" mb={4}>{t('tg_qr_tip')}</Typography>
+        <Button onClick={onClose} variant="contained" fullWidth size="large" sx={{ py: 2.2, borderRadius: 2, fontWeight: 900, fontSize: "1.15rem", textTransform: "none" }}>{t('tg_qr_close')}</Button>
         <Typography fontSize="0.75rem" color="#cbd5e1" mt={3} fontWeight={500}>Hadicha Medical © 2025</Typography>
       </Box>
     </Modal>
@@ -227,9 +223,9 @@ const QrModal = ({ open, onClose, bookingId }) => {
 
 // ===================== IMAGE PREVIEW MODAL (shifokor rasmini katta ko'rsatish) =====================
 const ImagePreviewModal = ({ open, onClose, src, name, onSelect }) => {
-  const lang = getTelegramLang();
-  const closeLabel = lang === "uz" ? "Yopish" : "Закрыть";
-  const selectLabel = lang === "uz" ? "Tanlash" : "Выбрать";
+  const { t } = useTranslation();
+  const closeLabel = t('tg_preview_close');
+  const selectLabel = t('tg_preview_select');
 
   if (!src) return null;
 
@@ -327,7 +323,7 @@ const ImagePreviewModal = ({ open, onClose, src, name, onSelect }) => {
 
 // ===================== DELETE CONFIRM MODAL =====================
 const DeleteConfirmModal = ({ open, onClose, onConfirm, booking }) => {
-  const lang = getTelegramLang();
+  const { t } = useTranslation();
   const doctorName = booking?.doctor ? `${booking.doctor.lastname} ${booking.doctor.firstname}`.trim() : "Shifokor";
   return (
     <Modal open={open} onClose={onClose}>
@@ -363,13 +359,13 @@ const DeleteConfirmModal = ({ open, onClose, onConfirm, booking }) => {
           <DeleteRoundedIcon sx={{ fontSize: 28, color: "#ef4444" }} />
         </Box>
         <Typography fontWeight={700} fontSize="1.1rem" color="#1e293b" mb={0.75} sx={{ lineHeight: 1.3 }}>
-          {lang === "uz" ? "Bronni o'chirish" : "Удалить запись"}
+          {t('tg_delete_title')}
         </Typography>
         <Typography color="#64748b" fontSize="0.95rem" mb={1} noWrap sx={{ overflow: "hidden", textOverflow: "ellipsis", px: 1 }}>
           {doctorName}
         </Typography>
         <Typography fontSize="0.875rem" color="#475569" mb={2.5} sx={{ lineHeight: 1.5, px: 0.5 }}>
-          {lang === "uz" ? "Bu amalni ortga qaytarib bo'lmaydi. Davom etasizmi?" : "Это действие нельзя отменить. Продолжить?"}
+          {t('tg_delete_text')}
         </Typography>
         <Stack direction="row" spacing={1.5} justifyContent="center">
           <Button
@@ -390,7 +386,7 @@ const DeleteConfirmModal = ({ open, onClose, onConfirm, booking }) => {
               "&:hover": { bgcolor: "#e2e8f0" },
             }}
           >
-            {lang === "uz" ? "Bekor qilish" : "Отмена"}
+            {t('tg_delete_cancel')}
           </Button>
           <Button
             onClick={() => { onConfirm(); onClose(); }}
@@ -411,7 +407,7 @@ const DeleteConfirmModal = ({ open, onClose, onConfirm, booking }) => {
               "&:hover": { bgcolor: "#b91c1c", boxShadow: "0 4px 12px rgba(220,38,38,0.4)" },
             }}
           >
-            {lang === "uz" ? "O'chirish" : "Удалить"}
+            {t('tg_delete_confirm')}
           </Button>
         </Stack>
       </Box>
@@ -422,7 +418,7 @@ const DeleteConfirmModal = ({ open, onClose, onConfirm, booking }) => {
 // ===================== MAIN COMPONENT =====================
 export default function TelegramDashboard() {
   const navigate = useNavigate();
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   useSwipeNavigation();
   useTelegramViewport();
 
@@ -439,54 +435,7 @@ export default function TelegramDashboard() {
     }
   }, [navigate]);
 
-  const t = {
-    uz: {
-      title: "Hadicha Medical",
-      tabServices: "Xizmatlar",
-      tabStatus: "Buyurtmalarim",
-      subTabDoctors: "Shifokorlar", // Updated
-      subTabServices: "Xizmatlar",
-      tabPending: "To‘lov kutilmoqda",
-      tabPaid: "To‘langan",
-      noResult: "Hech narsa topilmadi",
-      noDoctors: "Shifokorlar topilmadi",
-      noServices: "Xizmatlar topilmadi",
-      noPending: "To‘lanmagan bronlaringiz yo‘q",
-      noPaid: "To‘langan bronlaringiz yo‘q",
-      tolash: "To‘lash",
-      bron: "+ Yangi bron qilish",
-      som: "so'm",
-      loc: "Klinika lokatsiyasi",
-      price: "Narxi",
-      duration: "Davomiyligi",
-      min: "daqiqa",
-      book: "Band qilish",
-      searchPlaceholder: "Qidirish...",
-    },
-    ru: {
-      title: "Хадича Медикал",
-      tabServices: "Услуги",
-      tabStatus: "Мои заказы",
-      subTabDoctors: "Врачи",
-      subTabServices: "Услуги",
-      tabPending: "Ожидает оплаты",
-      tabPaid: "Оплачено",
-      noResult: "Ничего не найдено",
-      noDoctors: "Врачи не найдены",
-      noServices: "Услуги не найдены",
-      noPending: "Нет записей, ожидающих оплаты",
-      noPaid: "Нет оплаченных записей",
-      tolash: "Оплатить",
-      bron: "+ Новое бронирование",
-      som: "сум",
-      loc: "Локация клиники",
-      price: "Цена",
-      duration: "Длительность",
-      min: "мин",
-      book: "Записаться",
-      searchPlaceholder: "Поиск...",
-    },
-  }[lang];
+
 
   // State mgmt
   const [mainTab, setMainTab] = useState(() => {
@@ -673,7 +622,7 @@ export default function TelegramDashboard() {
     const langKey = lang === "uz" ? "nameUz" : "nameRu";
     const topCat = categories.topCategory?.[langKey];
     const lowCat = categories.lowCategory?.[langKey];
-    const priceText = `${Number(b.price).toLocaleString()} ${t.som}`;
+    const priceText = `${Number(b.price).toLocaleString()} ${t('tg_dash_sum')}`;
 
     return (
       <BookingCard key={b.id} paid={paid} onClick={() => !paid && navigate("/telegram/booking/accept", { state: { booking: b } })}>
@@ -706,10 +655,10 @@ export default function TelegramDashboard() {
           <Box sx={{ fontSize: "0.9rem", fontWeight: 600, color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", mb: 1, textAlign: "center", width: "100%", display: "block" }}>{topCat}{topCat && lowCat && (<span style={{ margin: "0 6px", color: "#94a3b8" }}>→</span>)}{lowCat}</Box>
         )}
         {!paid && (
-          <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); navigate("/telegram/booking/accept", { state: { booking: b } }); }} sx={{ borderRadius: 2, py: 0.8, fontWeight: 700, fontSize: "0.8rem" }}>{t.tolash} • {priceText}</Button>
+          <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); navigate("/telegram/booking/accept", { state: { booking: b } }); }} sx={{ borderRadius: 2, py: 0.8, fontWeight: 700, fontSize: "0.8rem" }}>{t('tg_dash_pay')} • {priceText}</Button>
         )}
         {paid && (
-          <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); window.open("https://yandex.uz/maps/org/234831067465/?ll=69.334067%2C41.293999&z=16", "_blank"); }} startIcon={<LocationOnRoundedIcon />} sx={{ borderRadius: 2, py: 1, fontWeight: 700, fontSize: "0.9rem", background: "linear-gradient(120deg,#0d6efd,#2563eb)", boxShadow: "0 10px 25px rgba(37,99,235,0.35)", textTransform: "none" }}>{t.loc}</Button>
+          <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); window.open("https://yandex.uz/maps/org/234831067465/?ll=69.334067%2C41.293999&z=16", "_blank"); }} startIcon={<LocationOnRoundedIcon />} sx={{ borderRadius: 2, py: 1, fontWeight: 700, fontSize: "0.9rem", background: "linear-gradient(120deg,#0d6efd,#2563eb)", boxShadow: "0 10px 25px rgba(37,99,235,0.35)", textTransform: "none" }}>{t('tg_dash_loc')}</Button>
         )}
       </BookingCard>
     );
@@ -718,7 +667,7 @@ export default function TelegramDashboard() {
   return (
     <Page>
       <Header>
-        <Typography fontSize="1.9rem" fontWeight={900} color="#4f46e5">{t.title}</Typography>
+        <Typography fontSize="1.9rem" fontWeight={900} color="#4f46e5">{t('tg_dash_title')}</Typography>
         <TelegramLanguageToggle />
       </Header>
 
@@ -736,8 +685,8 @@ export default function TelegramDashboard() {
           "& .MuiTab-root": roundedTabSx
         }}
       >
-        <Tab icon={<MedicalServicesRoundedIcon sx={{ fontSize: 20, mr: 1 }} />} iconPosition="start" label={t.tabServices} />
-        <Tab icon={<AssignmentRoundedIcon sx={{ fontSize: 20, mr: 1 }} />} iconPosition="start" label={t.tabStatus} />
+        <Tab icon={<MedicalServicesRoundedIcon sx={{ fontSize: 20, mr: 1 }} />} iconPosition="start" label={t('tg_dash_tab_services')} />
+        <Tab icon={<AssignmentRoundedIcon sx={{ fontSize: 20, mr: 1 }} />} iconPosition="start" label={t('tg_dash_tab_status')} />
       </Tabs>
 
       {/* SERVICES TAB CONTENT */}
@@ -768,8 +717,8 @@ export default function TelegramDashboard() {
                   }
                 }}
               >
-                <Tab label={t.subTabDoctors} icon={<PersonRoundedIcon sx={{ fontSize: 18, mr: 0.5 }} />} iconPosition="start" />
-                <Tab label={t.subTabServices} icon={<ListAltRoundedIcon sx={{ fontSize: 18, mr: 0.5 }} />} iconPosition="start" />
+                <Tab label={t('tg_dash_subtab_doctors')} icon={<PersonRoundedIcon sx={{ fontSize: 18, mr: 0.5 }} />} iconPosition="start" />
+                <Tab label={t('tg_dash_subtab_services')} icon={<ListAltRoundedIcon sx={{ fontSize: 18, mr: 0.5 }} />} iconPosition="start" />
               </Tabs>
             </Box>
 
@@ -790,7 +739,7 @@ export default function TelegramDashboard() {
           <LocalSearchBar>
             <InputBase
               fullWidth
-              placeholder={t.searchPlaceholder}
+              placeholder={t('tg_dash_search_placeholder')}
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               sx={{ ml: 0.5, fontSize: "1rem", fontWeight: 500 }}

@@ -293,7 +293,7 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
                 cursor: 'pointer' // Indicate interactivity
             }}
         >
-            {displayPrice.toLocaleString()} {i18n.language === 'ru' ? 'сум' : 'so\'m'}
+            {displayPrice.toLocaleString()} {t('sum')}
         </Typography>
     );
 
@@ -313,7 +313,7 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
             </Typography>
             <Divider sx={{ my: 0.5, borderColor: 'rgba(255,255,255,0.2)' }} />
             <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-                <span>Jami:</span>
+                <span>{t('check_total') || 'Jami'}:</span>
                 <b>{total.toLocaleString()}</b>
             </Typography>
 
@@ -1310,7 +1310,7 @@ export default function Bookings() {
         // if (!patient) return '--';
         // return [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ') || '--';
 
-        return "Noma'lum"; // Fallback if not found in embedded data or list
+        return t('wh_unknown_doctor'); // Fallback if not found in embedded data or list
     };
 
     const getDoctorDisplayName = (doctorId, row = null) => {
@@ -2787,7 +2787,17 @@ export default function Bookings() {
                 topCategoryId: mainTopCategoryId,
                 categoryId: mainCategoryId,
                 bookType: 'PC', // Always set to PC for frontend-created bookings
-                status: 0, // Default status
+                status: (() => {
+                    // Check logic for Nurse or Laboratory
+                    const isNurse = doctors.some(d => (d.id === mainDoctorId || String(d.id) === String(mainDoctorId)) && d.userType === 'nurse');
+                    // Check if Top Category is Laboratory (ID 2 is standard for Lab, or check name if safer but ID is consistent here)
+                    const isLaboratory = String(mainTopCategoryId) === '2';
+
+                    if (isNurse || isLaboratory) {
+                        return 1; // Completed
+                    }
+                    return 0; // Default status
+                })(),
                 statusPayment: (() => {
                     // Elektron to'lov har doim to'lanmagan (0)
                     if (formData.paymentMethod === 'electronic') {
@@ -3161,12 +3171,12 @@ export default function Bookings() {
             },
             {
                 field: 'insTime',
-                headerName: 'Yaratilgan vaqt',
+                headerName: t('booking_ins_time'),
                 flex: 1,
                 minWidth: 150,
                 renderCell: (params) => (
                     <Typography variant="body2">
-                        {params.value ? new Date(params.value).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '-'}
+                        {params.value ? new Date(params.value).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : (i18n.language === 'uz' ? 'uz-UZ' : 'uz-UZ')) : '-'}
                     </Typography>
                 ),
             },
@@ -3289,7 +3299,7 @@ export default function Bookings() {
                 minWidth: 100,
                 renderCell: (params) => (
                     <Chip
-                        label={params.value === 'TG' ? 'Online' : 'Jonli'}
+                        label={params.value === 'TG' ? t('booking_online') : t('booking_live')}
                         color={params.value === 'TG' ? 'info' : 'success'}
                         size="small"
                         sx={{
@@ -3453,19 +3463,19 @@ export default function Bookings() {
             // Columns config
             worksheet.columns = [
                 { header: '№', key: 'number', width: 5 },
-                { header: 'Navbat', key: 'orderNumber', width: 10 },
-                { header: t('patient') || 'Bemor', key: 'patient', width: 25 },
-                { header: t('doctor') || 'Shifokor', key: 'doctor', width: 25 },
-                { header: 'Kategoriya', key: 'category', width: 20 },
-                { header: t('summa') || 'Summa', key: 'summa', width: 15 },
+                { header: t('booking_order') || 'Navbat', key: 'orderNumber', width: 10 },
+                { header: t('booking_patient') || 'Bemor', key: 'patient', width: 25 },
+                { header: t('booking_doctor') || 'Shifokor', key: 'doctor', width: 25 },
+                { header: t('booking_category') || 'Kategoriya', key: 'category', width: 20 },
+                { header: t('booking_price') || 'Summa', key: 'summa', width: 15 },
                 { header: t('filter_cash') || 'Naqd', key: 'priceCash', width: 15 },
                 { header: t('filter_card') || 'Terminal', key: 'priceCard', width: 15 },
                 { header: t('filter_electronic') || 'Elektron', key: 'priceElectron', width: 15 },
-                { header: 'Status', key: 'status', width: 15 },
-                { header: 'To\'lov', key: 'paymentStatus', width: 15 },
-                { header: 'Qabul vaqti', key: 'startTime', width: 20 },
-                { header: 'Yaratilgan vaqt', key: 'insTime', width: 20 },
-                { header: 'Sana', key: 'date', width: 15 },
+                { header: t('booking_status') || 'Status', key: 'status', width: 15 },
+                { header: t('booking_status_payment') || 'To\'lov', key: 'paymentStatus', width: 15 },
+                { header: t('booking_visit_time') || 'Qabul vaqti', key: 'startTime', width: 20 },
+                { header: t('booking_ins_time') || 'Yaratilgan vaqt', key: 'insTime', width: 20 },
+                { header: t('booking_date') || 'Sana', key: 'date', width: 15 },
             ];
 
             // Style Header
@@ -3490,7 +3500,7 @@ export default function Bookings() {
                     1: t('booking_status_completed'),
                     2: t('booking_status_cancelled'),
                     3: t('booking_status_arrived'),
-                    4: 'Klinikada'
+                    4: t('booking_status_in_clinic')
                 };
                 const paymentStatusMap = {
                     0: t('booking_payment_pending'),
@@ -3654,9 +3664,9 @@ export default function Bookings() {
                                             '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
                                         }}
                                     >
-                                        <MenuItem value="all">{t('booking_type_all')}</MenuItem>
-                                        <MenuItem value="offline">{t('booking_type_live')}</MenuItem>
-                                        <MenuItem value="online">{t('booking_type_online')}</MenuItem>
+                                        <MenuItem value="all">{t('filter_all')}</MenuItem>
+                                        <MenuItem value="offline">{t('booking_live')}</MenuItem>
+                                        <MenuItem value="online">{t('booking_online')}</MenuItem>
                                     </Select>
                                 </FormControl>
                             </Grid>
@@ -3678,7 +3688,7 @@ export default function Bookings() {
                                             '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)' }
                                         }}
                                     >
-                                        <MenuItem value="all">Barchasi</MenuItem>
+                                        <MenuItem value="all">{t('filter_all')}</MenuItem>
                                         {doctors.map((doc) => (
                                             <MenuItem key={doc.id} value={doc.id}>
                                                 {[doc.lastname, doc.firstname].filter(Boolean).join(' ')}
@@ -3741,12 +3751,12 @@ export default function Bookings() {
                             {/* Payment Type */}
                             <Grid item xs={6} sm={4} md={1.5}>
                                 <FormControl fullWidth size="small">
-                                    <InputLabel>Тўлов тури</InputLabel>
+                                    <InputLabel>{t('booking_payment_method')}</InputLabel>
                                     <Select
                                         name="paymentType"
                                         value={filters.paymentType || 'all'}
                                         onChange={handleFilterChange}
-                                        label="Тўлов тури"
+                                        label={t('booking_payment_method')}
                                         sx={{
                                             height: 40,
                                             borderRadius: '10px',
@@ -4266,10 +4276,10 @@ export default function Bookings() {
                                                     renderInput={(params) => (
                                                         <TextField
                                                             {...params}
-                                                            label="Bemor FISH *"
+                                                            label={t('patient_fullname')}
                                                             error={!!validationErrors.patientId}
-                                                            helperText={validationErrors.patientId || 'Bemor tanlang yoki yangi bemor FISH ni kiriting'}
-                                                            placeholder="Bemor qidirish yoki FISH kiriting"
+                                                            helperText={validationErrors.patientId || t('patient_fullname_helper')}
+                                                            placeholder={t('patient_fullname_placeholder')}
                                                             // Removed size="small" to make it larger
                                                             sx={{
                                                                 '& .MuiOutlinedInput-root': {
@@ -4317,7 +4327,7 @@ export default function Bookings() {
                                             <Grid item xs={12} sm={3}>
                                                 <TextField
                                                     fullWidth
-                                                    label="Telefon *"
+                                                    label={t('phone_label')}
                                                     name="patientPhone"
                                                     value={formData.patientPhone}
                                                     onChange={(e) => {
@@ -4352,7 +4362,7 @@ export default function Bookings() {
                                                             if (!value.startsWith('+998') || value.length !== 13) {
                                                                 setValidationErrors(prev => ({
                                                                     ...prev,
-                                                                    patientPhone: 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak (12 ta raqam)'
+                                                                    patientPhone: t('phone_validation_error')
                                                                 }));
                                                             } else {
                                                                 // Check if all characters after +998 are digits
@@ -4360,7 +4370,7 @@ export default function Bookings() {
                                                                 if (!/^\d{9}$/.test(digits)) {
                                                                     setValidationErrors(prev => ({
                                                                         ...prev,
-                                                                        patientPhone: 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak (12 ta raqam)'
+                                                                        patientPhone: t('phone_validation_error')
                                                                     }));
                                                                 } else {
                                                                     setValidationErrors(prev => {
@@ -4384,7 +4394,7 @@ export default function Bookings() {
                                                     error={!!validationErrors.patientPhone}
                                                     helperText={
                                                         validationErrors.patientPhone ||
-                                                        (formData.patientId ? 'Telefon raqami avtomatik to\'ldirildi' : 'Yangi bemor uchun telefon raqami (login sifatida ishlatiladi)')
+                                                        (formData.patientId ? t('phone_helper_existing') : t('phone_helper_new'))
                                                     }
                                                     placeholder="+998901234567"
                                                     sx={{
@@ -4422,13 +4432,13 @@ export default function Bookings() {
                                                         },
                                                     }}
                                                 >
-                                                    <InputLabel>Bemor jinsi *</InputLabel>
+                                                    <InputLabel>{t('gender_label')}</InputLabel>
                                                     <Select
                                                         name="patientGender"
                                                         value={formData.patientGender}
                                                         onChange={handleInputChange}
                                                         disabled={dialogMode === 'view'}
-                                                        label="Bemor jinsi *"
+                                                        label={t('gender_label')}
                                                         sx={{
                                                             '& .MuiSelect-select': {
                                                                 textAlign: 'center',
@@ -4438,8 +4448,8 @@ export default function Bookings() {
                                                             },
                                                         }}
                                                     >
-                                                        <MenuItem value="Erkak">Erkak</MenuItem>
-                                                        <MenuItem value="Ayol">Ayol</MenuItem>
+                                                        <MenuItem value="Erkak">{t('gender_male')}</MenuItem>
+                                                        <MenuItem value="Ayol">{t('gender_female')}</MenuItem>
                                                     </Select>
                                                     {validationErrors.patientGender && (
                                                         <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75 }}>{validationErrors.patientGender}</Typography>
@@ -4450,7 +4460,7 @@ export default function Bookings() {
                                                 <TextField
                                                     fullWidth
                                                     required
-                                                    label="Tug'ilgan kuni *"
+                                                    label={t('birth_date_label')}
                                                     name="patientBirthDate"
                                                     type="date"
                                                     value={formData.patientBirthDate}
@@ -4460,7 +4470,7 @@ export default function Bookings() {
                                                     InputLabelProps={{
                                                         shrink: true,
                                                     }}
-                                                    helperText={validationErrors.patientBirthDate || (formData.patientId ? 'Tug\'ilgan kuni avtomatik to\'ldirildi' : 'Yangi bemor uchun tug\'ilgan kuni')}
+                                                    helperText={validationErrors.patientBirthDate || (formData.patientId ? t('birth_date_helper_existing') : t('birth_date_helper_new'))}
                                                     sx={{
                                                         '& .MuiOutlinedInput-root': {
                                                             backgroundColor: formData.patientId
@@ -4483,7 +4493,7 @@ export default function Bookings() {
                                             <Grid item xs={12} sm={9}>
                                                 <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
                                                     <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
-                                                        To'lov usuli *
+                                                        {t('payment_method_label')}
                                                     </FormLabel>
                                                     <RadioGroup
                                                         row
@@ -4527,8 +4537,8 @@ export default function Bookings() {
                                                     renderInput={(params) => (
                                                         <TextField
                                                             {...params}
-                                                            label="Hamkor"
-                                                            placeholder="Hamkorni tanlang"
+                                                            label={t('partner_label')}
+                                                            placeholder={t('partner_placeholder')}
                                                         />
                                                     )}
                                                 />
@@ -4539,7 +4549,7 @@ export default function Bookings() {
                                                     <Grid item xs={12} sm={4}>
                                                         <TextField
                                                             fullWidth
-                                                            label="Naqd narx"
+                                                            label={t('price_cash_label')}
                                                             type="number"
                                                             name="priceCash"
                                                             value={formData.priceCash}
@@ -4575,7 +4585,7 @@ export default function Bookings() {
                                                     <Grid item xs={12} sm={4}>
                                                         <TextField
                                                             fullWidth
-                                                            label="Bank kartasi narx"
+                                                            label={t('price_card_label')}
                                                             type="number"
                                                             name="priceCard"
                                                             value={formData.priceCard}
@@ -4611,7 +4621,7 @@ export default function Bookings() {
                                                     <Grid item xs={12} sm={4}>
                                                         <TextField
                                                             fullWidth
-                                                            label="Elektron narx"
+                                                            label={t('price_electronic_label')}
                                                             type="number"
                                                             name="priceElectronic"
                                                             value={formData.priceElectronic}
@@ -4728,7 +4738,7 @@ export default function Bookings() {
                                                     renderInput={(params) => (
                                                         <TextField
                                                             {...params}
-                                                            placeholder="Shifokorni tanlang"
+                                                            placeholder={t('select_doctor_placeholder')}
                                                             fullWidth
                                                         />
                                                     )}
@@ -4755,7 +4765,7 @@ export default function Bookings() {
                                                     }}>
                                                         {servicePickerTimes.length === 0 ? (
                                                             <Typography variant="body2" color="text.secondary">
-                                                                Bo'sh vaqt topilmadi
+                                                                {t('no_slots_found')}
                                                             </Typography>
                                                         ) : (
                                                             servicePickerTimes.map((slot) => (
@@ -4799,7 +4809,7 @@ export default function Bookings() {
                                             : `0 10px 28px ${theme.colors.primary}20`,
                                     }}>
                                         <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>
-                                            Xizmatlar
+                                            {t('services')}
                                         </Typography>
                                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
@@ -4818,13 +4828,13 @@ export default function Bookings() {
                                                             disabled={isServicesReadOnly}
                                                             sx={{ textTransform: 'none', fontWeight: 500 }}
                                                         >
-                                                            {i18n.language === 'ru' ? (topCat.nameRu || topCat.nameUz) : (topCat.nameUz || topCat.nameRu)}
+                                                            {getTopCategoryDisplayName(topCat)}
                                                         </Button>
                                                     );
                                                 })}
                                                 <TextField
                                                     size="small"
-                                                    placeholder={i18n.language === 'ru' ? 'Поиск' : 'Qidiruv'}
+                                                    placeholder={t('search_placeholder')}
                                                     value={serviceSearchText}
                                                     onChange={(e) => setServiceSearchText(e.target.value)}
                                                     disabled={isServicesReadOnly}
@@ -4862,7 +4872,7 @@ export default function Bookings() {
                                                                     disabled={isServicesReadOnly}
                                                                     sx={{ textTransform: 'none', fontWeight: 500 }}
                                                                 >
-                                                                    {i18n.language === 'ru' ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)}
+                                                                    {getCategoryDisplayName(cat)}
                                                                 </Button>
                                                             );
                                                         })}

@@ -239,7 +239,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
     const columns = [
         {
             field: 'rowNumber',
-            headerName: '№',
+            headerName: t('col_no') || '№',
             width: 70,
             flex: 0,
             align: 'center',
@@ -293,7 +293,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
         },
         {
             field: 'id',
-            headerName: 'ID',
+            headerName: t('col_id') || 'ID',
             width: 100,
             flex: 0,
             align: 'center',
@@ -308,7 +308,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
         },
         {
             field: 'nameUz',
-            headerName: 'Nomi (UZ)',
+            headerName: t('col_name_uz') || 'Номи (УЗ)',
             flex: 1,
             minWidth: 200,
             renderCell: (params) => (
@@ -319,7 +319,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
         },
         {
             field: 'nameRu',
-            headerName: 'Nomi (RU)',
+            headerName: t('col_name_ru') || 'Номи (РУ)',
             flex: 1,
             minWidth: 200,
             renderCell: (params) => (
@@ -330,7 +330,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
         },
         {
             field: 'insTime',
-            headerName: 'Yaratilgan',
+            headerName: t('col_created') || t('created_date') || 'Яратилган',
             width: 150,
             flex: 0,
             renderCell: (params) => (
@@ -341,7 +341,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
         },
         {
             field: 'actions',
-            headerName: 'Amallar',
+            headerName: t('col_actions') || 'Амаллар',
             width: 120,
             flex: 0,
             sortable: false,
@@ -597,7 +597,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                     <Stack spacing={3} sx={{ mt: 2 }}>
                         <TextField
                             fullWidth
-                            label="Nomi (UZ) *"
+                            label={`${t('col_name_uz') || 'Номи (УЗ)'} *`}
                             value={formData.nameUz}
                             onChange={(e) => setFormData({ ...formData, nameUz: e.target.value })}
                             required
@@ -629,7 +629,7 @@ const Specializations = forwardRef(({ hideLayout = false }, ref) => {
                         />
                         <TextField
                             fullWidth
-                            label="Nomi (RU)"
+                            label={t('col_name_ru') || 'Номи (РУ)'}
                             value={formData.nameRu}
                             onChange={(e) => setFormData({ ...formData, nameRu: e.target.value })}
                             sx={{

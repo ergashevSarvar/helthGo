@@ -102,61 +102,12 @@ const DatePickerInput = styled('input')({
     },
 });
 
-const languageCopy = {
-    uz: {
-        title: "Фойдаланувчи маълумотлари",
-        lastname: "Фамилия",
-        firstname: "Исм",
-        middlename: "Отасининг исми",
-        mainPhone: "Асосий телефон рақам",
-        extraPhone: "Қўшимча телефон рақам (ихтиёрий)",
-        gender: "Жинси",
-        birthDate: "Туғилган сана",
-        genderOptions: {
-            female: "Аёл",
-            male: "Эркак",
-        },
-        save: "Сақлаш",
-        saving: "Сақланмоқда...",
-        success: "Профиль муваффақиятли янгиланди!",
-        tokenError: "Токен топилмади. Илтимос, қайта киринг.",
-        error: "Профиль янгиланишида хатолик",
-        validation: {
-            required: "Ушбу майдон тўлдирилиши шарт",
-            phoneFormat: "+998 XX XXX XX XX форматида бўлиши керак"
-        }
-    },
-    ru: {
-        title: "Данные пользователя",
-        lastname: "Фамилия",
-        firstname: "Имя",
-        middlename: "Отчество",
-        mainPhone: "Основной номер телефона",
-        extraPhone: "Доп. номер телефона (опционально)",
-        gender: "Пол",
-        birthDate: "Дата рождения",
-        genderOptions: {
-            female: "Женщина",
-            male: "Мужчина",
-        },
-        save: "Сохранить",
-        saving: "Сохраняем...",
-        success: "Профиль успешно обновлён!",
-        tokenError: "Токен не найден. Войдите снова.",
-        error: "Ошибка при обновлении профиля",
-        validation: {
-            required: "Это поле обязательно для заполнения",
-            phoneFormat: "Должен быть в формате +998 XX XXX XX XX"
-        }
-    },
-};
+
 
 export default function TelegramProfile() {
     const navigate = useNavigate();
     const location = useLocation();
-    const { i18n } = useTranslation();
-    const lang = getTelegramLang(i18n.language);
-    const copy = languageCopy[lang];
+    const { t } = useTranslation();
 
     useSwipeNavigation();
     useTelegramBackButton(() => navigate(-1), [navigate]);
@@ -248,15 +199,15 @@ export default function TelegramProfile() {
 
     const validate = () => {
         const newErrors = {};
-        if (!formData.lastname.trim()) newErrors.lastname = copy.validation.required;
-        if (!formData.firstname.trim()) newErrors.firstname = copy.validation.required;
-        if (!formData.middlename.trim()) newErrors.middlename = copy.validation.required;
-        if (!formData.gender) newErrors.gender = copy.validation.required;
-        if (!formData.birthDate) newErrors.birthDate = copy.validation.required;
+        if (!formData.lastname.trim()) newErrors.lastname = t('tg_profile_validation_required');
+        if (!formData.firstname.trim()) newErrors.firstname = t('tg_profile_validation_required');
+        if (!formData.middlename.trim()) newErrors.middlename = t('tg_profile_validation_required');
+        if (!formData.gender) newErrors.gender = t('tg_profile_validation_required');
+        if (!formData.birthDate) newErrors.birthDate = t('tg_profile_validation_required');
 
         if (formData.phone1 && formData.phone1.trim() !== '') {
             if (!formData.phone1.startsWith('+998') || formData.phone1.length !== 13) {
-                newErrors.phone1 = copy.validation.phoneFormat;
+                newErrors.phone1 = t('tg_profile_validation_phone_format');
             }
         }
 
@@ -303,11 +254,11 @@ export default function TelegramProfile() {
                 localStorage.setItem('user', `${response.data.firstname} ${response.data.lastname}`.trim());
             }
 
-            toast.success(copy.success);
+            toast.success(t('tg_profile_success'));
             setTimeout(() => navigate('/telegram/dashboard'), 1500);
         } catch (err) {
             console.error(err);
-            toast.error(err.response?.data?.message || copy.error);
+            toast.error(err.response?.data?.message || t('tg_profile_error'));
         } finally {
             setLoading(false);
         }
@@ -321,14 +272,14 @@ export default function TelegramProfile() {
                         <ArrowBackIosNewRoundedIcon fontSize="small" />
                     </IconButton>
                     <Typography fontWeight={800} fontSize="1.25rem" color="#1e3a8a">
-                        {copy.title}
+                        {t('tg_profile_title')}
                     </Typography>
                 </Stack>
                 <TelegramLanguageToggle />
             </Box>
 
             <form onSubmit={handleSubmit}>
-                <FieldLabel>{copy.lastname}</FieldLabel>
+                <FieldLabel>{t('tg_profile_lastname')}</FieldLabel>
                 <InputShell error={!!errors.lastname}>
                     <StyledInput
                         name="lastname"
@@ -339,7 +290,7 @@ export default function TelegramProfile() {
                 </InputShell>
                 {errors.lastname && <ErrorText>{errors.lastname}</ErrorText>}
 
-                <FieldLabel>{copy.firstname}</FieldLabel>
+                <FieldLabel>{t('tg_profile_firstname')}</FieldLabel>
                 <InputShell error={!!errors.firstname}>
                     <StyledInput
                         name="firstname"
@@ -350,7 +301,7 @@ export default function TelegramProfile() {
                 </InputShell>
                 {errors.firstname && <ErrorText>{errors.firstname}</ErrorText>}
 
-                <FieldLabel>{copy.middlename}</FieldLabel>
+                <FieldLabel>{t('tg_profile_middlename')}</FieldLabel>
                 <InputShell error={!!errors.middlename}>
                     <StyledInput
                         name="middlename"
@@ -361,7 +312,7 @@ export default function TelegramProfile() {
                 </InputShell>
                 {errors.middlename && <ErrorText>{errors.middlename}</ErrorText>}
 
-                <FieldLabel>{copy.mainPhone}</FieldLabel>
+                <FieldLabel>{t('tg_profile_main_phone')}</FieldLabel>
                 <InputShell readOnly>
                     <StyledInput
                         name="phone"
@@ -370,7 +321,7 @@ export default function TelegramProfile() {
                     />
                 </InputShell>
 
-                <FieldLabel>{copy.extraPhone}</FieldLabel>
+                <FieldLabel>{t('tg_profile_extra_phone')}</FieldLabel>
                 <InputShell error={!!errors.phone1}>
                     <StyledInput
                         name="phone1"
@@ -381,7 +332,7 @@ export default function TelegramProfile() {
                 </InputShell>
                 {errors.phone1 && <ErrorText>{errors.phone1}</ErrorText>}
 
-                <FieldLabel>{copy.gender}</FieldLabel>
+                <FieldLabel>{t('tg_profile_gender')}</FieldLabel>
                 <InputShell error={!!errors.gender}>
                     <FormControl fullWidth variant="standard">
                         <Select
@@ -395,14 +346,14 @@ export default function TelegramProfile() {
                             <MenuItem disabled value="">
                                 <Typography color="text.secondary">...</Typography>
                             </MenuItem>
-                            <MenuItem value="ayol">{copy.genderOptions.female}</MenuItem>
-                            <MenuItem value="erkak">{copy.genderOptions.male}</MenuItem>
+                            <MenuItem value="ayol">{t('tg_profile_gender_female')}</MenuItem>
+                            <MenuItem value="erkak">{t('tg_profile_gender_male')}</MenuItem>
                         </Select>
                     </FormControl>
                 </InputShell>
                 {errors.gender && <ErrorText>{errors.gender}</ErrorText>}
 
-                <FieldLabel>{copy.birthDate}</FieldLabel>
+                <FieldLabel>{t('tg_profile_birth_date')}</FieldLabel>
                 <InputShell error={!!errors.birthDate}>
                     <DatePickerInput
                         type="date"
@@ -454,7 +405,7 @@ export default function TelegramProfile() {
                             transition: 'all 0.1s ease',
                         }}
                     >
-                        {loading ? copy.saving : copy.save}
+                        {loading ? t('tg_profile_saving') : t('tg_profile_save')}
                     </Button>
                 </Box>
             </form>

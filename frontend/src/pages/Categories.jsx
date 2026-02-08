@@ -257,37 +257,37 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }} align="center">№</TableCell>
+                                    }} align="center">{t('col_no') || '№'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }} align="center">ID</TableCell>
+                                    }} align="center">{t('col_id') || 'ID'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Nomi (UZ)</TableCell>
+                                    }}>{t('col_name_uz') || 'Номи (УЗ)'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Nomi (RU)</TableCell>
+                                    }}>{t('col_name_ru') || 'Номи (РУ)'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }} align="center">Botda ko'rinishi</TableCell>
+                                    }} align="center">{t('col_show_in_bot') || 'Ботда кўриниши'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Yaratilgan</TableCell>
+                                    }}>{t('col_created') || t('created_date') || 'Яратилган'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Amallar</TableCell>
+                                    }}>{t('col_actions') || 'Амаллар'}</TableCell>
                                 </TableRow>
                             </TableHead>
                             <TableBody>
@@ -464,7 +464,7 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                     color: 'text.primary',
                     borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
-                    {selectedCategory ? 'Kategoriyani tahrirlash' : 'Yangi kategoriya'}
+                    {selectedCategory ? (t('clf_modal_cat_edit') || 'Категорияни таҳрирлаш') : (t('clf_modal_cat_add') || 'Янги категория')}
                 </DialogTitle>
                 <DialogContent sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
@@ -473,7 +473,7 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                     <Stack spacing={3} sx={{ mt: 2 }}>
                         <TextField
                             fullWidth
-                            label="Nomi (UZ) *"
+                            label={`${t('col_name_uz') || 'Номи (УЗ)'} *`}
                             value={formData.nameUz}
                             onChange={(e) => setFormData({ ...formData, nameUz: e.target.value })}
                             required
@@ -505,7 +505,7 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                         />
                         <TextField
                             fullWidth
-                            label="Nomi (RU)"
+                            label={t('col_name_ru') || 'Номи (РУ)'}
                             value={formData.nameRu}
                             onChange={(e) => setFormData({ ...formData, nameRu: e.target.value })}
                             sx={{
@@ -536,15 +536,15 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                         />
                         <FormControl>
                             <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                Botda ko'rinsinmi?
+                                {t('clf_show_in_bot_question') || 'Ботда кўринишини?'}
                             </Typography>
                             <RadioGroup
                                 row
                                 value={String(formData.show ?? 0)}
                                 onChange={(e) => setFormData({ ...formData, show: Number(e.target.value) })}
                             >
-                                <FormControlLabel value="1" control={<Radio />} label="Ha" />
-                                <FormControlLabel value="0" control={<Radio />} label="Yo'q" />
+                                <FormControlLabel value="1" control={<Radio />} label={t('clf_yes') || t('yes') || 'Ҳа'} />
+                                <FormControlLabel value="0" control={<Radio />} label={t('clf_no') || 'Йўқ'} />
                             </RadioGroup>
                         </FormControl>
                     </Stack>
@@ -591,14 +591,14 @@ const Categories = forwardRef(({ hideLayout = false }, ref) => {
                     color: 'text.primary',
                     borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
-                    O'chirishni tasdiqlash
+                    {t('clf_confirm_delete_title') || t('confirm_delete_title') || 'Ўчиришни тасдиқлаш'}
                 </DialogTitle>
                 <DialogContent sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                 }}>
                     <Typography>
-                        "{selectedCategory?.nameUz}" kategoriyasini o'chirishni xohlaysizmi?
+                        {t('clf_confirm_delete_category', { name: selectedCategory?.nameUz || '' }) || `«${selectedCategory?.nameUz || ''}» категориясини ўчиришни хоҳлайсизми?`}
                     </Typography>
                 </DialogContent>
                 <DialogActions sx={{

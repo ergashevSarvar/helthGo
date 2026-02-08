@@ -1185,7 +1185,7 @@ export default function Reports() {
             // Prepare data for Excel export
             const exportData = bookings.map((booking, index) => {
                 // Get patient name
-                let patientName = 'Noma\'lum';
+                let patientName = t('unknown') || 'Номаълум';
                 let patientPhone = '-';
                 let patientBirthDate = '-';
                 if (booking.patient) {
@@ -1194,7 +1194,7 @@ export default function Reports() {
                         booking.patient.firstname,
                         booking.patient.middlename
                     ].filter(Boolean);
-                    patientName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
+                    patientName = parts.length > 0 ? parts.join(' ') : (t('unknown') || 'Номаълум');
 
                     // Get patient phone
                     patientPhone = booking.patient.phone || booking.patient.phone1 || '-';
@@ -1207,22 +1207,23 @@ export default function Reports() {
                 }
 
                 // Get category names
+                const unknownStr = t('unknown') || 'Номаълум';
                 const topCategoryName = booking.topCategory?.nameUz || booking.topCategory?.nameRu ||
-                    (booking.categories?.topCategory?.nameUz || booking.categories?.topCategory?.nameRu) || 'Noma\'lum';
+                    (booking.categories?.topCategory?.nameUz || booking.categories?.topCategory?.nameRu) || unknownStr;
                 const categoryName = booking.category?.nameUz || booking.category?.nameRu ||
-                    (booking.categories?.category?.nameUz || booking.categories?.category?.nameRu) || 'Noma\'lum';
+                    (booking.categories?.category?.nameUz || booking.categories?.category?.nameRu) || unknownStr;
                 const lowCategoryName = booking.lowCategory?.nameUz || booking.lowCategory?.nameRu ||
-                    (booking.categories?.lowCategory?.nameUz || booking.categories?.lowCategory?.nameRu) || 'Noma\'lum';
+                    (booking.categories?.lowCategory?.nameUz || booking.categories?.lowCategory?.nameRu) || unknownStr;
 
                 // Get doctor name
-                let doctorName = 'Noma\'lum';
+                let doctorName = unknownStr;
                 if (booking.doctor) {
                     const parts = [
                         booking.doctor.lastname,
                         booking.doctor.firstname,
                         booking.doctor.middlename
                     ].filter(Boolean);
-                    doctorName = parts.length > 0 ? parts.join(' ') : 'Noma\'lum';
+                    doctorName = parts.length > 0 ? parts.join(' ') : unknownStr;
                 }
 
                 // Get partner name
@@ -1236,14 +1237,11 @@ export default function Reports() {
                     ].filter(Boolean);
                     partnerName = parts.length > 0 ? parts.join(' ') : '-';
 
-                    // Calculate partner share (bonus percent) - if partner has FISH, calculate share
-                    // bonusPercent is a Double in Partner.java, so we need to handle it properly
                     const bonusPercent = booking.partner.bonusPercent;
                     if (partnerName !== '-' && bonusPercent != null && !isNaN(bonusPercent) && bonusPercent > 0 && booking.price) {
                         partnerShare = Math.round(booking.price * (Number(bonusPercent) / 100));
                     }
                 } else if (booking.partnerId && partners.length > 0) {
-                    // If partner object is not included, try to find it from partners list
                     const partner = partners.find(p => p.id === booking.partnerId);
                     if (partner) {
                         const parts = [
@@ -1253,7 +1251,6 @@ export default function Reports() {
                         ].filter(Boolean);
                         partnerName = parts.length > 0 ? parts.join(' ') : '-';
 
-                        // Calculate partner share
                         const bonusPercent = partner.bonusPercent;
                         if (partnerName !== '-' && bonusPercent != null && !isNaN(bonusPercent) && bonusPercent > 0 && booking.price) {
                             partnerShare = Math.round(booking.price * (Number(bonusPercent) / 100));
@@ -1262,9 +1259,8 @@ export default function Reports() {
                 }
 
                 // Get payment type
-                // Get payment type
                 const paymentType = booking.paymmentType || booking.paymentType || '';
-                let paymentTypeText = 'Noma\'lum';
+                let paymentTypeText = unknownStr;
 
                 if (paymentType === 'cash') {
                     paymentTypeText = t('naqd') || 'Нақд';
@@ -1273,7 +1269,6 @@ export default function Reports() {
                 } else if (paymentType === 'payme') {
                     paymentTypeText = t('elektron') || 'Электрон (Payme)';
                 } else {
-                    // Try to infer from price fields if payment type is missing/unknown
                     if (booking.priceCash > 0) {
                         paymentTypeText = t('naqd') || 'Нақд';
                     } else if (booking.priceCard > 0) {
@@ -1283,11 +1278,10 @@ export default function Reports() {
                     }
                 }
 
-                // Yaratilgan sana — dd.mm.yyyy soat:minute
-                const createdAt = booking.insTime ? formatReportDateTime(booking.insTime) : 'Noma\'lum';
+                const createdAt = booking.insTime ? formatReportDateTime(booking.insTime) : unknownStr;
 
                 return {
-                    '№': index + 1,
+                    [t('col_no') || '№']: index + 1,
                     [t('patient') || 'Бемор']: patientName,
                     [t('patient_phone') || 'Бемор тел.']: patientPhone,
                     [t('patient_birth_date') || 'Туғилган кун']: patientBirthDate,
@@ -1306,16 +1300,12 @@ export default function Reports() {
                 };
             });
 
-            // Export only booking data, without summary statistics
             const allData = exportData;
-
-            // Create workbook and worksheet using ExcelJS
             const workbook = new ExcelJS.Workbook();
             const worksheet = workbook.addWorksheet(t('report') || 'Ҳисобот');
 
-            // Define columns
             const columns = [
-                { header: '№', key: 'number', width: 8 },
+                { header: t('col_no') || '№', key: 'number', width: 8 },
                 { header: t('patient') || 'Бемор', key: 'patient', width: 30 },
                 { header: t('patient_phone') || 'Бемор тел.', key: 'patientPhone', width: 18 },
                 { header: t('patient_birth_date') || 'Туғилган кун', key: 'patientBirthDate', width: 18 },
@@ -1335,27 +1325,18 @@ export default function Reports() {
 
             worksheet.columns = columns;
 
-            // Style header row - only for columns with data
             const headerRow = worksheet.getRow(1);
             headerRow.height = 25;
 
-            // Don't apply fill to the entire row - only individual cells
-            // This ensures background color only appears in data columns
-
-            // Style each header cell individually (only for columns with data)
             columns.forEach((col, index) => {
                 const cell = headerRow.getCell(index + 1);
-                // Font styling
                 cell.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
-                // Background color - only for this specific cell (not the whole row)
                 cell.fill = {
                     type: 'pattern',
                     pattern: 'solid',
-                    fgColor: { argb: 'FF4472C4' } // Light blue color
+                    fgColor: { argb: 'FF4472C4' }
                 };
-                // Alignment
                 cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-                // Borders
                 cell.border = {
                     top: { style: 'thin', color: { argb: 'FF000000' } },
                     left: { style: 'thin', color: { argb: 'FF000000' } },
@@ -1364,11 +1345,9 @@ export default function Reports() {
                 };
             });
 
-
-            // Add data rows
             allData.forEach((row, rowIndex) => {
                 const dataRow = worksheet.addRow({
-                    number: row['№'],
+                    number: row[t('col_no') || '№'],
                     patient: row[t('patient') || 'Бемор'] || '',
                     patientPhone: row[t('patient_phone') || 'Бемор тел.'] || '',
                     patientBirthDate: row[t('patient_birth_date') || 'Туғилган кун'] || '',
@@ -1386,11 +1365,9 @@ export default function Reports() {
                     createdAt: row[t('created_date') || 'Яратилган сана'] || '',
                 });
 
-                // Style data rows
                 dataRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
                 dataRow.height = 20;
 
-                // Add borders to data cells
                 columns.forEach((col, colIndex) => {
                     const cell = dataRow.getCell(colIndex + 1);
                     cell.border = {
@@ -1400,18 +1377,16 @@ export default function Reports() {
                         right: { style: 'thin', color: { argb: 'FF000000' } }
                     };
 
-                    // Alternate row colors for better readability
                     if (rowIndex % 2 === 0) {
                         cell.fill = {
                             type: 'pattern',
                             pattern: 'solid',
-                            fgColor: { argb: 'FFF2F2F2' } // Light gray
+                            fgColor: { argb: 'FFF2F2F2' }
                         };
                     }
                 });
             });
 
-            // Add footer row with total sum
             const totalSum = allData.reduce((sum, row) => sum + (row[t('summa') || 'Сумма'] || 0), 0);
             const totalCash = allData.reduce((sum, row) => sum + (row[t('price_cash') || 'Нақд'] || 0), 0);
             const totalCard = allData.reduce((sum, row) => sum + (row[t('price_card') || 'Терминал'] || 0), 0);
@@ -1437,26 +1412,17 @@ export default function Reports() {
                 createdAt: '',
             });
 
-            // Style footer row - only for columns with data (like header)
             totalRow.height = 25;
-            // Don't apply fill to the entire row - only individual cells (like header)
 
-            // Style footer cells - only for columns with data (same as header)
             columns.forEach((col, colIndex) => {
                 const cell = totalRow.getCell(colIndex + 1);
-
-                // Style footer cells with header-like background (only for data columns)
-                // Font styling
                 cell.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
-                // Background color - only for this specific cell (not the whole row)
                 cell.fill = {
                     type: 'pattern',
                     pattern: 'solid',
-                    fgColor: { argb: 'FF4472C4' } // Same light blue as header
+                    fgColor: { argb: 'FF4472C4' }
                 };
-                // Alignment
                 cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-                // Borders
                 cell.border = {
                     top: { style: 'thin', color: { argb: 'FF000000' } },
                     left: { style: 'thin', color: { argb: 'FF000000' } },
@@ -1465,12 +1431,11 @@ export default function Reports() {
                 };
             });
 
-            // Generate filename with date range
             const dateFromStr = dateFrom ? new Date(dateFrom).toLocaleDateString('uz-UZ') : '';
             const dateToStr = dateTo ? new Date(dateTo).toLocaleDateString('uz-UZ') : '';
-            const filename = `Hisobot_${dateFromStr}_${dateToStr}_${new Date().toISOString().split('T')[0]}.xlsx`;
+            const reportName = t('report') || 'Hisobot';
+            const filename = `${reportName}_${dateFromStr}_${dateToStr}_${new Date().toISOString().split('T')[0]}.xlsx`;
 
-            // Write file
             const buffer = await workbook.xlsx.writeBuffer();
             const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
             const url = window.URL.createObjectURL(blob);
@@ -1765,7 +1730,7 @@ export default function Reports() {
                             >
                                 <Box>
                                     <StatCard
-                                        title={'Умумий даромад'}
+                                        title={t('total_revenue') || 'Умумий даромад'}
                                         value={generalStatistics?.totalRevenue || 0}
                                         icon={MoneyIcon}
                                         color="#4caf50"
@@ -1775,7 +1740,7 @@ export default function Reports() {
                                 </Box>
                                 <Box>
                                     <StatCard
-                                        title={'Нақд'}
+                                        title={t('naqd') || 'Нақд'}
                                         value={generalStatistics?.cashRevenue || 0}
                                         icon={CashIcon}
                                         color="#4caf50"
@@ -1785,7 +1750,7 @@ export default function Reports() {
                                 </Box>
                                 <Box>
                                     <StatCard
-                                        title={'Терминал (Банк картаси)'}
+                                        title={t('terminal') || 'Терминал (Банк картаси)'}
                                         value={generalStatistics?.cardRevenue || 0}
                                         icon={CardIcon}
                                         color="#4caf50"
@@ -1795,7 +1760,7 @@ export default function Reports() {
                                 </Box>
                                 <Box>
                                     <StatCard
-                                        title={'Электрон'}
+                                        title={t('elektron') || 'Электрон'}
                                         value={generalStatistics?.electronicRevenue || 0}
                                         icon={CardIcon}
                                         color="#4caf50"
@@ -2154,7 +2119,7 @@ export default function Reports() {
                                                 options={topCategories}
                                                 getOptionLabel={(option) => {
                                                     if (!option || typeof option === 'string') return '';
-                                                    return option.nameUz || option.nameRu || `ID: ${option.id}`;
+                                                    return i18n.language === 'uz' ? (option.nameUz || option.nameRu) : (option.nameRu || option.nameUz) || `ID: ${option.id}`;
                                                 }}
                                                 value={topCategoryFilter}
                                                 onChange={(event, newValue) => {
@@ -2178,7 +2143,7 @@ export default function Reports() {
                                                 options={categories}
                                                 getOptionLabel={(option) => {
                                                     if (!option || typeof option === 'string') return '';
-                                                    return option.nameUz || option.nameRu || `ID: ${option.id}`;
+                                                    return i18n.language === 'uz' ? (option.nameUz || option.nameRu) : (option.nameRu || option.nameUz) || `ID: ${option.id}`;
                                                 }}
                                                 value={categoryFilter}
                                                 onChange={(event, newValue) => {
@@ -2202,7 +2167,7 @@ export default function Reports() {
                                                 options={lowCategories}
                                                 getOptionLabel={(option) => {
                                                     if (!option || typeof option === 'string') return '';
-                                                    return option.nameUz || option.nameRu || `ID: ${option.id}`;
+                                                    return i18n.language === 'uz' ? (option.nameUz || option.nameRu) : (option.nameRu || option.nameUz) || `ID: ${option.id}`;
                                                 }}
                                                 value={lowCategoryFilter}
                                                 onChange={(event, newValue) => {
@@ -2236,17 +2201,17 @@ export default function Reports() {
 
                                             {/* Payment Type Filter (To'lov turi) */}
                                             <FormControl size="small" sx={{ minWidth: 200 }}>
-                                                <InputLabel>{'Тўлов тури'}</InputLabel>
+                                                <InputLabel>{t('payment_type') || 'Тўлов тури'}</InputLabel>
                                                 <Select
                                                     value={paymentTypeFilter}
                                                     onChange={(e) => setPaymentTypeFilter(e.target.value)}
-                                                    label={'Тўлов тури'}
+                                                    label={t('payment_type') || 'Тўлов тури'}
                                                 >
-                                                    <MenuItem value="all">{'Барчаси'}</MenuItem>
-                                                    <MenuItem value="naqd">{'Нақд'}</MenuItem>
-                                                    <MenuItem value="terminal">{'Терминал (Банк картаси)'}</MenuItem>
-                                                    <MenuItem value="payme">{'Электрон (Payme)'}</MenuItem>
-                                                    <MenuItem value="mixed">{'Аралаш'}</MenuItem>
+                                                    <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
+                                                    <MenuItem value="naqd">{t('naqd') || 'Нақд'}</MenuItem>
+                                                    <MenuItem value="terminal">{t('terminal') || 'Терминал (Банк картаси)'}</MenuItem>
+                                                    <MenuItem value="payme">{t('elektron') || 'Электрон (Payme)'}</MenuItem>
+                                                    <MenuItem value="mixed">{t('mixed') || 'Аралаш'}</MenuItem>
                                                 </Select>
                                             </FormControl>
 
@@ -2599,11 +2564,11 @@ export default function Reports() {
                                                     textAlign: 'center',
                                                 }}
                                             >
-                                                {'Умумий даромад'}:{' '}
+                                                {t('total_revenue')}:{' '}
                                                 <span style={{ fontWeight: 700 }}>
                                                     {new Intl.NumberFormat('uz-UZ').format(
                                                         bookings.reduce((sum, booking) => sum + (booking.price || 0), 0)
-                                                    )} {'сўм'}
+                                                    )} {t('sum')}
                                                 </span>
                                             </Typography>
                                         </Box>
@@ -2634,11 +2599,11 @@ export default function Reports() {
                                                     textAlign: 'center',
                                                 }}
                                             >
-                                                {'Нақд'}:{' '}
+                                                {t('naqd')}:{' '}
                                                 <span style={{ fontWeight: 700 }}>
                                                     {new Intl.NumberFormat('uz-UZ').format(
                                                         bookings.reduce((sum, booking) => sum + (booking.priceCash || 0), 0)
-                                                    )} {'сўм'}
+                                                    )} {t('sum')}
                                                 </span>
                                             </Typography>
                                         </Box>
@@ -2669,11 +2634,11 @@ export default function Reports() {
                                                     textAlign: 'center',
                                                 }}
                                             >
-                                                {'Терминал (Банк картаси)'}:{' '}
+                                                {t('terminal')}:{' '}
                                                 <span style={{ fontWeight: 700 }}>
                                                     {new Intl.NumberFormat('uz-UZ').format(
                                                         bookings.reduce((sum, booking) => sum + (booking.priceCard || 0), 0)
-                                                    )} {'сўм'}
+                                                    )} {t('sum')}
                                                 </span>
                                             </Typography>
                                         </Box>
@@ -2704,11 +2669,11 @@ export default function Reports() {
                                                     textAlign: 'center',
                                                 }}
                                             >
-                                                {'Электрон (Payme)'}:{' '}
+                                                {t('elektron')}:{' '}
                                                 <span style={{ fontWeight: 700 }}>
                                                     {new Intl.NumberFormat('uz-UZ').format(
                                                         bookings.reduce((sum, booking) => sum + (booking.priceElectron || 0), 0)
-                                                    )} {'сўм'}
+                                                    )} {t('sum')}
                                                 </span>
                                             </Typography>
                                         </Box>
@@ -2739,9 +2704,9 @@ export default function Reports() {
                                                     textAlign: 'center',
                                                 }}
                                             >
-                                                {'Кўрсатилган хизматлар'}:{' '}
+                                                {t('completed_services')}:{' '}
                                                 <span style={{ fontWeight: 700 }}>
-                                                    {bookings.length} {'та'}
+                                                    {bookings.length} {t('count_unit') || 'та'}
                                                 </span>
                                             </Typography>
                                         </Box>
@@ -2901,7 +2866,7 @@ export default function Reports() {
                                         columns={[
                                             {
                                                 field: 'number',
-                                                headerName: '№',
+                                                headerName: t('col_no') || '№',
                                                 width: 80,
                                                 headerAlign: 'center',
                                                 align: 'center',
@@ -3310,7 +3275,7 @@ export default function Reports() {
                                             exportSummaryReport({
                                                 rows,
                                                 columns: [
-                                                    { header: '№', key: 'number', width: 8 },
+                                                    { header: t('col_no') || '№', key: 'number', width: 8 },
                                                     { header: t('partner') || 'Ҳамкор', key: 'partnerName', width: 35 },
                                                     { header: t('partner_share') || 'Ҳамкор улуши', key: 'partnerShare', width: 18 },
                                                     { header: t('sent_patients_count') || 'Юборилган беморлар сони', key: 'patientsCount', width: 22 },
@@ -3412,7 +3377,7 @@ export default function Reports() {
                                     columns={[
                                         {
                                             field: 'number',
-                                            headerName: '№',
+                                            headerName: t('col_no') || '№',
                                             width: 80,
                                             headerAlign: 'center',
                                             align: 'center',
@@ -3513,7 +3478,7 @@ export default function Reports() {
                                             exportSummaryReport({
                                                 rows,
                                                 columns: [
-                                                    { header: '№', key: 'number', width: 8 },
+                                                    { header: t('col_no') || '№', key: 'number', width: 8 },
                                                     { header: t('doctor') || 'Доктор', key: 'doctorName', width: 35 },
                                                     { header: t('total_sum') || 'Жами сумма', key: 'totalSum', width: 18 },
                                                     { header: t('patients_count') || 'Кўрилган беморлар сони', key: 'patientsCount', width: 22 },
@@ -3615,7 +3580,7 @@ export default function Reports() {
                                     columns={[
                                         {
                                             field: 'number',
-                                            headerName: '№',
+                                            headerName: t('col_no') || '№',
                                             width: 80,
                                             headerAlign: 'center',
                                             align: 'center',

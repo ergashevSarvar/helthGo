@@ -242,27 +242,27 @@ const Rooms = forwardRef(({ hideLayout = false }, ref) => {
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }} align="center">№</TableCell>
+                                    }} align="center">{t('col_no') || '№'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }} align="center">ID</TableCell>
+                                    }} align="center">{t('col_id') || 'ID'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Tartib raqami</TableCell>
+                                    }}>{t('room_number') || 'Тартиб рақами'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Izoh</TableCell>
+                                    }}>{t('room_description') || 'Изоҳ'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Amallar</TableCell>
+                                    }}>{t('col_actions') || 'Амаллар'}</TableCell>
                                 </TableRow>
                             </TableHead>
                             <TableBody>
@@ -406,7 +406,7 @@ const Rooms = forwardRef(({ hideLayout = false }, ref) => {
                     <Stack spacing={3} sx={{ mt: 2 }}>
                         <TextField
                             fullWidth
-                            label={t('room_number') || 'Tartib raqami *'}
+                            label={t('room_number') || 'Тартиб рақами *'}
                             type="number"
                             value={formData.roomNumber}
                             onChange={(e) => {
@@ -444,7 +444,7 @@ const Rooms = forwardRef(({ hideLayout = false }, ref) => {
                         />
                         <TextField
                             fullWidth
-                            label={t('description') || 'Izoh'}
+                            label={t('description') || 'Изоҳ'}
                             value={formData.description}
                             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                             multiline

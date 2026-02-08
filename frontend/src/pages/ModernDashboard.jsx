@@ -154,6 +154,7 @@ const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, loading,
 
 // Oxirgi bookinglar card komponenti
 const RecentBookingCard = ({ booking, getDoctorName, getPatientName, getLowCategoryName, formatDate }) => {
+    const { t, i18n } = useTranslation();
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
 
@@ -168,10 +169,10 @@ const RecentBookingCard = ({ booking, getDoctorName, getPatientName, getLowCateg
 
     const getStatusText = (status) => {
         switch (status) {
-            case 0: return 'Yaratilgan';
-            case 1: return 'Yakunlangan';
-            case 2: return 'Bekor qilingan';
-            default: return 'Noma\'lum';
+            case 0: return t('booking_status_created');
+            case 1: return t('booking_status_completed');
+            case 2: return t('booking_status_cancelled');
+            default: return t('unknown');
         }
     };
 
@@ -256,7 +257,7 @@ const RecentBookingCard = ({ booking, getDoctorName, getPatientName, getLowCateg
                     {formatDate(booking.startTime)}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 600 }}>
-                    {booking.price?.toLocaleString()} so'm
+                    {booking.price?.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ')} {t('sum')}
                 </Typography>
             </Box>
         </Box>
@@ -375,29 +376,29 @@ export default function ModernDashboard() {
     const getDoctorName = (doctorId) => {
         const doctor = doctors.find(d => d.id === doctorId);
         if (doctor) {
-            return [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || 'Noma\'lum';
+            return [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || t('unknown');
         }
-        return 'Noma\'lum';
+        return t('unknown');
     };
 
     const getPatientName = (patientId) => {
-        if (!patientId) return 'Noma\'lum';
+        if (!patientId) return t('unknown');
         const patient = patients.find(p => p.id === patientId || String(p.id) === String(patientId));
         if (patient) {
-            return [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ') || 'Noma\'lum';
+            return [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ') || t('unknown');
         }
-        return 'Noma\'lum';
+        return t('unknown');
     };
 
     const getLowCategoryName = (lowCategoryId) => {
-        if (!lowCategoryId) return 'Noma\'lum';
+        if (!lowCategoryId) return t('unknown');
         const lowCategory = lowCategories.find(lc => lc.id === lowCategoryId || String(lc.id) === String(lowCategoryId));
         if (lowCategory) {
             return i18n.language === 'ru'
-                ? (lowCategory.nameRu || lowCategory.nameUz || 'Noma\'lum')
-                : (lowCategory.nameUz || lowCategory.nameRu || 'Noma\'lum');
+                ? (lowCategory.nameRu || lowCategory.nameUz || t('unknown'))
+                : (lowCategory.nameUz || lowCategory.nameRu || t('unknown'));
         }
-        return 'Noma\'lum';
+        return t('unknown');
     };
 
     const formatDate = (dateString) => {
@@ -423,33 +424,33 @@ export default function ModernDashboard() {
                 if (!dailyStatistics) {
                     return [
                         {
-                            title: 'Jami shifokorlar',
+                            title: t('dashboard_total_doctors'),
                             value: loadingStatistics ? '...' : '0',
-                            subtitle: 'Yuklanmoqda...',
+                            subtitle: t('loading'),
                             icon: LocalHospitalIcon,
                             color: '#4299E1',
                             loading: loadingStatistics,
                         },
                         {
-                            title: 'Jami bronlar',
+                            title: t('dashboard_total_bookings'),
                             value: loadingStatistics ? '...' : '0',
-                            subtitle: 'Yuklanmoqda...',
+                            subtitle: t('loading'),
                             icon: BookIcon,
                             color: '#667eea',
                             loading: loadingStatistics,
                         },
                         {
-                            title: 'Jami tushum',
-                            value: loadingStatistics ? '...' : '0 so\'m',
-                            subtitle: 'Yuklanmoqda...',
+                            title: t('dashboard_total_revenue'),
+                            value: loadingStatistics ? '...' : `0 ${t('sum')}`,
+                            subtitle: t('loading'),
                             icon: MoneyIcon,
                             color: '#48BB78',
                             loading: loadingStatistics,
                         },
                         {
-                            title: 'Jami tushum (0.5%)',
-                            value: loadingStatistics ? '...' : '0 so\'m',
-                            subtitle: 'Yuklanmoqda...',
+                            title: `${t('dashboard_total_revenue')} (0.5%)`,
+                            value: loadingStatistics ? '...' : `0 ${t('sum')}`,
+                            subtitle: t('loading'),
                             icon: MoneyIcon,
                             color: '#F6AD55',
                             loading: loadingStatistics,
@@ -458,33 +459,33 @@ export default function ModernDashboard() {
                 }
                 return [
                     {
-                        title: 'Jami shifokorlar',
+                        title: t('dashboard_total_doctors'),
                         value: `${dailyStatistics.totalDoctors || 0} nafar`,
-                        subtitle: `Jami shifokorlar: ${dailyStatistics.totalDoctors || 0} nafar | Faol shifokorlar: ${dailyStatistics.activeDoctors || 0} nafar | Ta'tildagi shifokorlar: ${dailyStatistics.doctorsOnHoliday || 0} nafar`,
+                        subtitle: `${t('dashboard_total_doctors')}: ${dailyStatistics.totalDoctors || 0} ${t('ta')} | ${t('dashboard_active_doctors')}: ${dailyStatistics.activeDoctors || 0} ${t('ta')} | ${t('dashboard_doctors_on_holiday')}: ${dailyStatistics.doctorsOnHoliday || 0} ${t('ta')}`,
                         icon: LocalHospitalIcon,
                         color: '#4299E1',
                         loading: false,
                     },
                     {
-                        title: 'Jami bronlar',
+                        title: t('dashboard_total_bookings'),
                         value: `${dailyStatistics.totalBookings || 0} ta`,
-                        subtitle: `Jami bronlar: ${dailyStatistics.totalBookings || 0} ta | Yakunlangan bronlar: ${dailyStatistics.completedBookings || 0} ta | Kutilayotgan bronlar: ${dailyStatistics.pendingBookings || 0} ta`,
+                        subtitle: `${t('dashboard_total_bookings')}: ${dailyStatistics.totalBookings || 0} ${t('ta')} | ${t('dashboard_completed_bookings')}: ${dailyStatistics.completedBookings || 0} ${t('ta')} | ${t('dashboard_pending_bookings')}: ${dailyStatistics.pendingBookings || 0} ${t('ta')}`,
                         icon: BookIcon,
                         color: '#667eea',
                         loading: false,
                     },
                     {
-                        title: 'Jami tushum',
-                        value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString('uz-UZ')} so'm` : '0 so\'m',
-                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
+                        title: t('dashboard_total_revenue'),
+                        value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ')} ${t('sum')}` : `0 ${t('sum')}`,
+                        subtitle: `${t('dashboard_total_revenue')}: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '0'} ${t('sum')} | ${t('dashboard_cash_revenue')}: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '0'} ${t('sum')} | ${t('dashboard_electronic_revenue')}: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '0'} ${t('sum')}`,
                         icon: MoneyIcon,
                         color: '#48BB78',
                         loading: false,
                     },
                     {
-                        title: 'Jami tushum (0.5%)',
-                        value: dailyStatistics.totalRevenue ? `${(dailyStatistics.totalRevenue * 0.005).toLocaleString('uz-UZ')} so'm` : '0 so\'m',
-                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
+                        title: `${t('dashboard_total_revenue')} (0.5%)`,
+                        value: dailyStatistics.totalRevenue ? `${(dailyStatistics.totalRevenue * 0.005).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ')} ${t('sum')}` : `0 ${t('sum')}`,
+                        subtitle: `${t('dashboard_total_revenue')}: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '0'} ${t('sum')} | ${t('dashboard_cash_revenue')}: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '0'} ${t('sum')} | ${t('dashboard_electronic_revenue')}: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '0'} ${t('sum')}`,
                         icon: MoneyIcon,
                         color: '#F6AD55',
                         loading: false,
@@ -494,25 +495,25 @@ export default function ModernDashboard() {
                 if (!dailyStatistics) {
                     return [
                         {
-                            title: 'Jami shifokorlar',
+                            title: t('dashboard_total_doctors'),
                             value: loadingStatistics ? '...' : '0',
-                            subtitle: 'Yuklanmoqda...',
+                            subtitle: t('loading'),
                             icon: LocalHospitalIcon,
                             color: '#4299E1',
                             loading: loadingStatistics,
                         },
                         {
-                            title: 'Jami bronlar',
+                            title: t('dashboard_total_bookings'),
                             value: loadingStatistics ? '...' : '0',
-                            subtitle: 'Yuklanmoqda...',
+                            subtitle: t('loading'),
                             icon: BookIcon,
                             color: '#667eea',
                             loading: loadingStatistics,
                         },
                         {
-                            title: 'Jami tushum',
-                            value: loadingStatistics ? '...' : '0 so\'m',
-                            subtitle: 'Yuklanmoqda...',
+                            title: t('dashboard_total_revenue'),
+                            value: loadingStatistics ? '...' : `0 ${t('sum')}`,
+                            subtitle: t('loading'),
                             icon: MoneyIcon,
                             color: '#48BB78',
                             loading: loadingStatistics,
@@ -521,25 +522,25 @@ export default function ModernDashboard() {
                 }
                 return [
                     {
-                        title: 'Jami shifokorlar',
+                        title: t('dashboard_total_doctors'),
                         value: `${dailyStatistics.totalDoctors || 0} nafar`,
-                        subtitle: `Jami shifokorlar: ${dailyStatistics.totalDoctors || 0} nafar | Faol shifokorlar: ${dailyStatistics.activeDoctors || 0} nafar | Ta'tildagi shifokorlar: ${dailyStatistics.doctorsOnHoliday || 0} nafar`,
+                        subtitle: `${t('dashboard_total_doctors')}: ${dailyStatistics.totalDoctors || 0} ${t('ta')} | ${t('dashboard_active_doctors')}: ${dailyStatistics.activeDoctors || 0} ${t('ta')} | ${t('dashboard_doctors_on_holiday')}: ${dailyStatistics.doctorsOnHoliday || 0} ${t('ta')}`,
                         icon: LocalHospitalIcon,
                         color: '#4299E1',
                         loading: false,
                     },
                     {
-                        title: 'Jami bronlar',
+                        title: t('dashboard_total_bookings'),
                         value: `${dailyStatistics.totalBookings || 0} ta`,
-                        subtitle: `Jami bronlar: ${dailyStatistics.totalBookings || 0} ta | Yakunlangan bronlar: ${dailyStatistics.completedBookings || 0} ta | Kutilayotgan bronlar: ${dailyStatistics.pendingBookings || 0} ta`,
+                        subtitle: `${t('dashboard_total_bookings')}: ${dailyStatistics.totalBookings || 0} ${t('ta')} | ${t('dashboard_completed_bookings')}: ${dailyStatistics.completedBookings || 0} ${t('ta')} | ${t('dashboard_pending_bookings')}: ${dailyStatistics.pendingBookings || 0} ${t('ta')}`,
                         icon: BookIcon,
                         color: '#667eea',
                         loading: false,
                     },
                     {
-                        title: 'Jami tushum',
-                        value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString('uz-UZ')} so'm` : '0 so\'m',
-                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
+                        title: t('dashboard_total_revenue'),
+                        value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ')} ${t('sum')}` : `0 ${t('sum')}`,
+                        subtitle: `${t('dashboard_total_revenue')}: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '0'} ${t('sum')} | ${t('dashboard_cash_revenue')}: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '0'} ${t('sum')} | ${t('dashboard_electronic_revenue')}: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '0'} ${t('sum')}`,
                         icon: MoneyIcon,
                         color: '#48BB78',
                         loading: false,
@@ -549,25 +550,25 @@ export default function ModernDashboard() {
                 if (!dailyStatistics) {
                     return [
                         {
-                            title: 'Jami shifokorlar',
+                            title: t('dashboard_total_doctors'),
                             value: loadingStatistics ? '...' : '0',
-                            subtitle: 'Yuklanmoqda...',
+                            subtitle: t('loading'),
                             icon: LocalHospitalIcon,
                             color: '#4299E1',
                             loading: loadingStatistics,
                         },
                         {
-                            title: 'Jami bronlar',
+                            title: t('dashboard_total_bookings'),
                             value: loadingStatistics ? '...' : '0',
-                            subtitle: 'Yuklanmoqda...',
+                            subtitle: t('loading'),
                             icon: BookIcon,
                             color: '#667eea',
                             loading: loadingStatistics,
                         },
                         {
-                            title: 'Jami tushum',
-                            value: loadingStatistics ? '...' : '0 so\'m',
-                            subtitle: 'Yuklanmoqda...',
+                            title: t('dashboard_total_revenue'),
+                            value: loadingStatistics ? '...' : `0 ${t('sum')}`,
+                            subtitle: t('loading'),
                             icon: MoneyIcon,
                             color: '#48BB78',
                             loading: loadingStatistics,
@@ -576,25 +577,25 @@ export default function ModernDashboard() {
                 }
                 return [
                     {
-                        title: 'Jami shifokorlar',
+                        title: t('dashboard_total_doctors'),
                         value: `${dailyStatistics.totalDoctors || 0} nafar`,
-                        subtitle: `Jami shifokorlar: ${dailyStatistics.totalDoctors || 0} nafar | Faol shifokorlar: ${dailyStatistics.activeDoctors || 0} nafar | Ta'tildagi shifokorlar: ${dailyStatistics.doctorsOnHoliday || 0} nafar`,
+                        subtitle: `${t('dashboard_total_doctors')}: ${dailyStatistics.totalDoctors || 0} ${t('ta')} | ${t('dashboard_active_doctors')}: ${dailyStatistics.activeDoctors || 0} ${t('ta')} | ${t('dashboard_doctors_on_holiday')}: ${dailyStatistics.doctorsOnHoliday || 0} ${t('ta')}`,
                         icon: LocalHospitalIcon,
                         color: '#4299E1',
                         loading: false,
                     },
                     {
-                        title: 'Jami bronlar',
+                        title: t('dashboard_total_bookings'),
                         value: `${dailyStatistics.totalBookings || 0} ta`,
-                        subtitle: `Jami bronlar: ${dailyStatistics.totalBookings || 0} ta | Yakunlangan bronlar: ${dailyStatistics.completedBookings || 0} ta | Kutilayotgan bronlar: ${dailyStatistics.pendingBookings || 0} ta`,
+                        subtitle: `${t('dashboard_total_bookings')}: ${dailyStatistics.totalBookings || 0} ${t('ta')} | ${t('dashboard_completed_bookings')}: ${dailyStatistics.completedBookings || 0} ${t('ta')} | ${t('dashboard_pending_bookings')}: ${dailyStatistics.pendingBookings || 0} ${t('ta')}`,
                         icon: BookIcon,
                         color: '#667eea',
                         loading: false,
                     },
                     {
-                        title: 'Jami tushum',
-                        value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString('uz-UZ')} so'm` : '0 so\'m',
-                        subtitle: `Jami tushum: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString('uz-UZ') : '0'} so'm | Naqd tushum: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString('uz-UZ') : '0'} so'm | Elektron tushum: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString('uz-UZ') : '0'} so'm`,
+                        title: t('dashboard_total_revenue'),
+                        value: dailyStatistics.totalRevenue ? `${dailyStatistics.totalRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ')} ${t('sum')}` : `0 ${t('sum')}`,
+                        subtitle: `${t('dashboard_total_revenue')}: ${dailyStatistics.totalRevenue ? dailyStatistics.totalRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '0'} ${t('sum')} | ${t('dashboard_cash_revenue')}: ${dailyStatistics.cashRevenue ? dailyStatistics.cashRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '0'} ${t('sum')} | ${t('dashboard_electronic_revenue')}: ${dailyStatistics.electronicRevenue ? dailyStatistics.electronicRevenue.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '0'} ${t('sum')}`,
                         icon: MoneyIcon,
                         color: '#48BB78',
                         loading: false,
@@ -603,29 +604,29 @@ export default function ModernDashboard() {
             case 'user':
                 return [
                     {
-                        title: t('queues') || 'Navbatlar',
+                        title: t('queues'),
                         value: '3',
                         icon: TrendingUpIcon,
                         color: '#4299E1',
                         loading: false,
                     },
                     {
-                        title: t('profile') || 'Profil',
+                        title: t('profile'),
                         value: '85%',
                         icon: PersonIcon,
                         color: '#667eea',
                         loading: false,
                     },
                     {
-                        title: t('dashboard') || 'Dashboard',
+                        title: t('dashboard'),
                         value: '100%',
                         icon: MoneyIcon,
                         color: '#48BB78',
                         loading: false,
                     },
                     {
-                        title: t('status') || 'Holat',
-                        value: t('active') || 'Faol',
+                        title: t('status'),
+                        value: t('active'),
                         icon: BookIcon,
                         color: '#F6AD55',
                         loading: false,
@@ -634,7 +635,7 @@ export default function ModernDashboard() {
             default:
                 return [
                     {
-                        title: t('dashboard') || 'Dashboard',
+                        title: t('dashboard'),
                         value: '0',
                         icon: PersonIcon,
                         color: '#4299E1',
@@ -694,7 +695,7 @@ export default function ModernDashboard() {
                                 color: 'text.primary',
                             }}
                         >
-                            Oxirgi Qabullar
+                            {t('dashboard_recent_bookings')}
                         </Typography>
 
                         {loadingBookings ? (
@@ -714,7 +715,7 @@ export default function ModernDashboard() {
                             ))
                         ) : (
                             <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
-                                Qabullar yo'q
+                                {t('dashboard_no_bookings')}
                             </Typography>
                         )}
                     </Paper>
@@ -755,7 +756,7 @@ export default function ModernDashboard() {
                             </Avatar>
 
                             <Typography variant="h5" sx={{ fontWeight: 700, mb: 1, color: 'text.primary' }}>
-                                Xush kelibsiz!
+                                {t('welcome_exclamation')}
                             </Typography>
 
                             <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
@@ -763,7 +764,7 @@ export default function ModernDashboard() {
                             </Typography>
 
                             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                                Hadicha Medical тиббий марказига хуш келибсиз. Барча хизматлар ва маълумотлар бу ерда.
+                                {t('dashboard_welcome_message')}
                             </Typography>
                         </Box>
                     </Paper>

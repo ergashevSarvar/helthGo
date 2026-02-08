@@ -1,4 +1,4 @@
-﻿// src/pages/DoctorPatients.jsx
+// src/pages/DoctorPatients.jsx
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
     Box,
@@ -121,7 +121,7 @@ const CustomPagination = () => {
             {/* Rows per page selector */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                    {t('rows_per_page') || 'Ko\'rsatish:'}
+                    {t('rows_per_page') || 'Кўрсатиш:'}
                 </Typography>
                 <Select
                     value={pageSize}
@@ -152,7 +152,7 @@ const CustomPagination = () => {
                     ))}
                 </Select>
                 <Typography variant="body2" sx={{ color: 'text.secondary', ml: 1, fontWeight: 500 }}>
-                    {t('total') || 'Jami'}: <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>{totalRows}</Box>
+                    {t('total') || 'Жами'}: <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>{totalRows}</Box>
                 </Typography>
             </Box>
 
@@ -204,6 +204,7 @@ const PriceTooltip = ({ row, children }) => {
     const { theme, actualMode } = useTheme();
     const muiTheme = useMuiTheme();
     const isDark = actualMode === 'dark';
+    const { t } = useTranslation();
     const [status, setStatus] = useState(null);
     const [loading, setLoading] = useState(false);
 
@@ -249,11 +250,11 @@ const PriceTooltip = ({ row, children }) => {
                 <Typography variant="body2" sx={{ fontWeight: 'bold' }}>{fmt(row.priceCash)}</Typography>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                <Typography variant="body2" sx={{ color: 'inherit' }}>Terminal:</Typography>
+                <Typography variant="body2" sx={{ color: 'inherit' }}>{t('dp_terminal') || t('price_card') || 'Терминал'}:</Typography>
                 <Typography variant="body2" sx={{ fontWeight: 'bold' }}>{fmt(row.priceCard)}</Typography>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                <Typography variant="body2" sx={{ color: 'inherit' }}>Payme:</Typography>
+                <Typography variant="body2" sx={{ color: 'inherit' }}>{t('dp_payme') || 'Payme'}:</Typography>
                 <Box sx={{ textAlign: 'right' }}>
                     <Typography variant="body2" sx={{ fontWeight: 'bold' }}>{fmt(row.priceElectron)}</Typography>
                     {(row.priceElectron > 0) && status && (
@@ -265,7 +266,7 @@ const PriceTooltip = ({ row, children }) => {
             </Box>
             <Divider sx={{ my: 1, borderColor: 'rgba(255,255,255,0.2)' }} />
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>Jami:</Typography>
+                <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>{t('total') || 'Жами'}:</Typography>
                 <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>{fmt(row.price)}</Typography>
             </Box>
         </Box>
@@ -603,13 +604,13 @@ export default function DoctorPatients() {
 
     const getPatientFullName = (booking) => {
         const patient = booking.patient;
-        if (!patient) return 'Noma\'lum';
+        if (!patient) return (t('dp_unknown') || t('unknown') || 'Номаълум');
         const parts = [
             patient.lastname || '',
             patient.firstname || '',
             patient.middlename || ''
         ].filter(Boolean);
-        return parts.join(' ') || 'Noma\'lum';
+        return parts.join(' ') || (t('dp_unknown') || t('unknown') || 'Номаълум');
     };
 
     const getStatusText = (status) => {
@@ -619,7 +620,7 @@ export default function DoctorPatients() {
             case 2: return t('booking_status_cancelled');
             case 3: return t('booking_status_arrived');
             case 4: return 'Клиникада';
-            default: return 'Noma\'lum';
+            default: return (t('dp_unknown') || t('unknown') || 'Номаълум');
         }
     };
 
@@ -638,7 +639,7 @@ export default function DoctorPatients() {
         switch (statusPayment) {
             case 0: return t('booking_payment_pending');
             case 1: return t('booking_payment_paid');
-            default: return 'Noma\'lum';
+            default: return (t('dp_unknown') || t('unknown') || 'Номаълум');
         }
     };
 
@@ -647,11 +648,12 @@ export default function DoctorPatients() {
     };
 
     const getLowCategoryName = (booking) => {
-        if (!booking) return 'Konsultatsiya';
+        const consultationLabel = t('dp_consultation') || 'Консультация';
+        if (!booking) return consultationLabel;
         const lowCategory = booking.categories?.lowCategory;
-        if (!lowCategory) return 'Konsultatsiya';
+        if (!lowCategory) return consultationLabel;
         const isRu = i18n.language === 'ru';
-        return isRu ? (lowCategory.nameRu || lowCategory.nameUz || 'Konsultatsiya') : (lowCategory.nameUz || lowCategory.nameRu || 'Konsultatsiya');
+        return isRu ? (lowCategory.nameRu || lowCategory.nameUz || consultationLabel) : (lowCategory.nameUz || lowCategory.nameRu || consultationLabel);
     };
 
     const getDoctorTypeName = (specialityId) => {
@@ -669,9 +671,10 @@ export default function DoctorPatients() {
             '10': 'Р”РµСЂРјР°С‚РѕР»РѕРі'
         };
 
-        if (!specialityId) return 'Shifokor';
+        const doctorLabel = t('doctor') || 'Шифокор';
+        if (!specialityId) return doctorLabel;
         const id = String(specialityId);
-        return specialityMap[id] || 'Shifokor';
+        return specialityMap[id] || doctorLabel;
     };
 
     const formatDate = (dateString) => {
@@ -704,18 +707,19 @@ export default function DoctorPatients() {
     };
 
     const getDoctorName = (doctorId) => {
-        if (!doctorId) return 'Noma\'lum';
+        const unknownLabel = t('dp_unknown') || t('unknown') || 'Номаълум';
+        if (!doctorId) return unknownLabel;
         const doctor = doctors.find(d => d.id === doctorId);
         if (doctor) {
-            return [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || 'Noma\'lum';
+            return [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || unknownLabel;
         }
-        return 'Noma\'lum';
+        return unknownLabel;
     };
 
     const columns = [
         {
             field: 'patientName',
-            headerName: t('patient') || 'Bemor',
+            headerName: t('patient') || 'Бемор',
             width: 180,
             minWidth: 150,
             flex: 1,
@@ -729,7 +733,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'patientPhone',
-            headerName: t('phone') || 'Telefon',
+            headerName: t('phone') || 'Телефон',
             width: 120,
             minWidth: 100,
             flex: 0.8,
@@ -744,7 +748,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'doctorName',
-            headerName: t('doctor') || 'Shifokor',
+            headerName: t('doctor') || 'Шифокор',
             width: 160,
             minWidth: 140,
             flex: 1,
@@ -768,7 +772,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'service',
-            headerName: t('service') || 'Xizmat',
+            headerName: t('service') || 'Хизмат',
             width: 150,
             minWidth: 120,
             flex: 1,
@@ -782,7 +786,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'startTime',
-            headerName: t('visit_date') || 'Tashrif sanasi',
+            headerName: t('visit_date') || 'Ташриф санаси',
             width: 120,
             minWidth: 110,
             flex: 0.8,
@@ -796,7 +800,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'startTimeFull',
-            headerName: t('visit_time') || 'Tashrif vaqti',
+            headerName: t('visit_time') || 'Ташриф вақти',
             width: 100,
             minWidth: 90,
             flex: 0.7,
@@ -815,7 +819,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'statusPayment',
-            headerName: t('payment_status') || 'To\'lov holati',
+            headerName: t('payment_status') || 'Тўлов ҳолати',
             width: 130,
             minWidth: 120,
             flex: 0.9,
@@ -832,7 +836,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'status',
-            headerName: t('status') || 'Holat',
+            headerName: t('status') || 'Ҳолат',
             width: 130,
             minWidth: 120,
             flex: 0.9,
@@ -849,7 +853,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'actions',
-            headerName: t('actions') || 'Amallar',
+            headerName: t('actions') || 'Амаллар',
             width: 110,
             minWidth: 100,
             flex: 0.8,
@@ -921,7 +925,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'price',
-            headerName: t('price') || 'Narx',
+            headerName: t('price') || 'Нарх',
             width: 120,
             minWidth: 100,
             flex: 0.9,
@@ -929,7 +933,7 @@ export default function DoctorPatients() {
                 return (
                     <PriceTooltip row={params.row}>
                         <Typography variant="body2" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>
-                            {params.row.price ? params.row.price.toLocaleString() : '0'} {t('sum') || 'sum'}
+                            {params.row.price ? params.row.price.toLocaleString() : '0'} {t('sum') || t('currency_sum') || 'сўм'}
                         </Typography>
                     </PriceTooltip>
                 );
@@ -937,7 +941,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'insTime',
-            headerName: t('created_date') || 'Yaratilgan sana',
+            headerName: t('created_date') || 'Яратилган сана',
             width: 120,
             minWidth: 110,
             flex: 0.8,
@@ -995,19 +999,19 @@ export default function DoctorPatients() {
                 // Refresh bookings list
                 await fetchBookings();
 
-                toast.success(t('treatment_finished_success') || 'Qabul yakunlandi', {
+                toast.success(t('treatment_finished_success') || 'Қабул якунланди', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
             } else {
-                toast.error(response.data.resultNote || t('error_occurred') || 'Xatolik yuz berdi', {
+                toast.error(response.data.resultNote || t('error_occurred') || 'Хатолик юз берди', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
             }
         } catch (error) {
             console.error('Error finishing treatment:', error);
-            const errorMessage = error.response?.data?.resultNote || error.message || t('error_occurred') || 'Xatolik yuz berdi';
+            const errorMessage = error.response?.data?.resultNote || error.message || t('error_occurred') || 'Хатолик юз берди';
             toast.error(errorMessage, {
                 position: 'top-right',
                 autoClose: 3000,
@@ -1029,20 +1033,20 @@ export default function DoctorPatients() {
                 await fetchBookings();
 
                 if (showSuccessMessage) {
-                    toast.success(t('patient_arrival_confirmed') || 'Bemor yetib kelganligi tasdiqlandi', {
+                    toast.success(t('patient_arrival_confirmed') || 'Бемор етиб келганлиги тасдиқланди', {
                         position: 'top-right',
                         autoClose: 3000,
                     });
                 }
             } else {
-                toast.error(response.data.resultNote || t('error_occurred') || 'Xatolik yuz berdi', {
+                toast.error(response.data.resultNote || t('error_occurred') || 'Хатолик юз берди', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
             }
         } catch (error) {
             console.error('Error toggling arrival status:', error);
-            const errorMessage = error.response?.data?.resultNote || error.message || t('error_occurred') || 'Xatolik yuz berdi';
+            const errorMessage = error.response?.data?.resultNote || error.message || t('error_occurred') || 'Хатолик юз берди';
             toast.error(errorMessage, {
                 position: 'top-right',
                 autoClose: 3000,
@@ -1054,13 +1058,13 @@ export default function DoctorPatients() {
 
     const getPatientFullNameForDialog = (booking) => {
         const patient = booking?.patient;
-        if (!patient) return 'Noma\'lum';
+        if (!patient) return (t('dp_unknown') || t('unknown') || 'Номаълум');
         const parts = [
             patient.lastname || '',
             patient.firstname || '',
             patient.middlename || ''
         ].filter(Boolean);
-        return parts.join(' ') || 'Noma\'lum';
+        return parts.join(' ') || (t('dp_unknown') || t('unknown') || 'Номаълум');
     };
 
     // Date validation function
@@ -1075,7 +1079,7 @@ export default function DoctorPatients() {
         // Check if dates are valid
         if (isNaN(from.getTime()) || isNaN(to.getTime())) {
             if (showError) {
-                toast.error(t('date_validation_error') || 'Sana xato kiritildi', {
+                toast.error(t('date_validation_error') || 'Сана хато киритилди', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
@@ -1086,7 +1090,7 @@ export default function DoctorPatients() {
         // Check if "to" date is greater than or equal to "from" date
         if (to < from) {
             if (showError) {
-                toast.error(t('date_range_validation_error') || '"Gacha" sanasi "Dan" sanasidan kichik bo\'lmasligi kerak', {
+                toast.error(t('date_range_validation_error') || '"Гача" санаси "Дан" санасидан кичик бўлмаслиги керак', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
@@ -1171,7 +1175,7 @@ export default function DoctorPatients() {
 
             // 500 error bo'lsa, foydalanuvchiga xabar berish
             if (error.response?.status === 500) {
-                toast.error('Server xatosi. Iltimos qaytadan urinib ko\'ring.', {
+                toast.error(t('server_error_retry') || 'Сервер хатоси. Илтимос қайтадан уриниб кўринг.', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
@@ -1257,12 +1261,12 @@ export default function DoctorPatients() {
     const handleSaveTemplate = async () => {
         const name = (templateName || '').trim();
         if (!name) {
-            setTemplateNameError(t('template_name_required') || 'Template nomini kiriting');
+            setTemplateNameError(t('template_name_required') || 'Шаблон номини киритинг');
             return;
         }
         const doctorId = reportBooking?.doctorId || reportBooking?.doctor?.id || userData?.id;
         if (!doctorId) {
-            toast.error(t('doctor_not_found') || 'Shifokor topilmadi', {
+            toast.error(t('doctor_not_found') || 'Шифокор топилмади', {
                 position: 'top-center',
                 autoClose: 2000,
             });
@@ -1276,7 +1280,7 @@ export default function DoctorPatients() {
                 content: reportContent || '',
             });
             if (response.data?.resultCode === 0) {
-                toast.success(t('template_saved') || 'Shablon saqlandi', {
+                toast.success(t('template_saved') || 'Шаблон сақланди', {
                     position: 'top-center',
                     autoClose: 2000,
                 });
@@ -1293,7 +1297,7 @@ export default function DoctorPatients() {
             }
         } catch (error) {
             console.error('Error saving template:', error);
-            toast.error(t('template_save_error') || 'Shablon saqlashda xatolik', {
+            toast.error(t('template_save_error') || 'Шаблон сақлашда хатолик', {
                 position: 'top-center',
                 autoClose: 2000,
             });
@@ -1308,7 +1312,7 @@ export default function DoctorPatients() {
             setDeletingTemplate(true);
             const response = await api.delete(`/api/medical-report-template/${templateToDelete.id}`);
             if (response.data?.resultCode === 0) {
-                toast.success(t('template_deleted_success') || 'Shablon o\'chirildi', {
+                toast.success(t('template_deleted_success') || 'Шаблон ўчирилди', {
                     position: 'top-center',
                     autoClose: 2000,
                 });
@@ -1328,7 +1332,7 @@ export default function DoctorPatients() {
             }
         } catch (error) {
             console.error('Error deleting template:', error);
-            toast.error(t('error_occurred') || 'Xatolik yuz berdi');
+            toast.error(t('error_occurred') || 'Хатолик юз берди');
         } finally {
             setDeletingTemplate(false);
         }
@@ -1415,19 +1419,19 @@ export default function DoctorPatients() {
                 if (savedData?.id) {
                     setMedicalReportId(savedData.id);
                 }
-                toast.success(t('saved') || 'Ma\'lumotlar saqlandi', {
+                toast.success(t('saved') || t('save_success') || 'Маълумотлар сақланди', {
                     position: 'top-right',
                     autoClose: 2000,
                 });
             } else {
-                toast.error(response.data.resultNote || t('error_occurred') || 'Xatolik yuz berdi', {
+                toast.error(response.data.resultNote || t('error_occurred') || 'Хатолик юз берди', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
             }
         } catch (error) {
             console.error('Error saving medical report:', error);
-            toast.error(t('error_occurred') || 'Xulosa saqlashda xatolik', {
+            toast.error(t('error_occurred') || 'Хулоса сақлашда хатолик', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1459,13 +1463,13 @@ export default function DoctorPatients() {
             const htmlContent = result.value || '';
             setReportContent(htmlContent);
             setSelectedTemplate(null);
-            toast.success('Word matni yuklandi', {
+            toast.success(t('word_text_loaded') || 'Word матни юкланди', {
                 position: 'top-right',
                 autoClose: 2000,
             });
         } catch (error) {
             console.error('Error importing word file:', error);
-            toast.error('Word faylini yuklashda xatolik', {
+            toast.error(t('word_file_load_error') || 'Word файлини юклашда хатолик', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1593,18 +1597,18 @@ export default function DoctorPatients() {
     const handleExportExcel = async () => {
         try {
             const workbook = new ExcelJS.Workbook();
-            const worksheet = workbook.addWorksheet('Bemorlar');
+            const worksheet = workbook.addWorksheet(t('patients') || 'Беморлар');
 
             // Columns definition
             worksheet.columns = [
-                { header: 'Bemor', key: 'patientName', width: 30 },
-                { header: 'Telefon', key: 'patientPhone', width: 20 },
-                { header: 'Shifokor', key: 'doctorName', width: 30 },
-                { header: 'Xizmat', key: 'service', width: 25 },
-                { header: 'Tashrif sanasi', key: 'visitDate', width: 15 },
-                { header: 'Tashrif vaqti', key: 'visitTime', width: 15 },
-                { header: 'To\'lov holati', key: 'paymentStatus', width: 20 },
-                { header: 'Holat', key: 'status', width: 20 },
+                { header: t('patient') || 'Бемор', key: 'patientName', width: 30 },
+                { header: t('phone') || 'Телефон', key: 'patientPhone', width: 20 },
+                { header: t('doctor') || 'Шифокор', key: 'doctorName', width: 30 },
+                { header: t('service') || 'Хизмат', key: 'service', width: 25 },
+                { header: t('visit_date') || 'Ташриф санаси', key: 'visitDate', width: 15 },
+                { header: t('visit_time') || 'Ташриф вақти', key: 'visitTime', width: 15 },
+                { header: t('payment_status') || 'Тўлов ҳолати', key: 'paymentStatus', width: 20 },
+                { header: t('status') || 'Ҳолат', key: 'status', width: 20 },
             ];
 
             // Style header
@@ -1651,14 +1655,14 @@ export default function DoctorPatients() {
             const url = window.URL.createObjectURL(blob);
             const anchor = document.createElement('a');
             anchor.href = url;
-            anchor.download = `Bemorlar_Ro'yxati_${new Date().toISOString().slice(0, 10)}.xlsx`;
+            anchor.download = `${t('patients') || 'Беморлар'}_${t('booking_list') || 'рўйхати'}_${new Date().toISOString().slice(0, 10)}.xlsx`;
             anchor.click();
             window.URL.revokeObjectURL(url);
 
-            toast.success('Excel fayl muvaffaqiyatli yuklandi');
+            toast.success(t('excel_file_success') || 'Excel файл муваффақиятли юкланди');
         } catch (error) {
             console.error('Excel export error:', error);
-            toast.error('Excel fayl yuklashda xatolik yuz berdi');
+            toast.error(t('excel_file_error') || 'Excel файл юклашда хатолик юз берди');
         }
     };
 
@@ -1666,7 +1670,7 @@ export default function DoctorPatients() {
         setIsPdfLoading(true);
         const pageCount = previewPages.length;
         if (pageCount === 0) {
-            toast.error('PDF tayyorlash uchun sahifa topilmadi', {
+            toast.error(t('pdf_page_not_found') || 'PDF тайёрлаш учун саҳифа топилмади', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1681,7 +1685,7 @@ export default function DoctorPatients() {
             const initials = [];
             if (firstName) initials.push(firstName[0].toUpperCase());
             if (middleName) initials.push(middleName[0].toUpperCase());
-            let fileBase = lastName ? lastName.replace(/\s+/g, '_') : 'Xulosa';
+            let fileBase = lastName ? lastName.replace(/\s+/g, '_') : (t('dp_report_default_name') || 'Хулоса');
             if (initials.length) {
                 fileBase = `${fileBase}_${initials.join('_')}`;
             }
@@ -1770,7 +1774,7 @@ export default function DoctorPatients() {
             pdf.save(`${safeFileBase}.pdf`);
         } catch (error) {
             console.error('Error exporting PDF:', error);
-            toast.error(t('pdf_generation_error') || 'PDF yaratishda xatolik', {
+            toast.error(t('pdf_generation_error') || 'PDF яратишда хатолик', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1782,7 +1786,7 @@ export default function DoctorPatients() {
     const handlePrint = async () => {
         const pageCount = previewPages.length;
         if (pageCount === 0) {
-            toast.error('Chop etish uchun sahifa topilmadi', {
+            toast.error(t('print_page_not_found') || 'Чоп этиш учун саҳифа топилмади', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1889,7 +1893,7 @@ export default function DoctorPatients() {
             user={userData}
             activeItem={activeItem}
             onMenuItemClick={handleMenuItemClick}
-            title={t('patients') || 'Bemorlar'}
+            title={t('patients') || 'Беморлар'}
         >
             <Paper
                 elevation={0}
@@ -1924,8 +1928,8 @@ export default function DoctorPatients() {
                     userData?.user_type?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
                         <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
                             <Tabs value={activeTab} onChange={(e, val) => setActiveTab(val)} aria-label="patient tabs">
-                                <Tab label={t('all') || "Barchasi"} />
-                                <Tab label="Xizmat ko'rsatilayotganlar" />
+                                <Tab label={t('all') || 'Барчаси'} />
+                                <Tab label={t('dp_tab_services_in_progress') || 'Хизмат кўрсатилаётганлар'} />
                             </Tabs>
                         </Box>
                     )}
@@ -1937,7 +1941,7 @@ export default function DoctorPatients() {
                         {/* Date Filters - Visible to all */}
                         <TextField
                             type="date"
-                            label={t('from_date') || 'Dan'}
+                            label={t('from_date') || 'Дан'}
                             size="small"
                             value={dateFrom}
                             onChange={handleDateFromChange}
@@ -1971,7 +1975,7 @@ export default function DoctorPatients() {
                         />
                         <TextField
                             type="date"
-                            label={t('to_date') || 'Gacha'}
+                            label={t('to_date') || 'Гача'}
                             size="small"
                             value={dateTo}
                             onChange={handleDateToChange}
@@ -2009,11 +2013,11 @@ export default function DoctorPatients() {
 
                         <FormControl size="small" sx={{ minWidth: 150, flexShrink: 0 }}>
                             <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
-                                {t('status') || 'Holat'}
+                                {t('status') || 'Ҳолат'}
                             </InputLabel>
                             <Select
                                 value={statusFilter}
-                                label={t('status') || 'Holat'}
+                                label={t('status') || 'Ҳолат'}
                                 onChange={(e) => setStatusFilter(e.target.value)}
                                 sx={{
                                     backgroundColor: isDark
@@ -2042,7 +2046,7 @@ export default function DoctorPatients() {
                                     },
                                 }}
                             >
-                                <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
+                                <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
                                 <MenuItem value="0">{t('booking_status_created')}</MenuItem>
                                 <MenuItem value="1">{t('booking_status_completed')}</MenuItem>
                                 <MenuItem value="2">{t('booking_status_cancelled')}</MenuItem>
@@ -2051,11 +2055,11 @@ export default function DoctorPatients() {
                         </FormControl>
                         <FormControl size="small" sx={{ minWidth: 180, flexShrink: 0 }}>
                             <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
-                                {t('payment_status') || 'To\'lov holati'}
+                                {t('payment_status') || 'Тўлов ҳолати'}
                             </InputLabel>
                             <Select
                                 value={paymentFilter}
-                                label={t('payment_status') || 'To\'lov holati'}
+                                label={t('payment_status') || 'Тўлов ҳолати'}
                                 onChange={(e) => setPaymentFilter(e.target.value)}
                                 sx={{
                                     backgroundColor: isDark
@@ -2084,7 +2088,7 @@ export default function DoctorPatients() {
                                     },
                                 }}
                             >
-                                <MenuItem value="all">{t('all') || 'Barchasi'}</MenuItem>
+                                <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
                                 <MenuItem value="0">{t('booking_payment_pending')}</MenuItem>
                                 <MenuItem value="1">{t('booking_payment_paid')}</MenuItem>
                             </Select>
@@ -2097,7 +2101,7 @@ export default function DoctorPatients() {
                                     options={doctors}
                                     getOptionLabel={(option) => {
                                         const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ');
-                                        return name || 'Noma\'lum';
+                                        return name || (t('dp_unknown') || t('unknown') || 'Номаълум');
                                     }}
                                     value={doctorFilter}
                                     onChange={(event, newValue) => {
@@ -2131,19 +2135,19 @@ export default function DoctorPatients() {
                                     renderInput={(params) => (
                                         <TextField
                                             {...params}
-                                            label={t('doctor') || 'Shifokor'}
-                                            placeholder={t('select_doctor') || 'Shifokorni tanlang'}
+                                            label={t('doctor') || 'Шифокор'}
+                                            placeholder={t('select_doctor') || 'Шифокорни танланг'}
                                         />
                                     )}
                                     renderOption={(props, option) => (
                                         <Box component="li" {...props}>
                                             <Typography variant="body2">
-                                                {[option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || 'Noma\'lum'}
+                                                {[option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || (t('dp_unknown') || t('unknown') || 'Номаълум')}
                                             </Typography>
                                         </Box>
                                     )}
                                     isOptionEqualToValue={(option, value) => option.id === value?.id}
-                                    noOptionsText={t('no_doctors_found') || 'Shifokorlar topilmadi'}
+                                    noOptionsText={t('no_doctors_found') || 'Шифокорлар топилмади'}
                                 />
                             )}
                     </Box>
@@ -2170,10 +2174,10 @@ export default function DoctorPatients() {
                                 }
                             }}
                         >
-                            Excel
+                            {t('export_excel') || 'Excel'}
                         </Button>
                         <TextField
-                            placeholder={t('search') || 'Qidirish...'}
+                            placeholder={t('search') || 'Қидириш...'}
                             variant="outlined"
                             size="small"
                             value={searchText}
@@ -2223,7 +2227,7 @@ export default function DoctorPatients() {
                                 color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
                             }}
                         >
-                            {t('booking_no_data') || 'Ma\'lumot topilmadi'}
+                            {t('booking_no_data') || 'Маълумот топилмади'}
                         </Typography>
                     </Box>
                 ) : (
@@ -2327,7 +2331,7 @@ export default function DoctorPatients() {
                     fontWeight: 700,
                     color: isDark ? '#ffffff' : '#1a1a1a',
                 }}>
-                    {t('confirm_arrival') || 'Tasdiqlash'}
+                    {t('confirm_arrival') || 'Тасдиқлаш'}
                 </DialogTitle>
                 <DialogContent>
                     <DialogContentText sx={{
@@ -2335,7 +2339,7 @@ export default function DoctorPatients() {
                     }}>
                         {selectedBooking && (
                             <>
-                                <strong>{getPatientFullNameForDialog(selectedBooking)}</strong> {t('patient_arrival_confirm_text') || 'bemor yetib kelganligini tasdiqlaysizmi?'}
+                                <strong>{getPatientFullNameForDialog(selectedBooking)}</strong> {t('patient_arrival_confirm_text') || 'бемор етиб келганлиги тасдиқлайсизми?'}
                             </>
                         )}
                     </DialogContentText>
@@ -2359,7 +2363,7 @@ export default function DoctorPatients() {
                             },
                         }}
                     >
-                        {t('cancel') || 'Bekor qilish'}
+                        {t('cancel') || 'Бекор қилиш'}
                     </Button>
                     <Button
                         onClick={handleConfirmArrival}
@@ -2376,7 +2380,7 @@ export default function DoctorPatients() {
                             },
                         }}
                     >
-                        {t('yes') || 'Ha'}
+                        {t('yes') || 'Ҳа'}
                     </Button>
                 </DialogActions>
             </Dialog>
@@ -2420,7 +2424,7 @@ export default function DoctorPatients() {
                             fontWeight={700}
                             sx={{ color: isDark ? '#ffffff' : '#1a1a1a' }}
                         >
-                            {reportBooking ? getPatientFullNameForDialog(reportBooking) : t('patient') || 'Bemor'}
+                            {reportBooking ? getPatientFullNameForDialog(reportBooking) : t('patient') || 'Бемор'}
                         </Typography>
                         <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
                             {((userData?.userType || userData?.user_type)?.toLowerCase() === 'doctor') && (
@@ -2558,8 +2562,8 @@ export default function DoctorPatients() {
                                         renderInput={(params) => (
                                             <TextField
                                                 {...params}
-                                                label={t('template_examples') || 'Namunalar'}
-                                                placeholder={t('template_examples_placeholder') || 'Namunalar roвЂyxati'}
+                                                label={t('template_examples') || 'Намуналар'}
+                                                placeholder={t('template_examples_placeholder') || 'Намуналар рўйхати'}
                                                 size="small"
                                             />
                                         )}
@@ -2575,7 +2579,7 @@ export default function DoctorPatients() {
                                             px: 2,
                                         }}
                                     >
-                                        {t('save_as_template') || 'Shablon sifatida saqlash'}
+                                        {t('save_as_template') || 'Шаблон сифатида сақлаш'}
                                     </Button>
                                     <Button
                                         variant="contained"
@@ -2594,7 +2598,7 @@ export default function DoctorPatients() {
                                             },
                                         }}
                                     >
-                                        {savingReport ? '...' : (t('save') || 'Saqlash')}
+                                        {savingReport ? '...' : (t('save') || 'Сақлаш')}
                                     </Button>
                                 </>
                             )}
@@ -2610,7 +2614,7 @@ export default function DoctorPatients() {
                                     px: 2,
                                 }}
                             >
-                                {isPdfLoading ? (t('pdf_loading') || 'Loading...') : (t('report_pdf_download') || 'PDF yuklab olish')}
+                                {isPdfLoading ? (t('pdf_loading') || t('loading_data') || 'Юкланмоқда...') : (t('report_pdf_download') || 'PDF юклаб олиш')}
                             </Button>
                             <Button
                                 variant="outlined"
@@ -2666,7 +2670,7 @@ export default function DoctorPatients() {
                                     disabled={isReadOnly}
                                     sx={{ textTransform: 'none', borderRadius: 2 }}
                                 >
-                                    {t('report_word_upload') || 'Word yuklash (.docx)'}
+                                    {t('report_word_upload') || 'Word юклаш (.docx)'}
                                 </Button>
                             </Box>
                             <Paper
@@ -2876,14 +2880,14 @@ export default function DoctorPatients() {
                 fullWidth
             >
                 <DialogTitle>
-                    {t('save_as_template') || 'Shablon sifatida saqlash'}
+                    {t('save_as_template') || 'Шаблон сифатида сақлаш'}
                 </DialogTitle>
                 <DialogContent>
                     <TextField
                         autoFocus
                         fullWidth
-                        label={t('template_name') || 'Template nomi'}
-                        placeholder={t('template_name_placeholder') || 'Masalan: Standart xulosa'}
+                        label={t('template_name') || 'Шаблон номи'}
+                        placeholder={t('template_name_placeholder') || 'Масалан: Стандарт хулоса'}
                         value={templateName}
                         onChange={(e) => {
                             setTemplateName(e.target.value);
@@ -2898,14 +2902,14 @@ export default function DoctorPatients() {
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={handleCloseTemplateDialog} disabled={savingTemplate}>
-                        {t('cancel') || 'Bekor qilish'}
+                        {t('cancel') || 'Бекор қилиш'}
                     </Button>
                     <Button
                         onClick={handleSaveTemplate}
                         variant="contained"
                         disabled={savingTemplate}
                     >
-                        {savingTemplate ? '...' : (t('save') || 'Saqlash')}
+                        {savingTemplate ? '...' : (t('save') || 'Сақлаш')}
                     </Button>
                 </DialogActions>
             </Dialog>
@@ -2918,11 +2922,11 @@ export default function DoctorPatients() {
                 fullWidth
             >
                 <DialogTitle>
-                    {t("confirm_delete_template") || "Shablonni o'chirish"}
+                    {t('confirm_delete_template') || 'Шаблонни ўчириш'}
                 </DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        {t("delete_template_confirm_text") || "Haqiqatan ham ushbu shablonni o'chirishni xohlaysizmi?"}
+                        {t('delete_template_confirm_text') || 'Ҳақиқатан ҳам ушбу шаблонни ўчиришни хоҳлайсизми?'}
                         {templateToDelete && (
                             <Typography variant="subtitle2" sx={{ mt: 1, fontWeight: 700 }}>
                                 "{templateToDelete.templateName}"
@@ -2940,7 +2944,7 @@ export default function DoctorPatients() {
                         color="error"
                         disabled={deletingTemplate}
                     >
-                        {deletingTemplate ? "..." : (t("delete") || "O'chirish")}
+                        {deletingTemplate ? '...' : (t('delete') || 'Ўчириш')}
                     </Button>
                 </DialogActions>
             </Dialog>

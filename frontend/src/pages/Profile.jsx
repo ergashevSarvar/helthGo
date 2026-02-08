@@ -38,7 +38,7 @@ export default function Profile() {
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();
-    
+
     // Helper function to convert hex to rgba
     const hexToRgba = (hex, alpha) => {
         if (!hex || typeof hex !== 'string') {
@@ -68,6 +68,7 @@ export default function Profile() {
         description: '',
         passwordOpen: '',
         passwordConfirm: '',
+        birthDate: '',
     });
     const [photoPreview, setPhotoPreview] = useState(null);
     const [photoFile, setPhotoFile] = useState(null);
@@ -75,7 +76,7 @@ export default function Profile() {
     useEffect(() => {
         // Set favicon
         setFavicon('/logo_main.png');
-        
+
         fetchUserData();
     }, []);
 
@@ -90,10 +91,10 @@ export default function Profile() {
             if (storedUserData) {
                 const user = JSON.parse(storedUserData);
                 setUserData(user);
-                
+
                 // Fetch full user data from API
                 const response = await api.post('/api/user/userById', { userId: user.id });
-                
+
                 if (response.data.resultCode === 0) {
                     const fullUserData = response.data.data;
                     console.log('Full user data received:', fullUserData);
@@ -114,6 +115,13 @@ export default function Profile() {
                         description: fullUserData.description || '',
                         passwordOpen: '',
                         passwordConfirm: '',
+                        birthDate: fullUserData.birthDate ? (() => {
+                            if (fullUserData.birthDate.match(/^\d{2}\.\d{2}\.\d{4}$/)) {
+                                const [d, m, y] = fullUserData.birthDate.split('.');
+                                return `${y}-${m}-${d}`;
+                            }
+                            return fullUserData.birthDate;
+                        })() : '',
                     });
                     // Set photo preview if photo exists
                     if (fullUserData.photo && fullUserData.photo.trim() !== '') {
@@ -140,12 +148,12 @@ export default function Profile() {
                         setPhotoPreview(null);
                     }
                 } else {
-                    toast.error(response.data.resultNote || 'Ma\'lumotlarni yuklashda xatolik');
+                    toast.error(response.data.resultNote || t('error_loading_data'));
                 }
             }
         } catch (error) {
             console.error('Error fetching user data:', error);
-            toast.error('Ma\'lumotlarni yuklashda xatolik');
+            toast.error(t('error_loading_data'));
         } finally {
             setLoading(false);
         }
@@ -172,12 +180,12 @@ export default function Profile() {
         if (file) {
             // Validate file type
             if (!file.type.startsWith('image/')) {
-                toast.error('Faqat rasm fayllari qabul qilinadi');
+                toast.error(t('only_image_files_accepted'));
                 return;
             }
             // Validate file size (5MB)
             if (file.size > 5 * 1024 * 1024) {
-                toast.error('Fayl hajmi 5MB dan katta bo\'lmasligi kerak');
+                toast.error(t('file_size_error_5mb'));
                 return;
             }
             setPhotoFile(file);
@@ -195,24 +203,24 @@ export default function Profile() {
             // If either field has a value, both must be filled and match
             if (formData.passwordOpen || formData.passwordConfirm) {
                 if (!formData.passwordOpen || formData.passwordOpen.trim() === '') {
-                    toast.error('Parol kiritilishi shart');
+                    toast.error(t('password_required'));
                     return;
                 }
                 if (!formData.passwordConfirm || formData.passwordConfirm.trim() === '') {
-                    toast.error('Parolni tasdiqlash kiritilishi shart');
+                    toast.error(t('password_confirm_required'));
                     return;
                 }
                 if (formData.passwordOpen !== formData.passwordConfirm) {
-                    toast.error('Parollar mos kelmaydi');
+                    toast.error(t('passwords_do_not_match'));
                     return;
                 }
                 // Validate password length (minimum 4 characters)
                 if (formData.passwordOpen.trim().length < 4) {
-                    toast.error('Parol kamida 4 belgidan iborat bo\'lishi kerak');
+                    toast.error(t('password_min_length_error'));
                     return;
                 }
             }
-            
+
             // Clean user data - only include fields that exist in User entity
             const updatedUser = {
                 id: userData?.id || null,
@@ -228,10 +236,11 @@ export default function Profile() {
                 pinfl: formData.pinfl || '',
                 userType: formData.userType || userData?.userType || '',
                 description: formData.description || '',
+                birthDate: formData.birthDate || '',
             };
-            
+
             // Only include password if both passwords match and are not empty
-            if (formData.passwordOpen && formData.passwordOpen.trim() !== '' && 
+            if (formData.passwordOpen && formData.passwordOpen.trim() !== '' &&
                 formData.passwordConfirm && formData.passwordConfirm.trim() !== '' &&
                 formData.passwordOpen === formData.passwordConfirm) {
                 updatedUser.password = formData.passwordOpen;
@@ -240,28 +249,28 @@ export default function Profile() {
                 // Keep existing passwordOpen if not changing
                 updatedUser.passwordOpen = userData.passwordOpen;
             }
-            
+
             // Remove undefined values to avoid sending unnecessary data (but keep null for id)
             Object.keys(updatedUser).forEach(key => {
                 if (updatedUser[key] === undefined) {
                     delete updatedUser[key];
                 }
             });
-            
+
             // Create FormData
             const formDataToSend = new FormData();
             formDataToSend.append('user', JSON.stringify(updatedUser));
-            
+
             if (photoFile) {
                 formDataToSend.append('photo', photoFile);
             }
-            
+
             const response = await api.post('/api/user/saveUser', formDataToSend, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
                 },
             });
-            
+
             if (response.data.resultCode === 0) {
                 const savedUser = response.data.data;
                 setUserData(savedUser);
@@ -274,8 +283,8 @@ export default function Profile() {
                     passwordOpen: '',
                     passwordConfirm: '',
                 }));
-                toast.success(response.data.resultNote || 'Ma\'lumotlar muvaffaqiyatli saqlandi!');
-                
+                toast.success(response.data.resultNote || t('save_success'));
+
                 // Update photo preview if photo was saved
                 if (savedUser.photo && savedUser.photo.trim() !== '') {
                     // Photo comes as base64 string from backend
@@ -294,11 +303,11 @@ export default function Profile() {
                     setPhotoPreview(null);
                 }
             } else {
-                toast.error(response.data.resultNote || 'Saqlashda xatolik yuz berdi');
+                toast.error(response.data.resultNote || t('save_error'));
             }
         } catch (error) {
             console.error('Error saving user data:', error);
-            toast.error(error.response?.data?.resultNote || 'Saqlashda xatolik yuz berdi');
+            toast.error(error.response?.data?.resultNote || t('save_error'));
         }
     };
 
@@ -319,6 +328,13 @@ export default function Profile() {
             description: userData?.description || '',
             passwordOpen: '',
             passwordConfirm: '',
+            birthDate: userData?.birthDate ? (() => {
+                if (userData.birthDate.match(/^\d{2}\.\d{2}\.\d{4}$/)) {
+                    const [d, m, y] = userData.birthDate.split('.');
+                    return `${y}-${m}-${d}`;
+                }
+                return userData.birthDate;
+            })() : '',
         });
         setPhotoFile(null);
         if (userData?.photo && userData.photo.trim() !== '') {
@@ -372,7 +388,7 @@ export default function Profile() {
                 activeItem={activeItem}
                 onMenuItemClick={handleMenuItemClick}
             >
-                <Box sx={{ 
+                <Box sx={{
                     flex: 1,
                     display: 'flex',
                     flexDirection: 'column',
@@ -479,7 +495,7 @@ export default function Profile() {
                                         },
                                     }}
                                 >
-                                    Tahrirlash
+                                    {t('edit')}
                                 </Button>
                             ) : (
                                 <Box sx={{ display: 'flex', gap: 2 }}>
@@ -498,7 +514,7 @@ export default function Profile() {
                                             },
                                         }}
                                     >
-                                        Bekor qilish
+                                        {t('cancel')}
                                     </Button>
                                     <Button
                                         variant="contained"
@@ -516,7 +532,7 @@ export default function Profile() {
                                             },
                                         }}
                                     >
-                                        Saqlash
+                                        {t('save')}
                                     </Button>
                                 </Box>
                             )}
@@ -537,7 +553,7 @@ export default function Profile() {
                         }}
                     >
                         <Typography variant="h5" fontWeight="bold" sx={{ color: 'text.primary', mb: 4 }}>
-                            Shaxsiy Ma'lumotlar
+                            {t('personal_information')}
                         </Typography>
 
                         <Grid container spacing={3}>
@@ -545,7 +561,7 @@ export default function Profile() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label="Login"
+                                    label={t('login_label')}
                                     name="login"
                                     value={formData.login}
                                     onChange={handleInputChange}
@@ -583,7 +599,7 @@ export default function Profile() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label="Ism"
+                                    label={t('firstname_label')}
                                     name="firstname"
                                     value={formData.firstname}
                                     onChange={handleInputChange}
@@ -621,7 +637,7 @@ export default function Profile() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label="Familiya"
+                                    label={t('lastname_label')}
                                     name="lastname"
                                     value={formData.lastname}
                                     onChange={handleInputChange}
@@ -659,7 +675,7 @@ export default function Profile() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label="Otasining ismi"
+                                    label={t('middlename_label')}
                                     name="middlename"
                                     value={formData.middlename}
                                     onChange={handleInputChange}
@@ -697,7 +713,7 @@ export default function Profile() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label="Email"
+                                    label={t('email_label')}
                                     name="email"
                                     type="email"
                                     value={formData.email}
@@ -736,7 +752,7 @@ export default function Profile() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label="Telefon"
+                                    label={t('phone_label')}
                                     name="phone"
                                     value={formData.phone}
                                     onChange={handleInputChange}
@@ -771,17 +787,55 @@ export default function Profile() {
                             </Grid>
 
                             {/* Address */}
-                            <Grid item xs={12}>
+                            <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label="Manzil"
+                                    label={t('address_label')}
                                     name="address"
                                     value={formData.address}
                                     onChange={handleInputChange}
                                     disabled={!editMode}
                                     variant="outlined"
-                                    multiline
-                                    rows={3}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                            borderRadius: '12px',
+                                            transition: 'all 0.3s ease',
+                                            '&:hover': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            },
+                                            '&.Mui-focused': {
+                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                    borderWidth: '2px',
+                                                },
+                                            },
+                                        },
+                                        '& .MuiInputLabel-root': {
+                                            '&.Mui-focused': {
+                                                color: theme.colors.primary,
+                                            },
+                                        },
+                                    }}
+                                />
+                            </Grid>
+
+                            {/* Birth Date */}
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    fullWidth
+                                    label={t('tg_profile_birth_date') || "Tu'gilgan sana"}
+                                    name="birthDate"
+                                    type="date"
+                                    value={formData.birthDate || ''}
+                                    onChange={handleInputChange}
+                                    disabled={!editMode}
+                                    InputLabelProps={{ shrink: true }}
+                                    variant="outlined"
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -813,12 +867,12 @@ export default function Profile() {
                             {/* Gender */}
                             <Grid item xs={12} sm={6}>
                                 <FormControl fullWidth disabled={!editMode}>
-                                    <InputLabel>Jins</InputLabel>
+                                    <InputLabel>{t('gender_label')}</InputLabel>
                                     <Select
                                         name="gender"
                                         value={formData.gender}
                                         onChange={handleSelectChange}
-                                        label="Jins"
+                                        label={t('gender_label')}
                                         sx={{
                                             backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
                                             borderRadius: '12px',
@@ -838,8 +892,8 @@ export default function Profile() {
                                             },
                                         }}
                                     >
-                                        <MenuItem value="male">Erkak</MenuItem>
-                                        <MenuItem value="female">Ayol</MenuItem>
+                                        <MenuItem value="male">{t('male')}</MenuItem>
+                                        <MenuItem value="female">{t('female')}</MenuItem>
                                     </Select>
                                 </FormControl>
                             </Grid>
@@ -848,7 +902,7 @@ export default function Profile() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label="Foydalanuvchi turi"
+                                    label={t('user_type_label')}
                                     name="userType"
                                     value={formData.userType}
                                     onChange={handleInputChange}
@@ -886,7 +940,7 @@ export default function Profile() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label="Passport raqami"
+                                    label={t('passport_label')}
                                     name="passport_no"
                                     value={formData.passport_no}
                                     onChange={handleInputChange}
@@ -924,7 +978,7 @@ export default function Profile() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label="PINFL"
+                                    label={t('pinfl_label')}
                                     name="pinfl"
                                     value={formData.pinfl}
                                     onChange={handleInputChange}
@@ -962,7 +1016,7 @@ export default function Profile() {
                             <Grid item xs={12}>
                                 <TextField
                                     fullWidth
-                                    label="Tavsif"
+                                    label={t('description_label')}
                                     name="description"
                                     value={formData.description}
                                     onChange={handleInputChange}
@@ -1004,7 +1058,7 @@ export default function Profile() {
                                     <Grid item xs={12} sm={6}>
                                         <TextField
                                             fullWidth
-                                            label="Yangi parol"
+                                            label={t('new_password')}
                                             name="passwordOpen"
                                             type="password"
                                             value={formData.passwordOpen}
@@ -1040,7 +1094,7 @@ export default function Profile() {
                                     <Grid item xs={12} sm={6}>
                                         <TextField
                                             fullWidth
-                                            label="Parolni tasdiqlash"
+                                            label={t('confirm_password')}
                                             name="passwordConfirm"
                                             type="password"
                                             value={formData.passwordConfirm}

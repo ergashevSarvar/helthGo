@@ -106,56 +106,7 @@ const FilterIcon = styled(Box)({
 // ---------------------------------------------
 // TEXT COPY
 // ---------------------------------------------
-const bookingCopy = {
-  uz: {
-    header: "Жой банд қилиш",
-    topCategory: "Юқори тоифа",
-    category: "Категория",
-    lowCategory: "Xizmat turi",
-    searchPlaceholder: "Шифокор Ф.И.Ш орқали қидириш",
-    emptyState: "Шифокор топилмади",
-    pickDay: "Кунни танланг",
-    timesLabel: "Мавжуд вақтлар",
-    bookingLabel: "Брон:",
-    availableCount: "Bo'sh vaqtlar:",
-    noSlots: "Vaqt topilmadi",
-    selectDoctorHint: "Shifokorni tanlang",
-    selectTimeHint: "Bu shifokor uchun vaqtlar yo'q",
-    selectServiceTypeHint: "Xizmat turini belgilang",
-    selectServiceAndDoctorHint: "Avval xizmat turi va shifokorni tanlang",
-    resultsTitle: "Natijalar",
-    button: "Брон қилиш",
-    months: [
-      "Январ", "Феврал", "Март", "Апрел", "Май", "Июн",
-      "Июл", "Август", "Сентябр", "Октябр", "Ноябр", "Декабр"
-    ],
-    days: ["Як", "Ду", "Се", "Чо", "Пай", "Жу", "Ша"],
-  },
-  ru: {
-    header: "Бронирование визита",
-    topCategory: "Верхняя категория",
-    category: "Категория",
-    lowCategory: "Тип услуги",
-    searchPlaceholder: "Поиск врача по Ф.И.О.",
-    emptyState: "Врач не найден",
-    pickDay: "Выберите день",
-    timesLabel: "Доступное время",
-    bookingLabel: "Бронь:",
-    availableCount: "Свободные слоты:",
-    noSlots: "Нет свободных времен",
-    selectDoctorHint: "Выберите врача, чтобы увидеть время",
-    selectTimeHint: "Для этого врача нет свободных времен",
-    selectServiceTypeHint: "Укажите тип услуги",
-    selectServiceAndDoctorHint: "Сначала укажите тип услуги и выберите врача",
-    resultsTitle: "Результаты",
-    button: "Записаться",
-    months: [
-      "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-      "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
-    ],
-    days: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
-  },
-};
+
 
 // ---------------------------------------------
 // HELPERS
@@ -189,8 +140,7 @@ const sanitizeDates = (list = []) => {
   return [];
 };
 
-const generateDays = (lang, datesList = null, cnt = 5) => {
-  const config = bookingCopy[lang] || bookingCopy.uz;
+const generateDays = (t, datesList = null, cnt = 5) => {
   const today = new Date();
   const fallbackDates = Array.from({ length: cnt }).map((_, i) => {
     const d = new Date(today);
@@ -199,6 +149,8 @@ const generateDays = (lang, datesList = null, cnt = 5) => {
   });
 
   const source = Array.isArray(datesList) && datesList.length ? datesList : fallbackDates;
+  const daysArr = t('tg_booking_days', { returnObjects: true });
+  const monthsArr = t('tg_booking_months', { returnObjects: true });
 
   return source
     .map((dateString) => {
@@ -207,8 +159,8 @@ const generateDays = (lang, datesList = null, cnt = 5) => {
       return {
         value: dateString,
         label: d.getDate(),
-        weekday: config.days[d.getDay()],
-        month: config.months[d.getMonth()],
+        weekday: daysArr[d.getDay()],
+        month: monthsArr[d.getMonth()],
       };
     })
     .filter(Boolean);
@@ -234,7 +186,6 @@ export default function TelegramBooking() {
   const location = useLocation();
   const { t, i18n } = useTranslation();
   const activeLang = getTelegramLang(i18n.language);
-  const copy = bookingCopy[activeLang];
 
   useSwipeNavigation();
   useTelegramBackButton(() => navigate(-1), [navigate]);
@@ -245,12 +196,12 @@ export default function TelegramBooking() {
   const [availableTimesFromApi, setAvailableTimesFromApi] = useState([]);
 
   const days = useMemo(
-    () => generateDays(activeLang, availableDates, 5),
-    [activeLang, availableDates]
+    () => generateDays(t, availableDates, 5),
+    [t, availableDates]
   );
 
   const [selectedDate, setSelectedDate] = useState(() => {
-    const initialDays = generateDays(activeLang, [], 5);
+    const initialDays = generateDays(t, [], 5);
     return initialDays[0]?.value || "";
   });
   const [selectedTime, setSelectedTime] = useState("");
@@ -390,14 +341,9 @@ export default function TelegramBooking() {
 
   const doctorsLoading = isSearchActive && !lockedDoctor ? searchLoading : slotsLoading;
 
+
   const getDoctorCode = (doctor) =>
     doctor?.id ? doctor.id.slice(0, 6).toUpperCase() : "-";
-
-  const getDoctorRange = (doctor) => {
-    const times = (doctor?.availableTimes || []).slice().sort();
-    if (!times.length) return copy.noSlots;
-    return `${times[0]} - ${times[times.length - 1]}`;
-  };
 
   const displayedDoctors = filteredDoctors;
   const showEmptyState = !doctorsLoading && displayedDoctors.length === 0;
@@ -993,7 +939,7 @@ export default function TelegramBooking() {
             <ArrowBackIosNewRoundedIcon />
           </IconButton>
           <Typography fontWeight={800} fontSize="1.15rem" sx={{ color: "#2563eb" }}>
-            {copy.header}
+            {t('tg_booking_header')}
           </Typography>
         </Stack>
         <TelegramLanguageToggle />
@@ -1030,7 +976,7 @@ export default function TelegramBooking() {
                   <TextField
                     {...params}
                     variant="standard"
-                    placeholder={t("telegram_booking_service_type") || copy.lowCategory}
+                    placeholder={t("telegram_booking_service_type") || t('tg_booking_low_category')}
                     InputProps={{ ...params.InputProps, disableUnderline: true }}
                   />
                 )}
@@ -1061,7 +1007,7 @@ export default function TelegramBooking() {
               <InputBase
                 fullWidth
                 readOnly
-                placeholder={copy.searchPlaceholder}
+                placeholder={t('tg_booking_search_placeholder')}
                 value={search}
                 sx={{ fontWeight: 600, color: "#1f2937", cursor: lockedDoctor ? "default" : "pointer" }}
                 endAdornment={
@@ -1140,7 +1086,7 @@ export default function TelegramBooking() {
         >
           <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ p: 2, borderBottom: "1px solid #e2e8f0" }}>
             <Typography fontWeight={800} fontSize="1.1rem">
-              {copy.selectDoctorHint}
+              {t('tg_booking_select_doctor_hint')}
             </Typography>
             <IconButton size="small" onClick={() => setDoctorModalOpen(false)}>
               <CloseRoundedIcon />
@@ -1151,7 +1097,7 @@ export default function TelegramBooking() {
               <SearchIcon sx={{ color: "#94a3b8", mr: 1 }} />
               <InputBase
                 fullWidth
-                placeholder={copy.searchPlaceholder}
+                placeholder={t('tg_booking_search_placeholder')}
                 value={modalSearch}
                 onChange={(e) => setModalSearch(e.target.value)}
                 sx={{ fontSize: "1rem", fontWeight: 500 }}
@@ -1165,7 +1111,7 @@ export default function TelegramBooking() {
               </Stack>
             ) : filteredModalDoctors.length === 0 ? (
               <Typography textAlign="center" color="#64748b" py={4}>
-                {copy.emptyState}
+                {t('tg_booking_empty_state')}
               </Typography>
             ) : (
               <Stack spacing={1.5}>
@@ -1233,7 +1179,7 @@ export default function TelegramBooking() {
         <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
           <Box>
             <Typography fontWeight={800} fontSize="1.15rem">
-              {copy.pickDay}
+              {t('tg_booking_pick_day')}
             </Typography>
           </Box>
           <Chip
@@ -1295,20 +1241,18 @@ export default function TelegramBooking() {
               fontWeight={700}
               sx={{ lineHeight: 1.4 }}
             >
-              {copy.selectServiceAndDoctorHint}
+              {t('tg_booking_select_service_and_doctor_hint')}
             </Typography>
           </Box>
         ) : (
           <>
             <Typography fontWeight={800} fontSize="1rem" sx={{ mt: 3, mb: 1 }}>
-              {copy.timesLabel}
+              {t('tg_booking_times_label')}
             </Typography>
 
             {/* ESA-777: faqatgina cacc445a-a1dc-4651-9002-fed7c0ccb6dd va e97a7484-5814-46d0-898f-d22b705a9969 doctor_id uchun vaqtlar chiqsin */}
             {displayedTimeOptions.length === 0 || !['cacc445a-a1dc-4651-9002-fed7c0ccb6dd', 'e97a7484-5814-46d0-898f-d22b705a9969'].includes(selectedDoctor?.id || lockedDoctor?.id) ? (
-              <Typography color="#1d4ed8" fontSize="0.95rem">
-                VAQT TOPILMADI
-              </Typography>
+              <Typography color="#1d4ed8" fontSize="0.95rem">{t('tg_booking_no_time_found')}</Typography>
             ) : (
               <Box
                 sx={{
@@ -1374,12 +1318,12 @@ export default function TelegramBooking() {
               try {
                 userData = JSON.parse(localStorage.getItem("userData"));
               } catch (e) {
-                alert("User ma’lumot noto‘g‘ri!");
+                alert(t('tg_booking_user_error'));
                 return;
               }
 
               if (!userData?.id) {
-                alert("User aniqlanmadi! Qayta login qiling.");
+                alert(t('tg_booking_login_error'));
                 return;
               }
 
@@ -1413,9 +1357,7 @@ export default function TelegramBooking() {
 
               // Hali ham kerakli ID lar yo'q bo'lsa, foydalanuvchiga xabar beramiz
               if (!effectiveLowId || !effectiveTopId || !effectiveCatId) {
-                alert(
-                  "Xizmat kategoriyasi aniqlanmadi. Iltimos yuqori/katеgoriya/қуйи kategoriya ni to'liq tanlang."
-                );
+                alert(t('tg_booking_category_error'));
                 return;
               }
 
@@ -1473,11 +1415,11 @@ export default function TelegramBooking() {
                   });
 
                 } else {
-                  alert("Xatolik: " + (res.data?.resultNote || "Bron saqlanmadi"));
+                  alert(t('tg_booking_error_prefix') + (res.data?.resultNote || t('tg_booking_save_error')));
                 }
               } catch (e) {
                 console.error(e);
-                alert("Server xatosi!");
+                alert(t('tg_booking_server_error'));
               }
             }}
 
@@ -1492,10 +1434,10 @@ export default function TelegramBooking() {
               boxShadow: "0 18px 36px rgba(37,99,235,0.40)",
             }}
           >
-            {copy.button}
+            {t('tg_booking_button')}
           </Button>
         )}
       </Box>
-    </Page>
+    </Page >
   );
 }

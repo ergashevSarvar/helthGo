@@ -1631,7 +1631,7 @@ export default function Doctors() {
         },
         {
             field: 'fullName',
-            headerName: 'F.I.Sh',
+            headerName: t('full_name_header'),
             flex: 1.5,
             minWidth: 200,
             valueGetter: (params) => {
@@ -1708,7 +1708,7 @@ export default function Doctors() {
                             color: summary.total > 0 ? 'primary.main' : 'text.secondary'
                         }}
                     >
-                        {summary.total.toLocaleString('uz-UZ')} so'm
+                        {summary.total.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ')} {t('currency_sum')}
                     </Typography>
                 );
             },
@@ -1729,7 +1729,7 @@ export default function Doctors() {
                 }
                 return (
                     <Chip
-                        label={`${summary.cash.toLocaleString('uz-UZ')} so'm`}
+                        label={`${summary.cash.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ')} ${t('currency_sum')}`}
                         size="small"
                         sx={{
                             backgroundColor: summary.cash > 0
@@ -1759,7 +1759,7 @@ export default function Doctors() {
                 }
                 return (
                     <Chip
-                        label={`${summary.electronic.toLocaleString('uz-UZ')} so'm`}
+                        label={`${summary.electronic.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ')} ${t('currency_sum')}`}
                         size="small"
                         sx={{
                             backgroundColor: summary.electronic > 0
@@ -1899,7 +1899,7 @@ export default function Doctors() {
                 if (!isNaN(yearStarted) && yearStarted > 1900 && yearStarted <= new Date().getFullYear()) {
                     const currentYear = new Date().getFullYear();
                     const yearsOfExperience = currentYear - yearStarted;
-                    return `${yearsOfExperience} yil`;
+                    return t('work_experience_years', { years: yearsOfExperience });
                 }
 
                 return experience;
@@ -2458,19 +2458,19 @@ export default function Doctors() {
                                 }}
                                 localeText={{
                                     // Pagination
-                                    footerRowSelected: (count) => `${count} ta tanlangan`,
-                                    footerTotalRows: 'Jami qatorlar:',
+                                    footerRowSelected: (count) => t('datagrid_rows_selected', { count }),
+                                    footerTotalRows: t('datagrid_total_rows'),
                                     // No results
                                     noRowsLabel: activeTab === 'doctors'
                                         ? (selectedSpeciality === 'all' ? t('no_doctors_empty') : t('no_doctors_filtered'))
-                                        : t('no_registrars_empty') || 'Registratorlar topilmadi',
+                                        : t('no_registrars_empty'),
                                     // Error
-                                    errorOverlayDefaultLabel: 'Xatolik yuz berdi',
+                                    errorOverlayDefaultLabel: t('error_occurred'),
                                     // Pagination
                                     MuiTablePagination: {
-                                        labelRowsPerPage: 'Sahifada:',
+                                        labelRowsPerPage: t('datagrid_rows_per_page'),
                                         labelDisplayedRows: ({ from, to, count }) =>
-                                            `${from}–${to} / ${count !== -1 ? count : `${to} dan ko'p`}`,
+                                            `${from}–${to} / ${count !== -1 ? count : `${to} +`}`,
                                     },
                                 }}
                                 slots={{
@@ -2532,7 +2532,7 @@ export default function Doctors() {
                     color: 'text.primary',
                     borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
-                    {dialogMode === 'create' ? (activeTab === 'registrars' ? t('add_registrar') || 'Registrator qo\'shish' : t('add_doctor')) : (activeTab === 'registrars' ? t('edit_registrar') || 'Registrator tahrirlash' : t('edit_doctor'))}
+                    {dialogMode === 'create' ? (activeTab === 'registrars' ? t('add_registrar') : t('add_doctor')) : (activeTab === 'registrars' ? t('edit_registrar') : t('edit_doctor'))}
                 </DialogTitle>
 
                 <DialogContent sx={{
@@ -2616,17 +2616,17 @@ export default function Doctors() {
                                                         },
                                                     }}
                                                 >
-                                                    <InputLabel>{t('user_role') || 'Foydalanuvchi ro‘lini tanlang'}</InputLabel>
+                                                    <InputLabel>{t('select_user_role')}</InputLabel>
                                                     <Select
                                                         name="userType"
                                                         value={formData.userType}
                                                         onChange={handleInputChange}
                                                         label={t('user_role') || 'Foydalanuvchi ro‘lini tanlang'}
                                                     >
-                                                        <MenuItem value="doctor">{t('role_doctor') || 'Доктор'}</MenuItem>
-                                                        <MenuItem value="nurse">{t('role_nurse') || 'Ҳамшира'}</MenuItem>
-                                                        <MenuItem value="registrar">{t('role_registrar') || 'Регистратор'}</MenuItem>
-                                                        <MenuItem value="admin">{t('role_admin') || 'Админ'}</MenuItem>
+                                                        <MenuItem value="doctor">{t('role_doctor')}</MenuItem>
+                                                        <MenuItem value="nurse">{t('role_nurse')}</MenuItem>
+                                                        <MenuItem value="registrar">{t('role_registrar')}</MenuItem>
+                                                        <MenuItem value="admin">{t('role_admin')}</MenuItem>
                                                     </Select>
                                                 </FormControl>
                                             </Box>
@@ -2753,7 +2753,7 @@ export default function Doctors() {
                                                                 }}
                                                             />
                                                         )}
-                                                        noOptionsText={t('no_options') || 'Hech narsa topilmadi'}
+                                                        noOptionsText={t('no_options')}
                                                         sx={{
                                                             '& .MuiAutocomplete-popupIndicator': {
                                                                 color: theme.colors.primary,
@@ -2819,7 +2819,7 @@ export default function Doctors() {
                                                         >
                                                             <MenuItem value="online">Online</MenuItem>
                                                             <MenuItem value="offline">Offline</MenuItem>
-                                                            <MenuItem value="hybrid">{i18n.language === 'ru' ? 'Смешанный' : 'Aralash'}</MenuItem>
+                                                            <MenuItem value="hybrid">{t('doctor_type_mixed')}</MenuItem>
                                                         </Select>
                                                     </FormControl>
                                                 )}
@@ -2843,7 +2843,7 @@ export default function Doctors() {
                                                         if (!isNaN(yearStarted) && yearStarted > 1900 && yearStarted <= new Date().getFullYear()) {
                                                             const currentYear = new Date().getFullYear();
                                                             const yearsOfExperience = currentYear - yearStarted;
-                                                            return `${yearsOfExperience} yil (${yearStarted} yildan boshlab)`;
+                                                            return t('work_experience_format', { years: yearsOfExperience, start: yearStarted });
                                                         }
 
                                                         return experience;
@@ -2867,7 +2867,7 @@ export default function Doctors() {
                                                     value={formData.experience}
                                                     onChange={handleInputChange}
 
-                                                    placeholder="Masalan: 2010"
+                                                    placeholder={t('example_year')}
                                                     type="number"
                                                     inputProps={{ min: 1950, max: new Date().getFullYear() }}
                                                     helperText={formData.experience && !isNaN(parseInt(formData.experience)) && parseInt(formData.experience) > 1900 && parseInt(formData.experience) <= new Date().getFullYear()
@@ -2976,13 +2976,13 @@ export default function Doctors() {
                                                     },
                                                 },
                                             }}>
-                                                <InputLabel>{t('select_room') || 'Ҳонани танланг'}</InputLabel>
+                                                <InputLabel>{t('select_room')}</InputLabel>
                                                 <Select
                                                     name="room"
                                                     value={formData.room || ''}
                                                     onChange={handleInputChange}
 
-                                                    label={t('select_room') || 'Ҳонани танланг'}
+                                                    label={t('select_room')}
                                                 >
                                                     {rooms.map((room) => (
                                                         <MenuItem key={room.id} value={room.roomNumber}>
@@ -3731,17 +3731,14 @@ export default function Doctors() {
                             <DeleteIcon sx={{ fontSize: 28 }} />
                         </Box>
                         <Typography variant="h6" fontWeight="bold">
-                            {i18n.language === 'ru' ? 'Подтверждение удаления' : 'O\'chirishni tasdiqlash'}
+                            {t('confirm_delete_title')}
                         </Typography>
                     </Box>
                 </DialogTitle>
 
                 <DialogContent sx={{ pt: 3, pb: 2 }}>
                     <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
-                        {i18n.language === 'ru'
-                            ? (activeTab === 'registrars' ? 'Вы уверены, что хотите удалить регистратора?' : 'Вы уверены, что хотите удалить врача?')
-                            : (activeTab === 'registrars' ? 'Registratorni o\'chirishni xohlaysizmi?' : 'Shifokorni o\'chirishni xohlaysizmi?')
-                        }
+                        {activeTab === 'registrars' ? t('delete_registrar_confirm') : t('delete_doctor_confirm')}
                     </Typography>
                     {doctorToDelete && (
                         <Box sx={{
@@ -3751,9 +3748,7 @@ export default function Doctors() {
                             border: '1px solid rgba(255, 107, 107, 0.2)'
                         }}>
                             <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1, color: 'error.main' }}>
-                                {i18n.language === 'ru'
-                                    ? (activeTab === 'registrars' ? 'Регистратор:' : 'Врач:')
-                                    : (activeTab === 'registrars' ? 'Registrator:' : 'Shifokor:')}
+                                {activeTab === 'registrars' ? t('label_registrar') : t('label_doctor')}:
                             </Typography>
                             <Typography variant="body1" sx={{ color: 'text.primary' }}>
                                 {[doctorToDelete.lastname, doctorToDelete.firstname, doctorToDelete.middlename]
@@ -3762,16 +3757,13 @@ export default function Doctors() {
                             </Typography>
                             {doctorToDelete.speciality && (
                                 <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
-                                    {i18n.language === 'ru' ? 'Специальность:' : 'Mutaxassislik:'} {getDoctorTypeName(doctorToDelete.speciality, doctorToDelete.description)}
+                                    {t('specialization_label_short')}: {getDoctorTypeName(doctorToDelete.speciality, doctorToDelete.description)}
                                 </Typography>
                             )}
                         </Box>
                     )}
                     <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary', fontStyle: 'italic' }}>
-                        {i18n.language === 'ru'
-                            ? 'Это действие нельзя отменить.'
-                            : 'Bu amalni bekor qilib bo\'lmaydi.'
-                        }
+                        {t('action_cannot_be_undone')}
                     </Typography>
                 </DialogContent>
 
@@ -3791,7 +3783,7 @@ export default function Doctors() {
                             }
                         }}
                     >
-                        {i18n.language === 'ru' ? 'Отмена' : 'Bekor qilish'}
+                        {t('cancel')}
                     </Button>
                     <Button
                         onClick={handleDeleteConfirm}
@@ -3810,7 +3802,7 @@ export default function Doctors() {
                         }}
                         startIcon={<DeleteIcon />}
                     >
-                        {i18n.language === 'ru' ? 'Удалить' : 'O\'chirish'}
+                        {t('delete')}
                     </Button>
                 </DialogActions>
             </Dialog >
@@ -3843,7 +3835,7 @@ export default function Doctors() {
                         <Typography variant="h6">{t('services')}</Typography>
                         <TextField
                             size="small"
-                            placeholder={i18n.language === 'ru' ? 'Поиск' : 'Qidiruv'}
+                            placeholder={t('search_placeholder')}
                             value={serviceSearchText}
                             onChange={(e) => setServiceSearchText(e.target.value)}
                             InputProps={{
@@ -4181,7 +4173,7 @@ export default function Doctors() {
                                     onChange={handleReportFormChange}
                                     disabled={reportDialogLoading}
                                     InputProps={{
-                                        endAdornment: <InputAdornment position="end">so'm</InputAdornment>,
+                                        endAdornment: <InputAdornment position="end">{t('currency_sum')}</InputAdornment>,
                                     }}
                                 />
                             </Grid>
@@ -4323,7 +4315,7 @@ export default function Doctors() {
                                                 width: 150,
                                                 renderCell: (params) => (
                                                     <Typography>
-                                                        {params.value ? `${params.value.toLocaleString('uz-UZ')} so'm` : '0 so\'m'}
+                                                        {params.value ? `${params.value.toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ')} ${t('currency_sum')}` : `0 ${t('currency_sum')}`}
                                                     </Typography>
                                                 ),
                                             },
@@ -4375,41 +4367,41 @@ export default function Doctors() {
                                         disableSelectionOnClick
                                         localeText={{
                                             noRowsLabel: t('no_rows'),
-                                            footerRowSelected: (count) => `${count} та қатор танланди`,
-                                            footerTotalRows: 'Жами қаторлар:',
-                                            footerPaginationRowsPerPage: t('rows_per_page'),
-                                            columnMenuLabel: 'Меню',
-                                            columnMenuShowColumns: 'Устунларни кўрсатиш',
-                                            columnMenuFilter: 'Филтр',
-                                            columnMenuHideColumn: 'Яшириш',
-                                            columnMenuUnsort: 'Сортни бекор қилиш',
-                                            columnMenuSortAsc: 'Ўсиш бўйича сортлаш',
-                                            columnMenuSortDesc: 'Камайиш бўйича сортлаш',
-                                            filterPanelAddFilter: 'Филтр қўшиш',
-                                            filterPanelDeleteIconLabel: 'Ўчириш',
-                                            filterPanelOperators: 'Операторлар',
-                                            filterOperatorContains: 'ўз ичига олади',
-                                            filterOperatorEquals: 'тенг',
-                                            filterOperatorStartsWith: 'билан бошланади',
-                                            filterOperatorEndsWith: 'билан тугайди',
-                                            filterOperatorIsEmpty: 'бўш',
-                                            filterOperatorIsNotEmpty: 'бўш эмас',
-                                            filterValuePlaceholder: 'Қиймат',
-                                            toolbarDensity: 'Зичлик',
-                                            toolbarDensityLabel: 'Зичлик',
-                                            toolbarDensityCompact: 'Ихчам',
-                                            toolbarDensityStandard: 'Стандарт',
-                                            toolbarDensityComfortable: 'Қулай',
-                                            toolbarColumns: 'Устунлар',
-                                            toolbarColumnsLabel: 'Устунларни танлаш',
-                                            toolbarFilters: 'Филтрлар',
-                                            toolbarFiltersLabel: 'Филтрларни кўрсатиш',
-                                            toolbarFiltersTooltipHide: 'Филтрларни яшириш',
-                                            toolbarFiltersTooltipShow: 'Филтрларни кўрсатиш',
-                                            toolbarExport: 'Экспорт',
-                                            toolbarExportLabel: 'Экспорт',
-                                            toolbarExportCSV: 'CSV юклаб олиш',
-                                            toolbarExportPrint: 'Босиб чиқариш'
+                                            footerRowSelected: (count) => t('datagrid_rows_selected', { count }),
+                                            footerTotalRows: t('datagrid_total_rows'),
+                                            footerPaginationRowsPerPage: t('datagrid_rows_per_page'),
+                                            columnMenuLabel: t('datagrid_menu_label'),
+                                            columnMenuShowColumns: t('datagrid_show_columns'),
+                                            columnMenuFilter: t('datagrid_filter'),
+                                            columnMenuHideColumn: t('datagrid_hide_column'),
+                                            columnMenuUnsort: t('datagrid_unsort'),
+                                            columnMenuSortAsc: t('datagrid_sort_asc'),
+                                            columnMenuSortDesc: t('datagrid_sort_desc'),
+                                            filterPanelAddFilter: t('datagrid_add_filter'),
+                                            filterPanelDeleteIconLabel: t('datagrid_delete_filter'),
+                                            filterPanelOperators: t('datagrid_operators'),
+                                            filterOperatorContains: t('datagrid_operator_contains'),
+                                            filterOperatorEquals: t('datagrid_operator_equals'),
+                                            filterOperatorStartsWith: t('datagrid_operator_startsWith'),
+                                            filterOperatorEndsWith: t('datagrid_operator_endsWith'),
+                                            filterOperatorIsEmpty: t('datagrid_operator_isEmpty'),
+                                            filterOperatorIsNotEmpty: t('datagrid_operator_isNotEmpty'),
+                                            filterValuePlaceholder: t('datagrid_filter_value'),
+                                            toolbarDensity: t('datagrid_density'),
+                                            toolbarDensityLabel: t('datagrid_density_label'),
+                                            toolbarDensityCompact: t('datagrid_density_compact'),
+                                            toolbarDensityStandard: t('datagrid_density_standard'),
+                                            toolbarDensityComfortable: t('datagrid_density_comfortable'),
+                                            toolbarColumns: t('datagrid_columns'),
+                                            toolbarColumnsLabel: t('datagrid_columns_label'),
+                                            toolbarFilters: t('datagrid_filters'),
+                                            toolbarFiltersLabel: t('datagrid_filters_label'),
+                                            toolbarFiltersTooltipHide: t('datagrid_filters_hide'),
+                                            toolbarFiltersTooltipShow: t('datagrid_filters_show'),
+                                            toolbarExport: t('datagrid_export'),
+                                            toolbarExportLabel: t('datagrid_export_label'),
+                                            toolbarExportCSV: t('datagrid_export_csv'),
+                                            toolbarExportPrint: t('datagrid_export_print')
                                         }}
                                         sx={{
                                             '& .MuiDataGrid-cell': {
@@ -4442,7 +4434,7 @@ export default function Doctors() {
                                         <Paper sx={{ p: 2, textAlign: 'center', background: 'linear-gradient(135deg, #4C5BA7 0%, #3A4480 100%)', color: 'white' }}>
                                             <Typography variant="body2">{t('total_amount')}</Typography>
                                             <Typography variant="h6">
-                                                {filteredReports.reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
+                                                {filteredReports.reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ')} {t('currency_sum')}
                                             </Typography>
                                         </Paper>
                                     </Grid>
@@ -4450,7 +4442,7 @@ export default function Doctors() {
                                         <Paper sx={{ p: 2, textAlign: 'center', background: 'linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%)', color: 'white' }}>
                                             <Typography variant="body2">{t('cash_payments')}</Typography>
                                             <Typography variant="h6">
-                                                {filteredReports.filter(r => r.paidType === 'naqd').reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
+                                                {filteredReports.filter(r => r.paidType === 'naqd').reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ')} {t('currency_sum')}
                                             </Typography>
                                         </Paper>
                                     </Grid>
@@ -4458,7 +4450,7 @@ export default function Doctors() {
                                         <Paper sx={{ p: 2, textAlign: 'center', background: 'linear-gradient(135deg, #3498db 0%, #85c1e9 100%)', color: 'white' }}>
                                             <Typography variant="body2">{t('electronic_payments')}</Typography>
                                             <Typography variant="h6">
-                                                {filteredReports.filter(r => r.paidType === 'electron').reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString('uz-UZ')} so'm
+                                                {filteredReports.filter(r => r.paidType === 'electron').reduce((sum, report) => sum + (report.summa || 0), 0).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ')} {t('currency_sum')}
                                             </Typography>
                                         </Paper>
                                     </Grid>

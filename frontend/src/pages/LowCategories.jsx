@@ -574,62 +574,62 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }} align="center">№</TableCell>
+                                    }} align="center">{t('col_no') || '№'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }} align="center">ID</TableCell>
+                                    }} align="center">{t('col_id') || 'ID'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Nomi (UZ)</TableCell>
+                                    }}>{t('col_name_uz') || 'Номи (УЗ)'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Nomi (RU)</TableCell>
+                                    }}>{t('col_name_ru') || 'Номи (РУ)'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Yuqori kategoriya</TableCell>
+                                    }}>{t('col_top_category') || 'Юқори категория'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Kategoriya</TableCell>
+                                    }}>{t('col_category') || 'Категория'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Narx 1</TableCell>
+                                    }}>{t('col_price1') || 'Нарх 1'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Narx 2</TableCell>
+                                    }}>{t('col_price2') || 'Нарх 2'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>O'rtacha muolaja vaqti (daqiqa)</TableCell>
+                                    }}>{t('col_treat_time') || 'Ўртача муолажа вақти (дақиқа)'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Tanaffus vaqti (daqiqa)</TableCell>
+                                    }}>{t('col_break_time') || 'Танаффус вақти (дақиқа)'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }} align="center">Botda ko'rinishi</TableCell>
+                                    }} align="center">{t('col_show_in_bot') || 'Ботда кўриниши'}</TableCell>
                                     <TableCell sx={{
                                         fontWeight: 600,
                                         color: 'text.primary',
                                         borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                    }}>Amallar</TableCell>
+                                    }}>{t('col_actions') || 'Амаллар'}</TableCell>
                                 </TableRow>
                             </TableHead>
                             <TableBody>
@@ -854,7 +854,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                     color: 'text.primary',
                     borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
-                    {selectedCategory ? 'Quyi kategoriyani tahrirlash' : 'Yangi quyi kategoriya'}
+                    {selectedCategory ? (t('clf_modal_low_edit') || 'Қуйи категорияни таҳрирлаш') : (t('clf_modal_low_add') || 'Янги қуйи категория')}
                 </DialogTitle>
                 <DialogContent sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
@@ -863,7 +863,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                     <Stack spacing={3} sx={{ mt: 2 }}>
                         <TextField
                             fullWidth
-                            label="Nomi (UZ) *"
+                            label={`${t('col_name_uz') || 'Номи (УЗ)'} *`}
                             value={formData.nameUz}
                             onChange={(e) => {
                                 setFormData({ ...formData, nameUz: e.target.value });
@@ -902,7 +902,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                         />
                         <TextField
                             fullWidth
-                            label="Nomi (RU)"
+                            label={t('col_name_ru') || 'Номи (РУ)'}
                             value={formData.nameRu}
                             onChange={(e) => {
                                 setFormData({ ...formData, nameRu: e.target.value });
@@ -964,10 +964,10 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                     },
                                 },
                             }}>
-                                <InputLabel>Asosiy kategoriya</InputLabel>
+                                <InputLabel>{t('clf_main_category') || 'Асосий категория'}</InputLabel>
                                 <Select
                                     value={formData.categoryId}
-                                    label="Asosiy kategoriya"
+                                    label={t('clf_main_category') || 'Асосий категория'}
                                     onChange={(e) => {
                                         setFormData({ ...formData, categoryId: e.target.value });
                                         if (errors.categoryId) {
@@ -1012,10 +1012,10 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                     },
                                 },
                             }}>
-                                <InputLabel>Yuqori kategoriya</InputLabel>
+                                <InputLabel>{t('col_top_category') || 'Юқори категория'}</InputLabel>
                                 <Select
                                     value={formData.topCategoryId}
-                                    label="Yuqori kategoriya"
+                                    label={t('col_top_category') || 'Юқори категория'}
                                     onChange={(e) => {
                                         setFormData({ ...formData, topCategoryId: e.target.value });
                                         if (errors.topCategoryId) {
@@ -1039,7 +1039,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                         <Box sx={{ display: 'flex', gap: 2 }}>
                             <TextField
                                 fullWidth
-                                label="Narx 1 (UZS)"
+                                label={t('clf_price1_uzs') || 'Нарх 1 (УЗС)'}
                                 type="text"
                                 value={formData.price1}
                                 onChange={(e) => {
@@ -1082,7 +1082,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                             />
                             <TextField
                                 fullWidth
-                                label="Narx 2 (UZS)"
+                                label={t('clf_price2_uzs') || 'Нарх 2 (УЗС)'}
                                 type="text"
                                 value={formData.price2}
                                 onChange={(e) => {
@@ -1126,21 +1126,21 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                         </Box>
                         <FormControl>
                             <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                Botda ko'rinsinmi?
+                                {t('clf_show_in_bot_question') || 'Ботда кўринишини?'}
                             </Typography>
                             <RadioGroup
                                 row
                                 value={String(formData.show ?? 0)}
                                 onChange={(e) => setFormData({ ...formData, show: Number(e.target.value) })}
                             >
-                                <FormControlLabel value="1" control={<Radio />} label="Ha" />
-                                <FormControlLabel value="0" control={<Radio />} label="Yo'q" />
+                                <FormControlLabel value="1" control={<Radio />} label={t('clf_yes') || t('yes') || 'Ҳа'} />
+                                <FormControlLabel value="0" control={<Radio />} label={t('clf_no') || 'Йўқ'} />
                             </RadioGroup>
                         </FormControl>
                         <Box sx={{ display: 'flex', gap: 2 }}>
                             <TextField
                                 fullWidth
-                                label="O'rtacha muolaja vaqti (daqiqa)"
+                                label={t('col_treat_time') || 'Ўртача муолажа вақти (дақиқа)'}
                                 type="text"
                                 value={formData.treatTime}
                                 onChange={(e) => {
@@ -1154,7 +1154,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                     }
                                 }}
                                 error={!!errors.treatTime}
-                                helperText={errors.treatTime || "Muolaja uchun ketadigan o'rtacha vaqt"}
+                                helperText={errors.treatTime || (t('clf_treat_time_hint') || 'Муолажа учун кетадиган ўртача вақт')}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
                                         backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -1183,7 +1183,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                             />
                             <TextField
                                 fullWidth
-                                label="Tanaffus vaqti (daqiqa)"
+                                label={t('col_break_time') || 'Танаффус вақти (дақиқа)'}
                                 type="text"
                                 value={formData.breakTime}
                                 onChange={(e) => {
@@ -1197,7 +1197,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                     }
                                 }}
                                 error={!!errors.breakTime}
-                                helperText={errors.breakTime || "Keyingi bemor uchun tanaffus vaqti"}
+                                helperText={errors.breakTime || (t('clf_break_time_hint') || 'Кейинги бемор учун танаффус вақти')}
                                 sx={{
                                     '& .MuiOutlinedInput-root': {
                                         backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
@@ -1269,14 +1269,14 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                     color: 'text.primary',
                     borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
                 }}>
-                    O'chirishni tasdiqlash
+                    {t('clf_confirm_delete_title') || t('confirm_delete_title') || 'Ўчиришни тасдиқлаш'}
                 </DialogTitle>
                 <DialogContent sx={{
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                 }}>
                     <Typography>
-                        "{selectedCategory?.nameUz}" kategoriyasini o'chirishni xohlaysizmi?
+                        {t('clf_confirm_delete_category', { name: selectedCategory?.nameUz || '' }) || `«${selectedCategory?.nameUz || ''}» категориясини ўчиришни хоҳлайсизми?`}
                     </Typography>
                 </DialogContent>
                 <DialogActions sx={{
