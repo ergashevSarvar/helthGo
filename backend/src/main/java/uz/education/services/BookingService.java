@@ -667,7 +667,9 @@ public class BookingService {
     }
 
     /**
-     * Print bosilganda tartib raqam berish: faqat shu bron uchun max+1 beriladi. Bir kunda ishlatilgan raqam qayta ishlatilmaydi (o'chirilgan bronlar ham max ga kiritiladi).
+     * Print bosilganda tartib raqam berish: shu doctor+date dagi barcha bronlar start_time bo'yicha tartiblanib 1, 2, 3... beriladi.
+     * Online (book_type=TG, status_payment=1) 999 raqamli bronlar ham tartibda joy oladi — kelganda 4 va 5 kabi raqam oladi, jonli yangi bron 6 oladi.
+     * Tartib: start_time (LowCategory treat_time+break_time bo'yicha bir xil vaqtda tartib).
      */
     @CacheEvict(value = "timeSlots", allEntries = true)
     @Transactional
@@ -681,7 +683,6 @@ public class BookingService {
             return null;
         }
         Booking booking = bookingOpt.get();
-        // Agar allaqachon tartib raqam berilgan bo'lsa (0 va 999 dan boshqa), qaytaramiz
         Integer existing = booking.getOrderNumber();
         if (existing != null && existing != 0 && existing < 999) {
             return createEnhancedBookingResponse(booking);
@@ -700,12 +701,31 @@ public class BookingService {
                 .setParameter("k2", lockKey2)
                 .getSingleResult();
         java.time.LocalDate date = startTime.toLocalDate();
-        // Bir kunda ishlatilgan raqam qayta ishlatilmasin: o'chirilganlar ham hisobga olinadi, yangi bron max+1 oladi
-        Integer maxOrder = bookingRepository.findMaxOrderNumberForDoctorAndDateIncludingDeleted(doctorId, startOfDay, endOfDay);
-        int nextOrder = (maxOrder == null ? 0 : maxOrder) + 1;
-        booking.setOrderNumber(nextOrder);
-        booking.setOrderDate(date);
-        bookingRepository.save(booking);
+        bookingRepository.clearOrderNumberAndDateForDoctorAndDate(doctorId, startOfDay, endOfDay);
+        entityManager.flush();
+        entityManager.clear();
+        List<Booking> list = bookingRepository.findActiveByDoctorAndDate(doctorId, startOfDay, endOfDay);
+        list.sort(java.util.Comparator
+                .comparing(Booking::getStartTime, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
+                .thenComparing(b -> {
+                    int duration = 0;
+                    if (b.getLowCategoryId() != null) {
+                        Optional<LowCategory> lc = lowCategoryService.getLowCategoryById(b.getLowCategoryId());
+                        if (lc.isPresent()) {
+                            int t = lc.get().getTreatTime() != null ? lc.get().getTreatTime() : 0;
+                            int br = lc.get().getBreakTime() != null ? lc.get().getBreakTime() : 0;
+                            duration = t + br;
+                        }
+                    }
+                    return duration;
+                })
+                .thenComparing(Booking::getId, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())));
+        for (int i = 0; i < list.size(); i++) {
+            Booking b = list.get(i);
+            b.setOrderNumber(i + 1);
+            b.setOrderDate(date);
+            bookingRepository.save(b);
+        }
         entityManager.flush();
         publishBookingChange("BOOKING_UPDATED", bookingId);
         Booking updated = bookingRepository.findById(bookingId).orElse(booking);

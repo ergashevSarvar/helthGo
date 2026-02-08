@@ -3206,19 +3206,27 @@ export default function Bookings() {
                 headerName: t('booking_order'),
                 flex: 0.6,
                 minWidth: 80,
-                renderCell: (params) => (
-                    <Chip
-                        label={params.row.orderNumber != null ? params.row.orderNumber : 0}
-                        size="small"
-                        color={(params.row.orderNumber == null || params.row.orderNumber === 0) ? "default" : "primary"}
-                        variant={(params.row.orderNumber == null || params.row.orderNumber === 0) ? "outlined" : "filled"}
-                        sx={{ fontWeight: 'bold', cursor: 'default' }}
-                        onDoubleClick={(e) => {
-                            e.stopPropagation(); // Prevent row click
-                            handleEditOrderClick(params.row);
-                        }}
-                    />
-                ),
+                renderCell: (params) => {
+                    const orderNum = params.row.orderNumber != null ? params.row.orderNumber : 0;
+                    const isOnlinePlaceholder = orderNum === 999;
+                    return (
+                        <Chip
+                            label={orderNum}
+                            size="small"
+                            color={isOnlinePlaceholder ? undefined : (orderNum == null || orderNum === 0 ? "default" : "primary")}
+                            variant={(orderNum == null || orderNum === 0 || isOnlinePlaceholder) ? "filled" : "filled"}
+                            sx={{
+                                fontWeight: 'bold',
+                                cursor: 'default',
+                                ...(isOnlinePlaceholder ? { bgcolor: 'orange', color: 'black' } : {}),
+                            }}
+                            onDoubleClick={(e) => {
+                                e.stopPropagation();
+                                handleEditOrderClick(params.row);
+                            }}
+                        />
+                    );
+                },
             },
             {
                 field: 'insTime',
@@ -4053,13 +4061,13 @@ export default function Bookings() {
                                 pageSizeOptions={[5, 10, 25, 50, 100]}
                                 checkboxSelection={false}
                                 disableRowSelectionOnClick
+                                getRowClassName={(params) => (params.row.orderNumber === 999 || params.row.order_number === 999) ? 'order-999-row' : ''}
                                 slots={{
                                     pagination: CustomPagination,
                                 }}
-                                // autoHeight removed to enable scrolling
                                 sx={{
                                     border: 'none',
-                                    height: '100%', // Take full height of container
+                                    height: '100%',
                                     '& .MuiDataGrid-main': {
                                         borderRadius: 0,
                                     },
@@ -4067,6 +4075,13 @@ export default function Bookings() {
                                         borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                                         py: 1.5,
                                         px: 2,
+                                    },
+                                    '& .MuiDataGrid-row.order-999-row': {
+                                        backgroundColor: 'rgba(255, 165, 0, 0.25)',
+                                        color: 'black',
+                                    },
+                                    '& .MuiDataGrid-row.order-999-row:hover': {
+                                        backgroundColor: 'rgba(255, 165, 0, 0.35)',
                                     },
                                     '& .MuiDataGrid-columnHeaders': {
                                         backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
