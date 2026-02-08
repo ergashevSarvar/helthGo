@@ -2946,11 +2946,12 @@ export default function Bookings() {
                 currentBooking = assignRes.data.data;
                 const newOrderNumber = currentBooking.orderNumber ?? 0;
                 const newOrderDate = currentBooking.order_date ?? currentBooking.orderDate;
+                const updatedRow = { orderNumber: newOrderNumber, order_number: newOrderNumber, order_date: newOrderDate, orderDate: newOrderDate };
+                setBookings(prev =>
+                    prev.map(b => b.id === booking.id ? { ...b, ...updatedRow } : b)
+                );
                 setFilteredBookings(prev =>
-                    prev.map(b => b.id === booking.id
-                        ? { ...b, orderNumber: newOrderNumber, order_number: newOrderNumber, order_date: newOrderDate, orderDate: newOrderDate }
-                        : b
-                    )
+                    prev.map(b => b.id === booking.id ? { ...b, ...updatedRow } : b)
                 );
             }
         } catch (err) {

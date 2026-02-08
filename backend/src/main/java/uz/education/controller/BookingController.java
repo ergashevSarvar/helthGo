@@ -110,7 +110,7 @@ public class BookingController {
         }
     }
 
-    
+
     @PostMapping("/activate")
     public ResponseEntity<ApiResponse<Map<String, Object>>> activateBooking(@RequestBody Map<String, String> request) {
         try {
