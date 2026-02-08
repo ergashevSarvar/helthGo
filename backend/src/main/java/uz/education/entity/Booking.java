@@ -435,6 +435,7 @@ public class Booking extends AbstractAuditingEntity {
     }
 
     public void setOrderNumber(Integer orderNumber) {
+        System.out.println("[Booking] setOrderNumber: id=" + id + ", doctorId=" + doctorId + ", orderNumber=" + orderNumber + ", orderDate=" + orderDate);
         this.orderNumber = orderNumber;
     }
 
@@ -443,6 +444,7 @@ public class Booking extends AbstractAuditingEntity {
     }
 
     public void setOrderDate(LocalDate orderDate) {
+        System.out.println("[Booking] setOrderDate: id=" + id + ", doctorId=" + doctorId + ", orderNumber=" + orderNumber + ", orderDate=" + orderDate);
         this.orderDate = orderDate;
     }
 

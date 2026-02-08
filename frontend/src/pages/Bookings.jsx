@@ -2890,6 +2890,47 @@ export default function Bookings() {
                 error.response?.data?.message ||
                 error.message ||
                 t('booking_save_error');
+            const isBandError = typeof errorMessage === 'string' && (errorMessage.includes('band') || errorMessage.includes('Bu vaqt shu shifokor uchun band'));
+            if (isBandError) {
+                const doctorId = formData.doctorId || selectedServiceRows[0]?.doctorId;
+                const lowCategoryId = formData.lowCategoryId || selectedServiceRows[0]?.id;
+                const currentDateStr = getCurrentDate();
+                const lowCat = lowCategories.find(lc => lc.id === lowCategoryId || String(lc.id) === String(lowCategoryId));
+                if (doctorId && lowCategoryId && lowCat) {
+                    try {
+                        const res = await api.post('/api/booking/getAvailableTimeSlotsV2', {
+                            doctorId: doctorId,
+                            date: currentDateStr,
+                            topCategoryId: lowCat.topCategoryId ? String(lowCat.topCategoryId) : null,
+                            categoryId: lowCat.categoryId ? String(lowCat.categoryId) : null,
+                            lowCategoryId: String(lowCategoryId),
+                            lang: i18n.language || 'uz',
+                            isExtended: true,
+                        }, { timeout: 15000 });
+                        if (res.data.resultCode === 0 && res.data.data?.times?.length > 0) {
+                            const times = res.data.data.times;
+                            const futureSlots = filterSlotsFromCurrentTime(times);
+                            const firstSlot = futureSlots.length > 0 ? futureSlots[0] : times[0];
+                            if (firstSlot) {
+                                const [h, m] = String(firstSlot).split(':');
+                                const hh = (h || '0').padStart(2, '0');
+                                const mm = (m || '0').padStart(2, '0');
+                                const newTimeSlot = `${hh}:${mm}`;
+                                const newStartTime = `${currentDateStr}T${newTimeSlot}`;
+                                setFormData(prev => ({ ...prev, selectedTimeSlot: newTimeSlot, startTime: newStartTime }));
+                                if (selectedServiceRows.length > 0) {
+                                    setSelectedServiceRows(prev => prev.map((row, idx) => idx === 0 ? { ...row, timeSlot: newTimeSlot } : row));
+                                }
+                                setAvailableTimeSlots(times);
+                                toast.info('Tanlangan vaqt band bo\'lib qoldi, eng yaqin bo\'sh vaqt tanlandi. Iltimos, qayta saqlang.');
+                                return;
+                            }
+                        }
+                    } catch (refetchErr) {
+                        console.error('Refetch slots on band error:', refetchErr);
+                    }
+                }
+            }
             toast.error(errorMessage);
         }
     };

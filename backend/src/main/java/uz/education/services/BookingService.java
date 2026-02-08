@@ -1085,8 +1085,10 @@ public class BookingService {
                 Integer maxOrder = bookingRepository.findMaxOrderNumberForDoctorAndDate(
                         booking.getDoctorId(), startOfDay, endOfDay);
 
-                booking.setOrderNumber((maxOrder == null ? 0 : maxOrder) + 1);
+                int nextOrder = (maxOrder == null ? 0 : maxOrder) + 1;
+                booking.setOrderNumber(nextOrder);
                 booking.setOrderDate(referenceTime.toLocalDate());
+                System.out.println("[BookingService] assignNextOrderNumber: doctorId=" + booking.getDoctorId() + ", date=" + referenceTime.toLocalDate() + ", maxOrder=" + maxOrder + " -> orderNumber=" + nextOrder);
             } catch (Exception e) {
                 System.err.println("Error calculating order number: " + e.getMessage());
                 booking.setOrderNumber(999);
@@ -2633,7 +2635,7 @@ public class BookingService {
      * @param time     Optional time filter (24 hourly format)
      * @return Map with dates, times, doctor info, and services by category
      */
-    @Cacheable(value = "timeSlots", key = "'doc-' + #doctorId + '-' + #date + '-' + (#time != null ? #time : '') + '-' + #isExtended")
+    /** Shifokor tanlanganda har doim yangi bo'sh vaqtlar (cache ishlatilmaydi — "band" xato kamayadi). */
     public Map<String, Object> getAvailableTimeSlotsByDoctorId(String doctorId, LocalDate date, String time,
             Boolean isExtended) {
         Map<String, Object> result = new HashMap<>();
@@ -2885,7 +2887,7 @@ public class BookingService {
      * @param lang          Language parameter for category names (uz/ru)
      * @return Map with dates, times, doctor info, and categories data
      */
-    @Cacheable(value = "timeSlots", key = "'catv2-' + #date + '-' + (#time != null ? #time : '') + '-' + #topCategoryId + '-' + #categoryId + '-' + #lowCategoryId + '-' + #lang + '-' + (#doctorIdFilter != null ? #doctorIdFilter : '') + '-' + #isExtended")
+    @Cacheable(value = "timeSlots", key = "'catv2-' + #date + '-' + (#time != null ? #time : '') + '-' + #topCategoryId + '-' + #categoryId + '-' + #lowCategoryId + '-' + #lang + '-' + (#doctorIdFilter != null ? #doctorIdFilter : '') + '-' + #isExtended", condition = "#doctorIdFilter == null || #doctorIdFilter.isEmpty()")
     public Map<String, Object> getAvailableTimeSlotsByCategoriesV2(
             LocalDate date, String time, Long topCategoryId, Long categoryId, Long lowCategoryId, String lang,
             String doctorIdFilter, Boolean isExtended) {
