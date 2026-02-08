@@ -197,6 +197,7 @@ export default function Doctors() {
         gender: '',
         passport_no: '',
         pinfl: '',
+        birthDate: '',
         userType: 'doctor',
         speciality: '',
         smena: 'day',
@@ -699,6 +700,7 @@ export default function Doctors() {
                 gender: '',
                 passport_no: '',
                 pinfl: '',
+                birthDate: '',
                 userType: 'doctor',
                 speciality: '',
                 smena: 'day',
@@ -735,6 +737,7 @@ export default function Doctors() {
                         gender: doctorDetails.gender || '',
                         passport_no: doctorDetails.passport_no || '',
                         pinfl: doctorDetails.pinfl || '',
+                        birthDate: doctorDetails.birthDate || doctorDetails.birth_date || '',
                         userType: doctorDetails.userType || 'doctor',
                         speciality: specialityValue,
                         smena: doctorDetails.smena || 'day',
@@ -765,6 +768,7 @@ export default function Doctors() {
                         gender: doctor.gender || '',
                         passport_no: doctor.passport_no || '',
                         pinfl: doctor.pinfl || '',
+                        birthDate: doctor.birthDate || doctor.birth_date || '',
                         userType: doctor.userType || 'doctor',
                         speciality: fallbackSpeciality,
                         smena: doctor.smena || 'day',
@@ -828,6 +832,7 @@ export default function Doctors() {
                     gender: doctor.gender || '',
                     passport_no: doctor.passport_no || '',
                     pinfl: doctor.pinfl || '',
+                    birthDate: doctor.birthDate || doctor.birth_date || '',
                     userType: doctor.userType || 'doctor',
                     speciality: fallbackSpeciality,
                     smena: doctor.smena || 'day',
@@ -874,6 +879,7 @@ export default function Doctors() {
             gender: '',
             passport_no: '',
             pinfl: '',
+            birthDate: '',
             userType: 'doctor',
             speciality: '',
             smena: 'day',
@@ -3406,6 +3412,47 @@ export default function Doctors() {
                                             helperText={validationErrors.pinfl || ''}
                                             placeholder="12345678901234"
                                             inputProps={{ maxLength: 14 }}
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                    borderRadius: '12px',
+                                                    transition: 'all 0.3s ease',
+                                                    '&:hover': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                        },
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                            borderColor: theme.colors.primary,
+                                                            borderWidth: '2px',
+                                                        },
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: isDark ? 'rgba(45, 45, 45, 0.2)' : '#fafafa',
+                                                    },
+                                                },
+                                                '& .MuiInputLabel-root': {
+                                                    '&.Mui-focused': {
+                                                        color: theme.colors.primary,
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                    {/* Tug'ilgan kun - barcha user typelar uchun */}
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            label={t('birth_date_label') || "Tug'ilgan kun"}
+                                            name="birthDate"
+                                            type="date"
+                                            value={formData.birthDate || ''}
+                                            onChange={handleInputChange}
+                                            InputLabelProps={{ shrink: true }}
+                                            placeholder={dialogMode === 'view' && !formData.birthDate ? t('data_not_entered') : ''}
                                             sx={{
                                                 '& .MuiOutlinedInput-root': {
                                                     backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),

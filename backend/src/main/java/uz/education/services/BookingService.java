@@ -446,6 +446,63 @@ public class BookingService {
     }
 
     /**
+     * Chek (receipt) uchun barcha ma'lumotlarni bazadan olib qaytaradi: bemor fish, tug'ilgan kun,
+     * qabul vaqt, shifokor fish, registrator, xizmatlar va boshqalar.
+     */
+    public Map<String, Object> getCheckData(String bookingId) {
+        if (bookingId == null || bookingId.trim().isEmpty()) {
+            return null;
+        }
+        bookingId = bookingId.trim();
+        Map<String, Object> data = getEnhancedBookingById(bookingId);
+        if (data == null) {
+            return null;
+        }
+        List<BookingServiceItem> rawItems = bookingServiceItemRepository.findAllByBookingId(bookingId);
+        List<Map<String, Object>> enrichedItems = new ArrayList<>();
+        for (BookingServiceItem item : rawItems) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", item.getId());
+            m.put("bookingId", item.getBookingId());
+            m.put("doctorId", item.getDoctorId());
+            m.put("lowCategoryId", item.getLowCategoryId());
+            m.put("price", item.getPrice() != null ? item.getPrice() : 0);
+            m.put("startTime", item.getStartTime());
+            m.put("partnerId", item.getPartnerId());
+            m.put("topCategoryId", item.getTopCategoryId());
+            m.put("categoryId", item.getCategoryId());
+            Optional<User> doctorOpt = userRepository.findById(item.getDoctorId() != null ? item.getDoctorId().trim() : "");
+            if (doctorOpt.isPresent()) {
+                User d = doctorOpt.get();
+                String fn = d.getFirstname() != null ? d.getFirstname().trim() : "";
+                String ln = d.getLastname() != null ? d.getLastname().trim() : "";
+                String mn = d.getMiddlename() != null ? d.getMiddlename().trim() : "";
+                String fullName = (fn + " " + ln).trim();
+                if (!mn.isEmpty()) {
+                    fullName = fullName + " " + mn;
+                }
+                m.put("doctorFullName", fullName.isEmpty() ? "Noma'lum" : fullName);
+                String fi = fn.isEmpty() ? "" : fn.substring(0, 1).toUpperCase() + ".";
+                String mi = mn.isEmpty() ? "" : mn.substring(0, 1).toUpperCase() + ".";
+                String inits = (fi + " " + mi).trim();
+                String shortName = inits.isEmpty() ? ln : (ln + " " + inits).trim();
+                if (shortName.isEmpty()) {
+                    shortName = fn.isEmpty() ? "Noma'lum" : fn;
+                }
+                m.put("doctorShortName", shortName);
+                m.put("room", d.getRoom() != null ? d.getRoom() : "");
+            } else {
+                m.put("doctorFullName", "Noma'lum");
+                m.put("doctorShortName", "Noma'lum");
+                m.put("room", "");
+            }
+            enrichedItems.add(m);
+        }
+        data.put("serviceItems", enrichedItems);
+        return data;
+    }
+
+    /**
      * Mark booking as used (status = 3) and return enhanced booking data
      * 
      * @param bookingId The booking ID

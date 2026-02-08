@@ -328,6 +328,24 @@ public class BookingController {
         }
     }
 
+    /** Chek (qabul) uchun barcha ma'lumotlar: bemor fish, tug'ilgan kun, qabul vaqt, shifokor fish, registrator va boshqalar. */
+    @PostMapping("/getCheckData")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getCheckData(@RequestBody BookingRequest request) {
+        try {
+            if (request.getId() == null || request.getId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(70, "Booking ID kiritilishi shart"));
+            }
+            String bookingId = request.getId().trim();
+            Map<String, Object> checkData = bookingService.getCheckData(bookingId);
+            if (checkData != null) {
+                return ResponseEntity.ok(ApiResponse.success(checkData, "Chek ma'lumotlari muvaffaqiyatli olindi"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(71, "Booking topilmadi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(72, "Chek ma'lumotlarini olishda xatolik: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/markAsUsed")
     public ResponseEntity<ApiResponse<Map<String, Object>>> markAsUsed(@RequestBody BookingRequest request) {
         try {

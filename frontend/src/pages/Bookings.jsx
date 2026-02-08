@@ -372,6 +372,7 @@ export default function Bookings() {
 
     const [checkDialogOpen, setCheckDialogOpen] = useState(false);
     const [checkBooking, setCheckBooking] = useState(null);
+    const [checkDataLoading, setCheckDataLoading] = useState(false);
     const [userData, setUserData] = useState(null);
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
@@ -2930,11 +2931,24 @@ export default function Bookings() {
 
         setCheckBooking(currentBooking);
         setCheckDialogOpen(true);
+        setCheckDataLoading(true);
+        try {
+            const res = await api.post('/api/booking/getCheckData', { id: currentBooking.id });
+            if (res.data?.resultCode === 0 && res.data?.data) {
+                setCheckBooking(res.data.data);
+            }
+        } catch (err) {
+            console.error('Check ma\'lumotlarini olishda xatolik:', err);
+            toast.error(err.response?.data?.resultNote || t('error_loading') || 'Chek ma\'lumotlarini olishda xatolik');
+        } finally {
+            setCheckDataLoading(false);
+        }
     };
 
     const handleCheckDialogClose = () => {
         setCheckDialogOpen(false);
         setCheckBooking(null);
+        setCheckDataLoading(false);
     };
 
     const handlePrintCheck = () => {
@@ -5607,7 +5621,11 @@ export default function Bookings() {
                     backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                     color: 'text.primary',
                 }}>
-                    {checkItems.length > 0 && (
+                    {checkDataLoading ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
+                            <CircularProgress />
+                        </Box>
+                    ) : checkItems.length > 0 && (
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                             {checkItems.map((item, index) => {
                                 const startTime = item.startTime ? new Date(item.startTime) : null;
@@ -5615,9 +5633,15 @@ export default function Bookings() {
                                     ? startTime.toLocaleTimeString(checkLocale, { hour: '2-digit', minute: '2-digit' })
                                     : '--:--';
                                 const doctor = doctors.find((doc) => String(doc.id) === String(item.doctorId));
-                                const roomText = doctor?.room !== null && doctor?.room !== undefined
-                                    ? String(doctor.room)
-                                    : (doctor?.doctorRoomId ? roomNumberById.get(String(doctor.doctorRoomId)) || String(doctor.doctorRoomId) : '-');
+                                const roomFromApi = item.room !== undefined && item.room !== null ? String(item.room) : null;
+                                const roomText = roomFromApi != null
+                                    ? roomFromApi
+                                    : (doctor?.room !== null && doctor?.room !== undefined
+                                        ? String(doctor.room)
+                                        : (doctor?.doctorRoomId ? roomNumberById.get(String(doctor.doctorRoomId)) || String(doctor.doctorRoomId) : '-'));
+                                const doctorShortName = item.doctorShortName != null && item.doctorShortName !== ''
+                                    ? item.doctorShortName
+                                    : getDoctorShortNameForCheck(item.doctorId);
                                 return (
                                     <Box
                                         key={`${item.id || item.lowCategoryId || index}`}
@@ -5701,7 +5725,7 @@ export default function Bookings() {
                                         {/* Patient Information */}
                                         <Box sx={{ mb: 1.5, textAlign: 'left', display: 'inline-block', width: '100%' }}>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getPatientName(checkBooking.patientId, checkBooking)}</Box>
+                                                {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(checkBooking.patient?.fullName) || getPatientName(checkBooking.patientId, checkBooking)}</Box>
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_birth_date')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
@@ -5718,11 +5742,11 @@ export default function Bookings() {
                                                 {t('check_room')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{roomText}</Box>
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{getDoctorShortNameForCheck(item.doctorId)}</Box>
+                                                {t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{doctorShortName}</Box>
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
                                                 {t('check_registrator')}: <Box component="span" sx={{ fontWeight: 'bold' }}>
-                                                    {getRegistrarShortNameForCheck(checkBooking.registrar)}
+                                                    {(checkBooking.registrar?.fullName) || getRegistrarShortNameForCheck(checkBooking.registrar)}
                                                 </Box>
                                             </Typography>
                                         </Box>
