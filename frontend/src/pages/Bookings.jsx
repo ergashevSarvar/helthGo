@@ -233,7 +233,7 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
         try {
             setLoading(true);
             const res = await api.get(`/api/booking/payme-status/${params.row.id}`);
-            if (res.data && res.data.success) {
+            if (res.data && res.data.resultCode === 0 && res.data.data) {
                 setPaymeStatus(res.data.data.status); // "PAID" or "NOT_PAID"
             }
         } catch (e) {
