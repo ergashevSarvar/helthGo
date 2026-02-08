@@ -179,6 +179,8 @@ public class BookingService {
         data.put("doctorName", doctorName.trim());
 
         data.put("price", booking.getPrice());
+        data.put("priceElectron", booking.getPriceElectron() != null ? booking.getPriceElectron() : 0);
+        data.put("price_electron", booking.getPriceElectron() != null ? booking.getPriceElectron() : 0);
         data.put("startTime", booking.getStartTime());
 
         // Generate QR URL (Using a standard format, update if specific format needed)
