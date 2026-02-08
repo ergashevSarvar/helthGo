@@ -1,7 +1,8 @@
 # Local Development Configuration
+# To use a local IP (e.g. 192.168.0.150), set env: TELEGRAM_WEB_APP_URL=192.168.0.150:3000
 telegram:
   bot:
     token: "8584784350:AAFEfDK3Ti6i32LCoTxXyTUa6rKpgUaX0lw"
     username: "Mactactestbot"
-    web-app-url: "localhost:3000"
+    web-app-url: ${TELEGRAM_WEB_APP_URL:localhost:3000}
     webhook-url: ""

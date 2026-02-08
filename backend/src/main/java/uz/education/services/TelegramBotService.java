@@ -333,7 +333,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
                 user.setTgUsername(tgUsername);
             }
 
-            // Update language
+            // Update languageL
             user.setLang(lang);
 
             // Update password if needed
@@ -373,11 +373,18 @@ public class TelegramBotService extends TelegramLongPollingBot {
     // ------------------------------
     private void sendWebAppButton(String chatId, String phone, String telegramId, String lang) {
 
-        String url = webAppUrl.startsWith("http")
-                ? webAppUrl
-                : "https://" + webAppUrl;
-
-        url += "/telegram/login?phone=" + phone + "&telegram_id=" + telegramId + "&lang=" + lang;
+        String base = webAppUrl.startsWith("http") ? webAppUrl : null;
+        String host = base != null ? base : webAppUrl;
+        if (base == null) {
+            // Use http for localhost and local IPs so bot works on 192.168.x.x; https for production
+            boolean isLocal = host.equals("localhost") || host.startsWith("localhost:")
+                    || host.matches("127\\.0\\.0\\.1(:.*)?")
+                    || host.matches("192\\.168\\.\\d{1,3}\\.\\d{1,3}(:.*)?")
+                    || host.matches("10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}(:.*)?")
+                    || host.matches("172\\.(1[6-9]|2[0-9]|3[0-1])\\.\\d{1,3}\\.\\d{1,3}(:.*)?");
+            base = isLocal ? "http://" + host : "https://" + host;
+        }
+        String url = base + "/telegram/login?phone=" + phone + "&telegram_id=" + telegramId + "&lang=" + lang;
 
         SendMessage msg = new SendMessage(chatId,
                 lang.equals("ru") ? "🌐 Запись на онлайн приём:" : "🌐 Online qabulga yozilish:");
