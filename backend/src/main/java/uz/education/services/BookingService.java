@@ -680,6 +680,9 @@ public class BookingService {
 
     @CacheEvict(value = "timeSlots", allEntries = true)
     public Map<String, Object> saveBooking(Booking booking) {
+        // Update patient info (birth date, gender, phone if provided)
+        updatePatientInfo(booking);
+
         if (booking.getServiceItems() != null && !booking.getServiceItems().isEmpty()) {
             booking.setPrice(calculateServiceItemsTotal(booking.getServiceItems()));
         }
@@ -1447,25 +1450,13 @@ public class BookingService {
             return null;
 
         // 0. Update User (Patient) Information always if provided
-        if (bookingDetails.getPatientName() != null && !bookingDetails.getPatientName().trim().isEmpty()) {
-            userRepository.findById(existingBooking.getPatientId()).ifPresent(patient -> {
-                Map<String, String> nameParts = parseUzbekName(bookingDetails.getPatientName());
-                patient.setFirstname(nameParts.getOrDefault("firstname", ""));
-                patient.setLastname(nameParts.getOrDefault("lastname", ""));
-                patient.setMiddlename(nameParts.getOrDefault("middlename", ""));
-
-                if (bookingDetails.getPatientPhone() != null) {
-                    patient.setPhone(bookingDetails.getPatientPhone());
-                }
-                if (bookingDetails.getPatientBirthDate() != null) {
-                    patient.setBirthDate(bookingDetails.getPatientBirthDate());
-                }
-                if (bookingDetails.getPatientGender() != null) {
-                    patient.setGender(bookingDetails.getPatientGender());
-                }
-                userRepository.save(patient);
-            });
+        // Use the comprehensive updatePatientInfo method which uses the patient ID from
+        // the booking details or existing booking
+        // We need to ensure bookingDetails has the correct patient ID if it's missing
+        if (bookingDetails.getPatientId() == null || bookingDetails.getPatientId().isEmpty()) {
+            bookingDetails.setPatientId(existingBooking.getPatientId());
         }
+        updatePatientInfo(bookingDetails);
 
         // 1. Detect if Service Items have changed
         List<BookingServiceItem> existingItems = bookingServiceItemRepository.findByBookingId(id);
@@ -1625,6 +1616,7 @@ public class BookingService {
 
         // Save New Booking
         Booking savedNewBooking = bookingRepository.save(newBooking);
+
         saveBookingServiceItems(savedNewBooking, newServiceItemsCloned);
 
         // Publish events
@@ -3455,4 +3447,62 @@ public class BookingService {
         }
         return "Fixed " + count + " bookings for date: " + today;
     }
+
+    private void updatePatientInfo(Booking booking) {
+        if (booking.getPatientId() == null)
+            return;
+
+        userRepository.findById(booking.getPatientId()).ifPresent(patient -> {
+            boolean changed = false;
+
+            // Name update
+            if (booking.getPatientName() != null && !booking.getPatientName().trim().isEmpty()) {
+                Map<String, String> nameParts = parseUzbekName(booking.getPatientName());
+                String f = nameParts.getOrDefault("firstname", "");
+                String l = nameParts.getOrDefault("lastname", "");
+                String m = nameParts.getOrDefault("middlename", "");
+
+                if (!f.isEmpty() && !f.equals(patient.getFirstname())) {
+                    patient.setFirstname(f);
+                    changed = true;
+                }
+                if (!l.isEmpty() && !l.equals(patient.getLastname())) {
+                    patient.setLastname(l);
+                    changed = true;
+                }
+                if (!m.isEmpty() && !m.equals(patient.getMiddlename())) {
+                    patient.setMiddlename(m);
+                    changed = true;
+                }
+            }
+
+            // Phone update
+            if (booking.getPatientPhone() != null && !booking.getPatientPhone().isEmpty()
+                    && !booking.getPatientPhone().equals(patient.getPhone())) {
+                patient.setPhone(booking.getPatientPhone());
+                changed = true;
+            }
+
+            // Birth Date update
+            if (booking.getPatientBirthDate() != null && !booking.getPatientBirthDate().trim().isEmpty()) {
+                String newDate = uz.education.util.DateUtils.normalizeDate(booking.getPatientBirthDate());
+                if (newDate != null && !newDate.equals(patient.getBirthDate())) {
+                    patient.setBirthDate(newDate);
+                    changed = true;
+                }
+            }
+
+            // Gender update
+            if (booking.getPatientGender() != null && !booking.getPatientGender().isEmpty()
+                    && !booking.getPatientGender().equals(patient.getGender())) {
+                patient.setGender(booking.getPatientGender());
+                changed = true;
+            }
+
+            if (changed) {
+                userRepository.save(patient);
+            }
+        });
+    }
+
 }
