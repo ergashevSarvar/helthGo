@@ -3325,7 +3325,7 @@ export default function Doctors() {
                                             )}
                                         </FormControl>
                                     </Grid>
-                                    <Grid item xs={12} sm={6}>
+                                    <Grid item xs={12} sm={6} sx={{ display: dialogMode === 'create' ? 'none' : undefined }}>
                                         <TextField
                                             fullWidth
                                             label={t('passport_label')}
@@ -3387,7 +3387,7 @@ export default function Doctors() {
                                             }}
                                         />
                                     </Grid>
-                                    <Grid item xs={12} sm={6}>
+                                    <Grid item xs={12} sm={6} sx={{ display: dialogMode === 'create' ? 'none' : undefined }}>
                                         <TextField
                                             fullWidth
                                             label={t('pinfl_label')}

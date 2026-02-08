@@ -3409,10 +3409,9 @@ export default function Bookings() {
                                     <EditIcon fontSize="small" />
                                 </IconButton>
                                 {(() => {
-                                    const paymentType = (params.row.paymentType || params.row.paymmentType || '').toLowerCase();
                                     const priceElectronVal = params.row.priceElectron ?? params.row.price_electron ?? 0;
-                                    const isMixedNoElectron = paymentType === 'mixed' && (priceElectronVal <= 0 || !priceElectronVal);
-                                    const isQrDisabled = params.row.statusPayment === 1 || isMixedNoElectron;
+                                    const noElectronAmount = (priceElectronVal <= 0 || !priceElectronVal);
+                                    const isQrDisabled = params.row.statusPayment === 1 || noElectronAmount;
                                     return (
                                         <IconButton
                                             size="small"
@@ -3434,8 +3433,8 @@ export default function Bookings() {
                                             title={
                                                 params.row.statusPayment === 1
                                                     ? 'To\'lov to\'langan, QR kod yaratib bo\'lmaydi'
-                                                    : isMixedNoElectron
-                                                        ? 'Payme orqali to\'lov summasi yo\'q, QR kod ko\'rsatilmaydi'
+                                                    : noElectronAmount
+                                                        ? 'Elektron to\'lov summasi yo\'q (price_electron=0), QR kod ko\'rsatilmaydi'
                                                         : 'QR kod yaratish'
                                             }
                                         >
