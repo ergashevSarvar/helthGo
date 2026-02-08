@@ -1875,6 +1875,20 @@ export default function Bookings() {
         };
     }, [filteredBookings]);
 
+    const fetchPatientDetails = async (userId) => {
+        if (!userId) return null;
+        try {
+            const response = await api.post('/api/user/userById', { userId });
+            if (response.data.success) {
+                return response.data.data;
+            }
+            return null;
+        } catch (error) {
+            console.error('Error fetching patient details:', error);
+            return null;
+        }
+    };
+
     const createPatientIfNotExists = async (name, phone, gender = '', birthDate = '') => {
         if (!name || !name.trim()) {
             return null;
@@ -4205,6 +4219,22 @@ export default function Bookings() {
                                                                 patientBirthDate: patientBirthDate
                                                             }));
                                                             setPatientSearchValue(patientName || '');
+
+                                                            // Fetch full details from backend to ensure accuracy
+                                                            fetchPatientDetails(newValue.id).then(fullPatient => {
+                                                                if (fullPatient) {
+                                                                    const fullPhone = fullPatient.phone || fullPatient.phone1 || fullPatient.login || '';
+                                                                    const fullGender = normalizeGenderValue(fullPatient.gender || '');
+                                                                    const fullBirthDate = normalizeBirthDate(fullPatient.birthDate || fullPatient.birth_date || '');
+
+                                                                    setFormData(prev => ({
+                                                                        ...prev,
+                                                                        patientPhone: fullPhone && !fullPhone.startsWith('+') ? '+' + fullPhone : fullPhone,
+                                                                        patientGender: fullGender,
+                                                                        patientBirthDate: fullBirthDate
+                                                                    }));
+                                                                }
+                                                            });
                                                         } else if (typeof newValue === 'string') {
                                                             const capitalized = capitalizeEachWord(newValue);
                                                             // User typed a new name - keep it for creating new patient
