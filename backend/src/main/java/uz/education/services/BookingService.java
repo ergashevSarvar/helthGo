@@ -1086,6 +1086,7 @@ public class BookingService {
                         booking.getDoctorId(), startOfDay, endOfDay);
 
                 booking.setOrderNumber((maxOrder == null ? 0 : maxOrder) + 1);
+                booking.setOrderDate(referenceTime.toLocalDate());
             } catch (Exception e) {
                 System.err.println("Error calculating order number: " + e.getMessage());
                 booking.setOrderNumber(999);

@@ -1038,6 +1038,23 @@ export default function Bookings() {
                 const times = data.times || [];
                 setAvailableTimeSlots(times);
 
+                // Doctor tanlanganda eng yaqin bosh vaqt avtomatik tanlansin (create rejimida)
+                if (times.length > 0 && dialogMode === 'create') {
+                    const futureSlots = filterSlotsFromCurrentTime(times);
+                    const firstSlot = futureSlots.length > 0 ? futureSlots[0] : times[0];
+                    if (firstSlot) {
+                        const currentDate = `${year}-${month}-${day}`;
+                        const [h, m] = String(firstSlot).split(':');
+                        const hh = (h || '0').padStart(2, '0');
+                        const mm = (m || '0').padStart(2, '0');
+                        setFormData(prev => ({
+                            ...prev,
+                            selectedTimeSlot: `${hh}:${mm}`,
+                            startTime: `${currentDate}T${hh}:${mm}`,
+                        }));
+                    }
+                }
+
                 // Extract price1 from lowCategories (now includes price information)
                 const lowCategories = data.lowCategories || [];
                 if (lowCategories.length > 0) {
@@ -1619,15 +1636,12 @@ export default function Bookings() {
         setServicePickerTimes(filteredSlots);
         setServicePickerLoading(false);
 
-        // statusPayment=0 bo'lsa (yoki to'langan lekin meros olinmasa), 1-bo'sh vaqtni tanlaymiz
+        // Doctor tanlanganda eng yaqin bosh vaqt avtomatik tanlansin (bitta doctorga bir vaqtda bitta bemor)
         if (filteredSlots.length > 0) {
-            // Agar autoSelect true bo'lsa (Popover) yoki superadmin table Autocomplete dan tanlayotgan bo'lsa
-            if (autoSelect || isSuperAdmin) {
-                updateServiceRow(rowId, { timeSlot: filteredSlots[0] });
-                if (autoSelect) {
-                    skipServiceRemoveOnCloseRef.current = true;
-                    handleCloseServicePicker();
-                }
+            updateServiceRow(rowId, { timeSlot: filteredSlots[0] });
+            if (autoSelect) {
+                skipServiceRemoveOnCloseRef.current = true;
+                handleCloseServicePicker();
             }
         }
     };

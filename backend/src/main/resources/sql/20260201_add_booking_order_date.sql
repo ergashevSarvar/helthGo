@@ -1,0 +1,4 @@
+-- Tartib raqam bir kunda bir doctorga takrorlanmasligi: ORDER_DATE + unique (DOCTOR_ID, ORDER_DATE, ORDER_NUMBER)
+-- Ustun va unique constraint Hibernate ddl-auto orqali qo'shiladi.
+-- Mavjud qatorlar uchun order_date ni to'ldirish (ixtiyoriy; eski ma'lumotda bir xil (doctor, kun, order_number) bo'lsa avval tuzating):
+-- UPDATE BOOKING SET ORDER_DATE = (start_time::date) WHERE ORDER_DATE IS NULL AND start_time IS NOT NULL;

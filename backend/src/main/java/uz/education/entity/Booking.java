@@ -8,11 +8,13 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.annotations.UuidGenerator;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = "BOOKING", indexes = { @Index(columnList = "id", unique = true) })
+@Table(name = "BOOKING", indexes = { @Index(columnList = "id", unique = true) },
+    uniqueConstraints = @UniqueConstraint(columnNames = { "DOCTOR_ID", "ORDER_DATE", "ORDER_NUMBER" }))
 @NoArgsConstructor
 @AllArgsConstructor
 public class Booking extends AbstractAuditingEntity {
@@ -125,6 +127,10 @@ public class Booking extends AbstractAuditingEntity {
 
     @Column(name = "order_number")
     private Integer orderNumber;
+
+    /** Kun (sana) — tartib raqam bir kunda bir doctorga takrorlanmasligi uchun (DB unique: doctor_id + order_date + order_number). */
+    @Column(name = "ORDER_DATE", columnDefinition = "DATE")
+    private LocalDate orderDate;
 
     @Transient
     private List<BookingServiceItem> serviceItems;
@@ -430,6 +436,14 @@ public class Booking extends AbstractAuditingEntity {
 
     public void setOrderNumber(Integer orderNumber) {
         this.orderNumber = orderNumber;
+    }
+
+    public LocalDate getOrderDate() {
+        return orderDate;
+    }
+
+    public void setOrderDate(LocalDate orderDate) {
+        this.orderDate = orderDate;
     }
 
     @PrePersist
