@@ -2944,8 +2944,13 @@ export default function Bookings() {
             const assignRes = await api.post('/api/booking/assignOrderNumberForPrint', { id: booking.id });
             if (assignRes.data?.resultCode === 0 && assignRes.data?.data) {
                 currentBooking = assignRes.data.data;
+                const newOrderNumber = currentBooking.orderNumber ?? 0;
+                const newOrderDate = currentBooking.order_date ?? currentBooking.orderDate;
                 setFilteredBookings(prev =>
-                    prev.map(b => b.id === currentBooking.id ? currentBooking : b)
+                    prev.map(b => b.id === booking.id
+                        ? { ...b, orderNumber: newOrderNumber, order_number: newOrderNumber, order_date: newOrderDate, orderDate: newOrderDate }
+                        : b
+                    )
                 );
             }
         } catch (err) {
