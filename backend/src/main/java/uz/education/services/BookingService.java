@@ -695,14 +695,19 @@ public class BookingService {
                 .setParameter("k1", lockKey1)
                 .setParameter("k2", lockKey2)
                 .getSingleResult();
-        List<Booking> list = bookingRepository.findActiveByDoctorAndDate(doctorId, startOfDay, endOfDay);
         java.time.LocalDate date = startTime.toLocalDate();
+        // Barcha shu doctor+date bronlarida (o'chirilganlar ham) order_number/order_date ni null qilamiz — keyin 1,2,3... beramiz, duplicate unique bo'lmasin
+        bookingRepository.clearOrderNumberAndDateForDoctorAndDate(doctorId, startOfDay, endOfDay);
+        entityManager.flush();
+        entityManager.clear();
+        List<Booking> list = bookingRepository.findActiveByDoctorAndDate(doctorId, startOfDay, endOfDay);
         for (int i = 0; i < list.size(); i++) {
             Booking b = list.get(i);
             b.setOrderNumber(i + 1);
             b.setOrderDate(date);
             bookingRepository.save(b);
         }
+        entityManager.flush();
         publishBookingChange("BOOKING_UPDATED", bookingId);
         Booking updated = bookingRepository.findById(bookingId).orElse(booking);
         return createEnhancedBookingResponse(updated);

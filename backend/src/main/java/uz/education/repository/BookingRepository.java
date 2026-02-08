@@ -178,6 +178,13 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
                      @Param("startOfDay") java.time.LocalDateTime startOfDay,
                      @Param("endOfDay") java.time.LocalDateTime endOfDay);
 
+       /** Shu doctor va sana oralig'idagi barcha bronlarda (o'chirilganlar ham) order_number va order_date ni null qiladi — assignOrderNumberForPrint da duplicate unique dan qochish uchun. */
+       @org.springframework.data.jpa.repository.Modifying
+       @Query("UPDATE Booking b SET b.orderNumber = null, b.orderDate = null WHERE b.doctorId = :doctorId AND b.startTime >= :startOfDay AND b.startTime < :endOfDay")
+       int clearOrderNumberAndDateForDoctorAndDate(@Param("doctorId") String doctorId,
+                     @Param("startOfDay") java.time.LocalDateTime startOfDay,
+                     @Param("endOfDay") java.time.LocalDateTime endOfDay);
+
        @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 AND b.bookType = 'TG' AND b.statusPayment = 0 AND b.insTime >= :startOfDay AND b.insTime <= :threshold")
        List<Booking> findExpiredTelegramBookings(@Param("startOfDay") Date startOfDay,
                      @Param("threshold") Date threshold);
