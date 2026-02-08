@@ -13,6 +13,7 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
 
     // Countdown logic
     const [timers, setTimers] = useState({});
+    const processingIds = useRef(new Set());
 
     useEffect(() => {
         const interval = setInterval(() => {
@@ -20,6 +21,9 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
             const newTimers = {};
 
             activeBookings.forEach(booking => {
+                // Skip if already processing finish request
+                if (processingIds.current.has(booking.id)) return;
+
                 if (!booking.arrivedTime) return;
 
                 // Parse arrivedTime 
@@ -58,12 +62,24 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
                     }
                 }
 
-                // User Request: treat_time + break_time
-                const totalMinutes = treatTime + breakTime;
-                const endTime = new Date(arrived.getTime() + totalMinutes * 60000);
+                // calculate end time for treatment (visual countdown target)
+                // treatTime determines when it starts blinking negative
+                const treatEndTime = new Date(arrived.getTime() + treatTime * 60000);
 
-                const diff = endTime - now;
+                // calculate auto finish time (treatTime + breakTime)
+                // this determines when we automatically set status=1
+                const autoFinishTime = new Date(arrived.getTime() + (treatTime + breakTime) * 60000);
+
+                const diff = treatEndTime - now;
                 const isOverdue = diff < 0;
+
+                // Auto-finish check
+                if (now > autoFinishTime) {
+                    // Trigger finish
+                    processingIds.current.add(booking.id);
+                    onFinishTreatment(booking);
+                    return; // Skip timer update
+                }
 
                 const absDiff = Math.abs(diff);
                 const minutes = Math.floor(absDiff / 60000);
@@ -81,7 +97,7 @@ const ActivePatientBox = ({ activeBookings, onFinishTreatment }) => {
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [activeBookings]);
+    }, [activeBookings, onFinishTreatment]); // dependency added for onFinishTreatment
 
     // Drag logic
     const handleMouseDown = (e) => {

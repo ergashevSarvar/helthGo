@@ -48,7 +48,7 @@ public class PaymeService {
         Optional<Booking> bookingOpt = bookingRepository.findActiveById(serviceId);
         return bookingOpt.isPresent();
     }
-    
+
     /**
      * Check if amount matches booking price
      */
@@ -62,15 +62,15 @@ public class PaymeService {
             return false;
         }
         Booking booking = bookingOpt.get();
-        Long bookingPriceInTiyin = booking.getPrice() != null ? booking.getPrice() * 100L : 0L;
-        
+        Long bookingPriceInTiyin = booking.getPriceElectron() != null ? booking.getPriceElectron() * 100L : 0L;
+
         // Debug logging
         System.out.println("DEBUG: Booking found - ID: " + booking.getId());
         System.out.println("DEBUG: Booking price (sum): " + booking.getPrice());
         System.out.println("DEBUG: Booking price (tiyin): " + bookingPriceInTiyin);
         System.out.println("DEBUG: Request amount (tiyin): " + amount);
         System.out.println("DEBUG: Amounts match: " + amount.equals(bookingPriceInTiyin));
-        
+
         return amount.equals(bookingPriceInTiyin);
     }
 
@@ -106,7 +106,7 @@ public class PaymeService {
 
         // Check if there's already a completed transaction for this booking
         Optional<Transaction> paidTransaction = transactionRepository.findByServiceIdAndState(
-            serviceId, 2); // 2 = completed
+                serviceId, 2); // 2 = completed
         if (paidTransaction.isPresent()) {
             return null; // Already paid
         }
@@ -156,8 +156,8 @@ public class PaymeService {
         }
 
         Booking booking = bookingOpt.get();
-        Long bookingPriceInTiyin = booking.getPrice() != null ? booking.getPrice() * 100L : 0L;
-        
+        Long bookingPriceInTiyin = booking.getPriceElectron() != null ? booking.getPriceElectron() * 100L : 0L;
+
         if (!amount.equals(bookingPriceInTiyin)) {
             return null; // Amount mismatch
         }
@@ -169,7 +169,7 @@ public class PaymeService {
 
         // Check if there's already a completed transaction for this booking
         Optional<Transaction> paidTransaction = transactionRepository.findByServiceIdAndState(
-            serviceId, 2); // 2 = completed
+                serviceId, 2); // 2 = completed
         if (paidTransaction.isPresent()) {
             return null; // Already paid
         }
@@ -190,7 +190,8 @@ public class PaymeService {
         transaction.setDescription("Брон учун тўлов: " + serviceId);
 
         Transaction saved = transactionRepository.save(transaction);
-        System.out.println("DEBUG: Created transaction with ID: " + saved.getId() + ", transactionId: " + saved.getTransactionId());
+        System.out.println("DEBUG: Created transaction with ID: " + saved.getId() + ", transactionId: "
+                + saved.getTransactionId());
         return saved;
     }
 
@@ -201,7 +202,7 @@ public class PaymeService {
     @Transactional
     public Transaction performTransaction(String transactionId, Long performTime) {
         Optional<Transaction> transactionOpt = transactionRepository.findByTransactionId(transactionId);
-        
+
         if (transactionOpt.isEmpty()) {
             return null; // Transaction not found
         }
@@ -228,9 +229,10 @@ public class PaymeService {
         transaction.setPerformTime(performTime);
 
         // Note: Booking payment status update is now handled in PaymeController
-        // after performTransaction completes, to also handle conflicting bookings cancellation
+        // after performTransaction completes, to also handle conflicting bookings
+        // cancellation
         // This ensures the transaction is completed first, then booking is updated
-        
+
         return transactionRepository.save(transaction);
     }
 
@@ -274,7 +276,8 @@ public class PaymeService {
         transaction.setCancelTime(cancelTime);
         transaction.setCancelReason(reason);
 
-        // Update booking payment status if was paid (only for completed transactions that are now cancelled)
+        // Update booking payment status if was paid (only for completed transactions
+        // that are now cancelled)
         if (transaction.getState() == -2) {
             Optional<Booking> bookingOpt = bookingRepository.findActiveById(transaction.getServiceId());
             if (bookingOpt.isPresent()) {
@@ -334,35 +337,37 @@ public class PaymeService {
         }
         return null;
     }
-    
+
     /**
      * Get pending transactions for a booking
      */
     public List<Transaction> getPendingTransactionsForBooking(String serviceId) {
         List<Transaction> allTransactions = transactionRepository.findByServiceId(serviceId);
         return allTransactions.stream()
-            .filter(tx -> tx.getState() == 1) // Only pending transactions
-            .filter(tx -> {
-                // Check if transaction has timed out (12 hours = 43200000 milliseconds)
-                long timeout = 43200000L; // 12 hours in milliseconds
-                long currentTime = System.currentTimeMillis();
-                if (tx.getCreateTime() != null && (currentTime - tx.getCreateTime()) > timeout) {
-                    // Transaction timed out - cancel it
-                    tx.setState(-1); // Cancelled
-                    tx.setCancelTime(currentTime);
-                    tx.setCancelReason(4); // Timeout cancellation
-                    transactionRepository.save(tx);
-                    return false; // Don't include timed out transactions
-                }
-                return true; // Include active pending transactions
-            })
-            .collect(java.util.stream.Collectors.toList());
+                .filter(tx -> tx.getState() == 1) // Only pending transactions
+                .filter(tx -> {
+                    // Check if transaction has timed out (12 hours = 43200000 milliseconds)
+                    long timeout = 43200000L; // 12 hours in milliseconds
+                    long currentTime = System.currentTimeMillis();
+                    if (tx.getCreateTime() != null && (currentTime - tx.getCreateTime()) > timeout) {
+                        // Transaction timed out - cancel it
+                        tx.setState(-1); // Cancelled
+                        tx.setCancelTime(currentTime);
+                        tx.setCancelReason(4); // Timeout cancellation
+                        transactionRepository.save(tx);
+                        return false; // Don't include timed out transactions
+                    }
+                    return true; // Include active pending transactions
+                })
+                .collect(java.util.stream.Collectors.toList());
     }
 
     /**
      * Convert Transaction entity to PaymeTransactionResult DTO
-     * @param transaction Transaction entity
-     * @param responseType Type of response: "create" (CreateTransaction), "check" (CheckTransaction), "statement" (GetStatement)
+     * 
+     * @param transaction  Transaction entity
+     * @param responseType Type of response: "create" (CreateTransaction), "check"
+     *                     (CheckTransaction), "statement" (GetStatement)
      */
     public PaymeTransactionResult toPaymeTransactionResult(Transaction transaction, String responseType) {
         if (transaction == null) {
@@ -375,8 +380,10 @@ public class PaymeService {
         // Set id field based on response type
         // According to Paycom API documentation:
         // - CreateTransaction response: create_time, transaction, state (NO id field)
-        // - CheckTransaction response: create_time, perform_time, cancel_time, transaction, state, reason (NO id field)
-        // - GetStatement response: id (transactionId), time, amount, account, create_time, perform_time, cancel_time, transaction, state, reason
+        // - CheckTransaction response: create_time, perform_time, cancel_time,
+        // transaction, state, reason (NO id field)
+        // - GetStatement response: id (transactionId), time, amount, account,
+        // create_time, perform_time, cancel_time, transaction, state, reason
         if ("statement".equals(responseType)) {
             // For GetStatement only, id should be transactionId
             result.setId(transaction.getTransactionId());
@@ -386,8 +393,10 @@ public class PaymeService {
         result.setState(transaction.getState());
         result.setCreateTime(transaction.getCreateTime());
 
-        // For CheckTransaction and GetStatement, explicitly set perform_time, cancel_time, and reason
-        // Payme requires these fields to be present with default values (0 for times, null for reason)
+        // For CheckTransaction and GetStatement, explicitly set perform_time,
+        // cancel_time, and reason
+        // Payme requires these fields to be present with default values (0 for times,
+        // null for reason)
         if ("check".equals(responseType) || "statement".equals(responseType)) {
             result.setPerformTime(transaction.getPerformTime() != null ? transaction.getPerformTime() : 0L);
             result.setCancelTime(transaction.getCancelTime() != null ? transaction.getCancelTime() : 0L);
@@ -422,7 +431,8 @@ public class PaymeService {
     }
 
     /**
-     * Convert Transaction entity to Map for CheckTransaction (ensures all fields are included)
+     * Convert Transaction entity to Map for CheckTransaction (ensures all fields
+     * are included)
      * This bypasses the @JsonInclude(NON_NULL) annotation for required fields
      */
     public Map<String, Object> toCheckTransactionResult(Transaction transaction) {
@@ -503,7 +513,8 @@ public class PaymeService {
     }
 
     /**
-     * Convert Transaction entity to PaymeTransactionResult DTO (default: for CreateTransaction)
+     * Convert Transaction entity to PaymeTransactionResult DTO (default: for
+     * CreateTransaction)
      */
     public PaymeTransactionResult toPaymeTransactionResult(Transaction transaction) {
         return toPaymeTransactionResult(transaction, "create");
@@ -511,6 +522,7 @@ public class PaymeService {
 
     /**
      * Generate Paycom payment URL for booking
+     * 
      * @param bookingId The booking ID
      * @return Map containing either payment URL or conflict message
      */
@@ -529,13 +541,13 @@ public class PaymeService {
 
         // Check for conflicting paid bookings
         List<Booking> conflictingBookings = bookingRepository.findConflictingPaidBookings(
-            booking.getDoctorId(),
-            booking.getStartTime(),
-            bookingId
-        );
+                booking.getDoctorId(),
+                booking.getStartTime(),
+                bookingId);
 
         if (!conflictingBookings.isEmpty()) {
-            // There are conflicting paid bookings - delete current booking and return message
+            // There are conflicting paid bookings - delete current booking and return
+            // message
             booking.setDeleted(1);
             bookingRepository.save(booking);
 
@@ -554,23 +566,27 @@ public class PaymeService {
                 // Ignore and use default
             }
 
-            String timeStr = booking.getStartTime() != null ?
-                booking.getStartTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) : "vaqt";
+            String timeStr = booking.getStartTime() != null
+                    ? booking.getStartTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                    : "vaqt";
 
             result.put("resultCode", -2);
-            result.put("resultNote", "Ushbu " + doctorName + " uchun " + timeStr + " vaqtda boshqa buyurtma band qilingan");
+            result.put("resultNote",
+                    "Ushbu " + doctorName + " uchun " + timeStr + " vaqtda boshqa buyurtma band qilingan");
             return result;
         }
 
         // No conflicts - generate payment URL
         String merchantId = "692090881d048d5592c2af6e";
-        Integer price = booking.getPrice() * 100;
+        // USE priceElectron for payment amount as requested
+        Integer price = (booking.getPriceElectron() != null ? booking.getPriceElectron() : 0) * 100;
 
         // Create the parameter string: m=merchantId;ac.bookingId=bookingId;a=price
         String params = "m=" + merchantId + ";ac.bookingId=" + bookingId + ";a=" + price;
 
         // Base64 encode the parameters
-        String encodedParams = java.util.Base64.getEncoder().encodeToString(params.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String encodedParams = java.util.Base64.getEncoder()
+                .encodeToString(params.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
         // Generate the full URL
         String paymentUrl = "https://checkout.paycom.uz/" + encodedParams;

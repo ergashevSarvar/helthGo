@@ -314,22 +314,22 @@ public class BookingService {
                         }
                     }
 
-                    // Filter by created date (insTime)
+                    // Filter by appointment date (startTime) instead of created date (insTime)
+                    // Requested by user: check for start_time not instime
                     if (dateFrom != null && dateTo != null) {
-                        if (booking.getInsTime() != null) {
-                            // Convert java.util.Date to LocalDate
-                            java.util.Date insTime = booking.getInsTime();
-                            LocalDate insDate = insTime.toInstant()
-                                    .atZone(java.time.ZoneId.systemDefault())
-                                    .toLocalDate();
+                        if (booking.getStartTime() != null) {
+                            // Convert LocalDateTime to LocalDate
+                            LocalDate appointmentDate = booking.getStartTime().toLocalDate();
+
                             // Include dates that are on or after dateFrom AND on or before dateTo
-                            // isBefore returns true if insDate < dateFrom
-                            // isAfter returns true if insDate > dateTo
-                            // So we want to keep bookings where: dateFrom <= insDate <= dateTo
-                            if (insDate.isBefore(dateFrom) || insDate.isAfter(dateTo)) {
+                            // isBefore returns true if appointmentDate < dateFrom
+                            // isAfter returns true if appointmentDate > dateTo
+                            // So we want to keep bookings where: dateFrom <= appointmentDate <= dateTo
+                            if (appointmentDate.isBefore(dateFrom) || appointmentDate.isAfter(dateTo)) {
                                 return false;
                             }
                         } else {
+                            // If booking has no start time, exclude it from date range filter
                             return false;
                         }
                     }
@@ -701,12 +701,7 @@ public class BookingService {
                 // Laboratory services get sequential order numbers (daily reset)
                 assignNextOrderNumberForLab(booking);
             } else {
-                if (booking.getBookType() != null && booking.getBookType().equalsIgnoreCase("TG")) {
-                    // Online bookings get 999
-                    booking.setOrderNumber(999);
-                } else {
-                    assignNextOrderNumber(booking);
-                }
+                assignNextOrderNumber(booking);
             }
         }
 

@@ -94,7 +94,9 @@ public class UserService implements UserDetailsService {
 
     public List<User> getAllDoctors() {
         List<User> doctors = userRepository.findAll().stream()
-                .filter(user -> "doctor".equalsIgnoreCase(user.getUserType()) && user.getIsDeleted() == 0)
+                .filter(user -> ("doctor".equalsIgnoreCase(user.getUserType())
+                        || "nurse".equalsIgnoreCase(user.getUserType()))
+                        && user.getIsDeleted() == 0)
                 .toList();
 
         // Add speciality names to each doctor
