@@ -573,14 +573,7 @@ public class BookingService {
         if (status == 0 || status == 3) {
             booking.setStatus(4);
 
-            // If this is an online booking (orderNumber == 999), assign a real order number
-            // now
-            // This covers cases where they go straight to status 4 without passing through
-            // 3
-            if (booking.getOrderNumber() != null && booking.getOrderNumber() == 999) {
-                assignNextOrderNumber(booking);
-            }
-
+            // Tartib raqam endi faqat Print bosilganda beriladi (assignOrderNumberForPrint)
             booking = bookingRepository.save(booking);
             publishBookingChange("BOOKING_UPDATED", booking.getId());
         }
@@ -631,11 +624,7 @@ public class BookingService {
             booking.setStatus(3);
             booking.setArrivedTime(LocalDateTime.now());
 
-            // If this is an online booking (orderNumber == 999), assign a real order number
-            // now
-            if (booking.getOrderNumber() != null && booking.getOrderNumber() == 999) {
-                assignNextOrderNumber(booking);
-            }
+            // Tartib raqam endi faqat Print bosilganda beriladi
         } else {
             // Other statuses (including 3 - arrived) cannot be toggled back
             throw new IllegalStateException("INVALID_STATUS_FOR_TOGGLE");
@@ -675,6 +664,48 @@ public class BookingService {
         Booking saved = bookingRepository.save(booking);
         publishBookingChange("BOOKING_UPDATED", saved.getId());
         return createEnhancedBookingResponse(saved);
+    }
+
+    /**
+     * Print bosilganda tartib raqam berish: shu doctorga shu kun bo'yicha barcha faol bronlarni start_time bo'yicha tartiblab 1, 2, 3... beradi va Booking.orderNumber + order_date yangilaydi.
+     * Key: start_time — qancha kech vaqt bo'lsa shuncha keyingi tartib raqam.
+     */
+    @CacheEvict(value = "timeSlots", allEntries = true)
+    @Transactional
+    public synchronized Map<String, Object> assignOrderNumberForPrint(String bookingId) {
+        if (bookingId == null || bookingId.trim().isEmpty()) {
+            return null;
+        }
+        bookingId = bookingId.trim();
+        Optional<Booking> bookingOpt = bookingRepository.findById(bookingId);
+        if (bookingOpt.isEmpty()) {
+            return null;
+        }
+        Booking booking = bookingOpt.get();
+        LocalDateTime startTime = booking.getStartTime();
+        String doctorId = booking.getDoctorId();
+        if (startTime == null || doctorId == null) {
+            return createEnhancedBookingResponse(booking);
+        }
+        LocalDateTime startOfDay = startTime.toLocalDate().atStartOfDay();
+        LocalDateTime endOfDay = startTime.toLocalDate().plusDays(1).atStartOfDay();
+        long lockKey1 = (long) (doctorId.hashCode() & 0xFFFFFFFFL);
+        long lockKey2 = startTime.toLocalDate().toEpochDay();
+        entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(CAST(:k1 AS bigint), CAST(:k2 AS bigint))")
+                .setParameter("k1", lockKey1)
+                .setParameter("k2", lockKey2)
+                .getSingleResult();
+        List<Booking> list = bookingRepository.findActiveByDoctorAndDate(doctorId, startOfDay, endOfDay);
+        java.time.LocalDate date = startTime.toLocalDate();
+        for (int i = 0; i < list.size(); i++) {
+            Booking b = list.get(i);
+            b.setOrderNumber(i + 1);
+            b.setOrderDate(date);
+            bookingRepository.save(b);
+        }
+        publishBookingChange("BOOKING_UPDATED", bookingId);
+        Booking updated = bookingRepository.findById(bookingId).orElse(booking);
+        return createEnhancedBookingResponse(updated);
     }
 
     /**
@@ -747,13 +778,15 @@ public class BookingService {
     @Transactional
     @CacheEvict(value = "timeSlots", allEntries = true)
     public synchronized Map<String, Object> saveBooking(Booking booking) {
-        // Bir shifokor bir vaqtda faqat bitta bemorga xizmat qiladi — (doctor_id, start_time) band bo'lmasligi kerak
+        // Bir shifokor: start_time 5 daqiqadan yaqin takrorlanmasin (bemor ko'rik vaqti, 5 d da ikkinchi bemor boshlab bo'lmaydi)
         if (booking.getDoctorId() != null && booking.getStartTime() != null) {
             String excludeId = (booking.getId() != null && !booking.getId().trim().isEmpty()) ? booking.getId() : null;
-            long sameSlot = bookingRepository.countByDoctorIdAndStartTimeAndIsDeleted0(
-                    booking.getDoctorId(), booking.getStartTime(), excludeId);
-            if (sameSlot > 0) {
-                throw new RuntimeException("Bu vaqt shu shifokor uchun band. Boshqa vaqtni tanlang.");
+            java.time.LocalDateTime startFrom = booking.getStartTime().minusMinutes(5);
+            java.time.LocalDateTime startTo = booking.getStartTime().plusMinutes(5);
+            long inWindow = bookingRepository.countByDoctorIdAndStartTimeBetweenAndIsDeleted0(
+                    booking.getDoctorId(), startFrom, startTo, excludeId);
+            if (inWindow > 0) {
+                throw new RuntimeException("Bu vaqt shu shifokor uchun band (5 daqiqa atrofida boshqa bron bor). Boshqa vaqtni tanlang.");
             }
         }
 
@@ -776,35 +809,9 @@ public class BookingService {
         int priceElectronVal = booking.getPriceElectron() != null ? booking.getPriceElectron() : 0;
         booking.setStatusPayment(priceElectronVal <= 0 ? 1 : 0);
 
-        // Order Number Logic
-        if (booking.getOrderNumber() == null) {
-            // Check for Laboratory (TopCategory = 2)
-            Long topCatId = booking.getTopCategoryId();
-            if (topCatId == null && booking.getLowCategoryId() != null) {
-                // Try to find TopCategory from LowCategory
-                Optional<LowCategory> lc = lowCategoryService.getLowCategoryById(booking.getLowCategoryId());
-                if (lc.isPresent()) {
-                    String tcStr = lc.get().getTopCategoryId();
-                    if (tcStr != null) {
-                        try {
-                            topCatId = Long.valueOf(tcStr);
-                        } catch (NumberFormatException e) {
-                            // ignore or handle
-                        }
-                    }
-
-                    // Optionally set it back to booking for consistency
-                    booking.setTopCategoryId(topCatId);
-                }
-            }
-
-            if (topCatId != null && topCatId == 2L) {
-                // Laboratory services get sequential order numbers (daily reset)
-                assignNextOrderNumberForLab(booking);
-            } else {
-                assignNextOrderNumber(booking);
-            }
-        }
+        // Tartib raqam saqlashda berilmaydi — default null. Faqat Print bosilganda assignOrderNumberForPrint orqali start_time bo'yicha beriladi. Frontend null ni 0 qilib ko'rsatadi.
+        booking.setOrderNumber(null);
+        booking.setOrderDate(null);
 
         // Generate unique code if not present
         if (booking.getUnicod() == null || booking.getUnicod().isEmpty())
@@ -1542,12 +1549,14 @@ public class BookingService {
         if (existingBooking == null)
             return null;
 
-        // Bir shifokor bir vaqtda faqat bitta bemorga — yangi start_time band bo'lmasligi kerak (boshqa bron band qilgan bo'lmasin)
+        // Bir shifokor: yangi start_time 5 daqiqadan yaqin boshqa bron bilan ustma-ust tushmasin
         if (bookingDetails.getDoctorId() != null && bookingDetails.getStartTime() != null) {
-            long sameSlot = bookingRepository.countByDoctorIdAndStartTimeAndIsDeleted0(
-                    bookingDetails.getDoctorId(), bookingDetails.getStartTime(), id);
-            if (sameSlot > 0) {
-                throw new RuntimeException("Bu vaqt shu shifokor uchun band. Boshqa vaqtni tanlang.");
+            java.time.LocalDateTime startFrom = bookingDetails.getStartTime().minusMinutes(5);
+            java.time.LocalDateTime startTo = bookingDetails.getStartTime().plusMinutes(5);
+            long inWindow = bookingRepository.countByDoctorIdAndStartTimeBetweenAndIsDeleted0(
+                    bookingDetails.getDoctorId(), startFrom, startTo, id);
+            if (inWindow > 0) {
+                throw new RuntimeException("Bu vaqt shu shifokor uchun band (5 daqiqa atrofida boshqa bron bor). Boshqa vaqtni tanlang.");
             }
         }
 
@@ -2157,8 +2166,10 @@ public class BookingService {
                             (slotEnd.isAfter(bookingStart) && !slotEnd.isAfter(bookingEnd)) ||
                             (!slotDateTime.isAfter(bookingStart) && !slotEnd.isBefore(bookingEnd)) ||
                             (!bookingStart.isAfter(slotDateTime) && !bookingEnd.isBefore(slotEnd));
+                    // start_time 5 d dan yaqin bo'lmasin: boshqa bronning start_time shu slotdan 5 d ichida bo'lsa band
+                    boolean within5Min = !bookingStart.isAfter(slotDateTime.plusMinutes(5)) && !bookingStart.isBefore(slotDateTime.minusMinutes(5));
 
-                    if (overlaps) {
+                    if (overlaps || within5Min) {
                         isBooked = true;
                         break;
                     }
@@ -2439,7 +2450,10 @@ public class BookingService {
                 }
 
                 // Check if slot overlaps with booking (simplified overlap check)
-                if ((slotDateTime.isBefore(bookingEnd) && slotEnd.isAfter(bookingStart))) {
+                boolean overlaps = slotDateTime.isBefore(bookingEnd) && slotEnd.isAfter(bookingStart);
+                // start_time 5 d dan yaqin: boshqa bronning start_time shu slotdan 5 d ichida bo'lsa band
+                boolean within5Min = !bookingStart.isAfter(slotDateTime.plusMinutes(5)) && !bookingStart.isBefore(slotDateTime.minusMinutes(5));
+                if (overlaps || within5Min) {
                     isBooked = true;
                     break;
                 }

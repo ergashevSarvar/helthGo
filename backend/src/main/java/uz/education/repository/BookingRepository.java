@@ -86,6 +86,13 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
                      @Param("startTime") java.time.LocalDateTime startTime,
                      @Param("excludeId") String excludeId);
 
+       /** Bir shifokor uchun start_time [startFrom, startTo] oralig'ida boshqa aktiv bron bormi (5 daqiqa bufer: yangi start_time mavjud start_time dan 5 d dan yaqin bo'lmasin). */
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = :doctorId AND b.startTime >= :startFrom AND b.startTime <= :startTo AND b.isDeleted = 0 AND (:excludeId IS NULL OR b.id <> :excludeId)")
+       long countByDoctorIdAndStartTimeBetweenAndIsDeleted0(@Param("doctorId") String doctorId,
+                     @Param("startFrom") java.time.LocalDateTime startFrom,
+                     @Param("startTo") java.time.LocalDateTime startTo,
+                     @Param("excludeId") String excludeId);
+
        /**
         * Find paid bookings (statusPayment = 1) that start within a time range
         * Used for sending reminder notifications

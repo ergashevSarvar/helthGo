@@ -2938,49 +2938,25 @@ export default function Bookings() {
     const handleCheckClick = async (booking) => {
         let currentBooking = booking;
 
-        // If order number is 999 (online placeholder), activate it to get real queue number
-        if (booking && booking.orderNumber === 999) {
-            // Check if payment is made
-            if (booking.statusPayment !== 1) {
-                toast.error("Bemor tomonidan to'lov amalga oshirilmagan");
-                return;
+        // Print bosilganda tartib raqam berish: start_time bo'yicha shu doctorga shu kun 1, 2, 3... yangilaydi
+        setCheckDataLoading(true);
+        try {
+            const assignRes = await api.post('/api/booking/assignOrderNumberForPrint', { id: booking.id });
+            if (assignRes.data?.resultCode === 0 && assignRes.data?.data) {
+                currentBooking = assignRes.data.data;
+                setFilteredBookings(prev =>
+                    prev.map(b => b.id === currentBooking.id ? currentBooking : b)
+                );
             }
-
-            // Check if it is too early (more than 30 mins before start time)
-            if (booking.startTime) {
-                const bookingTime = new Date(booking.startTime);
-                const now = new Date();
-                const diffMinutes = (bookingTime - now) / (1000 * 60);
-                if (diffMinutes > 30) {
-                    toast.error("Navbatga turish uchun belgilangan vaqtdan kamida 30 daqiqa oldin kelish mumkin.");
-                    return;
-                }
-            }
-
-            try {
-                const response = await api.post('/api/booking/activate', { id: booking.id });
-                if (response.data.resultCode === 0 && response.data.data) {
-                    currentBooking = response.data.data;
-                    // Update the local list to reflect the new number
-                    setFilteredBookings(prev =>
-                        prev.map(b => b.id === currentBooking.id ? currentBooking : b)
-                    );
-                    toast.success('Navbat raqami yangilandi: ' + currentBooking.orderNumber);
-                }
-            } catch (error) {
-                console.error("Error activating booking:", error);
-                const errorMessage = error.response?.data?.resultNote ||
-                    error.response?.data?.message ||
-                    error.message ||
-                    'Xatolik yuz berdi';
-                toast.error(errorMessage);
-            }
+        } catch (err) {
+            console.error('Tartib raqam berishda xatolik:', err);
+            toast.error(err.response?.data?.resultNote || err.response?.data?.message || 'Tartib raqam berishda xatolik');
+            setCheckDataLoading(false);
+            return;
         }
-
 
         setCheckBooking(currentBooking);
         setCheckDialogOpen(true);
-        setCheckDataLoading(true);
         try {
             const res = await api.post('/api/booking/getCheckData', { id: currentBooking.id });
             if (res.data?.resultCode === 0 && res.data?.data) {
@@ -3220,10 +3196,10 @@ export default function Bookings() {
                 minWidth: 80,
                 renderCell: (params) => (
                     <Chip
-                        label={params.row.orderNumber || '-'}
+                        label={params.row.orderNumber != null ? params.row.orderNumber : 0}
                         size="small"
-                        color={params.row.orderNumber === 999 ? "warning" : "default"}
-                        variant={params.row.orderNumber === 999 ? "outlined" : "filled"}
+                        color={(params.row.orderNumber == null || params.row.orderNumber === 0) ? "default" : "primary"}
+                        variant={(params.row.orderNumber == null || params.row.orderNumber === 0) ? "outlined" : "filled"}
                         sx={{ fontWeight: 'bold', cursor: 'default' }}
                         onDoubleClick={(e) => {
                             e.stopPropagation(); // Prevent row click
@@ -3586,7 +3562,7 @@ export default function Bookings() {
 
                 const row = worksheet.addRow({
                     number: index + 1,
-                    orderNumber: booking.orderNumber || (booking.bookType === 'TG' ? 999 : '-'),
+                    orderNumber: booking.orderNumber ?? 0,
                     patient: patientName,
                     doctor: doctorName,
                     category: categoryName,
@@ -5146,7 +5122,7 @@ export default function Bookings() {
                                         <TableCell>{index + 1}</TableCell>
                                         <TableCell>
                                             <Typography variant="body2" fontWeight="bold" color="primary">
-                                                {selectedBooking?.orderNumber || (formData.bookType === 'TG' ? 999 : '-')}
+                                                {selectedBooking?.orderNumber ?? 0}
                                             </Typography>
                                         </TableCell>
                                         <TableCell sx={{ minWidth: 300 }}>
@@ -5777,7 +5753,7 @@ export default function Bookings() {
                                                 fontWeight: '900 !important',
                                             }
                                         }}>
-                                            {t('booking_order')} - {checkBooking.orderNumber || (checkBooking.bookType === 'TG' ? 999 : '-')}
+                                            {t('booking_order')} - {checkBooking.orderNumber ?? 0}
                                         </Typography>
                                         <Box sx={{ borderTop: '2px dashed #000', mb: 2, width: '100%' }} />
 

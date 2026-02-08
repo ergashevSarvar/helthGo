@@ -152,6 +152,24 @@ public class BookingController {
             }
             return ResponseEntity.ok(ApiResponse.error(62, "Bron topilmadi"));
         } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(66, "Navbat raqami yangilashda xatolik: " + e.getMessage()));
+        }
+    }
+
+    /** Print bosilganda tartib raqam berish: start_time bo'yicha shu doctorga shu kun 1, 2, 3... yangilaydi. */
+    @PostMapping("/assignOrderNumberForPrint")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> assignOrderNumberForPrint(@RequestBody Map<String, String> request) {
+        try {
+            String bookingId = request != null ? request.get("id") : null;
+            if (bookingId == null || bookingId.trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(70, "Booking ID kiritilishi shart"));
+            }
+            Map<String, Object> result = bookingService.assignOrderNumberForPrint(bookingId.trim());
+            if (result != null) {
+                return ResponseEntity.ok(ApiResponse.success(result, "Tartib raqam berildi"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(71, "Bron topilmadi"));
+        } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(66, "Yangilashda xatolik: " + e.getMessage()));
         }
     }
