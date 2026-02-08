@@ -4061,7 +4061,6 @@ export default function Bookings() {
                                 pageSizeOptions={[5, 10, 25, 50, 100]}
                                 checkboxSelection={false}
                                 disableRowSelectionOnClick
-                                getRowClassName={(params) => (params.row.orderNumber === 999 || params.row.order_number === 999) ? 'order-999-row' : ''}
                                 slots={{
                                     pagination: CustomPagination,
                                 }}
@@ -4075,13 +4074,6 @@ export default function Bookings() {
                                         borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                                         py: 1.5,
                                         px: 2,
-                                    },
-                                    '& .MuiDataGrid-row.order-999-row': {
-                                        backgroundColor: 'rgba(255, 165, 0, 0.25)',
-                                        color: 'black',
-                                    },
-                                    '& .MuiDataGrid-row.order-999-row:hover': {
-                                        backgroundColor: 'rgba(255, 165, 0, 0.35)',
                                     },
                                     '& .MuiDataGrid-columnHeaders': {
                                         backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
