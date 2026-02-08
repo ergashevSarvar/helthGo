@@ -437,7 +437,7 @@ export default function InfoDisplay() {
                                     <Typography variant="caption" fontWeight={600} fontSize="0.8rem">Narx</Typography>
                                 </Box>
                                 <Typography variant="h5" sx={{ fontWeight: 800, color: '#1b5e20', mt: 0.5, fontSize: '1.4rem' }}>
-                                    {bookingInfo.price?.toLocaleString()}
+                                    {(bookingInfo.priceElectron ?? bookingInfo.price_electron ?? 0).toLocaleString()}
                                 </Typography>
                                 <Typography variant="caption" sx={{ color: '#2e7d32', fontWeight: 500 }}>
                                     so'm
