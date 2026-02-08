@@ -226,9 +226,17 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
     const [loading, setLoading] = useState(false);
     const [open, setOpen] = useState(false);
 
+    const priceElectron = params.row.priceElectron || 0;
+
     const handleOpen = async () => {
         setOpen(true);
         if (paymeStatus) return; // Already fetched
+
+        // If Payme amount is 0, don't fetch status
+        if (priceElectron <= 0) {
+            setPaymeStatus('NOT_APPLICABLE');
+            return;
+        }
 
         try {
             setLoading(true);
@@ -319,10 +327,14 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
                         label={
                             paymeStatus === 'PAID' ? (i18n.language === 'ru' ? "Оплачено" : "To'langan") :
                                 paymeStatus === 'NOT_PAID' ? (i18n.language === 'ru' ? "Не оплачено" : "To'lanmagan") :
-                                    paymeStatus === 'ERROR' ? "Error" : "-"
+                                    paymeStatus === 'NOT_APPLICABLE' ? (i18n.language === 'ru' ? "Не начислено" : "Hisoblanmagan") :
+                                        paymeStatus === 'ERROR' ? "Error" : "-"
                         }
                         size="small"
-                        color={paymeStatus === 'PAID' ? "success" : "error"}
+                        color={
+                            paymeStatus === 'PAID' ? "success" :
+                                paymeStatus === 'NOT_APPLICABLE' ? "warning" : "error"
+                        }
                         sx={{ height: 18, fontSize: '0.65rem' }}
                     />
                 )}
@@ -330,10 +342,14 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
         </Box>
     );
 
+    if (!isMixed) {
+        return content;
+    }
+
     return (
         <Tooltip
-            title={isMixed ? tooltipContent : ""} // Only show for mixed type
-            open={isMixed && open}
+            title={tooltipContent}
+            open={open}
             onOpen={handleOpen}
             onClose={handleClose}
             arrow

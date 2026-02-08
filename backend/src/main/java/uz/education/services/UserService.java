@@ -753,23 +753,9 @@ public class UserService implements UserDetailsService {
             System.out.println("Found existing user by login: " + cleanPhone);
 
         } else {
-            // Create new user
-            System.out.println("Creating new user with phone: " + cleanPhone);
-            user = User.builder()
-                    .login(cleanPhone) // Use phone as login
-                    .password(passwordEncoder.encode(expectedPassword)) // Phone + * as password (encoded)
-                    .phone(cleanPhone)
-                    .telegramId(telegramId != null ? telegramId : "")
-                    .firstname(firstName != null ? firstName : "")
-                    .lastname(lastName != null ? lastName : "")
-                    .userType("patient") // Default user type for Telegram users
-                    .state(0)
-                    .emailConfirmed(0)
-                    .lang("uz") // Default language
-                    .build();
-
-            user = userRepository.save(user);
-            System.out.println("New user created with ID: " + user.getId());
+            // User not found - do not create automatically, require profile completion
+            System.out.println("User not found for phone: " + cleanPhone + ". Require profile completion.");
+            throw new uz.education.exception.UserNotRegisteredException();
         }
 
         // Update telegram_id if not set (for all cases)

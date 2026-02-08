@@ -131,6 +131,7 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Column(name = "birth_date", length = 50)
     @Builder.Default
     @NotBlank(message = "Birth date cannot be empty")
+    @jakarta.validation.constraints.Pattern(regexp = "^\\d{2}\\.\\d{2}\\.\\d{4}$", message = "Birth date must be in dd.mm.yyyy format")
     private String birthDate = "";
 
     @Column(name = "theme_mode", length = 20)
@@ -446,5 +447,26 @@ public class User extends AbstractAuditingEntity implements UserDetails {
 
     public void setRoom(Integer room) {
         this.room = room;
+    }
+
+    @PrePersist
+    @PreUpdate
+    private void normalizeBirthDate() {
+        if (this.birthDate != null && !this.birthDate.isEmpty()) {
+            // Check if format is yyyy-MM-dd (e.g. 1997-04-29) and convert to dd.mm.yyyy
+            if (this.birthDate.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+                String[] parts = this.birthDate.split("-");
+                this.birthDate = parts[2] + "." + parts[1] + "." + parts[0];
+            }
+            // Check if format is dd-MM-yyyy (e.g. 29-04-1997) and convert to dd.mm.yyyy
+            else if (this.birthDate.matches("^\\d{2}-\\d{2}-\\d{4}$")) {
+                this.birthDate = this.birthDate.replace('-', '.');
+            }
+            // Check if format is yyyy.MM.dd (e.g. 1997.04.29) and convert to dd.mm.yyyy
+            else if (this.birthDate.matches("^\\d{4}\\.\\d{2}\\.\\d{2}$")) {
+                String[] parts = this.birthDate.split("\\.");
+                this.birthDate = parts[2] + "." + parts[1] + "." + parts[0];
+            }
+        }
     }
 }
