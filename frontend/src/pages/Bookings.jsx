@@ -5520,8 +5520,7 @@ export default function Bookings() {
                                                     },
                                                 }}
                                             />
-                                            <Typography variant="h6" fontWeight="bold" sx={{ mt: 1 }}>Hadicha Medical</Typography>
-                                            <Typography variant="body2">Tibbiyot Markazi</Typography>
+
                                         </Box>
 
                                         {/* Navbat info */}

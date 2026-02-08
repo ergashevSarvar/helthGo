@@ -200,6 +200,86 @@ const CustomPagination = () => {
     );
 };
 
+const PriceTooltip = ({ row, children }) => {
+    const { theme, actualMode } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = actualMode === 'dark';
+    const [status, setStatus] = useState(null);
+    const [loading, setLoading] = useState(false);
+
+    const handleOpen = async () => {
+        // Only fetch if it involves Payme/Electron (amount > 0)
+        const hasElectron = row.priceElectron && row.priceElectron > 0;
+
+        // Fetch only if not already fetched and if it involves Payme
+        if (hasElectron && status === null && !loading) {
+            setLoading(true);
+            try {
+                const res = await api.get(`/api/booking/payme-status/${row.id}`);
+                if (res.data.resultCode === 0) {
+                    setStatus(res.data.data.status);
+                }
+            } catch (e) {
+                console.error(e);
+            } finally {
+                setLoading(false);
+            }
+        }
+    };
+
+    // Show tooltip if mixed payment or composed of parts
+    const hasParts = (row.priceCash > 0 || row.priceCard > 0 || row.priceElectron > 0);
+
+    if (!hasParts && row.paymentType !== 'mixed') return children;
+
+    const isPaymePaid = status === 'PAID';
+    // If status is not fetched yet (loading or initial), don't show text. Or show 'tekshirilmoqda...'
+    // But requirement says: "show word inside like Электрон (Payme - Тўланган/Тўланмаган)"
+    // We only show status text if we have it
+    const paymeStatusText = status ? (isPaymePaid ? "Тўланган" : "Тўланмаган") : "";
+    const paymeStatusColor = isPaymePaid ? "#4caf50" : "#f44336";
+
+    // Format numbers
+    const fmt = (n) => (n || 0).toLocaleString();
+
+    const title = (
+        <Box sx={{ p: 1, minWidth: 200 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+                <Typography variant="body2" sx={{ color: 'inherit' }}>Нақд:</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 'bold' }}>{fmt(row.priceCash)}</Typography>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+                <Typography variant="body2" sx={{ color: 'inherit' }}>Terminal:</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 'bold' }}>{fmt(row.priceCard)}</Typography>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                <Typography variant="body2" sx={{ color: 'inherit' }}>Payme:</Typography>
+                <Box sx={{ textAlign: 'right' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 'bold' }}>{fmt(row.priceElectron)}</Typography>
+                    {(row.priceElectron > 0) && status && (
+                        <Typography variant="caption" sx={{ color: paymeStatusColor, display: 'block', fontWeight: 'bold', lineHeight: 1 }}>
+                            {paymeStatusText}
+                        </Typography>
+                    )}
+                </Box>
+            </Box>
+            <Divider sx={{ my: 1, borderColor: 'rgba(255,255,255,0.2)' }} />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>Jami:</Typography>
+                <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>{fmt(row.price)}</Typography>
+            </Box>
+        </Box>
+    );
+
+    return (
+        <Tooltip title={title} onOpen={handleOpen} arrow placement="top">
+            <Box component="span" sx={{ cursor: 'help', borderBottom: hasParts ? '1px dotted' : 'none' }}>
+                {children}
+            </Box>
+        </Tooltip>
+    );
+};
+
 export default function DoctorPatients() {
     const { theme, actualMode } = useTheme();
     const muiTheme = useMuiTheme();
@@ -350,6 +430,8 @@ export default function DoctorPatients() {
                 // Doctor uchun faqat o'zining bookinglarini olish
                 response = await api.post('/api/booking/getAllByDoctorIdEnhanced', {
                     doctorId: userData.id,
+                    dateFrom: (dateFrom && dateFrom.trim() !== '') ? dateFrom : null,
+                    dateTo: (dateTo && dateTo.trim() !== '') ? dateTo : null,
                 });
             }
 
@@ -404,10 +486,9 @@ export default function DoctorPatients() {
         [fetchBookings]
     );
 
-    // Fetch bookings when filters change (for admin/superadmin)
+    // Fetch bookings when filters change
     useEffect(() => {
-        const userType = userData?.userType || userData?.user_type;
-        if (userType?.toLowerCase() === 'admin' || userType?.toLowerCase() === 'superadmin') {
+        if (userData?.id) {
             debouncedFetchBookings();
         }
     }, [statusFilter, paymentFilter, doctorFilter, dateFrom, dateTo, searchText, debouncedFetchBookings]);
@@ -846,9 +927,11 @@ export default function DoctorPatients() {
             flex: 0.9,
             renderCell: (params) => {
                 return (
-                    <Typography variant="body2" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>
-                        {params.row.price ? params.row.price.toLocaleString() : '0'} {t('sum') || 'sum'}
-                    </Typography>
+                    <PriceTooltip row={params.row}>
+                        <Typography variant="body2" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>
+                            {params.row.price ? params.row.price.toLocaleString() : '0'} {t('sum') || 'sum'}
+                        </Typography>
+                    </PriceTooltip>
                 );
             }
         },

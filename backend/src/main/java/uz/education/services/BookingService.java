@@ -21,6 +21,8 @@ import uz.education.repository.DoctorServicesRepository;
 import uz.education.repository.UserRepository;
 import uz.education.repository.HolidayRepository;
 import uz.education.repository.LowCategoryRepository;
+import uz.education.repository.TransactionRepository;
+import uz.education.entity.Transaction;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import java.time.Duration;
@@ -85,6 +87,9 @@ public class BookingService {
 
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
+
+    @Autowired
+    private TransactionRepository transactionRepository;
 
     public List<Booking> getAllBookings() {
         return bookingRepository.findAllActive();
@@ -393,8 +398,16 @@ public class BookingService {
                 .collect(Collectors.toList());
     }
 
-    public List<Map<String, Object>> getEnhancedBookingsByDoctorId(String doctorId) {
-        List<Booking> bookings = bookingRepository.findByDoctorId(doctorId);
+    public List<Map<String, Object>> getEnhancedBookingsByDoctorId(String doctorId, LocalDate startDate,
+            LocalDate endDate) {
+        List<Booking> bookings;
+        if (startDate != null && endDate != null) {
+            bookings = bookingRepository.findByDoctorIdAndStartTimeBetweenOrderByStartTimeDesc(doctorId,
+                    startDate.atStartOfDay(), endDate.atTime(23, 59, 59, 999999999));
+        } else {
+            bookings = bookingRepository.findByDoctorId(doctorId);
+        }
+
         List<Map<String, Object>> enhancedBookings = new ArrayList<>();
 
         for (Booking booking : bookings) {
@@ -403,6 +416,10 @@ public class BookingService {
         }
 
         return enhancedBookings;
+    }
+
+    public List<Map<String, Object>> getEnhancedBookingsByDoctorId(String doctorId) {
+        return getEnhancedBookingsByDoctorId(doctorId, null, null);
     }
 
     public Optional<Booking> getBookingById(String id) {
@@ -1346,6 +1363,16 @@ public class BookingService {
         }
 
         return bookingData;
+    }
+
+    /**
+     * Check if the booking has a completed Payme transaction.
+     * Returns "PAID" if a transaction with state 2 exists, otherwise "NOT_PAID".
+     */
+    public String checkPaymeStatus(String bookingId) {
+        Optional<Transaction> transaction = transactionRepository.findByServiceIdAndState(bookingId, 2); // 2 =
+                                                                                                         // COMPLETED
+        return transaction.isPresent() ? "PAID" : "NOT_PAID";
     }
 
     /**

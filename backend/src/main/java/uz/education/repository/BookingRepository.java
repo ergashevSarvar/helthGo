@@ -98,7 +98,7 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.status IN ?1")
        long countByStatusIn(java.util.List<Integer> statuses);
 
-       @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
+       @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3)")
        long sumPaidPrice();
 
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
@@ -110,25 +110,25 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.status IN ?1 AND b.insTime >= ?2 AND b.insTime <= ?3")
        long countByStatusInAndDateRange(java.util.List<Integer> statuses, Date start, Date end);
 
-       @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
+       @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3) AND b.insTime >= ?1 AND b.insTime <= ?2")
        long sumPaidPriceByDateRange(Date start, Date end);
 
-       @Query("SELECT COALESCE(SUM(b.priceCash), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
+       @Query("SELECT COALESCE(SUM(b.priceCash), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3) AND b.insTime >= ?1 AND b.insTime <= ?2")
        long sumPriceCashByDateRange(Date start, Date end);
 
-       @Query("SELECT COALESCE(SUM(b.priceCard), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
+       @Query("SELECT COALESCE(SUM(b.priceCard), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3) AND b.insTime >= ?1 AND b.insTime <= ?2")
        long sumPriceCardByDateRange(Date start, Date end);
 
-       @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.insTime >= ?1 AND b.insTime <= ?2")
+       @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3) AND b.insTime >= ?1 AND b.insTime <= ?2")
        long sumPriceElectronByDateRange(Date start, Date end);
 
-       @Query("SELECT COALESCE(SUM(b.priceCash), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
+       @Query("SELECT COALESCE(SUM(b.priceCash), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3)")
        long sumPriceCash();
 
-       @Query("SELECT COALESCE(SUM(b.priceCard), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
+       @Query("SELECT COALESCE(SUM(b.priceCard), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3)")
        long sumPriceCard();
 
-       @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0")
+       @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3)")
        long sumPriceElectron();
 
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = ?1 AND b.status != ?2 AND b.startTime >= ?3 AND b.startTime < ?4 AND b.isDeleted = 0")
@@ -168,4 +168,9 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
        @Query("SELECT b FROM Booking b WHERE b.insTime >= ?1 AND b.insTime <= ?2 ORDER BY b.insTime DESC")
        List<Booking> findAllByInsTimeBetween(Date startDate, Date endDate);
+
+       @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.startTime >= ?2 AND b.startTime <= ?3 AND b.isDeleted = 0 ORDER BY b.startTime DESC")
+       List<Booking> findByDoctorIdAndStartTimeBetweenOrderByStartTimeDesc(String doctorId,
+                     java.time.LocalDateTime start,
+                     java.time.LocalDateTime end);
 }

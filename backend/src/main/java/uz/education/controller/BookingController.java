@@ -285,8 +285,9 @@ public class BookingController {
             if (request.getDoctorId() == null || request.getDoctorId().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(68, "Shifokor ID kiritilishi shart"));
             }
+
             java.util.List<java.util.Map<String, Object>> bookings = bookingService
-                    .getEnhancedBookingsByDoctorId(request.getDoctorId());
+                    .getEnhancedBookingsByDoctorId(request.getDoctorId(), request.getDateFrom(), request.getDateTo());
             return ResponseEntity.ok(ApiResponse.success(bookings, "Shifokor bemorlari muvaffaqiyatli olindi"));
         } catch (Exception e) {
             return ResponseEntity
@@ -591,5 +592,11 @@ public class BookingController {
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(500, "Xatolik: " + e.getMessage()));
         }
+    }
+
+    @GetMapping("/payme-status/{bookingId}")
+    public ResponseEntity<ApiResponse<Map<String, String>>> checkPaymeStatus(@PathVariable String bookingId) {
+        String status = bookingService.checkPaymeStatus(bookingId);
+        return ResponseEntity.ok(ApiResponse.success(Map.of("status", status), "Status checked"));
     }
 }
