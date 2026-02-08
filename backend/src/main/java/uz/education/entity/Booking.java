@@ -141,6 +141,17 @@ public class Booking extends AbstractAuditingEntity {
     @Transient
     private String patientGender;
 
+    @Column(name = "deleted_user", length = 50)
+    private String deletedUser;
+
+    public String getDeletedUser() {
+        return deletedUser;
+    }
+
+    public void setDeletedUser(String deletedUser) {
+        this.deletedUser = deletedUser;
+    }
+
     public Integer getPriceCash() {
         return priceCash;
     }

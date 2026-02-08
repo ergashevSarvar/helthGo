@@ -1362,6 +1362,25 @@ public class BookingService {
             }
         }
 
+        // Deleted User information
+        if (booking.getDeletedUser() != null) {
+            Optional<User> deletedUserOpt = userRepository.findById(booking.getDeletedUser());
+            if (deletedUserOpt.isPresent()) {
+                User deletedUser = deletedUserOpt.get();
+                Map<String, Object> deletedUserData = new HashMap<>();
+                deletedUserData.put("id", deletedUser.getId());
+
+                String fullName = (deletedUser.getFirstname() + " " + deletedUser.getLastname()).trim();
+                if (deletedUser.getMiddlename() != null && !deletedUser.getMiddlename().isEmpty()) {
+                    fullName += " " + deletedUser.getMiddlename();
+                }
+                fullName = fullName.trim();
+                deletedUserData.put("fullName", fullName);
+
+                bookingData.put("deletedUser", deletedUserData);
+            }
+        }
+
         return bookingData;
     }
 
@@ -1673,6 +1692,10 @@ public class BookingService {
                 String combined = existing.isEmpty() ? deleteComment.trim()
                         : (existing + "\n[O'chirish izohi] " + deleteComment.trim());
                 booking.setDescription(combined.length() > 1000 ? combined.substring(0, 1000) : combined);
+            }
+
+            if (currentUser != null) {
+                booking.setDeletedUser(currentUser.getId());
             }
 
             booking.setDeleted(1); // Soft delete

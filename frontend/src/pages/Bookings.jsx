@@ -220,6 +220,129 @@ const CustomPagination = () => {
     );
 };
 
+// Helper component for Price Tooltip with Payme Status check
+const PriceWithTooltip = ({ params, filters, t, i18n }) => {
+    const [paymeStatus, setPaymeStatus] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [open, setOpen] = useState(false);
+
+    const handleOpen = async () => {
+        setOpen(true);
+        if (paymeStatus) return; // Already fetched
+
+        try {
+            setLoading(true);
+            const res = await api.get(`/booking/payme-status/${params.row.id}`);
+            if (res.data && res.data.success) {
+                setPaymeStatus(res.data.data.status); // "PAID" or "NOT_PAID"
+            }
+        } catch (e) {
+            console.error("Error fetching payme status", e);
+            setPaymeStatus("ERROR");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleClose = () => {
+        setOpen(false);
+    };
+
+    const total = (params.row.priceCash || 0) + (params.row.priceCard || 0) + (params.row.priceElectron || 0);
+
+    // Dynamic Price Display based on Filter
+    const paymentFilter = (filters.paymentType || '').toLowerCase();
+    let displayPrice = 0;
+
+    if (paymentFilter === 'cash') {
+        displayPrice = params.row.priceCash || 0;
+    } else if (paymentFilter === 'card') {
+        displayPrice = params.row.priceCard || 0;
+    } else if (paymentFilter === 'payme' || paymentFilter === 'electronic') {
+        displayPrice = params.row.priceElectron || 0;
+    } else {
+        displayPrice = total > 0 ? total : (params.value || 0);
+    }
+
+    const isMixed = params.row.paymentType === 'mixed';
+
+    // Content to display
+    const content = (
+        <Typography variant="body2" fontWeight="600"
+            sx={{
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: isMixed ? '#FFE0B2' : 'transparent',
+                color: 'inherit',
+                borderRadius: '8px',
+                padding: '0 8px',
+                cursor: 'pointer' // Indicate interactivity
+            }}
+        >
+            {displayPrice.toLocaleString()} {i18n.language === 'ru' ? 'сум' : 'so\'m'}
+        </Typography>
+    );
+
+    const tooltipContent = (
+        <Box sx={{ textAlign: 'left', p: 0.5, minWidth: 150 }}>
+            <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                <span>{t('filter_cash') || 'Naqd'}:</span>
+                <b>{(params.row.priceCash || 0).toLocaleString()}</b>
+            </Typography>
+            <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                <span>{t('filter_card') || 'Terminal'}:</span>
+                <b>{(params.row.priceCard || 0).toLocaleString()}</b>
+            </Typography>
+            <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                <span>{t('filter_electronic') || 'Elektron'}:</span>
+                <b>{(params.row.priceElectron || 0).toLocaleString()}</b>
+            </Typography>
+            <Divider sx={{ my: 0.5, borderColor: 'rgba(255,255,255,0.2)' }} />
+            <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                <span>Jami:</span>
+                <b>{total.toLocaleString()}</b>
+            </Typography>
+
+            <Divider sx={{ my: 0.5, borderColor: 'rgba(255,255,255,0.2)' }} />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 0.5 }}>
+                <Typography variant="caption">Payme:</Typography>
+                {loading ? (
+                    <CircularProgress size={10} color="inherit" />
+                ) : (
+                    <Chip
+                        label={
+                            paymeStatus === 'PAID' ? (i18n.language === 'ru' ? "Оплачено" : "To'langan") :
+                                paymeStatus === 'NOT_PAID' ? (i18n.language === 'ru' ? "Не оплачено" : "To'lanmagan") :
+                                    paymeStatus === 'ERROR' ? "Error" : "-"
+                        }
+                        size="small"
+                        color={paymeStatus === 'PAID' ? "success" : "error"}
+                        sx={{ height: 18, fontSize: '0.65rem' }}
+                    />
+                )}
+            </Box>
+        </Box>
+    );
+
+    return (
+        <Tooltip
+            title={tooltipContent}
+            open={open}
+            onOpen={handleOpen}
+            onClose={handleClose}
+            arrow
+            placement="top"
+            disableInteractive={false} // Allow interacting with tooltip content if needed
+            enterTouchDelay={0} // Improve mobile experience
+        >
+            {content}
+        </Tooltip>
+    );
+};
+
 export default function Bookings() {
     const [activeItem, setActiveItem] = useState('bookings');
     const [loading, setLoading] = useState(true);
@@ -3067,6 +3190,24 @@ export default function Bookings() {
                     </Box>
                 ),
             });
+
+
+            // Add Deleted User Column
+            cols.push({
+                field: 'deletedUser',
+                headerName: t('deleted_by'), // Make sure to add this translation key "deleted_by": "O'chirgan xodim"
+                flex: 1,
+                minWidth: 150,
+                renderCell: (params) => (
+                    <Tooltip title={params.value?.fullName || '-'}>
+                        <Typography variant="body2" noWrap>
+                            {params.value?.fullName || '-'}
+                        </Typography>
+                    </Tooltip>
+                ),
+                valueGetter: (params) => params.row.deletedUser?.fullName || '-'
+            });
+
         } else {
             cols.push({
                 field: 'status',
@@ -3104,80 +3245,9 @@ export default function Bookings() {
                 headerName: t('booking_price'),
                 flex: 0.7,
                 minWidth: 100,
-                renderCell: (params) => {
-                    const total = (params.row.priceCash || 0) + (params.row.priceCard || 0) + (params.row.priceElectron || 0);
-
-                    // Dynamic Price Display based on Filter
-                    const paymentFilter = (filters.paymentType || '').toLowerCase();
-                    let displayPrice = 0;
-
-                    if (paymentFilter === 'cash') {
-                        displayPrice = params.row.priceCash || 0;
-                    } else if (paymentFilter === 'card') {
-                        displayPrice = params.row.priceCard || 0;
-                    } else if (paymentFilter === 'payme' || paymentFilter === 'electronic') {
-                        displayPrice = params.row.priceElectron || 0;
-                    } else {
-                        // If no specific payment filter or 'all'/'mixed', show total (or fallback to params.value if simple)
-                        displayPrice = total > 0 ? total : (params.value || 0);
-                    }
-
-                    // Mixed Payment Styling and Tooltip
-                    // Check strict mixed type or implied mixed if multiple components > 0
-                    const isMixed = params.row.paymentType === 'mixed';
-
-                    const content = (
-                        <Typography variant="body2" fontWeight="600"
-                            sx={{
-                                width: '100%',
-                                height: '100%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                backgroundColor: isMixed ? '#FFE0B2' : 'transparent', // Light orange for mixed
-                                color: 'inherit',
-                                borderRadius: '8px',
-                                padding: '0 8px'
-                            }}
-                        >
-                            {displayPrice.toLocaleString()} {i18n.language === 'ru' ? 'сум' : 'so\'m'}
-                        </Typography>
-                    );
-
-                    if (isMixed) {
-                        return (
-                            <Tooltip
-                                title={
-                                    <Box sx={{ textAlign: 'left', p: 0.5 }}>
-                                        <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-                                            <span>{t('filter_cash') || 'Naqd'}:</span>
-                                            <b>{(params.row.priceCash || 0).toLocaleString()}</b>
-                                        </Typography>
-                                        <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-                                            <span>{t('filter_card') || 'Terminal'}:</span>
-                                            <b>{(params.row.priceCard || 0).toLocaleString()}</b>
-                                        </Typography>
-                                        <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-                                            <span>{t('filter_electronic') || 'Elektron'}:</span>
-                                            <b>{(params.row.priceElectron || 0).toLocaleString()}</b>
-                                        </Typography>
-                                        <Divider sx={{ my: 0.5, borderColor: 'rgba(255,255,255,0.2)' }} />
-                                        <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-                                            <span>Jami:</span>
-                                            <b>{total.toLocaleString()}</b>
-                                        </Typography>
-                                    </Box>
-                                }
-                                arrow
-                                placement="top"
-                            >
-                                {content}
-                            </Tooltip>
-                        );
-                    }
-
-                    return content;
-                },
+                renderCell: (params) => (
+                    <PriceWithTooltip params={params} filters={filters} t={t} i18n={i18n} />
+                ),
             },
             {
                 field: 'bookType',

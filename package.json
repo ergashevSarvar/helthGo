@@ -1,5 +1,6 @@
 {
   "dependencies": {
-    "@syncfusion/ej2-react-documenteditor": "^32.1.23"
+    "@syncfusion/ej2-react-documenteditor": "^32.1.23",
+    "axios": "^1.13.4"
   }
 }

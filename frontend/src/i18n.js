@@ -19,6 +19,7 @@ const resources = {
             "booking_type_online": "Онлайн",
             "deleted_bookings": "Ўчирилганлар",
             "deletion_reason": "Ўчириш сабаби",
+            "deleted_by": "Ўчирган ходим",
 
             // Stats Cards
             "total_students": "Жами Ўқувчилар",
@@ -800,6 +801,7 @@ const resources = {
             "booking_type_live": "Живой (Оффлайн)",
             "booking_type_online": "Онлайн",
             "deleted_bookings": "Удаленные",
+            "deleted_by": "Удаливший сотрудник",
 
             // Stats Cards
             "total_students": "Всего студентов",

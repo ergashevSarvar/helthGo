@@ -255,7 +255,14 @@ export default function Login() {
             toast.success('Muvaffaqiyatli kirish!');
 
             // Redirect to dashboard
-            navigate('/dashboard');
+            const userType = res.data.user?.userType;
+            if (userType === 'doctor') {
+                navigate('/doctor-patients');
+            } else if (userType === 'admin' || userType === 'superadmin') {
+                navigate('/bookings');
+            } else {
+                navigate('/dashboard');
+            }
         } catch (err) {
             console.error('Telegram auto-login error:', err);
             toast.error(err.response?.data?.message || 'Avtomatik kirish xato');
@@ -299,6 +306,8 @@ export default function Login() {
             const userRole = res.data.user?.userType;
             if (userRole === 'admin' || userRole === 'superadmin') {
                 navigate('/bookings');
+            } else if (userRole === 'doctor') {
+                navigate('/doctor-patients');
             } else {
                 // Regular web users go to main dashboard
                 navigate('/dashboard');

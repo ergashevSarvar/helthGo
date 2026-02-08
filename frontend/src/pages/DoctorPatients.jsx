@@ -288,7 +288,7 @@ export default function DoctorPatients() {
         const savedPageSize = localStorage.getItem('doctorPatientsPageSize');
         return {
             page: 0,
-            pageSize: savedPageSize ? parseInt(savedPageSize, 10) : 10,
+            pageSize: savedPageSize ? parseInt(savedPageSize, 10) : 25,
         };
     });
 
