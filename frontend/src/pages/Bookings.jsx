@@ -3025,20 +3025,21 @@ export default function Bookings() {
     };
 
     const handleCheckClick = async (booking) => {
-        // Online bron (TG) va to'langan: qabul vaqtiga 30 daqiqadan kam qolgan bo'lsa navbat raqam berilmasin, ogohlantirish
-        const isPaidTg = (booking.statusPayment === 1 || booking.status_payment === 1) && String(booking.bookType || booking.book_type || '').toUpperCase() === 'TG';
-        if (isPaidTg) {
-            const startRaw = booking.startTime || booking.start_time;
-            if (startRaw) {
-                const startMs = new Date(startRaw).getTime();
-                const nowMs = Date.now();
-                const cutoffMs = nowMs + 30 * 60 * 1000; // hozir + 30 daqiqa
-                if (startMs <= cutoffMs) {
-                    toast.warning(t('check_queue_30min_hint'));
-                    return;
-                }
-            }
-        }
+        // 30 daqiqalik ogohlantirish vaqtincha o‘chirilgan: TG bronlar uchun doim tartib raqam chiqariladi
+        // // Online bron (TG) va to'langan: qabul vaqtiga 30 daqiqadan kam qolgan bo'lsa navbat raqam berilmasin, ogohlantirish
+        // const isPaidTg = (booking.statusPayment === 1 || booking.status_payment === 1) && String(booking.bookType || booking.book_type || '').toUpperCase() === 'TG';
+        // if (isPaidTg) {
+        //     const startRaw = booking.startTime || booking.start_time;
+        //     if (startRaw) {
+        //         const startMs = new Date(startRaw).getTime();
+        //         const nowMs = Date.now();
+        //         const cutoffMs = nowMs + 30 * 60 * 1000; // hozir + 30 daqiqa
+        //         if (startMs <= cutoffMs) {
+        //             toast.warning(t('check_queue_30min_hint'));
+        //             return;
+        //         }
+        //     }
+        // }
 
         let currentBooking = booking;
 
@@ -3346,22 +3347,30 @@ export default function Bookings() {
                 renderCell: (params) => {
                     const orderNum = params.row.orderNumber != null ? params.row.orderNumber : 0;
                     const isOnlinePlaceholder = orderNum === 999;
+                    const isEmpty = orderNum == null || orderNum === 0;
                     return (
-                        <Chip
-                            label={orderNum}
-                            size="small"
-                            color={isOnlinePlaceholder ? undefined : (orderNum == null || orderNum === 0 ? "default" : "primary")}
-                            variant={(orderNum == null || orderNum === 0 || isOnlinePlaceholder) ? "filled" : "filled"}
-                            sx={{
-                                fontWeight: 'bold',
-                                cursor: 'default',
-                                ...(isOnlinePlaceholder ? { bgcolor: 'orange', color: 'black' } : {}),
-                            }}
+                        <Box
+                            onClick={(e) => e.stopPropagation()}
                             onDoubleClick={(e) => {
                                 e.stopPropagation();
                                 handleEditOrderClick(params.row);
                             }}
-                        />
+                            sx={{
+                                width: 40,
+                                minWidth: 40,
+                                height: 28,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: '16px',
+                                fontWeight: 'bold',
+                                cursor: 'default',
+                                bgcolor: isOnlinePlaceholder ? 'orange' : (isEmpty ? 'action.hover' : 'primary.main'),
+                                color: isOnlinePlaceholder ? 'black' : (isEmpty ? 'text.secondary' : 'primary.contrastText'),
+                            }}
+                        >
+                            {orderNum}
+                        </Box>
                     );
                 },
             },
@@ -3505,10 +3514,7 @@ export default function Bookings() {
                         label={params.value === 'TG' ? t('booking_online') : t('booking_live')}
                         color={params.value === 'TG' ? 'info' : 'success'}
                         size="small"
-                        sx={{
-                            fontWeight: 600,
-                            borderRadius: '6px',
-                        }}
+                        sx={{ fontWeight: 600 }}
                     />
                 ),
             },
