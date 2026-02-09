@@ -236,6 +236,8 @@ public class DoctorsWHService {
             boolean hasHours = workingToday && startFormatted != null && endFormatted != null;
             boolean expired = hasHours && (info.end.equals(now) || info.end.isBefore(now));
             List<String> weekDays = collectWorkingDays(entry);
+            Map<String, String> dayStartTimes = collectDayStartTimes(entry, formatter);
+            Map<String, String> dayEndTimes = collectDayEndTimes(entry, formatter);
 
             DoctorWorkingHoursDto summary = new DoctorWorkingHoursDto(
                     startFormatted,
@@ -244,7 +246,9 @@ public class DoctorsWHService {
                     expired,
                     info.status,
                     workingToday,
-                    weekDays
+                    weekDays,
+                    dayStartTimes,
+                    dayEndTimes
             );
             result.put(entry.getUserId(), summary);
         }
@@ -275,6 +279,34 @@ public class DoctorsWHService {
             }
         }
         return days;
+    }
+
+    private Map<String, String> collectDayStartTimes(DoctorsWH entry, DateTimeFormatter formatter) {
+        Map<String, String> map = new HashMap<>();
+        map.put("monday", formatTime(entry.getMondayStartTime(), formatter));
+        map.put("tuesday", formatTime(entry.getTuesdayStartTime(), formatter));
+        map.put("wednesday", formatTime(entry.getWednesdayStartTime(), formatter));
+        map.put("thursday", formatTime(entry.getThursdayStartTime(), formatter));
+        map.put("friday", formatTime(entry.getFridayStartTime(), formatter));
+        map.put("saturday", formatTime(entry.getSaturdayStartTime(), formatter));
+        map.put("sunday", formatTime(entry.getSundayStartTime(), formatter));
+        return map;
+    }
+
+    private Map<String, String> collectDayEndTimes(DoctorsWH entry, DateTimeFormatter formatter) {
+        Map<String, String> map = new HashMap<>();
+        map.put("monday", formatTime(entry.getMondayEndTime(), formatter));
+        map.put("tuesday", formatTime(entry.getTuesdayEndTime(), formatter));
+        map.put("wednesday", formatTime(entry.getWednesdayEndTime(), formatter));
+        map.put("thursday", formatTime(entry.getThursdayEndTime(), formatter));
+        map.put("friday", formatTime(entry.getFridayEndTime(), formatter));
+        map.put("saturday", formatTime(entry.getSaturdayEndTime(), formatter));
+        map.put("sunday", formatTime(entry.getSundayEndTime(), formatter));
+        return map;
+    }
+
+    private String formatTime(LocalTime time, DateTimeFormatter formatter) {
+        return time != null ? time.format(formatter) : "";
     }
 
     /**

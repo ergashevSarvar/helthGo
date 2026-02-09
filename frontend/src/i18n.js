@@ -380,6 +380,7 @@ const resources = {
             "tg_dash_tab_pending": "To‘lov kutilmoqda",
             "tg_dash_tab_paid": "To‘langan",
             "tg_dash_no_result": "Hech narsa topilmadi",
+            "tg_dash_all": "Барчаси",
             "tg_dash_no_doctors": "Shifokorlar topilmadi",
             "tg_dash_no_services": "Xizmatlar topilmadi",
             "tg_dash_no_pending": "To‘lanmagan bronlaringiz yo‘q",
@@ -395,11 +396,12 @@ const resources = {
             "tg_dash_working_hours_label": "Иш вақти: {{start}} - {{end}}",
             "tg_dash_working_hours_ended": "Иш вақти тугаган",
             "tg_dash_working_hours_not_set": "Иш вақти белгиланмаган",
-            "tg_dash_experience_label": "Staji",
-            "tg_dash_experience_unknown": "Staji ma'lum emas",
-            "tg_dash_speciality_unknown": "Mutaxassislik ma'lum emas",
-            "tg_dash_week_schedule": "Hafta jadvali",
-            "tg_dash_today_label": "Bugungi ish",
+            "tg_dash_experience_label": "Стаж",
+            "tg_dash_experience_unknown": "Стаж маълум эмас",
+            "tg_dash_speciality_unknown": "Мутахассислик маълум эмас",
+            "tg_dash_week_schedule": "Ҳафта режаси",
+            "tg_dash_today_label": "Бугунги иш",
+            "tg_dash_year_suffix": "йил",
             "tg_dash_search_placeholder": "Qidirish...",
 
             // Telegram Modals
@@ -1564,6 +1566,7 @@ const resources = {
             "tg_dash_tab_pending": "Ожидает оплаты",
             "tg_dash_tab_paid": "Оплачено",
             "tg_dash_no_result": "Ничего не найдено",
+            "tg_dash_all": "Все",
             "tg_dash_no_doctors": "Врачи не найдены",
             "tg_dash_no_services": "Услуги не найдены",
             "tg_dash_no_pending": "Нет записей, ожидающих оплаты",
@@ -1584,6 +1587,7 @@ const resources = {
             "tg_dash_speciality_unknown": "Специальность не указана",
             "tg_dash_week_schedule": "Расписание недели",
             "tg_dash_today_label": "Сегодня",
+            "tg_dash_year_suffix": "лет",
             "tg_dash_search_placeholder": "Поиск...",
 
             // Telegram Modals

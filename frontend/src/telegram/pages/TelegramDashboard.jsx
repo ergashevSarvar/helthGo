@@ -122,24 +122,63 @@ const getWorkingHoursText = (workingHours, t) => {
 
 const weekDaysOrder = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
 
-const renderWeekDayChips = (weekDays, t) => {
+const renderWeekDayButtons = (weekDays, selectedDay, onSelect, t) => {
   if (!weekDays?.length) return null;
   return (
-    <Stack direction="row" spacing={0.5} flexWrap="wrap" justifyContent="center" sx={{ mt: 1, px: 1 }}>
+    <Stack
+      direction="row"
+      spacing={0.75}
+      justifyContent="center"
+      sx={{ mt: 1, px: 1, overflowX: "auto", pb: 0.5 }}
+    >
       {weekDaysOrder.map((day) => {
         if (!weekDays.includes(day)) return null;
+        const label = (t(day) || "").trim();
+        const shortLabel = label ? label[0].toUpperCase() : day[0].toUpperCase();
+        const active = selectedDay === day;
         return (
-          <Chip
+          <Button
             key={day}
-            label={t(day)}
-            variant="outlined"
             size="small"
-            sx={{ borderRadius: '999px', borderColor: 'rgba(59,130,246,0.25)', color: '#1d4ed8', fontWeight: 600 }}
-          />
+            variant={active ? "contained" : "outlined"}
+            onClick={() => onSelect(day)}
+            sx={{
+              minWidth: 34,
+              height: 34,
+              borderRadius: "999px",
+              fontWeight: 700,
+              fontSize: "0.75rem",
+              px: 0,
+              color: active ? "#fff" : "#2563eb",
+              borderColor: "rgba(37,99,235,0.4)",
+              bgcolor: active ? "#2563eb" : "#fff",
+              boxShadow: active ? "0 6px 16px rgba(37,99,235,0.25)" : "none",
+            }}
+          >
+            {shortLabel}
+          </Button>
         );
       })}
     </Stack>
   );
+};
+
+const getDayHoursText = (workingHours, day, t) => {
+  if (!workingHours || !day) return t('tg_dash_working_hours_not_set');
+  const start = workingHours.dayStartTimes?.[day] || "";
+  const end = workingHours.dayEndTimes?.[day] || "";
+  if (!start || !end) return t('tg_dash_working_hours_not_set');
+  return t('tg_dash_working_hours_label', { start, end });
+};
+
+const getExperienceYearsText = (experienceValue, t) => {
+  const currentYear = new Date().getFullYear();
+  const year = Number(experienceValue);
+  if (!Number.isFinite(year) || year <= 1900 || year > currentYear) {
+    return t('tg_dash_experience_unknown');
+  }
+  const years = Math.max(currentYear - year, 0);
+  return `${years} ${t('tg_dash_year_suffix')}`;
 };
 
 const extractSpecialityName = (description) => {
@@ -247,28 +286,14 @@ const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
       spacing={1}
       sx={{
         mb: 2,
-        overflowX: "auto",
+        flexWrap: "wrap",
+        rowGap: 0.5,
         px: 1,
         pt: 0.5,
         pb: 0.5,
+        justifyContent: "flex-start",
       }}
     >
-      <Button
-        size="small"
-        variant={!selectedId ? "contained" : "outlined"}
-        onClick={() => onToggle(null)}
-        sx={{
-          borderRadius: "18px",
-          minWidth: 80,
-          px: 2,
-          textTransform: "none",
-          fontWeight: 600,
-          fontSize: "0.78rem",
-          whiteSpace: "nowrap",
-        }}
-      >
-        {lang === "ru" ? "Все" : "Barchasi"}
-      </Button>
       {categories.map((cat) => {
         const label = lang === "ru" ? cat.nameRu || cat.nameUz : cat.nameUz || cat.nameRu;
         const active = selectedId && String(selectedId) === String(cat.id);
@@ -333,10 +358,18 @@ const QrModal = ({ open, onClose, bookingId }) => {
 // ===================== IMAGE PREVIEW MODAL (shifokor rasmini katta ko'rsatish) =====================
 const ImagePreviewModal = ({ open, onClose, src, name, doctor, onSelect }) => {
   const { t } = useTranslation();
+  const [selectedDay, setSelectedDay] = useState(null);
   const closeLabel = t('tg_preview_close');
   const selectLabel = t('tg_preview_select');
 
   if (!src || !doctor) return null;
+
+  useEffect(() => {
+    if (!open) return;
+    const available = doctor.workingHours?.weekDays || [];
+    const first = weekDaysOrder.find((d) => available.includes(d)) || null;
+    setSelectedDay(first);
+  }, [open, doctor]);
 
   return (
     <Modal open={open} onClose={onClose}>
@@ -358,7 +391,7 @@ const ImagePreviewModal = ({ open, onClose, src, name, doctor, onSelect }) => {
           onClick={(e) => e.stopPropagation()}
           sx={{
             maxWidth: "95vw",
-            maxHeight: "85vh",
+            maxHeight: "90vh",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -366,40 +399,58 @@ const ImagePreviewModal = ({ open, onClose, src, name, doctor, onSelect }) => {
           }}
         >
           <Box
-            component="img"
-            src={src}
-            alt={name || ""}
-            sx={{
-              width: { xs: "70vw", sm: 360 },
-              maxHeight: "60vh",
-              objectFit: "cover",
-              borderRadius: 3,
-              boxShadow: "0 28px 60px rgba(15,23,42,0.35)",
-              mb: 3,
-            }}
-          />
-          <Box
             sx={{
               width: "100%",
-              background: "#ffffff",
-              borderRadius: 3,
+              background: "linear-gradient(180deg, #f8fafc 0%, #ffffff 100%)",
+              borderRadius: 4,
               p: 3,
-              boxShadow: "0 24px 50px rgba(15,23,42,0.28)",
+              pt: 6,
+              boxShadow: "0 30px 70px rgba(15,23,42,0.32)",
               textAlign: "center",
+              position: "relative",
             }}
           >
-            <Typography fontSize="1.6rem" fontWeight={800} color="#0f172a">
+            <Box
+              sx={{
+                position: "absolute",
+                top: -50,
+                left: "50%",
+                transform: "translateX(-50%)",
+                width: 110,
+                height: 110,
+                borderRadius: "999px",
+                background: "linear-gradient(135deg, #60a5fa, #38bdf8)",
+                p: 0.6,
+                boxShadow: "0 16px 40px rgba(37,99,235,0.35)",
+              }}
+            >
+              <Box
+                component="img"
+                src={src}
+                alt={name || ""}
+                sx={{
+                  width: "100%",
+                  height: "100%",
+                  borderRadius: "999px",
+                  objectFit: "cover",
+                  background: "#fff",
+                }}
+              />
+            </Box>
+
+            <Typography fontSize="1.55rem" fontWeight={800} color="#0f172a">
               {name || t('tg_dash_no_result')}
             </Typography>
             <Typography fontSize="1rem" color="#475569" sx={{ mt: 0.5 }}>
               {doctor.specialityName || t('tg_dash_speciality_unknown')}
             </Typography>
+
             <Divider sx={{ my: 2, borderColor: "rgba(15,23,42,0.08)" }} />
 
             <Stack direction="row" spacing={1} alignItems="center" justifyContent="center" sx={{ mb: 1 }}>
               <StarRoundedIcon sx={{ color: "#facc15", fontSize: 20 }} />
               <Typography variant="body2" fontWeight={600} color="#0f172a">
-                {t('tg_dash_experience_label')}: {doctor.experience || t('tg_dash_experience_unknown')}
+                {t('tg_dash_experience_label')}: {getExperienceYearsText(doctor.experience, t)}
               </Typography>
             </Stack>
 
@@ -413,7 +464,12 @@ const ImagePreviewModal = ({ open, onClose, src, name, doctor, onSelect }) => {
             <Typography variant="caption" color="#475569" sx={{ mt: 2, letterSpacing: 0.5 }}>
               {t('tg_dash_week_schedule')}
             </Typography>
-            {renderWeekDayChips(doctor.workingHours?.weekDays, t)}
+            {renderWeekDayButtons(doctor.workingHours?.weekDays, selectedDay, setSelectedDay, t)}
+            {selectedDay && (
+              <Typography variant="body2" color="#0f172a" sx={{ mt: 1, fontWeight: 600 }}>
+                {getDayHoursText(doctor.workingHours, selectedDay, t)}
+              </Typography>
+            )}
 
             <Stack direction="row" spacing={2} sx={{ mt: 3 }}>
               <Button
