@@ -104,6 +104,21 @@ public class UserService implements UserDetailsService {
     }
 
     /**
+     * Get doctors by list of IDs (for reschedule modal: doctors who provide given low_category_id service).
+     */
+    public List<User> getDoctorsByIds(List<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return userRepository.findAllById(ids).stream()
+                .filter(user -> ("doctor".equalsIgnoreCase(user.getUserType())
+                        || "nurse".equalsIgnoreCase(user.getUserType()))
+                        && user.getIsDeleted() == 0)
+                .map(this::enrichDoctorWithSpecialityName)
+                .toList();
+    }
+
+    /**
      * Enrich doctor with speciality name based on speciality ID
      */
     private User enrichDoctorWithSpecialityName(User doctor) {

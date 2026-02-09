@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import uz.education.dto.DoctorAvailableTimesResponse;
 import uz.education.entity.Booking;
+import uz.education.entity.BookingRescheduleHistory;
 import uz.education.entity.BookingServiceItem;
 import uz.education.entity.DoctorsWH;
 import uz.education.entity.Holiday;
@@ -15,6 +16,7 @@ import uz.education.entity.Category;
 import uz.education.entity.TopCategory;
 import uz.education.entity.Partner;
 import uz.education.repository.BookingRepository;
+import uz.education.repository.BookingRescheduleHistoryRepository;
 import uz.education.repository.BookingServiceItemRepository;
 import uz.education.repository.DoctorsWHRepository;
 import uz.education.repository.DoctorServicesRepository;
@@ -55,6 +57,8 @@ public class BookingService {
 
     @Autowired
     private BookingRepository bookingRepository;
+    @Autowired
+    private BookingRescheduleHistoryRepository bookingRescheduleHistoryRepository;
     @Autowired
     private BookingServiceItemRepository bookingServiceItemRepository;
 
@@ -781,6 +785,50 @@ public class BookingService {
         Booking updated = bookingRepository.save(booking);
         publishBookingChange("BOOKING_UPDATED", updated.getId());
         return createEnhancedBookingResponse(updated);
+    }
+
+    /**
+     * Reschedule booking to another doctor and/or time. Saves history to BOOKING_RESCHEDULE_HISTORY.
+     */
+    @CacheEvict(value = "timeSlots", allEntries = true)
+    @Transactional
+    public Map<String, Object> reschedule(String bookingId, String newDoctorId, LocalDateTime newStartTime) {
+        if (bookingId == null || bookingId.trim().isEmpty()) {
+            return null;
+        }
+        if (newDoctorId == null || newDoctorId.trim().isEmpty() || newStartTime == null) {
+            return null;
+        }
+        Optional<Booking> opt = bookingRepository.findById(bookingId.trim());
+        if (opt.isEmpty()) {
+            return null;
+        }
+        Booking booking = opt.get();
+        if (booking.getIsDeleted() != 0) {
+            return null;
+        }
+        String oldDoctorId = booking.getDoctorId();
+        LocalDateTime oldStartTime = booking.getStartTime();
+        if (oldDoctorId == null || oldStartTime == null) {
+            return null;
+        }
+
+        BookingRescheduleHistory history = new BookingRescheduleHistory();
+        history.setBookingId(booking.getId());
+        history.setPatientId(booking.getPatientId());
+        history.setOldDoctorId(oldDoctorId);
+        history.setNewDoctorId(newDoctorId);
+        history.setOldStartTime(oldStartTime);
+        history.setNewStartTime(newStartTime);
+        bookingRescheduleHistoryRepository.save(history);
+
+        booking.setDoctorId(newDoctorId);
+        booking.setStartTime(newStartTime);
+        booking.setOrderDate(newStartTime.toLocalDate());
+        booking.setOrderNumber(null);
+        Booking saved = bookingRepository.save(booking);
+        publishBookingChange("BOOKING_UPDATED", booking.getId());
+        return createEnhancedBookingResponse(saved);
     }
 
     /**

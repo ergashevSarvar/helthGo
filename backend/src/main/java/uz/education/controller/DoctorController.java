@@ -239,6 +239,32 @@ public class DoctorController {
     public record SearchRequest(String searchingText, String doctorType, Long lowCategoryId) {
     }
 
+    /**
+     * Shifokorlarni faqat berilgan xizmat turi (low_category_id) bo'yicha qaytaradi.
+     * DoctorServices jadvalidan shu low_category_id ga ega bo'lgan doctor_id lar olinadi.
+     */
+    @PostMapping("/byLowCategory")
+    public ResponseEntity<ApiResponse<List<User>>> getDoctorsByLowCategory(@RequestBody ByLowCategoryRequest request) {
+        try {
+            String lowCategoryIdStr = request.lowCategoryId() != null ? String.valueOf(request.lowCategoryId()).trim() : null;
+            if (lowCategoryIdStr == null || lowCategoryIdStr.isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(1, "lowCategoryId kiritilishi shart"));
+            }
+            List<String> doctorIds = doctorServicesRepository.findDistinctUserIdsByCategories(null, null, lowCategoryIdStr);
+            List<User> doctors = userService.getDoctorsByIds(doctorIds);
+            List<User> responseDoctors = doctors.stream()
+                    .map(doctor -> userService.createResponseUserForList(doctor))
+                    .toList();
+            return ResponseEntity.ok(ApiResponse.success(responseDoctors, "Xizmat turi bo'yicha shifokorlar olindi"));
+        } catch (Exception e) {
+            System.err.println("Get doctors by low category error: " + e.getMessage());
+            return ResponseEntity.ok(ApiResponse.error(1, "Shifokorlarni olishda xatolik: " + e.getMessage()));
+        }
+    }
+
     public record DoctorServicesRequest(String doctorId) {
+    }
+
+    public record ByLowCategoryRequest(Long lowCategoryId) {
     }
 }

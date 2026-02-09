@@ -12,6 +12,8 @@ import uz.education.entity.User;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
@@ -657,5 +659,46 @@ public class BookingController {
     public ResponseEntity<ApiResponse<Map<String, String>>> checkPaymeStatus(@PathVariable String bookingId) {
         String status = bookingService.checkPaymeStatus(bookingId);
         return ResponseEntity.ok(ApiResponse.success(Map.of("status", status), "Status checked"));
+    }
+
+    /**
+     * Reschedule booking to another doctor and time. Saves history to BOOKING_RESCHEDULE_HISTORY.
+     * Body: { "bookingId": "...", "newDoctorId": "...", "newStartTime": "2026-02-05T09:00" } (ISO local)
+     */
+    @PostMapping("/reschedule")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> reschedule(@RequestBody Map<String, Object> request) {
+        try {
+            String bookingId = request != null ? (String) request.get("bookingId") : null;
+            String newDoctorId = request != null ? (String) request.get("newDoctorId") : null;
+            Object newStartTimeObj = request != null ? request.get("newStartTime") : null;
+            if (bookingId == null || bookingId.trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(90, "bookingId kiritilishi shart"));
+            }
+            if (newDoctorId == null || newDoctorId.trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(91, "newDoctorId kiritilishi shart"));
+            }
+            if (newStartTimeObj == null) {
+                return ResponseEntity.ok(ApiResponse.error(92, "newStartTime kiritilishi shart"));
+            }
+            LocalDateTime newStartTime;
+            if (newStartTimeObj instanceof String) {
+                String str = (String) newStartTimeObj;
+                try {
+                    newStartTime = LocalDateTime.parse(str.replace("Z", "").replace(" ", "T"),
+                            DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+                } catch (Exception e) {
+                    return ResponseEntity.ok(ApiResponse.error(93, "newStartTime noto'g'ri format (ISO local kerak)"));
+                }
+            } else {
+                return ResponseEntity.ok(ApiResponse.error(93, "newStartTime matn bo'lishi kerak"));
+            }
+            Map<String, Object> result = bookingService.reschedule(bookingId.trim(), newDoctorId.trim(), newStartTime);
+            if (result == null) {
+                return ResponseEntity.ok(ApiResponse.error(94, "Bron topilmadi yoki o'chirilgan"));
+            }
+            return ResponseEntity.ok(ApiResponse.success(result, "Bron boshqa vaqtga ko'chirildi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(95, "Bron ko'chirishda xatolik: " + e.getMessage()));
+        }
     }
 }
