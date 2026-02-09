@@ -6056,8 +6056,9 @@ export default function Bookings() {
                                                 {t('check_birth_date')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
                                                     const p = checkBooking.patient || (allPatients && allPatients.find(u => u.id === checkBooking.patientId));
                                                     const dob = p?.birthDate || p?.birth_date || p?.birthdate;
-                                                    if (!dob) return '---';
-                                                    return safeDateToISOString(dob, 'date').split('-').reverse().join('.');
+                                                    const normalizedDob = normalizeBirthDate(dob);
+                                                    if (!normalizedDob) return '---';
+                                                    return normalizedDob.split('-').reverse().join('.');
                                                 })()}</Box>
                                             </Typography>
                                             <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
