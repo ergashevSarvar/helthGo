@@ -362,14 +362,14 @@ const ImagePreviewModal = ({ open, onClose, src, name, doctor, onSelect }) => {
   const closeLabel = t('tg_preview_close');
   const selectLabel = t('tg_preview_select');
 
-  if (!src || !doctor) return null;
-
   useEffect(() => {
-    if (!open) return;
+    if (!open || !doctor) return;
     const available = doctor.workingHours?.weekDays || [];
     const first = weekDaysOrder.find((d) => available.includes(d)) || null;
     setSelectedDay(first);
   }, [open, doctor]);
+
+  if (!src || !doctor) return null;
 
   return (
     <Modal open={open} onClose={onClose}>
