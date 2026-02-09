@@ -258,6 +258,22 @@ export default function TelegramBooking() {
   const trimmedSearch = search.trim();
   const isSearchActive = trimmedSearch.length >= 2;
 
+  // ESA-777: Only specific doctors are allowed to accept online bookings via Telegram
+  // Existing allowed doctors by ID + newly allowed doctors by login
+  const ENABLED_DOCTOR_IDS = [
+    'cacc445a-a1dc-4651-9002-fed7c0ccb6dd',
+    'e97a7484-5814-46d0-898f-d22b705a9969',
+    'a6c22d04-c27d-4eaa-9e42-d92654917d35',
+    '58a1c6d3-d6c1-49a9-83aa-a2463e5d5446',
+    'c15e1bb7-2a9a-43a3-9cb8-b0201f80da40',
+  ];
+
+  const ENABLED_DOCTOR_LOGINS = [
+    'умида',
+    'ginekolog',
+    'шоира',
+  ];
+
   // ESA-777: vaqtinchalik – "Mavjud vaqtlar" barcha xizmatlar va doktorlarda bo'sh chiqishi uchun.
   // Keyinchalik quyidagi kodni qayta ishga tushirish kerak (commentdan chiqarib qo'yish).
   const availableTimeOptions = useMemo(() => {
@@ -340,6 +356,14 @@ export default function TelegramBooking() {
   const selectedMonth = selectedDay?.month || "";
 
   const doctorsLoading = isSearchActive && !lockedDoctor ? searchLoading : slotsLoading;
+
+  const isBookingDoctorEnabled = useMemo(() => {
+    const doctor = selectedDoctor || lockedDoctor;
+    if (!doctor) return false;
+    const id = String(doctor.id || '');
+    const login = String(doctor.login || '').toLowerCase();
+    return ENABLED_DOCTOR_IDS.includes(id) || ENABLED_DOCTOR_LOGINS.includes(login);
+  }, [selectedDoctor, lockedDoctor]);
 
 
   const getDoctorCode = (doctor) =>
@@ -543,6 +567,8 @@ export default function TelegramBooking() {
         const normalized = dayDoctorsRaw.map((entry) => ({
           id: entry.doctorId,
           doctorId: entry.doctorId,
+          // Doctor login (backend User.login) if provided – used to enable Telegram booking
+          login: entry.login || entry.doctorLogin || entry.username || "",
           doctorName: entry.doctorName,
           specialityName: entry.doctorSpeciality,
           doctorSpeciality: entry.doctorSpeciality,
@@ -669,6 +695,8 @@ export default function TelegramBooking() {
                 id: doc.id,
                 firstname: doc.firstname,
                 lastname: doc.lastname,
+                // Doctor login (backend User.login) if provided
+                login: doc.login || doc.username || "",
                 doctorName:
                   [doc.firstname, doc.lastname].filter(Boolean).join(" ").trim() ||
                   doc.doctorName ||
@@ -1250,9 +1278,11 @@ export default function TelegramBooking() {
               {t('tg_booking_times_label')}
             </Typography>
 
-            {/* ESA-777: faqatgina cacc445a-a1dc-4651-9002-fed7c0ccb6dd va e97a7484-5814-46d0-898f-d22b705a9969 doctor_id uchun vaqtlar chiqsin */}
-            {displayedTimeOptions.length === 0 || !['cacc445a-a1dc-4651-9002-fed7c0ccb6dd', 'e97a7484-5814-46d0-898f-d22b705a9969'].includes(selectedDoctor?.id || lockedDoctor?.id) ? (
-              <Typography color="#1d4ed8" fontSize="0.95rem">{t('tg_booking_no_time_found')}</Typography>
+            {/* ESA-777: faqat ruxsat etilgan shifokorlar (ID yoki login bo'yicha) uchun vaqtlar ko'rsatiladi */}
+            {displayedTimeOptions.length === 0 || !isBookingDoctorEnabled ? (
+              <Typography color="#1d4ed8" fontSize="0.95rem">
+                {t('tg_booking_no_time_found')}
+              </Typography>
             ) : (
               <Box
                 sx={{
@@ -1304,8 +1334,8 @@ export default function TelegramBooking() {
           justifyContent: "center",
         }}
       >
-        {/* ESA-777: Booking button enabled for specific doctors */}
-        {['cacc445a-a1dc-4651-9002-fed7c0ccb6dd', 'e97a7484-5814-46d0-898f-d22b705a9969'].includes(selectedDoctor?.id || lockedDoctor?.id) && (
+        {/* ESA-777: Booking button faqat ruxsat etilgan shifokorlar uchun ko'rinadi */}
+        {isBookingDoctorEnabled && (
           <Button
             fullWidth
             variant="contained"

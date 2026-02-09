@@ -3025,6 +3025,21 @@ export default function Bookings() {
     };
 
     const handleCheckClick = async (booking) => {
+        // Online bron (TG) va to'langan: qabul vaqtiga 30 daqiqadan kam qolgan bo'lsa navbat raqam berilmasin, ogohlantirish
+        const isPaidTg = (booking.statusPayment === 1 || booking.status_payment === 1) && String(booking.bookType || booking.book_type || '').toUpperCase() === 'TG';
+        if (isPaidTg) {
+            const startRaw = booking.startTime || booking.start_time;
+            if (startRaw) {
+                const startMs = new Date(startRaw).getTime();
+                const nowMs = Date.now();
+                const cutoffMs = nowMs + 30 * 60 * 1000; // hozir + 30 daqiqa
+                if (startMs <= cutoffMs) {
+                    toast.warning(t('check_queue_30min_hint'));
+                    return;
+                }
+            }
+        }
+
         let currentBooking = booking;
 
         // Print bosilganda tartib raqam berish: start_time bo'yicha shu doctorga shu kun 1, 2, 3... yangilaydi
