@@ -1679,6 +1679,10 @@ public class BookingService {
         Booking existingBooking = bookingRepository.findActiveById(id).orElse(null);
         if (existingBooking == null)
             return null;
+        boolean preservePaidTelegramStatus = existingBooking.getBookType() != null
+                && "TG".equalsIgnoreCase(existingBooking.getBookType().trim())
+                && existingBooking.getStatusPayment() != null
+                && existingBooking.getStatusPayment() == 1;
 
         // Bir shifokor: yangi start_time 5 daqiqadan yaqin boshqa bron bilan ustma-ust tushmasin
         if (bookingDetails.getDoctorId() != null && bookingDetails.getStartTime() != null) {
@@ -1743,9 +1747,15 @@ public class BookingService {
             existingBooking.setPriceElectron(
                     bookingDetails.getPriceElectron() != null ? bookingDetails.getPriceElectron()
                             : existingBooking.getPriceElectron());
-            // price_electron=0 -> status_payment=1, price_electron>0 -> status_payment=0
-            int priceElectronValUpdate = existingBooking.getPriceElectron() != null ? existingBooking.getPriceElectron() : 0;
-            existingBooking.setStatusPayment(priceElectronValUpdate <= 0 ? 1 : 0);
+            if (preservePaidTelegramStatus) {
+                existingBooking.setStatusPayment(1);
+            } else {
+                // price_electron=0 -> status_payment=1, price_electron>0 -> status_payment=0
+                int priceElectronValUpdate = existingBooking.getPriceElectron() != null
+                        ? existingBooking.getPriceElectron()
+                        : 0;
+                existingBooking.setStatusPayment(priceElectronValUpdate <= 0 ? 1 : 0);
+            }
 
             Booking savedBooking = bookingRepository.save(existingBooking);
             publishBookingChange("BOOKING_UPDATED", savedBooking.getId());
@@ -1816,9 +1826,13 @@ public class BookingService {
                 bookingDetails.getPriceCard() != null ? bookingDetails.getPriceCard() : existingBooking.getPriceCard());
         newBooking.setPriceElectron(bookingDetails.getPriceElectron() != null ? bookingDetails.getPriceElectron()
                 : existingBooking.getPriceElectron());
-        // price_electron=0 -> status_payment=1, price_electron>0 -> status_payment=0
-        int priceElectronValNew = newBooking.getPriceElectron() != null ? newBooking.getPriceElectron() : 0;
-        newBooking.setStatusPayment(priceElectronValNew <= 0 ? 1 : 0);
+        if (preservePaidTelegramStatus) {
+            newBooking.setStatusPayment(1);
+        } else {
+            // price_electron=0 -> status_payment=1, price_electron>0 -> status_payment=0
+            int priceElectronValNew = newBooking.getPriceElectron() != null ? newBooking.getPriceElectron() : 0;
+            newBooking.setStatusPayment(priceElectronValNew <= 0 ? 1 : 0);
+        }
 
         // 3. Handle Service Items
         List<BookingServiceItem> newServiceItemsCloned = new ArrayList<>();
