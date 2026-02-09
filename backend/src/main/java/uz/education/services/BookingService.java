@@ -698,7 +698,7 @@ public class BookingService {
 
         LocalDateTime startOfDay = startTime.toLocalDate().atStartOfDay();
         LocalDateTime endOfDay = startTime.toLocalDate().plusDays(1).atStartOfDay();
-        long lockKey1 = (long) (doctorId.hashCode() & 0xFFFFFFFFL);
+        int lockKey1 = doctorId.hashCode();
         long lockKey2 = startTime.toLocalDate().toEpochDay();
         entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(CAST(:k1 AS int), CAST(:k2 AS int))")
                 .setParameter("k1", lockKey1)
@@ -1212,7 +1212,7 @@ public class BookingService {
                 LocalDateTime endOfDay = referenceTime.toLocalDate().plusDays(1).atStartOfDay();
 
                 // Doctor+kun bo'yicha DB lock: bir nechta save bir vaqtda kelsa ham tartib raqam takrorlanmaydi (key = doctorId, kun)
-                long lockKey1 = (long) (booking.getDoctorId().hashCode() & 0xFFFFFFFFL);
+                int lockKey1 = booking.getDoctorId().hashCode();
                 long lockKey2 = referenceTime.toLocalDate().toEpochDay();
                 entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(CAST(:k1 AS int), CAST(:k2 AS int))")
                         .setParameter("k1", lockKey1)
@@ -3804,3 +3804,4 @@ public class BookingService {
     }
 
 }
+
