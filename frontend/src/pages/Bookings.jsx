@@ -1346,6 +1346,52 @@ export default function Bookings() {
         return [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || doctor.login || '--';
     };
 
+    const getDoctorShortDisplayName = (doctorId, row = null) => {
+        const firstInitial = (value) => (value && String(value).trim()
+            ? `${String(value).trim().charAt(0).toUpperCase()}.`
+            : '');
+
+        let lastname = '';
+        let firstname = '';
+        let middlename = '';
+        let fallback = '--';
+
+        if (row && row.doctor) {
+            lastname = row.doctor.lastname || '';
+            firstname = row.doctor.firstname || '';
+            middlename = row.doctor.middlename || '';
+            fallback = row.doctor.fullName || row.doctor.login || '--';
+        } else if (doctorId) {
+            const doctor = doctors.find((doc) => String(doc.id) === String(doctorId));
+            if (doctor) {
+                lastname = doctor.lastname || '';
+                firstname = doctor.firstname || '';
+                middlename = doctor.middlename || '';
+                fallback = [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ') || doctor.login || '--';
+            }
+        }
+
+        const fi = firstInitial(firstname);
+        const mi = firstInitial(middlename);
+        const initials = `${fi}${mi}`.trim();
+
+        if (lastname && initials) return `${lastname} ${initials}`;
+        if (lastname) return lastname;
+        return fallback;
+    };
+
+    const formatVisitDateTime = (value) => {
+        if (!value) return '-';
+        const date = new Date(value);
+        if (isNaN(date)) return '-';
+        const dd = String(date.getDate()).padStart(2, '0');
+        const mm = String(date.getMonth() + 1).padStart(2, '0');
+        const yyyy = date.getFullYear();
+        const hh = String(date.getHours()).padStart(2, '0');
+        const min = String(date.getMinutes()).padStart(2, '0');
+        return `${dd}.${mm}.${yyyy} ${hh}:${min}`;
+    };
+
     const getPartnerDisplayName = (partnerId, row = null) => {
         // First try to use the nested partner object from the row (Optimizatsiya)
         if (row && row.partner) {
@@ -3235,7 +3281,7 @@ export default function Bookings() {
                 headerName: t('booking_doctor'),
                 flex: 1.2,
                 minWidth: 150,
-                valueGetter: (params) => getDoctorDisplayName(params.row.doctorId, params.row),
+                valueGetter: (params) => getDoctorShortDisplayName(params.row.doctorId, params.row),
             },
             {
                 field: 'orderNumber',
@@ -3265,30 +3311,11 @@ export default function Bookings() {
                 },
             },
             {
-                field: 'visitDate',
-                headerName: t('visit_date') || 'Bron kuni',
-                flex: 0.8,
-                minWidth: 110,
-                renderCell: (params) => {
-                    if (!params.row.startTime) return '-';
-                    const date = new Date(params.row.startTime);
-                    if (isNaN(date)) return '-';
-                    const locale = i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ';
-                    return date.toLocaleDateString(locale);
-                },
-            },
-            {
-                field: 'visitTime',
-                headerName: t('visit_time') || 'Bron soati',
-                flex: 0.7,
-                minWidth: 90,
-                renderCell: (params) => {
-                    if (!params.row.startTime) return '-';
-                    const date = new Date(params.row.startTime);
-                    if (isNaN(date)) return '-';
-                    const locale = i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ';
-                    return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-                },
+                field: 'visitDateTime',
+                headerName: t('booking_visit_time') || 'Qabul vaqti',
+                flex: 1,
+                minWidth: 170,
+                valueGetter: (params) => formatVisitDateTime(params.row.startTime),
             },
             {
                 field: 'insTime',
