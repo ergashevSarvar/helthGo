@@ -1623,8 +1623,15 @@ const resources = {
             "saved": "Сохранено",
             "created": "Создано",
             "save_failed": "Ошибка при сохранении",
-            "report_word_upload": "Загрузить Word (.docx)",
-            "report_pdf_download": "Скачать PDF",
+            "report_word_upload": "Word юклаш (.docx)",
+            "report_pdf_download": "PDF юклаб олиш",
+            "report_patient": "Бемор",
+            "report_service": "Хизмат",
+            "report_phone": "Телефон",
+            "report_birth_date": "Туғилган сана",
+            "report_visit_date": "Ташриф санаси",
+            "report_time": "Вақт",
+            "report_doctor": "Доктор",
 
             "delete": "Удалить",
 

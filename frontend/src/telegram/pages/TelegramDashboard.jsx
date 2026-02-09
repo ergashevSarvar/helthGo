@@ -753,7 +753,7 @@ export default function TelegramDashboard() {
               {loadingDoctors ? (
                 <Box py={4} textAlign="center"><CircularProgress /></Box>
               ) : filteredDoctors.length === 0 ? (
-                <Typography textAlign="center" color="#94a3b8" py={4}>{t.noDoctors}</Typography>
+                <Typography textAlign="center" color="#94a3b8" py={4}>{t('tg_dash_no_doctors')}</Typography>
               ) : (
                 <Box sx={doctorViewMode === "grid" ? { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: 2 } : {}}>
                   {filteredDoctors.map(doc => {
@@ -870,7 +870,7 @@ export default function TelegramDashboard() {
               {loadingServices ? (
                 <Box py={4} textAlign="center"><CircularProgress /></Box>
               ) : filteredServices.length === 0 ? (
-                <Typography textAlign="center" color="#94a3b8" py={4}>{t.noServices}</Typography>
+                <Typography textAlign="center" color="#94a3b8" py={4}>{t('tg_dash_no_services')}</Typography>
               ) : (
                 <Box>
                   {filteredServices.map(item => {
@@ -897,7 +897,7 @@ export default function TelegramDashboard() {
                             {serviceName}
                           </Typography>
                           <Chip
-                            label={`${item.price1?.toLocaleString()} ${t.som}`}
+                            label={`${item.price1?.toLocaleString()} ${t('tg_dash_sum')}`}
                             size="small"
                             color="primary"
                             variant="outlined"
@@ -908,7 +908,7 @@ export default function TelegramDashboard() {
                         <Stack direction="row" alignItems="center" justifyContent="space-between" mt={1}>
                           <Stack direction="row" alignItems="center" spacing={1} color="#64748b" fontSize="0.9rem">
                             <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#94a3b8" }} />
-                            <Typography fontWeight={500}>{item.treatTime + item.breakTime} {t.min}</Typography>
+                            <Typography fontWeight={500}>{item.treatTime + item.breakTime} {t('tg_dash_min')}</Typography>
                           </Stack>
                           <Button
                             variant="outlined"
@@ -929,7 +929,7 @@ export default function TelegramDashboard() {
                               }
                             }}
                           >
-                            {t.book}
+                            {t('tg_dash_book')}
                           </Button>
                         </Stack>
                       </Paper>
@@ -967,8 +967,8 @@ export default function TelegramDashboard() {
               }
             }}
           >
-            <Tab label={<Box display="flex" alignItems="center" gap={1} minWidth={0} flex={1}><Typography fontWeight={700} sx={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}>{t.tabPending}</Typography><Badge badgeContent={pendingBookings.length} color="error" /></Box>} />
-            <Tab label={<Box display="flex" alignItems="center" gap={1} minWidth={0} flex={1}><Typography fontWeight={700} sx={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}>{t.tabPaid}</Typography><Badge badgeContent={paidBookings.length} color="success" /></Box>} />
+            <Tab label={<Box display="flex" alignItems="center" gap={1} minWidth={0} flex={1}><Typography fontWeight={700} sx={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}>{t('tg_dash_tab_pending')}</Typography><Badge badgeContent={pendingBookings.length} color="error" /></Box>} />
+            <Tab label={<Box display="flex" alignItems="center" gap={1} minWidth={0} flex={1}><Typography fontWeight={700} sx={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}>{t('tg_dash_tab_paid')}</Typography><Badge badgeContent={paidBookings.length} color="success" /></Box>} />
           </Tabs>
 
           {bookingsLoading ? (
@@ -979,13 +979,13 @@ export default function TelegramDashboard() {
             <Box>
               {statusTabValue === 0 && pendingBookings.length === 0 && (
                 <Typography textAlign="center" color="#94a3b8" fontSize="1.1rem" mt={6}>
-                  {t.noPending}
+                  {t('tg_dash_no_pending')}
                 </Typography>
               )}
 
               {statusTabValue === 1 && paidBookings.length === 0 && (
                 <Typography textAlign="center" color="#94a3b8" fontSize="1.1rem" mt={6}>
-                  {t.noPaid}
+                  {t('tg_dash_no_paid')}
                 </Typography>
               )}
 

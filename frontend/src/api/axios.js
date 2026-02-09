@@ -146,10 +146,41 @@ api.interceptors.request.use(config => {
     return config;
 });
 
-// Handle response errors (like expired tokens)
+// Detect HTML responses (e.g. SPA index.html or error page) to avoid "Unexpected token '<'"
+const isHtmlResponse = (data) => {
+    if (data == null) return false;
+    const s = typeof data === 'string' ? data : (data && data.toString && data.toString());
+    return typeof s === 'string' && s.trim().startsWith('<');
+};
+
+// Handle response: reject if server returned HTML instead of JSON
 api.interceptors.response.use(
-    (response) => response,
+    (response) => {
+        if (isHtmlResponse(response.data)) {
+            const url = response.config?.baseURL && response.config?.url
+                ? response.config.baseURL + response.config.url
+                : response.config?.url || 'API';
+            console.error(
+                `Server returned HTML instead of JSON for ${url}. ` +
+                'Check that the backend is running (e.g. port 8080) and that /api is proxied to the backend.'
+            );
+            return Promise.reject(
+                new Error(
+                    'Server returned HTML instead of JSON. Ensure the backend is running and the API URL is correct.'
+                )
+            );
+        }
+        return response;
+    },
     (error) => {
+        // If response body is HTML, clarify the error (avoids "Unexpected token '<'" in console)
+        if (error.response && isHtmlResponse(error.response.data)) {
+            error.message =
+                'Server returned HTML instead of JSON. Ensure the backend is running and the API URL is correct.';
+        } else if (error.message && error.message.includes("Unexpected token '<'")) {
+            error.message =
+                'Server returned HTML instead of JSON. Ensure the backend is running (e.g. port 8080) and the API URL is correct.';
+        }
         // If we get 401 (Unauthorized), clear the expired/invalid token
         if (error.response && error.response.status === 401) {
             console.log('Token expired or invalid, clearing localStorage');
