@@ -13,6 +13,16 @@ import uz.education.repository.UserRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import uz.education.dto.DoctorWorkingHoursDto;
 
 @Service
 @Transactional
@@ -192,6 +202,79 @@ public class DoctorsWHService {
         // Soft delete: set isDeleted = 1
         existing.setIsDeleted(1);
         doctorsWHRepository.save(existing);
+    }
+
+    /**
+     * Get today's working hours summary for a list of doctors.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, DoctorWorkingHoursDto> getTodayWorkingHoursForUsers(List<String> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return Map.of();
+        }
+
+        List<DoctorsWH> entries = doctorsWHRepository.findByUserIdIn(userIds);
+        if (entries.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<String, DoctorWorkingHoursDto> result = new HashMap<>();
+        LocalDate today = LocalDate.now();
+        DayOfWeek dayOfWeek = today.getDayOfWeek();
+        LocalTime now = LocalTime.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm");
+
+        for (DoctorsWH entry : entries) {
+            DayInfo info = extractDayInfo(entry, dayOfWeek);
+            if (info == null) {
+                continue;
+            }
+
+            boolean workingToday = info.status != null && info.status > 0;
+            String startFormatted = info.start != null ? info.start.format(formatter) : null;
+            String endFormatted = info.end != null ? info.end.format(formatter) : null;
+            boolean hasHours = workingToday && startFormatted != null && endFormatted != null;
+            boolean expired = hasHours && (info.end.equals(now) || info.end.isBefore(now));
+            List<String> weekDays = collectWorkingDays(entry);
+
+            DoctorWorkingHoursDto summary = new DoctorWorkingHoursDto(
+                    startFormatted,
+                    endFormatted,
+                    hasHours,
+                    expired,
+                    info.status,
+                    workingToday,
+                    weekDays
+            );
+            result.put(entry.getUserId(), summary);
+        }
+        return result;
+    }
+
+    private record DayInfo(LocalTime start, LocalTime end, Integer status) {
+    }
+
+    private DayInfo extractDayInfo(DoctorsWH entry, DayOfWeek dayOfWeek) {
+        return switch (dayOfWeek) {
+            case MONDAY -> new DayInfo(entry.getMondayStartTime(), entry.getMondayEndTime(), entry.getMonday());
+            case TUESDAY -> new DayInfo(entry.getTuesdayStartTime(), entry.getTuesdayEndTime(), entry.getTuesday());
+            case WEDNESDAY -> new DayInfo(entry.getWednesdayStartTime(), entry.getWednesdayEndTime(), entry.getWednesday());
+            case THURSDAY -> new DayInfo(entry.getThursdayStartTime(), entry.getThursdayEndTime(), entry.getThursday());
+            case FRIDAY -> new DayInfo(entry.getFridayStartTime(), entry.getFridayEndTime(), entry.getFriday());
+            case SATURDAY -> new DayInfo(entry.getSaturdayStartTime(), entry.getSaturdayEndTime(), entry.getSaturday());
+            case SUNDAY -> new DayInfo(entry.getSundayStartTime(), entry.getSundayEndTime(), entry.getSunday());
+        };
+    }
+
+    private List<String> collectWorkingDays(DoctorsWH entry) {
+        List<String> days = new ArrayList<>();
+        for (DayOfWeek dayOfWeek : DayOfWeek.values()) {
+            DayInfo info = extractDayInfo(entry, dayOfWeek);
+            if (info != null && info.status != null && info.status > 0) {
+                days.add(dayOfWeek.name().toLowerCase());
+            }
+        }
+        return days;
     }
 
     /**

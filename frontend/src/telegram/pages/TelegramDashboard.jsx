@@ -16,6 +16,7 @@ import {
   Tab,
   Badge,
   Chip,
+  Divider,
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import ArrowForwardIosRoundedIcon from "@mui/icons-material/ArrowForwardIosRounded";
@@ -30,6 +31,7 @@ import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import FormatListBulletedRoundedIcon from '@mui/icons-material/FormatListBulletedRounded';
 import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded';
 import ListAltRoundedIcon from '@mui/icons-material/ListAltRounded';
+import StarRoundedIcon from '@mui/icons-material/StarRounded';
 
 
 import { QRCodeCanvas } from "qrcode.react";
@@ -107,6 +109,52 @@ const Page = styled(Box)({
   maxWidth: 540,
   margin: "0 auto",
 });
+
+const getWorkingHoursText = (workingHours, t) => {
+  if (!workingHours?.hasHours) {
+    return t('tg_dash_working_hours_not_set');
+  }
+  if (workingHours?.expired) {
+    return t('tg_dash_working_hours_ended');
+  }
+  return t('tg_dash_working_hours_label', { start: workingHours.startTime, end: workingHours.endTime });
+};
+
+const weekDaysOrder = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+
+const renderWeekDayChips = (weekDays, t) => {
+  if (!weekDays?.length) return null;
+  return (
+    <Stack direction="row" spacing={0.5} flexWrap="wrap" justifyContent="center" sx={{ mt: 1, px: 1 }}>
+      {weekDaysOrder.map((day) => {
+        if (!weekDays.includes(day)) return null;
+        return (
+          <Chip
+            key={day}
+            label={t(day)}
+            variant="outlined"
+            size="small"
+            sx={{ borderRadius: '999px', borderColor: 'rgba(59,130,246,0.25)', color: '#1d4ed8', fontWeight: 600 }}
+          />
+        );
+      })}
+    </Stack>
+  );
+};
+
+const extractSpecialityName = (description) => {
+  if (!description || typeof description !== "string") return "Noma'lum";
+  const marker = "||SPECIALITY:";
+  const idx = description.indexOf(marker);
+  if (idx !== -1) {
+    const payload = description.substring(idx + marker.length);
+    if (payload) {
+      return payload.split("|")[0] || "Noma'lum";
+    }
+  }
+  const parts = description.split("|").filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : description;
+};
 
 // Header
 const Header = styled(Box)({
@@ -191,6 +239,63 @@ const tabsContainerSx = {
   "& .MuiTabs-indicator": { display: "none" },
 };
 
+const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
+  if (!categories?.length) return null;
+  return (
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{
+        mb: 2,
+        overflowX: "auto",
+        px: 1,
+        pt: 0.5,
+        pb: 0.5,
+      }}
+    >
+      <Button
+        size="small"
+        variant={!selectedId ? "contained" : "outlined"}
+        onClick={() => onToggle(null)}
+        sx={{
+          borderRadius: "18px",
+          minWidth: 90,
+          textTransform: "none",
+          fontWeight: 700,
+          fontSize: "0.85rem",
+        }}
+      >
+        {lang === "ru" ? "Все" : "Barchasi"}
+      </Button>
+      {categories.map((cat) => {
+        const label = lang === "ru" ? cat.nameRu || cat.nameUz : cat.nameUz || cat.nameRu;
+        const active = selectedId && String(selectedId) === String(cat.id);
+        return (
+          <Button
+            key={cat.id}
+            size="small"
+            variant={active ? "contained" : "outlined"}
+            onClick={() => onToggle(active ? null : cat.id)}
+            sx={{
+              borderRadius: "18px",
+              minWidth: 120,
+              textTransform: "none",
+              fontWeight: 600,
+              fontSize: "0.85rem",
+              bgcolor: active ? "#2563eb" : "#fff",
+              color: active ? "#fff" : "#475569",
+              borderColor: active ? "#2563eb" : "rgba(148,163,184,0.4)",
+              boxShadow: active ? "0 10px 20px rgba(37,99,235,0.25)" : "none",
+            }}
+          >
+            {label}
+          </Button>
+        );
+      })}
+    </Stack>
+  );
+};
+
 
 // ===================== QR MODAL =====================
 const QrModal = ({ open, onClose, bookingId }) => {
@@ -222,12 +327,12 @@ const QrModal = ({ open, onClose, bookingId }) => {
 };
 
 // ===================== IMAGE PREVIEW MODAL (shifokor rasmini katta ko'rsatish) =====================
-const ImagePreviewModal = ({ open, onClose, src, name, onSelect }) => {
+const ImagePreviewModal = ({ open, onClose, src, name, doctor, onSelect }) => {
   const { t } = useTranslation();
   const closeLabel = t('tg_preview_close');
   const selectLabel = t('tg_preview_select');
 
-  if (!src) return null;
+  if (!src || !doctor) return null;
 
   return (
     <Modal open={open} onClose={onClose}>
@@ -261,60 +366,91 @@ const ImagePreviewModal = ({ open, onClose, src, name, onSelect }) => {
             src={src}
             alt={name || ""}
             sx={{
-              maxWidth: "100%",
-              maxHeight: "65vh",
-              objectFit: "contain",
-              borderRadius: 2,
-              boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
-              mb: 2,
+              width: { xs: "70vw", sm: 360 },
+              maxHeight: "60vh",
+              objectFit: "cover",
+              borderRadius: 3,
+              boxShadow: "0 28px 60px rgba(15,23,42,0.35)",
+              mb: 3,
             }}
           />
-          {name && (
-            <Typography sx={{ mb: 2, color: "#fff", fontWeight: 600, fontSize: "1.1rem", textAlign: "center", textShadow: "0 2px 4px rgba(0,0,0,0.5)" }}>
-              {name}
+          <Box
+            sx={{
+              width: "100%",
+              background: "#ffffff",
+              borderRadius: 3,
+              p: 3,
+              boxShadow: "0 24px 50px rgba(15,23,42,0.28)",
+              textAlign: "center",
+            }}
+          >
+            <Typography fontSize="1.6rem" fontWeight={800} color="#0f172a">
+              {name || t('tg_dash_no_result')}
             </Typography>
-          )}
+            <Typography fontSize="1rem" color="#475569" sx={{ mt: 0.5 }}>
+              {doctor.specialityName || t('tg_dash_speciality_unknown')}
+            </Typography>
+            <Divider sx={{ my: 2, borderColor: "rgba(15,23,42,0.08)" }} />
 
-          <Stack direction="row" spacing={2} sx={{ width: "100%", maxWidth: 320 }}>
-            <Button
-              variant="contained"
-              onClick={onClose}
-              fullWidth
-              sx={{
-                borderRadius: 2,
-                textTransform: "none",
-                fontWeight: 700,
-                bgcolor: "#fff",
-                color: "#1e293b",
-                py: 1.2,
-                "&:hover": { bgcolor: "#f1f5f9" },
-              }}
-            >
-              {closeLabel}
-            </Button>
+            <Stack direction="row" spacing={1} alignItems="center" justifyContent="center" sx={{ mb: 1 }}>
+              <StarRoundedIcon sx={{ color: "#facc15", fontSize: 20 }} />
+              <Typography variant="body2" fontWeight={600} color="#0f172a">
+                {t('tg_dash_experience_label')}: {doctor.experience || t('tg_dash_experience_unknown')}
+              </Typography>
+            </Stack>
 
-            {onSelect && (
+            <Stack direction="row" spacing={1} alignItems="center" justifyContent="center">
+              <CalendarMonthRoundedIcon sx={{ color: "#0ea5e9", fontSize: 20 }} />
+              <Typography variant="body2" color="#0f172a">
+                {t('tg_dash_today_label')}: {getWorkingHoursText(doctor.workingHours, t)}
+              </Typography>
+            </Stack>
+
+            <Typography variant="caption" color="#475569" sx={{ mt: 2, letterSpacing: 0.5 }}>
+              {t('tg_dash_week_schedule')}
+            </Typography>
+            {renderWeekDayChips(doctor.workingHours?.weekDays, t)}
+
+            <Stack direction="row" spacing={2} sx={{ mt: 3 }}>
               <Button
                 variant="contained"
-                onClick={() => {
-                  onSelect();
-                  onClose();
-                }}
+                onClick={onClose}
                 fullWidth
                 sx={{
                   borderRadius: 2,
                   textTransform: "none",
                   fontWeight: 700,
-                  bgcolor: "#3b82f6",
-                  color: "#fff",
+                  bgcolor: "#f8fafc",
+                  color: "#0f172a",
                   py: 1.2,
-                  "&:hover": { bgcolor: "#2563eb" },
+                  "&:hover": { bgcolor: "#eff6ff" },
                 }}
               >
-                {selectLabel}
+                {closeLabel}
               </Button>
-            )}
-          </Stack>
+              {onSelect && (
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    onSelect();
+                    onClose();
+                  }}
+                  fullWidth
+                  sx={{
+                    borderRadius: 2,
+                    textTransform: "none",
+                    fontWeight: 700,
+                    bgcolor: "#3b82f6",
+                    color: "#fff",
+                    py: 1.2,
+                    "&:hover": { bgcolor: "#2563eb" },
+                  }}
+                >
+                  {selectLabel}
+                </Button>
+              )}
+            </Stack>
+          </Box>
         </Box>
       </Box>
     </Modal>
@@ -450,6 +586,8 @@ export default function TelegramDashboard() {
 
   const [doctors, setDoctors] = useState([]);
   const [servicesList, setServicesList] = useState([]);
+  const [topCategories, setTopCategories] = useState([]);
+  const [selectedTopCategoryId, setSelectedTopCategoryId] = useState(null);
   const [loadingDoctors, setLoadingDoctors] = useState(false);
   const [loadingServices, setLoadingServices] = useState(false);
 
@@ -464,6 +602,9 @@ export default function TelegramDashboard() {
 
   // Search
   const [localSearch, setLocalSearch] = useState("");
+  const handleTopCategoryToggle = useCallback((id) => {
+    setSelectedTopCategoryId((prev) => (prev && String(prev) === String(id) ? null : id));
+  }, []);
 
   // Bookings
   const [bookings, setBookings] = useState([]);
@@ -513,9 +654,13 @@ export default function TelegramDashboard() {
         if (res.data.resultCode === 0) {
           const normalized = res.data.data.map((d) => ({
             id: d.id,
+            firstname: d.firstname,
+            lastname: d.lastname,
             fullname: `${d.firstname} ${d.lastname}`,
             doctorName: `${d.firstname} ${d.lastname}`,
-            specialityName: d.description?.split("|").pop() || "Noma'lum",
+            specialityName: extractSpecialityName(d.description),
+            experience: d.experience,
+            workingHours: d.workingHours,
             photo: d.photo || "",
           }));
           setDoctors(normalized);
@@ -550,6 +695,24 @@ export default function TelegramDashboard() {
       })();
     }
   }, [serviceSubTab, servicesList.length]);
+
+  // Fetch top categories for service tabs
+  useEffect(() => {
+    (async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const res = await api.post("/api/topcat/all", {}, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.data.resultCode === 0) {
+          const filteredTop = res.data.data?.filter((cat) => cat.show === 1) || [];
+          setTopCategories(filteredTop);
+        }
+      } catch (err) {
+        console.error("Error fetching top categories", err);
+      }
+    })();
+  }, []);
 
 
 
@@ -607,12 +770,20 @@ export default function TelegramDashboard() {
   }, [doctors, localSearch]);
 
   const filteredServices = useMemo(() => {
-    if (!localSearch) return servicesList;
-    return servicesList.filter(svc => {
-      const name = lang === 'ru' ? svc.nameRu : svc.nameUz;
+    let list = servicesList;
+    if (selectedTopCategoryId) {
+      list = list.filter((svc) => String(svc.topCategoryId) === String(selectedTopCategoryId));
+    }
+
+    if (!localSearch) {
+      return list;
+    }
+
+    return list.filter((svc) => {
+      const name = lang === "ru" ? svc.nameRu : svc.nameUz;
       return smartMatch(name, localSearch);
     });
-  }, [servicesList, localSearch, lang]);
+  }, [servicesList, localSearch, lang, selectedTopCategoryId]);
 
   const renderBookingCard = (b) => {
     const paid = b.statusPayment === 1;
@@ -762,6 +933,7 @@ export default function TelegramDashboard() {
                     // Random variation for official look (blue/slate/teal)
                     const avatarBg = isFemale ? "#fce7f3" : "#e0f2fe";
                     const avatarColor = isFemale ? "#db2777" : "#0284c7";
+                    const specialtyLabel = doc.specialityName?.trim() ? doc.specialityName : t('tg_dash_speciality_unknown');
 
                     const GenderAvatar = () => (
                       <Avatar src={doc.photo} sx={{ width: doctorViewMode === "grid" ? 70 : 56, height: doctorViewMode === "grid" ? 70 : 56, bgcolor: avatarBg, color: avatarColor, fontSize: "1.5rem", fontWeight: 700 }}>
@@ -803,7 +975,8 @@ export default function TelegramDashboard() {
                           </Box>
                           <Box flex={1}>
                             <Typography fontWeight={700} color="#1e293b">{doc.fullname}</Typography>
-                            <Typography fontSize="0.85rem" color="#64748b">{doc.specialityName}</Typography>
+                            <Typography fontSize="0.85rem" color="#64748b">{specialtyLabel}</Typography>
+                            <Typography fontSize="0.75rem" color="#94a3b8">{getWorkingHoursText(doc.workingHours, t)}</Typography>
                           </Box>
                           <ArrowForwardIosRoundedIcon sx={{ fontSize: 16, color: "#cbd5e1" }} />
                         </Paper>
@@ -853,8 +1026,9 @@ export default function TelegramDashboard() {
                               WebkitLineClamp: 1
                             }}
                           >
-                            {doc.specialityName}
+                            {specialtyLabel}
                           </Typography>
+                          <Typography fontSize="0.7rem" color="#94a3b8">{getWorkingHoursText(doc.workingHours, t)}</Typography>
                         </Paper>
                       );
                     }
@@ -866,78 +1040,86 @@ export default function TelegramDashboard() {
 
           {/* SERVICES LIST */}
           {serviceSubTab === 1 && (
-            <Box>
-              {loadingServices ? (
-                <Box py={4} textAlign="center"><CircularProgress /></Box>
-              ) : filteredServices.length === 0 ? (
-                <Typography textAlign="center" color="#94a3b8" py={4}>{t('tg_dash_no_services')}</Typography>
-              ) : (
-                <Box>
-                  {filteredServices.map(item => {
-                    const serviceName = lang === "ru" ? item.nameRu : item.nameUz;
-                    const isLongName = (serviceName || "").length > 45;
-                    return (
-                      <Paper key={item.id} sx={{ p: 2, mb: 1.5, borderRadius: 3, boxShadow: "0 4px 15px rgba(0,0,0,0.08)" }}>
-                        <Stack direction="row" justifyContent="space-between" alignItems="flex-start" mb={1} gap={1.5} sx={{ minWidth: 0 }}>
-                          <Typography
-                            fontWeight={700}
-                            fontSize={isLongName ? "0.85rem" : "1rem"}
-                            color="#1e293b"
-                            sx={{
-                              flex: 1,
-                              minWidth: 0,
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              display: "-webkit-box",
-                              WebkitLineClamp: 2,
-                              WebkitBoxOrient: "vertical",
-                              lineHeight: 1.35,
-                            }}
-                          >
-                            {serviceName}
-                          </Typography>
-                          <Chip
-                            label={`${item.price1?.toLocaleString()} ${t('tg_dash_sum')}`}
-                            size="small"
-                            color="primary"
-                            variant="outlined"
-                            sx={{ flexShrink: 0, fontWeight: 700, bgcolor: "#eff6ff", border: "none", color: "#2563eb", whiteSpace: "nowrap" }}
-                          />
-                        </Stack>
-
-                        <Stack direction="row" alignItems="center" justifyContent="space-between" mt={1}>
-                          <Stack direction="row" alignItems="center" spacing={1} color="#64748b" fontSize="0.9rem">
-                            <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#94a3b8" }} />
-                            <Typography fontWeight={500}>{item.treatTime + item.breakTime} {t('tg_dash_min')}</Typography>
+            <>
+              <TopCategoryTabs
+                categories={topCategories}
+                lang={lang}
+                selectedId={selectedTopCategoryId}
+                onToggle={handleTopCategoryToggle}
+              />
+              <Box>
+                {loadingServices ? (
+                  <Box py={4} textAlign="center"><CircularProgress /></Box>
+                ) : filteredServices.length === 0 ? (
+                  <Typography textAlign="center" color="#94a3b8" py={4}>{t('tg_dash_no_services')}</Typography>
+                ) : (
+                  <Box>
+                    {filteredServices.map(item => {
+                      const serviceName = lang === "ru" ? item.nameRu : item.nameUz;
+                      const isLongName = (serviceName || "").length > 45;
+                      return (
+                        <Paper key={item.id} sx={{ p: 2, mb: 1.5, borderRadius: 3, boxShadow: "0 4px 15px rgba(0,0,0,0.08)" }}>
+                          <Stack direction="row" justifyContent="space-between" alignItems="flex-start" mb={1} gap={1.5} sx={{ minWidth: 0 }}>
+                            <Typography
+                              fontWeight={700}
+                              fontSize={isLongName ? "0.85rem" : "1rem"}
+                              color="#1e293b"
+                              sx={{
+                                flex: 1,
+                                minWidth: 0,
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                display: "-webkit-box",
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: "vertical",
+                                lineHeight: 1.35,
+                              }}
+                            >
+                              {serviceName}
+                            </Typography>
+                            <Chip
+                              label={`${item.price1?.toLocaleString()} ${t('tg_dash_sum')}`}
+                              size="small"
+                              color="primary"
+                              variant="outlined"
+                              sx={{ flexShrink: 0, fontWeight: 700, bgcolor: "#eff6ff", border: "none", color: "#2563eb", whiteSpace: "nowrap" }}
+                            />
                           </Stack>
-                          <Button
-                            variant="outlined"
-                            size="small"
-                            onClick={() => navigate("/telegram/booking", { state: { service: item } })}
-                            sx={{
-                              borderRadius: 20,
-                              textTransform: "none",
-                              px: 3,
-                              fontWeight: 700,
-                              borderWidth: 1.5,
-                              borderColor: "#3b82f6",
-                              color: "#3b82f6",
-                              "&:hover": {
-                                borderColor: "#2563eb",
-                                color: "#2563eb",
-                                bgcolor: "#eff6ff"
-                              }
-                            }}
-                          >
-                            {t('tg_dash_book')}
-                          </Button>
-                        </Stack>
-                      </Paper>
-                    );
-                  })}
-                </Box>
-              )}
-            </Box>
+
+                          <Stack direction="row" alignItems="center" justifyContent="space-between" mt={1}>
+                            <Stack direction="row" alignItems="center" spacing={1} color="#64748b" fontSize="0.9rem">
+                              <AccessTimeRoundedIcon sx={{ fontSize: 18, color: "#94a3b8" }} />
+                              <Typography fontWeight={500}>{item.treatTime + item.breakTime} {t('tg_dash_min')}</Typography>
+                            </Stack>
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              onClick={() => navigate("/telegram/booking", { state: { service: item } })}
+                              sx={{
+                                borderRadius: 20,
+                                textTransform: "none",
+                                px: 3,
+                                fontWeight: 700,
+                                borderWidth: 1.5,
+                                borderColor: "#3b82f6",
+                                color: "#3b82f6",
+                                "&:hover": {
+                                  borderColor: "#2563eb",
+                                  color: "#2563eb",
+                                  bgcolor: "#eff6ff"
+                                }
+                              }}
+                            >
+                              {t('tg_dash_book')}
+                            </Button>
+                          </Stack>
+                        </Paper>
+                      );
+                    })}
+                  </Box>
+                )}
+              </Box>
+            </>
           )}
 
         </Box>
@@ -1010,6 +1192,7 @@ export default function TelegramDashboard() {
         onClose={() => setImagePreviewOpen(false)}
         src={imagePreviewSrc}
         name={imagePreviewName}
+        doctor={imagePreviewDoctor}
         onSelect={() => navigate("/telegram/booking", { state: { doctor: imagePreviewDoctor } })}
       />
     </Page>
