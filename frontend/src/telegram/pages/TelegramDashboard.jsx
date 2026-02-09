@@ -259,10 +259,12 @@ const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
         onClick={() => onToggle(null)}
         sx={{
           borderRadius: "18px",
-          minWidth: 90,
+          minWidth: 80,
+          px: 2,
           textTransform: "none",
-          fontWeight: 700,
-          fontSize: "0.85rem",
+          fontWeight: 600,
+          fontSize: "0.78rem",
+          whiteSpace: "nowrap",
         }}
       >
         {lang === "ru" ? "Все" : "Barchasi"}
@@ -278,10 +280,12 @@ const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
             onClick={() => onToggle(active ? null : cat.id)}
             sx={{
               borderRadius: "18px",
-              minWidth: 120,
+              minWidth: 100,
+              px: 2,
               textTransform: "none",
               fontWeight: 600,
-              fontSize: "0.85rem",
+              fontSize: "0.78rem",
+              whiteSpace: "nowrap",
               bgcolor: active ? "#2563eb" : "#fff",
               color: active ? "#fff" : "#475569",
               borderColor: active ? "#2563eb" : "rgba(148,163,184,0.4)",
