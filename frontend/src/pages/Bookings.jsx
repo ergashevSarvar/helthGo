@@ -849,7 +849,11 @@ export default function Bookings() {
             try {
                 const res = await api.post('/api/doctor/byLowCategory', { lowCategoryId: lowId });
                 if (res.data?.resultCode === 0 && Array.isArray(res.data.data)) {
-                    setRescheduleDoctors(res.data.data);
+                    const list = res.data.data;
+                    setRescheduleDoctors(list);
+                    const currentDoctorId = rescheduleBooking?.doctorId ?? rescheduleBooking?.doctor_id;
+                    const defaultDoc = list.find(d => String(d?.id) === String(currentDoctorId));
+                    if (defaultDoc) setRescheduleSelectedDoctor(defaultDoc);
                 } else {
                     setRescheduleDoctors([]);
                 }
@@ -858,7 +862,7 @@ export default function Bookings() {
                 setRescheduleDoctors([]);
             }
         })();
-    }, [rescheduleModalOpen, rescheduleBooking?.id, rescheduleBooking?.lowCategoryId, rescheduleBooking?.low_category_id]);
+    }, [rescheduleModalOpen, rescheduleBooking?.id, rescheduleBooking?.lowCategoryId, rescheduleBooking?.low_category_id, rescheduleBooking?.doctorId, rescheduleBooking?.doctor_id]);
 
     // Reschedule modal: load time slots when doctor and date selected
     useEffect(() => {
@@ -3473,10 +3477,13 @@ export default function Bookings() {
                 renderCell: (params) => {
                     const startRaw = params.row.startTime || params.row.start_time;
                     const isPast = startRaw ? new Date(startRaw).getTime() < Date.now() : false;
+                    const isTg = String(params.row.bookType ?? params.row.book_type ?? '').toUpperCase() === 'TG';
+                    const notCompleted = (params.row.status ?? 0) !== 1;
+                    const showReschedule = isPast && isTg && notCompleted;
                     return (
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: '100%' }}>
                             <Typography variant="body2">{formatVisitDateTime(params.row.startTime)}</Typography>
-                            {isPast && (
+                            {showReschedule && (
                                 <Tooltip title={t('reschedule_tooltip') || "Navbatni boshqa kunga ko'chirish"}>
                                     <IconButton
                                         size="small"
@@ -6033,112 +6040,160 @@ export default function Bookings() {
                 fullWidth
                 PaperProps={{
                     sx: {
-                        borderRadius: '16px',
-                        boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                        borderRadius: '20px',
+                        overflow: 'hidden',
+                        boxShadow: isDark ? '0 24px 48px rgba(0, 0, 0, 0.4)' : `0 24px 48px ${hexToRgba(theme.colors.primary, 0.12)}`,
                         backgroundColor: isDark ? theme.colors.surface : '#ffffff',
                         maxHeight: '90vh',
                         display: 'flex',
                         flexDirection: 'column',
+                        border: isDark ? `1px solid ${hexToRgba(theme.colors.primary, 0.2)}` : 'none',
                     },
                 }}
             >
                 <DialogTitle sx={{
-                    pb: 1,
+                    py: 2,
+                    px: 3,
                     background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                     color: 'white',
-                    borderRadius: '16px 16px 0 0',
+                    boxShadow: `0 4px 20px ${hexToRgba(theme.colors.primary, 0.3)}`,
                 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <AccessTimeIcon sx={{ fontSize: 28 }} />
-                        <Typography variant="h6" fontWeight="bold">
+                        <Box sx={{ p: 1, borderRadius: '12px', bgcolor: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <AccessTimeIcon sx={{ fontSize: 28 }} />
+                        </Box>
+                        <Typography variant="h6" fontWeight="bold" sx={{ letterSpacing: '0.02em' }}>
                             {t('reschedule_title') || "Navbatni boshqa kunga ko'chirish"}
                         </Typography>
                     </Box>
                 </DialogTitle>
-                <DialogContent sx={{ pt: 3, pb: 2 }}>
+                <DialogContent sx={{ pt: 4, pb: 3, px: 3, mt: 0 }}>
                     {rescheduleBooking && (
-                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            <FormControl fullWidth size="small" sx={{ minWidth: 200 }}>
-                                <InputLabel>{t('booking_doctor') || 'Shifokor'}</InputLabel>
-                                <Select
-                                    value={rescheduleSelectedDoctor?.id ?? ''}
-                                    label={t('booking_doctor') || 'Shifokor'}
-                                    onChange={(e) => {
-                                        const id = e.target.value;
-                                        const doc = rescheduleDoctors.find(d => String(d.id) === String(id));
-                                        setRescheduleSelectedDoctor(doc || null);
-                                        setRescheduleSelectedTime('');
-                                    }}
-                                >
-                                    {rescheduleDoctors.map((doc) => (
-                                        <MenuItem key={doc.id} value={doc.id}>
-                                            {[doc.lastname, doc.firstname, doc.middlename].filter(Boolean).join(' ')}
-                                        </MenuItem>
-                                    ))}
-                                </Select>
-                            </FormControl>
-                            <Typography variant="subtitle2" fontWeight={600} sx={{ mt: 1 }}>
-                                {t('reschedule_pick_day') || 'Kunni tanlang'}
-                            </Typography>
-                            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 1 }}>
-                                {rescheduleDays.map((dateStr) => {
-                                    const isActive = rescheduleSelectedDate === dateStr;
-                                    const d = dateStr ? new Date(dateStr + 'T12:00:00') : null;
-                                    const dayLabel = d ? d.getDate() : '';
-                                    const weekday = d ? (['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'])[d.getDay()] : '';
-                                    return (
-                                        <Box
-                                            key={dateStr}
-                                            onClick={() => { setRescheduleSelectedDate(dateStr); setRescheduleSelectedTime(''); }}
-                                            sx={{
-                                                p: 1,
-                                                textAlign: 'center',
-                                                borderRadius: 2,
-                                                cursor: 'pointer',
-                                                bgcolor: isActive ? 'primary.main' : (isDark ? 'action.hover' : 'grey.100'),
-                                                color: isActive ? 'primary.contrastText' : 'text.primary',
-                                            }}
-                                        >
-                                            <Typography variant="caption" display="block">{weekday}</Typography>
-                                            <Typography variant="body2" fontWeight={700}>{dayLabel}</Typography>
-                                        </Box>
-                                    );
-                                })}
-                            </Box>
-                            <Typography variant="subtitle2" fontWeight={600} sx={{ mt: 2 }}>
-                                {t('reschedule_pick_time') || 'Vaqtni tanlang'}
-                            </Typography>
-                            {rescheduleSlotsLoading ? (
-                                <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-                                    <CircularProgress size={24} />
-                                </Box>
-                            ) : (
-                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                    {rescheduleTimeSlots.map((slot) => {
-                                        const isActive = rescheduleSelectedTime === slot;
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    p: 2.5,
+                                    borderRadius: '16px',
+                                    bgcolor: isDark ? hexToRgba(theme.colors.primary, 0.06) : hexToRgba(theme.colors.primary, 0.04),
+                                    border: `1px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                }}
+                            >
+                                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5, color: 'primary.main', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                                    {t('booking_doctor') || 'Shifokor'}
+                                </Typography>
+                                <FormControl fullWidth size="small" sx={{ minWidth: 200 }}>
+                                    <InputLabel>{t('booking_doctor') || 'Shifokor'}</InputLabel>
+                                    <Select
+                                        value={rescheduleSelectedDoctor?.id ?? ''}
+                                        label={t('booking_doctor') || 'Shifokor'}
+                                        onChange={(e) => {
+                                            const id = e.target.value;
+                                            const doc = rescheduleDoctors.find(d => String(d.id) === String(id));
+                                            setRescheduleSelectedDoctor(doc || null);
+                                            setRescheduleSelectedTime('');
+                                        }}
+                                        sx={{ borderRadius: '12px', bgcolor: isDark ? 'action.hover' : '#fff' }}
+                                    >
+                                        {rescheduleDoctors.map((doc) => (
+                                            <MenuItem key={doc.id} value={doc.id}>
+                                                {[doc.lastname, doc.firstname, doc.middlename].filter(Boolean).join(' ')}
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                </FormControl>
+                            </Paper>
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    p: 2.5,
+                                    borderRadius: '16px',
+                                    bgcolor: isDark ? hexToRgba(theme.colors.primary, 0.06) : hexToRgba(theme.colors.primary, 0.04),
+                                    border: `1px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                }}
+                            >
+                                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5, color: 'primary.main', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                                    {t('reschedule_pick_day') || 'Kunni tanlang'}
+                                </Typography>
+                                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 1.5 }}>
+                                    {rescheduleDays.map((dateStr) => {
+                                        const isActive = rescheduleSelectedDate === dateStr;
+                                        const d = dateStr ? new Date(dateStr + 'T12:00:00') : null;
+                                        const dayLabel = d ? d.getDate() : '';
+                                        const weekday = d ? (['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'])[d.getDay()] : '';
                                         return (
-                                            <Button
-                                                key={slot}
-                                                size="small"
-                                                variant={isActive ? 'contained' : 'outlined'}
-                                                onClick={() => setRescheduleSelectedTime(slot)}
-                                                sx={{ minWidth: 64 }}
+                                            <Box
+                                                key={dateStr}
+                                                onClick={() => { setRescheduleSelectedDate(dateStr); setRescheduleSelectedTime(''); }}
+                                                sx={{
+                                                    p: 1.5,
+                                                    textAlign: 'center',
+                                                    borderRadius: '12px',
+                                                    cursor: 'pointer',
+                                                    transition: 'all 0.2s ease',
+                                                    bgcolor: isActive ? 'primary.main' : (isDark ? 'action.hover' : 'grey.100'),
+                                                    color: isActive ? 'primary.contrastText' : 'text.primary',
+                                                    boxShadow: isActive ? `0 4px 12px ${hexToRgba(theme.colors.primary, 0.35)}` : 'none',
+                                                    '&:hover': { bgcolor: isActive ? 'primary.dark' : (isDark ? 'action.selected' : 'grey.200') },
+                                                }}
                                             >
-                                                {slot}
-                                            </Button>
+                                                <Typography variant="caption" display="block" sx={{ opacity: isActive ? 0.9 : 0.8 }}>{weekday}</Typography>
+                                                <Typography variant="body2" fontWeight={700}>{dayLabel}</Typography>
+                                            </Box>
                                         );
                                     })}
-                                    {!rescheduleSlotsLoading && rescheduleTimeSlots.length === 0 && rescheduleSelectedDoctor && rescheduleSelectedDate && (
-                                        <Typography variant="body2" color="text.secondary">
-                                            {t('reschedule_no_slots') || 'Bu kunda bo\'sh vaqt yo\'q'}
-                                        </Typography>
-                                    )}
                                 </Box>
-                            )}
+                            </Paper>
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    p: 2.5,
+                                    borderRadius: '16px',
+                                    bgcolor: isDark ? hexToRgba(theme.colors.primary, 0.06) : hexToRgba(theme.colors.primary, 0.04),
+                                    border: `1px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                }}
+                            >
+                                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5, color: 'primary.main', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                                    {t('reschedule_pick_time') || 'Vaqtni tanlang'}
+                                </Typography>
+                                {rescheduleSlotsLoading ? (
+                                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+                                        <CircularProgress size={28} sx={{ color: 'primary.main' }} />
+                                    </Box>
+                                ) : (
+                                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
+                                        {rescheduleTimeSlots.map((slot) => {
+                                            const isActive = rescheduleSelectedTime === slot;
+                                            return (
+                                                <Button
+                                                    key={slot}
+                                                    size="small"
+                                                    variant={isActive ? 'contained' : 'outlined'}
+                                                    onClick={() => setRescheduleSelectedTime(slot)}
+                                                    sx={{
+                                                        minWidth: 64,
+                                                        borderRadius: '10px',
+                                                        fontWeight: 600,
+                                                        textTransform: 'none',
+                                                        boxShadow: isActive ? `0 2px 8px ${hexToRgba(theme.colors.primary, 0.3)}` : 'none',
+                                                    }}
+                                                >
+                                                    {slot}
+                                                </Button>
+                                            );
+                                        })}
+                                        {!rescheduleSlotsLoading && rescheduleTimeSlots.length === 0 && rescheduleSelectedDoctor && rescheduleSelectedDate && (
+                                            <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
+                                                {t('reschedule_no_slots') || 'Bu kunda bo\'sh vaqt yo\'q'}
+                                            </Typography>
+                                        )}
+                                    </Box>
+                                )}
+                            </Paper>
                         </Box>
                     )}
                 </DialogContent>
-                <DialogActions sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+                <DialogActions sx={{ p: 2.5, px: 3, borderTop: 1, borderColor: 'divider', bgcolor: isDark ? 'action.hover' : 'grey.50', gap: 1.5 }}>
                     <Button
                         onClick={() => {
                             setRescheduleModalOpen(false);
