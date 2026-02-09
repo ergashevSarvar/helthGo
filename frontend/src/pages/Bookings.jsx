@@ -603,6 +603,14 @@ export default function Bookings() {
         }];
     }, [checkBooking]);
 
+    /** TOP_CATEGORY_ID=2 — Laboratoriya. Agar barcha xizmatlar Lab bo'lsa, bitta checkda ketma-ket ko'rsatamiz. */
+    const TOP_CATEGORY_LAB = 2;
+    const isLabOnlyCheck = useMemo(() => {
+        const items = checkBooking?.serviceItems;
+        if (!items?.length) return false;
+        return items.every((it) => Number(it.topCategoryId) === TOP_CATEGORY_LAB);
+    }, [checkBooking?.serviceItems]);
+
     // Get current date in YYYY-MM-DD format (Local time)
     const getCurrentDate = () => {
         const d = new Date();
@@ -6227,7 +6235,7 @@ export default function Bookings() {
                             }
                         }}
                     >
-                        {rescheduleSaveLoading ? <CircularProgress size={20} /> : (t('reschedule_save') || "Doctor va vaqt aniqlanib saqlash")}
+                        {rescheduleSaveLoading ? <CircularProgress size={20} /> : (t('reschedule_save') || 'Saqlash')}
                     </Button>
                 </DialogActions>
             </Dialog>
@@ -6286,170 +6294,172 @@ export default function Bookings() {
                         </Box>
                     ) : checkItems.length > 0 && (
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                            {checkItems.map((item, index) => {
-                                const startTime = item.startTime ? new Date(item.startTime) : null;
-                                const visitTime = startTime && !isNaN(startTime)
-                                    ? startTime.toLocaleTimeString(checkLocale, { hour: '2-digit', minute: '2-digit' })
-                                    : '--:--';
-                                const doctor = doctors.find((doc) => String(doc.id) === String(item.doctorId));
-                                const roomFromApi = item.room !== undefined && item.room !== null ? String(item.room) : null;
-                                const roomText = roomFromApi != null
-                                    ? roomFromApi
-                                    : (doctor?.room !== null && doctor?.room !== undefined
-                                        ? String(doctor.room)
-                                        : (doctor?.doctorRoomId ? roomNumberById.get(String(doctor.doctorRoomId)) || String(doctor.doctorRoomId) : '-'));
-                                const doctorShortName = item.doctorShortName != null && item.doctorShortName !== ''
-                                    ? item.doctorShortName
-                                    : getDoctorShortNameForCheck(item.doctorId);
-                                return (
-                                    <Box
-                                        key={`${item.id || item.lowCategoryId || index}`}
-                                        className="check-content"
-                                        sx={{
-                                            width: '100%',
-                                            margin: '0 auto',
-                                            fontFamily: 'monospace',
-                                            fontSize: '14px',
-                                            lineHeight: '1.4',
-                                            textAlign: 'center',
-                                            pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
-                                            breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
-                                            '@media print': {
-                                                maxWidth: '72mm',
+                            {isLabOnlyCheck ? (
+                                /* Laboratoriya: barcha xizmatlar TOP_CATEGORY_ID=2 — bitta check, Xizmat qismida nom va narx ketma-ket */
+                                (() => {
+                                    const first = checkBooking.serviceItems[0];
+                                    const startTime = first?.startTime ? new Date(first.startTime) : null;
+                                    const visitTime = startTime && !isNaN(startTime)
+                                        ? startTime.toLocaleTimeString(checkLocale, { hour: '2-digit', minute: '2-digit' })
+                                        : '--:--';
+                                    const doctor = doctors.find((doc) => String(doc.id) === String(first?.doctorId));
+                                    const roomFromApi = first?.room !== undefined && first?.room !== null ? String(first.room) : null;
+                                    const roomText = roomFromApi != null
+                                        ? roomFromApi
+                                        : (doctor?.room != null ? String(doctor.room) : (doctor?.doctorRoomId ? roomNumberById.get(String(doctor.doctorRoomId)) || String(doctor.doctorRoomId) : '-'));
+                                    const doctorShortName = first?.doctorShortName != null && first?.doctorShortName !== ''
+                                        ? first.doctorShortName
+                                        : getDoctorShortNameForCheck(first?.doctorId);
+                                    return (
+                                        <Box
+                                            className="check-content"
+                                            sx={{
+                                                width: '100%',
                                                 margin: '0 auto',
-                                                fontSize: '16px !important',
-                                                fontWeight: '600',
-                                                lineHeight: '1.3 !important',
-                                                pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
-                                                breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
-                                                display: 'block !important',
-                                                visibility: 'visible !important',
-                                                textAlign: 'center !important',
-                                                padding: '0 !important',
-                                            },
-                                        }}
-                                    >
-                                        {/* Header with Date/Time */}
-                                        <Box sx={{ textAlign: 'center', mb: 2, fontSize: '16px' }}>
-                                            {(() => {
-                                                const now = new Date();
-                                                const date = now.toLocaleDateString(checkLocale, {
-                                                    day: '2-digit',
-                                                    month: '2-digit',
-                                                    year: 'numeric',
-                                                });
-                                                const time = now.toLocaleTimeString(checkLocale, {
-                                                    hour: '2-digit',
-                                                    minute: '2-digit',
-                                                });
-                                                return `${date}, ${time}`;
-                                            })()}
-                                        </Box>
-
-                                        {/* Logo */}
-                                        <Box sx={{ textAlign: 'center', mb: 2 }}>
-                                            <Box
-                                                component="img"
-                                                src={logoImage}
-                                                alt="Hadicha Medical"
-                                                sx={{
-                                                    maxWidth: '120px',
-                                                    height: 'auto',
-                                                    '@media print': {
-                                                        maxWidth: '45mm !important',
-                                                        width: '45mm !important',
-                                                        height: 'auto !important',
-                                                    },
-                                                }}
-                                            />
-
-                                        </Box>
-
-                                        {/* Navbat info */}
-                                        <Typography variant="h4" sx={{
-                                            textAlign: 'center',
-                                            fontWeight: '900',
-                                            mb: 1,
-                                            mt: 1,
-                                            fontSize: '24px',
-                                            '@media print': {
-                                                fontSize: '28px !important',
-                                                fontWeight: '900 !important',
-                                            }
-                                        }}>
-                                            {t('booking_order')} - {checkBooking.orderNumber ?? 0}
-                                        </Typography>
-                                        <Box sx={{ borderTop: '2px dashed #000', mb: 2, width: '100%' }} />
-
-                                        {/* Patient Information */}
-                                        <Box sx={{ mb: 1.5, textAlign: 'left', display: 'inline-block', width: '100%' }}>
-                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(checkBooking.patient?.fullName) || getPatientName(checkBooking.patientId, checkBooking)}</Box>
+                                                fontFamily: 'monospace',
+                                                fontSize: '14px',
+                                                lineHeight: '1.4',
+                                                textAlign: 'center',
+                                                '@media print': {
+                                                    maxWidth: '72mm',
+                                                    margin: '0 auto',
+                                                    fontSize: '16px !important',
+                                                    fontWeight: '600',
+                                                    lineHeight: '1.3 !important',
+                                                    display: 'block !important',
+                                                    visibility: 'visible !important',
+                                                    textAlign: 'center !important',
+                                                    padding: '0 !important',
+                                                },
+                                            }}
+                                        >
+                                            <Box sx={{ textAlign: 'center', mb: 2, fontSize: '16px' }}>
+                                                {(() => {
+                                                    const now = new Date();
+                                                    return `${now.toLocaleDateString(checkLocale, { day: '2-digit', month: '2-digit', year: 'numeric' })}, ${now.toLocaleTimeString(checkLocale, { hour: '2-digit', minute: '2-digit' })}`;
+                                                })()}
+                                            </Box>
+                                            <Box sx={{ textAlign: 'center', mb: 2 }}>
+                                                <Box component="img" src={logoImage} alt="Hadicha Medical" sx={{ maxWidth: '120px', height: 'auto', '@media print': { maxWidth: '45mm !important', width: '45mm !important', height: 'auto !important' } }} />
+                                            </Box>
+                                            <Typography variant="h4" sx={{ textAlign: 'center', fontWeight: '900', mb: 1, mt: 1, fontSize: '24px', '@media print': { fontSize: '28px !important', fontWeight: '900 !important' } }}>
+                                                {t('booking_order')} - {checkBooking.orderNumber ?? 0}
                                             </Typography>
-                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('check_birth_date')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
+                                            <Box sx={{ borderTop: '2px dashed #000', mb: 2, width: '100%' }} />
+                                            <Box sx={{ mb: 1.5, textAlign: 'left', display: 'inline-block', width: '100%' }}>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(checkBooking.patient?.fullName) || getPatientName(checkBooking.patientId, checkBooking)}</Box></Typography>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_birth_date')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
                                                     const p = checkBooking.patient || (allPatients && allPatients.find(u => u.id === checkBooking.patientId));
                                                     const dob = p?.birthDate || p?.birth_date || p?.birthdate;
                                                     const normalizedDob = normalizeBirthDate(dob);
                                                     if (!normalizedDob) return '---';
                                                     return normalizedDob.split('-').reverse().join('.');
-                                                })()}</Box>
-                                            </Typography>
-                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('check_visit_time')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{visitTime}</Box>
-                                            </Typography>
-                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('check_room')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{roomText}</Box>
-                                            </Typography>
-                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{doctorShortName}</Box>
-                                            </Typography>
-                                            <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
-                                                {t('check_registrator')}: <Box component="span" sx={{ fontWeight: 'bold' }}>
-                                                    {(checkBooking.registrar?.fullName) || getRegistrarShortNameForCheck(checkBooking.registrar)}
+                                                })()}</Box></Typography>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_visit_time')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{visitTime}</Box></Typography>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_room')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{roomText}</Box></Typography>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{doctorShortName}</Box></Typography>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_registrator')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(checkBooking.registrar?.fullName) || getRegistrarShortNameForCheck(checkBooking.registrar)}</Box></Typography>
+                                            </Box>
+                                            <Box sx={{ borderTop: '2px dashed #000', my: 1 }} />
+                                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontWeight: 'bold', fontSize: '16px' }}>
+                                                <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontSize: 'inherit' }}>{t('check_service')}</Typography>
+                                                <Typography variant="body2" sx={{ width: '100px', textAlign: 'right', fontSize: 'inherit' }}>{t('check_price')}</Typography>
+                                            </Box>
+                                            {checkBooking.serviceItems.map((item, idx) => (
+                                                <Box key={item.id || idx} sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontSize: 'inherit', '@media print': { display: 'flex !important', visibility: 'visible !important' } }}>
+                                                    <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontWeight: 'bold', fontSize: 'inherit' }}>{getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}</Typography>
+                                                    <Typography variant="body2" sx={{ width: '90px', textAlign: 'right', fontSize: 'inherit' }}>{item.price != null ? item.price.toLocaleString() : '0'}</Typography>
                                                 </Box>
-                                            </Typography>
+                                            ))}
                                         </Box>
-
-                                        {/* Separator */}
-                                        <Box sx={{ borderTop: '2px dashed #000', my: 1 }} />
-
-                                        {/* Service Table Header */}
+                                    );
+                                })()
+                            ) : (
+                                checkItems.map((item, index) => {
+                                    const startTime = item.startTime ? new Date(item.startTime) : null;
+                                    const visitTime = startTime && !isNaN(startTime)
+                                        ? startTime.toLocaleTimeString(checkLocale, { hour: '2-digit', minute: '2-digit' })
+                                        : '--:--';
+                                    const doctor = doctors.find((doc) => String(doc.id) === String(item.doctorId));
+                                    const roomFromApi = item.room !== undefined && item.room !== null ? String(item.room) : null;
+                                    const roomText = roomFromApi != null
+                                        ? roomFromApi
+                                        : (doctor?.room !== null && doctor?.room !== undefined
+                                            ? String(doctor.room)
+                                            : (doctor?.doctorRoomId ? roomNumberById.get(String(doctor.doctorRoomId)) || String(doctor.doctorRoomId) : '-'));
+                                    const doctorShortName = item.doctorShortName != null && item.doctorShortName !== ''
+                                        ? item.doctorShortName
+                                        : getDoctorShortNameForCheck(item.doctorId);
+                                    return (
                                         <Box
+                                            key={`${item.id || item.lowCategoryId || index}`}
+                                            className="check-content"
                                             sx={{
-                                                display: 'flex',
-                                                justifyContent: 'space-between',
-                                                mb: 0.5,
-                                                fontWeight: 'bold',
-                                                fontSize: '16px',
-                                            }}
-                                        >
-                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontSize: 'inherit' }}>{t('check_service')}</Typography>
-                                            <Typography variant="body2" sx={{ width: '100px', textAlign: 'right', fontSize: 'inherit' }}>{t('check_price')}</Typography>
-                                        </Box>
-
-                                        <Box
-                                            sx={{
-                                                display: 'flex',
-                                                justifyContent: 'space-between',
-                                                mb: 0.5,
-                                                fontSize: 'inherit',
+                                                width: '100%',
+                                                margin: '0 auto',
+                                                fontFamily: 'monospace',
+                                                fontSize: '14px',
+                                                lineHeight: '1.4',
+                                                textAlign: 'center',
+                                                pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
+                                                breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
                                                 '@media print': {
-                                                    display: 'flex !important',
+                                                    maxWidth: '72mm',
+                                                    margin: '0 auto',
+                                                    fontSize: '16px !important',
+                                                    fontWeight: '600',
+                                                    lineHeight: '1.3 !important',
+                                                    pageBreakAfter: index < checkItems.length - 1 ? 'always' : 'auto',
+                                                    breakAfter: index < checkItems.length - 1 ? 'page' : 'auto',
+                                                    display: 'block !important',
                                                     visibility: 'visible !important',
+                                                    textAlign: 'center !important',
+                                                    padding: '0 !important',
                                                 },
                                             }}
                                         >
-                                            <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontWeight: 'bold', fontSize: 'inherit' }}>
-                                                {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
+                                            <Box sx={{ textAlign: 'center', mb: 2, fontSize: '16px' }}>
+                                                {(() => {
+                                                    const now = new Date();
+                                                    const date = now.toLocaleDateString(checkLocale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+                                                    const time = now.toLocaleTimeString(checkLocale, { hour: '2-digit', minute: '2-digit' });
+                                                    return `${date}, ${time}`;
+                                                })()}
+                                            </Box>
+                                            <Box sx={{ textAlign: 'center', mb: 2 }}>
+                                                <Box component="img" src={logoImage} alt="Hadicha Medical" sx={{ maxWidth: '120px', height: 'auto', '@media print': { maxWidth: '45mm !important', width: '45mm !important', height: 'auto !important' } }} />
+                                            </Box>
+                                            <Typography variant="h4" sx={{ textAlign: 'center', fontWeight: '900', mb: 1, mt: 1, fontSize: '24px', '@media print': { fontSize: '28px !important', fontWeight: '900 !important' } }}>
+                                                {t('booking_order')} - {checkBooking.orderNumber ?? 0}
                                             </Typography>
-                                            <Typography variant="body2" sx={{ width: '90px', textAlign: 'right', fontSize: 'inherit' }}>
-                                                {item.price ? item.price.toLocaleString() : '0'}
-                                            </Typography>
+                                            <Box sx={{ borderTop: '2px dashed #000', mb: 2, width: '100%' }} />
+                                            <Box sx={{ mb: 1.5, textAlign: 'left', display: 'inline-block', width: '100%' }}>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_patient')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(checkBooking.patient?.fullName) || getPatientName(checkBooking.patientId, checkBooking)}</Box></Typography>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_birth_date')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
+                                                    const p = checkBooking.patient || (allPatients && allPatients.find(u => u.id === checkBooking.patientId));
+                                                    const dob = p?.birthDate || p?.birth_date || p?.birthdate;
+                                                    const normalizedDob = normalizeBirthDate(dob);
+                                                    if (!normalizedDob) return '---';
+                                                    return normalizedDob.split('-').reverse().join('.');
+                                                })()}</Box></Typography>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_visit_time')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{visitTime}</Box></Typography>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_room')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{roomText}</Box></Typography>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{doctorShortName}</Box></Typography>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_registrator')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(checkBooking.registrar?.fullName) || getRegistrarShortNameForCheck(checkBooking.registrar)}</Box></Typography>
+                                            </Box>
+                                            <Box sx={{ borderTop: '2px dashed #000', my: 1 }} />
+                                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontWeight: 'bold', fontSize: '16px' }}>
+                                                <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontSize: 'inherit' }}>{t('check_service')}</Typography>
+                                                <Typography variant="body2" sx={{ width: '100px', textAlign: 'right', fontSize: 'inherit' }}>{t('check_price')}</Typography>
+                                            </Box>
+                                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontSize: 'inherit', '@media print': { display: 'flex !important', visibility: 'visible !important' } }}>
+                                                <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontWeight: 'bold', fontSize: 'inherit' }}>{getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}</Typography>
+                                                <Typography variant="body2" sx={{ width: '90px', textAlign: 'right', fontSize: 'inherit' }}>{item.price ? item.price.toLocaleString() : '0'}</Typography>
+                                            </Box>
                                         </Box>
-                                    </Box>
-                                );
-                            })}
+                                    );
+                                })
+                            )}
                         </Box>
                     )}
                 </DialogContent>
