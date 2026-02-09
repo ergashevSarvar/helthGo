@@ -667,9 +667,11 @@ public class BookingService {
     }
 
     /**
-     * Print bosilganda tartib raqam berish: shu doctor+date dagi barcha bronlar start_time bo'yicha tartiblanib 1, 2, 3... beriladi.
-     * Online (book_type=TG, status_payment=1) 999 raqamli bronlar ham tartibda joy oladi — kelganda 4 va 5 kabi raqam oladi, jonli yangi bron 6 oladi.
-     * Tartib: start_time (LowCategory treat_time+break_time bo'yicha bir xil vaqtda tartib).
+     * Print bosilganda tartib raqam berish:
+     * - avval berilgan real raqamlar (1..998) o'zgarmaydi;
+     * - start_time (va bir xil start_time da duration=treat+break) bo'yicha navbat joyi hisoblanadi;
+     * - paid online (TG, status_payment=1, order=999) bronlar ham navbat joyini band qiladi;
+     * - o'chirilgan bron raqamlari qayta ishlatilmaydi.
      */
     @CacheEvict(value = "timeSlots", allEntries = true)
     @Transactional
@@ -687,11 +689,13 @@ public class BookingService {
         if (existing != null && existing != 0 && existing < 999) {
             return createEnhancedBookingResponse(booking);
         }
+
         LocalDateTime startTime = booking.getStartTime();
         String doctorId = booking.getDoctorId();
         if (startTime == null || doctorId == null) {
             return createEnhancedBookingResponse(booking);
         }
+
         LocalDateTime startOfDay = startTime.toLocalDate().atStartOfDay();
         LocalDateTime endOfDay = startTime.toLocalDate().plusDays(1).atStartOfDay();
         long lockKey1 = (long) (doctorId.hashCode() & 0xFFFFFFFFL);
@@ -700,36 +704,53 @@ public class BookingService {
                 .setParameter("k1", lockKey1)
                 .setParameter("k2", lockKey2)
                 .getSingleResult();
-        java.time.LocalDate date = startTime.toLocalDate();
-        bookingRepository.clearOrderNumberAndDateForDoctorAndDate(doctorId, startOfDay, endOfDay);
-        entityManager.flush();
-        entityManager.clear();
-        List<Booking> list = bookingRepository.findActiveByDoctorAndDate(doctorId, startOfDay, endOfDay);
-        list.sort(java.util.Comparator
-                .comparing(Booking::getStartTime, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
-                .thenComparing(b -> {
-                    int duration = 0;
-                    if (b.getLowCategoryId() != null) {
-                        Optional<LowCategory> lc = lowCategoryService.getLowCategoryById(b.getLowCategoryId());
-                        if (lc.isPresent()) {
-                            int t = lc.get().getTreatTime() != null ? lc.get().getTreatTime() : 0;
-                            int br = lc.get().getBreakTime() != null ? lc.get().getBreakTime() : 0;
-                            duration = t + br;
-                        }
-                    }
-                    return duration;
-                })
-                .thenComparing(Booking::getId, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())));
-        for (int i = 0; i < list.size(); i++) {
-            Booking b = list.get(i);
-            b.setOrderNumber(i + 1);
-            b.setOrderDate(date);
-            bookingRepository.save(b);
+
+        // Lockdan keyin yana tekshiramiz: parallel oqim allaqachon tartib raqam bergan bo'lishi mumkin.
+        Booking lockedBooking = bookingRepository.findById(bookingId).orElse(booking);
+        Integer lockedExisting = lockedBooking.getOrderNumber();
+        if (lockedExisting != null && lockedExisting != 0 && lockedExisting < 999) {
+            return createEnhancedBookingResponse(lockedBooking);
         }
+
+        List<Booking> dayBookings = bookingRepository.findActiveByDoctorAndDate(doctorId, startOfDay, endOfDay)
+                .stream()
+                .filter(b -> b.getStatus() == null || b.getStatus() != 2)
+                .collect(Collectors.toList());
+
+        Map<Long, Integer> durationByLowCategory = new HashMap<>();
+        java.util.function.Function<Booking, Integer> durationFor = b -> getDurationMinutesForLowCategory(
+                b.getLowCategoryId(), durationByLowCategory);
+
+        dayBookings.sort(java.util.Comparator
+                .comparing(Booking::getStartTime, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
+                .thenComparing(durationFor)
+                .thenComparing(Booking::getId, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())));
+
+        int desiredOrder = 1;
+        boolean foundCurrent = false;
+        for (Booking b : dayBookings) {
+            if (bookingId.equals(b.getId())) {
+                foundCurrent = true;
+                break;
+            }
+            desiredOrder++;
+        }
+        if (!foundCurrent) {
+            desiredOrder = dayBookings.size() + 1;
+        }
+
+        int nextOrder = Math.max(1, desiredOrder);
+        while (nextOrder == 999 || bookingRepository.countOrderNumberForDoctorAndDateIncludingDeleted(
+                doctorId, startOfDay, endOfDay, nextOrder) > 0) {
+            nextOrder++;
+        }
+
+        lockedBooking.setOrderNumber(nextOrder);
+        lockedBooking.setOrderDate(startTime.toLocalDate());
+        Booking saved = bookingRepository.save(lockedBooking);
         entityManager.flush();
         publishBookingChange("BOOKING_UPDATED", bookingId);
-        Booking updated = bookingRepository.findById(bookingId).orElse(booking);
-        return createEnhancedBookingResponse(updated);
+        return createEnhancedBookingResponse(saved);
     }
 
     /**
@@ -803,6 +824,7 @@ public class BookingService {
     @CacheEvict(value = "timeSlots", allEntries = true)
     public synchronized Map<String, Object> saveBooking(Booking booking) {
         // Bir shifokor: start_time 5 daqiqadan yaqin takrorlanmasin (bemor ko'rik vaqti, 5 d da ikkinchi bemor boshlab bo'lmaydi)
+        boolean isOnlineBooking = booking.getBookType() != null && booking.getBookType().equalsIgnoreCase("TG");
         if (booking.getDoctorId() != null && booking.getStartTime() != null) {
             String excludeId = (booking.getId() != null && !booking.getId().trim().isEmpty()) ? booking.getId() : null;
             java.time.LocalDateTime startFrom = booking.getStartTime().minusMinutes(5);
@@ -810,8 +832,17 @@ public class BookingService {
             long inWindow = bookingRepository.countByDoctorIdAndStartTimeBetweenAndIsDeleted0(
                     booking.getDoctorId(), startFrom, startTo, excludeId);
             if (inWindow > 0) {
-                throw new RuntimeException("Bu vaqt shu shifokor uchun band (5 daqiqa atrofida boshqa bron bor). Boshqa vaqtni tanlang.");
+                if (!isOnlineBooking) {
+                    LocalDateTime nextSlot = findNextAvailableSlotForBooking(booking, booking.getStartTime());
+                    booking.setStartTime(nextSlot);
+                } else {
+                    throw new RuntimeException(
+                            "Bu vaqt shu shifokor uchun band (5 daqiqa atrofida boshqa bron bor). Boshqa vaqtni tanlang.");
+                }
             }
+        } else if (booking.getDoctorId() != null && booking.getStartTime() == null && !isOnlineBooking) {
+            LocalDateTime nextSlot = findNextAvailableSlotForBooking(booking, LocalDateTime.now());
+            booking.setStartTime(nextSlot);
         }
 
         // Update patient info (birth date, gender, phone if provided)
@@ -1081,6 +1112,82 @@ public class BookingService {
         }
 
         return candidateStats;
+    }
+
+    private int getDurationMinutesForLowCategory(Long lowCategoryId, java.util.Map<Long, Integer> cache) {
+        if (lowCategoryId == null) {
+            return 15;
+        }
+        return cache.computeIfAbsent(lowCategoryId, id -> {
+            Optional<LowCategory> lc = lowCategoryService.getLowCategoryById(id);
+            if (lc.isPresent()) {
+                int t = lc.get().getTreatTime() != null ? lc.get().getTreatTime() : 0;
+                int br = lc.get().getBreakTime() != null ? lc.get().getBreakTime() : 0;
+                int duration = t + br;
+                return duration > 0 ? duration : 15;
+            }
+            return 15;
+        });
+    }
+
+    /**
+     * Finds the next available time slot for a walk-in patient.
+     * Skips over existing bookings (including online) using LowCategory treat+break time.
+     */
+    private LocalDateTime findNextAvailableSlotForBooking(Booking booking, LocalDateTime referenceTime) {
+        if (booking == null || booking.getDoctorId() == null || referenceTime == null) {
+            return referenceTime;
+        }
+
+        LocalDate date = referenceTime.toLocalDate();
+        LocalDateTime startOfDay = date.atStartOfDay();
+        LocalDateTime endOfDay = date.plusDays(1).atStartOfDay();
+
+        List<Booking> dailyBookings = bookingRepository.findActiveByDoctorAndDate(
+                booking.getDoctorId(), startOfDay, endOfDay);
+        if (booking.getId() != null && !booking.getId().trim().isEmpty()) {
+            String currentId = booking.getId().trim();
+            dailyBookings.removeIf(b -> currentId.equals(b.getId()));
+        }
+        dailyBookings.sort(java.util.Comparator
+                .comparing(Booking::getStartTime, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())));
+
+        LocalDateTime candidate = referenceTime;
+        if (candidate.isBefore(LocalDateTime.now())) {
+            candidate = LocalDateTime.now();
+        }
+
+        java.util.Map<Long, Integer> durationByLowCategory = new java.util.HashMap<>();
+        int incomingDuration = getDurationMinutesForLowCategory(booking.getLowCategoryId(), durationByLowCategory);
+
+        boolean found = false;
+        while (!found) {
+            boolean collision = false;
+            LocalDateTime candidateEnd = candidate.plusMinutes(incomingDuration);
+
+            for (Booking b : dailyBookings) {
+                if (b.getStartTime() == null) {
+                    continue;
+                }
+                int duration = getDurationMinutesForLowCategory(b.getLowCategoryId(), durationByLowCategory);
+                LocalDateTime bStart = b.getStartTime();
+                LocalDateTime bEnd = bStart.plusMinutes(duration);
+
+                if (candidate.isBefore(bEnd) && candidateEnd.isAfter(bStart)) {
+                    candidate = bEnd;
+                    collision = true;
+                    break;
+                }
+            }
+
+            if (!collision) {
+                found = true;
+            } else if (candidate.isAfter(endOfDay)) {
+                found = true;
+            }
+        }
+
+        return candidate;
     }
 
     /**
@@ -1855,6 +1962,43 @@ public class BookingService {
         return false;
     }
 
+    @CacheEvict(value = "timeSlots", allEntries = true)
+    @Transactional
+    public boolean restoreBooking(String id, User currentUser) {
+        if (id == null || id.trim().isEmpty()) {
+            return false;
+        }
+
+        Optional<Booking> optionalBooking = bookingRepository.findById(id.trim());
+        if (optionalBooking.isEmpty()) {
+            return false;
+        }
+
+        Booking booking = optionalBooking.get();
+        if (booking.getIsDeleted() == 0) {
+            return false;
+        }
+
+        booking.setDeleted(0);
+        booking.setDeletedUser(null);
+        if (currentUser != null) {
+            booking.setUpdUser(currentUser.getId());
+        }
+        bookingRepository.save(booking);
+
+        List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findAllByBookingId(booking.getId());
+        for (BookingServiceItem item : serviceItems) {
+            item.setDeleted(0);
+            if (currentUser != null) {
+                item.setUpdUser(currentUser.getId());
+            }
+            bookingServiceItemRepository.save(item);
+        }
+
+        publishBookingChange("BOOKING_RESTORED", booking.getId());
+        return true;
+    }
+
     /**
      * Update booking payment status to paid and cancel conflicting unpaid bookings
      * Called when payment is successfully completed (PerformTransaction)
@@ -2015,6 +2159,7 @@ public class BookingService {
         Set<String> bookingIdsWithItems = allBookings.stream()
                 .map(BookingServiceItem::getBookingId)
                 .collect(Collectors.toSet());
+        Map<Long, Integer> durationByLowCategory = new HashMap<>();
 
         for (Booking b : mainBookings) {
             if (b.getId() != null && !bookingIdsWithItems.contains(b.getId())) {
@@ -2028,16 +2173,8 @@ public class BookingService {
                 virtualItem.setCategoryId(b.getCategoryId());
                 virtualItem.setLowCategoryId(b.getLowCategoryId());
 
-                // Calculate finish time for virtual item
-                int currentTreatTime = (treatTime != null && treatTime > 0) ? treatTime : 20;
-                if (b.getLowCategoryId() != null) {
-                    // Try to get specific treat time for this service
-                    Optional<LowCategory> lc = lowCategoryService.getLowCategoryById(b.getLowCategoryId());
-                    if (lc.isPresent() && lc.get().getTreatTime() != null && lc.get().getTreatTime() > 0) {
-                        currentTreatTime = lc.get().getTreatTime();
-                    }
-                }
-                virtualItem.setFinishTime(b.getStartTime().plusMinutes(currentTreatTime));
+                int duration = getDurationMinutesForLowCategory(b.getLowCategoryId(), durationByLowCategory);
+                virtualItem.setFinishTime(b.getStartTime().plusMinutes(duration));
                 allBookings.add(virtualItem);
             }
         }
@@ -2099,6 +2236,7 @@ public class BookingService {
         LocalTime lunchStart = LocalTime.of(13, 0);
         LocalTime lunchEnd = LocalTime.of(14, 0);
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm"); // 24 hourly format
+        Map<Long, Integer> durationByLowCategory = new HashMap<>();
 
         // Find the latest booking start time for this day to enforce sequential booking
         LocalDateTime maxBookingStartTime = null;
@@ -2173,30 +2311,32 @@ public class BookingService {
             boolean isBooked = false;
 
             for (BookingServiceItem booking : allBookings) {
-                if (booking.getStartTime() != null && booking.getFinishTime() != null) {
-                    LocalDateTime bookingStart = booking.getStartTime();
-                    LocalDateTime bookingEnd = booking.getFinishTime();
-                    LocalDateTime slotEnd = slotDateTime.plusMinutes(treatTimeVal);
+                if (booking.getStartTime() == null) {
+                    continue;
+                }
+                LocalDateTime bookingStart = booking.getStartTime();
+                int duration = getDurationMinutesForLowCategory(booking.getLowCategoryId(), durationByLowCategory);
+                LocalDateTime derivedEnd = bookingStart.plusMinutes(duration);
+                LocalDateTime bookingEnd = booking.getFinishTime() != null && booking.getFinishTime().isAfter(derivedEnd)
+                        ? booking.getFinishTime()
+                        : derivedEnd;
+                LocalDateTime slotEnd = slotDateTime.plusMinutes(treatTimeVal);
 
-                    // Check if slot overlaps with booking in any way:
-                    // 1. Slot starts within booking: slotStart in [bookingStart, bookingEnd)
-                    // 2. Slot ends within booking: slotEnd in (bookingStart, bookingEnd]
-                    // 3. Slot completely contains booking: slotStart <= bookingStart && slotEnd >=
-                    // bookingEnd
-                    // 4. Booking completely contains slot: bookingStart <= slotStart && bookingEnd
-                    // >= slotEnd
+                // Check if slot overlaps with booking in any way:
+                // 1. Slot starts within booking: slotStart in [bookingStart, bookingEnd)
+                // 2. Slot ends within booking: slotEnd in (bookingStart, bookingEnd]
+                // 3. Slot completely contains booking
+                // 4. Booking completely contains slot
+                boolean overlaps = (!slotDateTime.isBefore(bookingStart) && slotDateTime.isBefore(bookingEnd)) ||
+                        (slotEnd.isAfter(bookingStart) && !slotEnd.isAfter(bookingEnd)) ||
+                        (!slotDateTime.isAfter(bookingStart) && !slotEnd.isBefore(bookingEnd)) ||
+                        (!bookingStart.isAfter(slotDateTime) && !bookingEnd.isBefore(slotEnd));
+                boolean within5Min = !bookingStart.isAfter(slotDateTime.plusMinutes(5))
+                        && !bookingStart.isBefore(slotDateTime.minusMinutes(5));
 
-                    boolean overlaps = (!slotDateTime.isBefore(bookingStart) && slotDateTime.isBefore(bookingEnd)) ||
-                            (slotEnd.isAfter(bookingStart) && !slotEnd.isAfter(bookingEnd)) ||
-                            (!slotDateTime.isAfter(bookingStart) && !slotEnd.isBefore(bookingEnd)) ||
-                            (!bookingStart.isAfter(slotDateTime) && !bookingEnd.isBefore(slotEnd));
-                    // start_time 5 d dan yaqin bo'lmasin: boshqa bronning start_time shu slotdan 5 d ichida bo'lsa band
-                    boolean within5Min = !bookingStart.isAfter(slotDateTime.plusMinutes(5)) && !bookingStart.isBefore(slotDateTime.minusMinutes(5));
-
-                    if (overlaps || within5Min) {
-                        isBooked = true;
-                        break;
-                    }
+                if (overlaps || within5Min) {
+                    isBooked = true;
+                    break;
                 }
             }
 
@@ -2454,12 +2594,16 @@ public class BookingService {
 
             // OPTIMIZATION: Use sorted bookings for faster lookup with early exit
             for (BookingServiceItem booking : sortedBookings) {
-                if (booking.getStartTime() == null || booking.getFinishTime() == null) {
+                if (booking.getStartTime() == null) {
                     continue;
                 }
 
                 LocalDateTime bookingStart = booking.getStartTime();
-                LocalDateTime bookingEnd = booking.getFinishTime();
+                int duration = getDurationMinutesForLowCategory(booking.getLowCategoryId(), durationByLowCategory);
+                LocalDateTime derivedEnd = bookingStart.plusMinutes(duration);
+                LocalDateTime bookingEnd = booking.getFinishTime() != null && booking.getFinishTime().isAfter(derivedEnd)
+                        ? booking.getFinishTime()
+                        : derivedEnd;
 
                 // Early exit: if booking starts after slot ends, no need to check further
                 // bookings
@@ -3122,6 +3266,7 @@ public class BookingService {
                 Set<String> bookingIdsWithItems = allBookings.stream()
                         .map(BookingServiceItem::getBookingId)
                         .collect(Collectors.toSet());
+                Map<Long, Integer> durationByLowCategory = new HashMap<>();
 
                 for (Booking b : mainBookings) {
                     if (b.getId() != null && !bookingIdsWithItems.contains(b.getId())
@@ -3134,15 +3279,8 @@ public class BookingService {
                         virtualItem.setCategoryId(b.getCategoryId());
                         virtualItem.setLowCategoryId(b.getLowCategoryId());
 
-                        // Use a default treat time
-                        int currentTreatTime = 20;
-                        if (b.getLowCategoryId() != null) {
-                            Optional<LowCategory> lc = lowCategoryService.getLowCategoryById(b.getLowCategoryId());
-                            if (lc.isPresent() && lc.get().getTreatTime() != null && lc.get().getTreatTime() > 0) {
-                                currentTreatTime = lc.get().getTreatTime();
-                            }
-                        }
-                        virtualItem.setFinishTime(b.getStartTime().plusMinutes(currentTreatTime));
+                        int duration = getDurationMinutesForLowCategory(b.getLowCategoryId(), durationByLowCategory);
+                        virtualItem.setFinishTime(b.getStartTime().plusMinutes(duration));
                         allBookings.add(virtualItem);
                     }
                 }

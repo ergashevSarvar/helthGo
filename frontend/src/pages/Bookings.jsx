@@ -62,6 +62,7 @@ import {
     NavigateBefore as NavigateBeforeIcon,
     NavigateNext as NavigateNextIcon,
     Visibility as VisibilityIcon,
+    RestoreFromTrash as RestoreFromTrashIcon,
     DeleteOutline as DeleteOutlineIcon,
     Dns as DnsIcon // Use Dns or List icon for standard view if needed, or just outlined/filled logic
 } from '@mui/icons-material';
@@ -542,6 +543,8 @@ export default function Bookings() {
     const [bookingToDelete, setBookingToDelete] = useState(null);
     const [deleteComment, setDeleteComment] = useState('');
     const [deleteCommentError, setDeleteCommentError] = useState('');
+    const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
+    const [bookingToRestore, setBookingToRestore] = useState(null);
     const [qrDialogOpen, setQrDialogOpen] = useState(false);
     const [qrCodeUrl, setQrCodeUrl] = useState('');
     const [loadingQr, setLoadingQr] = useState(false);
@@ -2953,6 +2956,7 @@ export default function Bookings() {
                 setFilteredBookings(prev =>
                     prev.map(b => b.id === booking.id ? { ...b, ...updatedRow } : b)
                 );
+                fetchBookings();
             }
         } catch (err) {
             console.error('Tartib raqam berishda xatolik:', err);
@@ -3035,6 +3039,38 @@ export default function Bookings() {
         setDeleteComment('');
         setDeleteCommentError('');
         setBookingToDelete(null);
+    };
+
+    const handleRestoreClick = (booking) => {
+        setBookingToRestore(booking);
+        setRestoreDialogOpen(true);
+    };
+
+    const handleRestoreCancel = () => {
+        setRestoreDialogOpen(false);
+        setBookingToRestore(null);
+    };
+
+    const handleRestoreConfirm = async () => {
+        if (!bookingToRestore) return;
+
+        try {
+            const response = await api.post('/api/booking/restore', {
+                id: bookingToRestore.id,
+            });
+
+            if (response.data.resultCode === 0) {
+                toast.success(t('booking_restore_success'));
+                fetchBookings();
+                setRestoreDialogOpen(false);
+                setBookingToRestore(null);
+            } else {
+                toast.error(response.data.resultNote || t('booking_restore_error'));
+            }
+        } catch (error) {
+            console.error('Error restoring booking:', error);
+            toast.error(error.response?.data?.resultNote || t('booking_restore_error'));
+        }
     };
 
     const handleQrCodeClick = async (booking) => {
@@ -3229,6 +3265,32 @@ export default function Bookings() {
                 },
             },
             {
+                field: 'visitDate',
+                headerName: t('visit_date') || 'Bron kuni',
+                flex: 0.8,
+                minWidth: 110,
+                renderCell: (params) => {
+                    if (!params.row.startTime) return '-';
+                    const date = new Date(params.row.startTime);
+                    if (isNaN(date)) return '-';
+                    const locale = i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ';
+                    return date.toLocaleDateString(locale);
+                },
+            },
+            {
+                field: 'visitTime',
+                headerName: t('visit_time') || 'Bron soati',
+                flex: 0.7,
+                minWidth: 90,
+                renderCell: (params) => {
+                    if (!params.row.startTime) return '-';
+                    const date = new Date(params.row.startTime);
+                    if (isNaN(date)) return '-';
+                    const locale = i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ';
+                    return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+                },
+            },
+            {
                 field: 'insTime',
                 headerName: t('booking_ins_time'),
                 flex: 1,
@@ -3387,20 +3449,43 @@ export default function Bookings() {
                 renderCell: (params) => (
                     <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
                         {showDeleted ? (
-                            <IconButton
-                                size="small"
-                                onClick={() => handleOpenDialog('view', params.row)}
-                                sx={{
-                                    color: 'info.main',
-                                    bgcolor: 'rgba(2, 136, 209, 0.1)',
-                                    '&:hover': {
-                                        bgcolor: 'rgba(2, 136, 209, 0.2)',
-                                    },
-                                }}
-                                title={t('view') || 'Ko\'rish'}
-                            >
-                                <VisibilityIcon fontSize="small" />
-                            </IconButton>
+                            <>
+                                <IconButton
+                                    size="small"
+                                    onClick={() => handleOpenDialog('view', params.row)}
+                                    sx={{
+                                        color: 'info.main',
+                                        bgcolor: 'rgba(2, 136, 209, 0.1)',
+                                        '&:hover': {
+                                            bgcolor: 'rgba(2, 136, 209, 0.2)',
+                                        },
+                                    }}
+                                    title={t('view') || 'Ko\'rish'}
+                                >
+                                    <VisibilityIcon fontSize="small" />
+                                </IconButton>
+                                <IconButton
+                                    size="small"
+                                    onClick={() => {
+                                        if (isSuperAdmin) handleRestoreClick(params.row);
+                                    }}
+                                    disabled={!isSuperAdmin}
+                                    sx={{
+                                        color: !isSuperAdmin ? 'grey.500' : 'success.main',
+                                        bgcolor: !isSuperAdmin ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.1)',
+                                        '&:hover': {
+                                            bgcolor: !isSuperAdmin ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.2)',
+                                        },
+                                        '&.Mui-disabled': {
+                                            color: 'grey.500',
+                                            bgcolor: 'rgba(158, 158, 158, 0.1)',
+                                        },
+                                    }}
+                                    title={!isSuperAdmin ? (t('restore_only_superadmin') || 'Tiklash faqat Admin/Super Admin uchun') : (t('booking_restore_action') || 'Tiklash')}
+                                >
+                                    <RestoreFromTrashIcon fontSize="small" />
+                                </IconButton>
+                            </>
                         ) : (
                             <>
                                 <IconButton
@@ -5468,6 +5553,109 @@ export default function Bookings() {
                         startIcon={<DeleteIcon />}
                     >
                         {t('delete')}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Restore Confirmation Dialog */}
+            <Dialog
+                open={restoreDialogOpen}
+                onClose={handleRestoreCancel}
+                maxWidth="xs"
+                fullWidth
+                PaperProps={{
+                    sx: {
+                        borderRadius: '16px',
+                        boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.success, 0.15)}`,
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        backgroundImage: 'none',
+                    }
+                }}
+            >
+                <DialogTitle sx={{
+                    pb: 1,
+                    background: `linear-gradient(135deg, ${theme.colors.success} 0%, ${hexToRgba(theme.colors.success, 0.75)} 100%)`,
+                    color: 'white',
+                    borderRadius: '16px 16px 0 0'
+                }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{
+                            bgcolor: 'rgba(255,255,255,0.2)',
+                            borderRadius: '50%',
+                            p: 1,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                        }}>
+                            <RestoreFromTrashIcon sx={{ fontSize: 28 }} />
+                        </Box>
+                        <Typography variant="h6" fontWeight="bold">
+                            {t('booking_restore_confirm_title')}
+                        </Typography>
+                    </Box>
+                </DialogTitle>
+
+                <DialogContent sx={{
+                    pt: 3,
+                    pb: 2,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    color: 'text.primary',
+                }}>
+                    <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
+                        {t('booking_restore_confirm_message')}
+                    </Typography>
+                    {bookingToRestore && (
+                        <Box sx={{
+                            bgcolor: isDark ? hexToRgba(theme.colors.success, 0.15) : hexToRgba(theme.colors.success, 0.1),
+                            borderRadius: '8px',
+                            p: 2,
+                            border: isDark ? `1px solid ${hexToRgba(theme.colors.success, 0.35)}` : `1px solid ${hexToRgba(theme.colors.success, 0.2)}`
+                        }}>
+                            <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1, color: 'success.main' }}>
+                                {t('booking_patient')}: {getPatientName(bookingToRestore.patientId)}
+                            </Typography>
+                            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                                {t('booking_doctor')}: {getDoctorName(bookingToRestore.doctorId)}
+                            </Typography>
+                        </Box>
+                    )}
+                </DialogContent>
+
+                <DialogActions sx={{
+                    p: 3,
+                    pt: 2,
+                    gap: 2,
+                    backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e0e0e0',
+                }}>
+                    <Button
+                        onClick={handleRestoreCancel}
+                        variant="outlined"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'grey.300',
+                            color: 'text.primary',
+                        }}
+                    >
+                        {t('cancel')}
+                    </Button>
+                    <Button
+                        onClick={handleRestoreConfirm}
+                        variant="contained"
+                        sx={{
+                            borderRadius: '8px',
+                            textTransform: 'none',
+                            px: 3,
+                            background: `linear-gradient(135deg, ${theme.colors.success} 0%, ${hexToRgba(theme.colors.success, 0.75)} 100%)`,
+                            '&:hover': {
+                                background: `linear-gradient(135deg, ${hexToRgba(theme.colors.success, 0.9)} 0%, ${hexToRgba(theme.colors.success, 0.65)} 100%)`,
+                            },
+                        }}
+                        startIcon={<RestoreFromTrashIcon />}
+                    >
+                        {t('yes')}
                     </Button>
                 </DialogActions>
             </Dialog>

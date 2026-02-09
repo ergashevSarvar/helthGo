@@ -156,7 +156,7 @@ public class BookingController {
         }
     }
 
-    /** Print bosilganda tartib raqam berish: start_time bo'yicha shu doctorga shu kun 1, 2, 3... yangilaydi. */
+    /** Print bosilganda: start_time bo'yicha navbat joyi hisoblanib, joriy bookingga bo'sh tartib raqam beriladi. */
     @PostMapping("/assignOrderNumberForPrint")
     public ResponseEntity<ApiResponse<Map<String, Object>>> assignOrderNumberForPrint(@RequestBody Map<String, String> request) {
         try {
@@ -618,6 +618,28 @@ public class BookingController {
             return ResponseEntity.ok(ApiResponse.error(80, e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(79, "Booking o'chirishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/restore")
+    public ResponseEntity<ApiResponse<String>> restoreBooking(@RequestBody BookingRequest request) {
+        try {
+            if (request.getId() == null || request.getId().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(83, "Booking ID kiritilishi shart"));
+            }
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            User currentUser = null;
+            if (authentication != null && authentication.getPrincipal() instanceof User) {
+                currentUser = (User) authentication.getPrincipal();
+            }
+            boolean restored = bookingService.restoreBooking(request.getId(), currentUser);
+            if (restored) {
+                return ResponseEntity.ok(ApiResponse.success("Booking muvaffaqiyatli tiklandi"));
+            } else {
+                return ResponseEntity.ok(ApiResponse.error(84, "Booking topilmadi yoki allaqachon tiklangan"));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(85, "Booking tiklashda xatolik yuz berdi: " + e.getMessage()));
         }
     }
 

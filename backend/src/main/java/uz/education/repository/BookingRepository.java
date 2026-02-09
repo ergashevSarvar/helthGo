@@ -166,6 +166,12 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
                      @Param("startOfDay") java.time.LocalDateTime startOfDay,
                      @Param("endOfDay") java.time.LocalDateTime endOfDay);
 
+       @Query(value = "SELECT COUNT(*) FROM booking WHERE doctor_id = :doctorId AND status != 2 AND start_time >= :startOfDay AND start_time < :endOfDay AND order_number = :orderNumber", nativeQuery = true)
+       long countOrderNumberForDoctorAndDateIncludingDeleted(@Param("doctorId") String doctorId,
+                     @Param("startOfDay") java.time.LocalDateTime startOfDay,
+                     @Param("endOfDay") java.time.LocalDateTime endOfDay,
+                     @Param("orderNumber") Integer orderNumber);
+
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = :doctorId AND b.isDeleted = 0 AND b.startTime >= :startOfDay AND b.startTime < :endOfDay AND (b.startTime < :targetTime OR (b.startTime = :targetTime AND b.insTime < :targetInsTime))")
        long countActiveForOrderNumber(@Param("doctorId") String doctorId,
                      @Param("startOfDay") java.time.LocalDateTime startOfDay,
