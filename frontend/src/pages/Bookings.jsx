@@ -366,6 +366,7 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
 export default function Bookings() {
     const [activeItem, setActiveItem] = useState('bookings');
     const [loading, setLoading] = useState(true);
+    const [tableLoading, setTableLoading] = useState(false);
     const [dialogLoading, setDialogLoading] = useState(false);
 
     // Filters
@@ -678,6 +679,10 @@ export default function Bookings() {
     }, [paginationModel.pageSize]);
     const apiRef = useGridApiRef();
     const bookingsFetchRef = useRef(null);
+    const showDeletedRef = useRef(showDeleted);
+    const initialFetchDoneRef = useRef(false);
+    const wsRefreshTimeoutRef = useRef(null);
+    const lastWsRefreshRef = useRef(0);
     const servicePanelRef = useRef(null);
     const stompClientRef = useRef(null);
 
@@ -803,9 +808,22 @@ export default function Bookings() {
         localStorage.setItem('bookingsFilters', JSON.stringify(filters));
     }, [filters]);
 
-    const fetchBookings = async (currentUser = null, isDeletedOverride = showDeleted) => {
+    useEffect(() => {
+        showDeletedRef.current = showDeleted;
+    }, [showDeleted]);
+
+    const fetchBookings = async (
+        currentUser = null,
+        isDeletedOverride = showDeletedRef.current,
+        options = {}
+    ) => {
+        const shouldUsePageLoader = options?.forcePageLoader || !initialFetchDoneRef.current;
         try {
-            setLoading(true);
+            if (shouldUsePageLoader) {
+                setLoading(true);
+            } else {
+                setTableLoading(true);
+            }
             const user = currentUser || userData;
 
             // Comprehensive role check
@@ -867,7 +885,12 @@ export default function Bookings() {
             console.error('Error fetching bookings:', error);
             toast.error(t('booking_load_error'));
         } finally {
-            setLoading(false);
+            if (shouldUsePageLoader) {
+                setLoading(false);
+                initialFetchDoneRef.current = true;
+            } else {
+                setTableLoading(false);
+            }
         }
     };
 
@@ -879,14 +902,28 @@ export default function Bookings() {
         const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
         const baseUrl = isLocalhost && api.defaults?.baseURL ? api.defaults.baseURL : window.location.origin;
         const socketUrl = `${String(baseUrl).replace(/\/$/, '')}/ws`;
+        const WS_REFRESH_DEBOUNCE_MS = 1200;
+        const WS_MIN_REFRESH_INTERVAL_MS = 2000;
         const client = new Client({
             webSocketFactory: () => new SockJS(socketUrl, null, { withCredentials: false }),
             reconnectDelay: 5000,
             onConnect: () => {
                 client.subscribe('/topic/bookings', () => {
-                    if (bookingsFetchRef.current) {
-                        bookingsFetchRef.current();
+                    if (wsRefreshTimeoutRef.current) {
+                        clearTimeout(wsRefreshTimeoutRef.current);
                     }
+
+                    wsRefreshTimeoutRef.current = setTimeout(() => {
+                        const now = Date.now();
+                        if (now - lastWsRefreshRef.current < WS_MIN_REFRESH_INTERVAL_MS) {
+                            return;
+                        }
+                        lastWsRefreshRef.current = now;
+
+                        if (bookingsFetchRef.current) {
+                            bookingsFetchRef.current(null, showDeletedRef.current, { forcePageLoader: false });
+                        }
+                    }, WS_REFRESH_DEBOUNCE_MS);
                 });
             },
             onStompError: (frame) => {
@@ -898,6 +935,9 @@ export default function Bookings() {
         stompClientRef.current = client;
 
         return () => {
+            if (wsRefreshTimeoutRef.current) {
+                clearTimeout(wsRefreshTimeoutRef.current);
+            }
             if (stompClientRef.current) {
                 stompClientRef.current.deactivate();
             }
@@ -4168,6 +4208,7 @@ export default function Bookings() {
                                 apiRef={apiRef}
                                 rows={filteredBookings}
                                 columns={columns}
+                                loading={tableLoading}
                                 paginationModel={paginationModel}
                                 onPaginationModelChange={setPaginationModel}
                                 pageSizeOptions={[5, 10, 25, 50, 100]}
@@ -6259,4 +6300,7 @@ export default function Bookings() {
         </>
     );
 }
+
+
+
 
