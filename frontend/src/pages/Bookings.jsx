@@ -6371,6 +6371,14 @@ export default function Bookings() {
                                                     <Typography variant="body2" sx={{ width: '90px', textAlign: 'right', fontSize: 'inherit' }}>{item.price != null ? item.price.toLocaleString() : '0'}</Typography>
                                                 </Box>
                                             ))}
+                                            {checkBooking.serviceItems.length >= 1 && (
+                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, pt: 1, borderTop: '1px solid #000', fontWeight: 'bold', fontSize: 'inherit', '@media print': { display: 'flex !important', visibility: 'visible !important' } }}>
+                                                    <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontWeight: 'bold', fontSize: 'inherit' }}>{t('check_sum')}</Typography>
+                                                    <Typography variant="body2" sx={{ width: '90px', textAlign: 'right', fontWeight: 'bold', fontSize: 'inherit' }}>
+                                                        {checkBooking.serviceItems.reduce((s, i) => s + (Number(i.price) || 0), 0).toLocaleString()}
+                                                    </Typography>
+                                                </Box>
+                                            )}
                                         </Box>
                                     );
                                 })()
