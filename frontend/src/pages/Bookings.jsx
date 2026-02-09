@@ -3312,7 +3312,7 @@ export default function Bookings() {
             },
             {
                 field: 'visitDateTime',
-                headerName: t('booking_visit_time') || 'Qabul vaqti',
+                headerName: t('booking_visit_time') || 'Қабул вақти',
                 flex: 1,
                 minWidth: 170,
                 valueGetter: (params) => formatVisitDateTime(params.row.startTime),

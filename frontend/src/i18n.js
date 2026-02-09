@@ -814,7 +814,7 @@ const resources = {
             "phone": "Телефон",
             "service": "Хизмат",
             "visit_date": "Ташриф санаси",
-            "visit_time": "Ташриф вақти",
+            "visit_time": "Қабул вақти",
             "created_date": "Яратилган сана",
             "from_date": "Дан",
             "to_date": "Гача",
