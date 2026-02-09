@@ -3479,7 +3479,9 @@ export default function Bookings() {
                     const isPast = startRaw ? new Date(startRaw).getTime() < Date.now() : false;
                     const isTg = String(params.row.bookType ?? params.row.book_type ?? '').toUpperCase() === 'TG';
                     const notCompleted = (params.row.status ?? 0) !== 1;
-                    const showReschedule = isPast && isTg && notCompleted;
+                    const orderNum = params.row.orderNumber ?? params.row.order_number ?? 0;
+                    const isOrder999 = orderNum === 999;
+                    const showReschedule = isPast && isTg && notCompleted && isOrder999;
                     return (
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: '100%' }}>
                             <Typography variant="body2">{formatVisitDateTime(params.row.startTime)}</Typography>
@@ -6080,9 +6082,9 @@ export default function Bookings() {
                                 }}
                             >
                                 <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5, color: 'primary.main', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                                    {t('booking_doctor') || 'Shifokor'}
+                                    {t('reschedule_pick_day') || 'Kunni tanlang'}
                                 </Typography>
-                                <FormControl fullWidth size="small" sx={{ minWidth: 200 }}>
+                                <FormControl fullWidth size="small" sx={{ minWidth: 200, mb: 2 }}>
                                     <InputLabel>{t('booking_doctor') || 'Shifokor'}</InputLabel>
                                     <Select
                                         value={rescheduleSelectedDoctor?.id ?? ''}
@@ -6102,19 +6104,6 @@ export default function Bookings() {
                                         ))}
                                     </Select>
                                 </FormControl>
-                            </Paper>
-                            <Paper
-                                elevation={0}
-                                sx={{
-                                    p: 2.5,
-                                    borderRadius: '16px',
-                                    bgcolor: isDark ? hexToRgba(theme.colors.primary, 0.06) : hexToRgba(theme.colors.primary, 0.04),
-                                    border: `1px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
-                                }}
-                            >
-                                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5, color: 'primary.main', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                                    {t('reschedule_pick_day') || 'Kunni tanlang'}
-                                </Typography>
                                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 1.5 }}>
                                     {rescheduleDays.map((dateStr) => {
                                         const isActive = rescheduleSelectedDate === dateStr;
