@@ -221,6 +221,9 @@ const CustomPagination = () => {
     );
 };
 
+// Cache Payme status per booking to avoid repeated requests
+const paymeStatusCache = new Map();
+
 // Helper component for Price Tooltip with Payme Status check
 const PriceWithTooltip = ({ params, filters, t, i18n }) => {
     const [paymeStatus, setPaymeStatus] = useState(null);
@@ -360,6 +363,90 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
         >
             {content}
         </Tooltip>
+    );
+};
+
+// Helper component for Payment Status (Payme-aware)
+const PaymentStatusChip = ({ params, t, getPaymentStatusText, getPaymentStatusColor }) => {
+    const [paymeStatus, setPaymeStatus] = useState(() => paymeStatusCache.get(params.row.id) || null);
+    const [loading, setLoading] = useState(false);
+
+    const paymentTypeRaw = params.row.paymentType || params.row.paymmentType || '';
+    const paymentType = typeof paymentTypeRaw === 'string' ? paymentTypeRaw.trim().toLowerCase() : '';
+    const isPayme = paymentType === 'payme' || paymentType === 'electronic';
+
+    useEffect(() => {
+        let mounted = true;
+        if (!isPayme) return undefined;
+        if (params.row.statusPayment === 1) {
+            setPaymeStatus('PAID');
+            paymeStatusCache.set(params.row.id, 'PAID');
+            return undefined;
+        }
+
+        const cached = paymeStatusCache.get(params.row.id);
+        if (cached) {
+            setPaymeStatus(cached);
+            return undefined;
+        }
+
+        setLoading(true);
+        api.get(`/api/booking/payme-status/${params.row.id}`)
+            .then((res) => {
+                if (!mounted) return;
+                if (res.data && res.data.resultCode === 0 && res.data.data) {
+                    const status = res.data.data.status;
+                    setPaymeStatus(status);
+                    paymeStatusCache.set(params.row.id, status);
+                }
+            })
+            .catch((e) => {
+                console.error("Error fetching payme status", e);
+                if (mounted) {
+                    setPaymeStatus("ERROR");
+                }
+            })
+            .finally(() => {
+                if (mounted) setLoading(false);
+            });
+
+        return () => {
+            mounted = false;
+        };
+    }, [isPayme, params.row.id, params.row.statusPayment]);
+
+    if (!isPayme) {
+        return (
+            <Chip
+                label={getPaymentStatusText(params.value)}
+                color={getPaymentStatusColor(params.value)}
+                size="small"
+                sx={{ fontWeight: 'bold' }}
+            />
+        );
+    }
+
+    if (loading && !paymeStatus) {
+        return (
+            <Chip
+                label={t('loading') || 'Loading'}
+                color="warning"
+                size="small"
+                sx={{ fontWeight: 'bold' }}
+            />
+        );
+    }
+
+    const paid = paymeStatus === 'PAID' || params.row.statusPayment === 1;
+    const statusValue = paid ? 1 : 0;
+
+    return (
+            <Chip
+                label={getPaymentStatusText(statusValue)}
+                color={getPaymentStatusColor(statusValue)}
+                size="small"
+                sx={{ fontWeight: 'bold' }}
+            />
     );
 };
 
@@ -3621,11 +3708,11 @@ export default function Bookings() {
                 flex: 0.8,
                 minWidth: 120,
                 renderCell: (params) => (
-                    <Chip
-                        label={getPaymentStatusText(params.value)}
-                        color={getPaymentStatusColor(params.value)}
-                        size="small"
-                        sx={{ fontWeight: 'bold' }}
+                    <PaymentStatusChip
+                        params={params}
+                        t={t}
+                        getPaymentStatusText={getPaymentStatusText}
+                        getPaymentStatusColor={getPaymentStatusColor}
                     />
                 ),
             },
@@ -3839,6 +3926,7 @@ export default function Bookings() {
             // Columns config
             worksheet.columns = [
                 { header: '№', key: 'number', width: 5 },
+                { header: 'Book ID', key: 'bookId', width: 18 },
                 { header: t('booking_order') || 'Navbat', key: 'orderNumber', width: 10 },
                 { header: t('booking_patient') || 'Bemor', key: 'patient', width: 25 },
                 { header: t('booking_doctor') || 'Shifokor', key: 'doctor', width: 25 },
@@ -3889,6 +3977,7 @@ export default function Bookings() {
 
                 const row = worksheet.addRow({
                     number: index + 1,
+                    bookId: booking.id ?? '',
                     orderNumber: booking.orderNumber ?? 0,
                     patient: patientName,
                     doctor: doctorName,
@@ -6687,7 +6776,6 @@ export default function Bookings() {
         </>
     );
 }
-
 
 
 

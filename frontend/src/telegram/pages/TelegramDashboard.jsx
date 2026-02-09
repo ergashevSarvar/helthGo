@@ -280,6 +280,17 @@ const tabsContainerSx = {
 
 const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
   if (!categories?.length) return null;
+  const filteredCategories = categories.filter((cat) => {
+    const nameUz = (cat.nameUz || "").toLowerCase();
+    const nameRu = (cat.nameRu || "").toLowerCase();
+    const isOnline =
+      nameUz.includes("online") ||
+      nameUz.includes("онлайн") ||
+      nameRu.includes("online") ||
+      nameRu.includes("онлайн");
+    return !isOnline;
+  });
+  if (!filteredCategories.length) return null;
   return (
     <Stack
       direction="row"
@@ -294,7 +305,7 @@ const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
         justifyContent: "flex-start",
       }}
     >
-      {categories.map((cat) => {
+      {filteredCategories.map((cat) => {
         const label = lang === "ru" ? cat.nameRu || cat.nameUz : cat.nameUz || cat.nameRu;
         const active = selectedId && String(selectedId) === String(cat.id);
         return (
