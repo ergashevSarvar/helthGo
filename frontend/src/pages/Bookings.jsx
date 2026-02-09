@@ -6312,7 +6312,7 @@ export default function Bookings() {
                                         : getDoctorShortNameForCheck(first?.doctorId);
                                     return (
                                         <Box
-                                            className="check-content"
+                                            className="check-content check-content-lab"
                                             sx={{
                                                 width: '100%',
                                                 margin: '0 auto',
@@ -6330,6 +6330,10 @@ export default function Bookings() {
                                                     visibility: 'visible !important',
                                                     textAlign: 'center !important',
                                                     padding: '0 !important',
+                                                    pageBreakAfter: 'auto !important',
+                                                    breakAfter: 'auto !important',
+                                                    pageBreakInside: 'avoid !important',
+                                                    breakInside: 'avoid !important',
                                                 },
                                             }}
                                         >
@@ -6631,6 +6635,21 @@ export default function Bookings() {
                     .check-content:last-child {
                         page-break-after: auto !important;
                         break-after: auto !important;
+                    }
+                    /* Lab (TOP_CATEGORY_ID=2): bitta check, Xprinter XP-80T da har bir xizmat alohida sahifa bo‘lib ketmasligi */
+                    .check-content-lab,
+                    .check-content.check-content-lab {
+                        page-break-after: auto !important;
+                        break-after: auto !important;
+                        page-break-inside: avoid !important;
+                        break-inside: avoid !important;
+                    }
+                    .check-content-lab *,
+                    .check-content.check-content-lab * {
+                        page-break-after: avoid !important;
+                        page-break-before: avoid !important;
+                        break-after: avoid !important;
+                        break-before: avoid !important;
                     }
                     .check-content * {
                         visibility: visible !important;
