@@ -2236,7 +2236,6 @@ public class BookingService {
         LocalTime lunchStart = LocalTime.of(13, 0);
         LocalTime lunchEnd = LocalTime.of(14, 0);
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm"); // 24 hourly format
-        Map<Long, Integer> durationByLowCategory = new HashMap<>();
 
         // Find the latest booking start time for this day to enforce sequential booking
         LocalDateTime maxBookingStartTime = null;
@@ -2533,6 +2532,7 @@ public class BookingService {
         LocalTime lunchStart = LocalTime.of(13, 0);
         LocalTime lunchEnd = LocalTime.of(14, 0);
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("H:mm"); // 24 hourly format
+        Map<Long, Integer> durationByLowCategory = new HashMap<>();
 
         while (currentDateTime.isBefore(endDateTime)) {
             LocalTime currentTime = currentDateTime.toLocalTime();
