@@ -1373,6 +1373,18 @@ public class BookingService {
         return total;
     }
 
+    private int safeInt(Integer value) {
+        return value != null ? value : 0;
+    }
+
+    private String normalizePaymentType(String paymentType, String legacyPaymentType) {
+        String value = paymentType;
+        if ((value == null || value.trim().isEmpty()) && legacyPaymentType != null) {
+            value = legacyPaymentType;
+        }
+        return value != null ? value.trim().toLowerCase() : "";
+    }
+
     private void replaceBookingServiceItems(Booking booking, List<BookingServiceItem> items) {
         if (items == null) {
             return;
@@ -1754,6 +1766,7 @@ public class BookingService {
         Booking existingBooking = bookingRepository.findActiveById(id).orElse(null);
         if (existingBooking == null)
             return null;
+        boolean existingWasPaid = existingBooking.getStatusPayment() != null && existingBooking.getStatusPayment() == 1;
         boolean preservePaidTelegramStatus = existingBooking.getBookType() != null
                 && "TG".equalsIgnoreCase(existingBooking.getBookType().trim())
                 && existingBooking.getStatusPayment() != null
@@ -1822,7 +1835,7 @@ public class BookingService {
             existingBooking.setPriceElectron(
                     bookingDetails.getPriceElectron() != null ? bookingDetails.getPriceElectron()
                             : existingBooking.getPriceElectron());
-            if (preservePaidTelegramStatus) {
+            if (preservePaidTelegramStatus || existingWasPaid) {
                 existingBooking.setStatusPayment(1);
             } else {
                 // price_electron=0 -> status_payment=1, price_electron>0 -> status_payment=0
@@ -1887,8 +1900,6 @@ public class BookingService {
         // Copy Statuses
         newBooking.setStatus(
                 bookingDetails.getStatus() != null ? bookingDetails.getStatus() : existingBooking.getStatus());
-        newBooking.setStatusPayment(bookingDetails.getStatusPayment() != null ? bookingDetails.getStatusPayment()
-                : existingBooking.getStatusPayment());
         newBooking.setPaymentType(bookingDetails.getPaymentType() != null ? bookingDetails.getPaymentType()
                 : existingBooking.getPaymentType());
         newBooking.setPaymmentType(bookingDetails.getPaymmentType() != null ? bookingDetails.getPaymmentType()
@@ -1901,14 +1912,6 @@ public class BookingService {
                 bookingDetails.getPriceCard() != null ? bookingDetails.getPriceCard() : existingBooking.getPriceCard());
         newBooking.setPriceElectron(bookingDetails.getPriceElectron() != null ? bookingDetails.getPriceElectron()
                 : existingBooking.getPriceElectron());
-        if (preservePaidTelegramStatus) {
-            newBooking.setStatusPayment(1);
-        } else {
-            // price_electron=0 -> status_payment=1, price_electron>0 -> status_payment=0
-            int priceElectronValNew = newBooking.getPriceElectron() != null ? newBooking.getPriceElectron() : 0;
-            newBooking.setStatusPayment(priceElectronValNew <= 0 ? 1 : 0);
-        }
-
         // 3. Handle Service Items
         List<BookingServiceItem> newServiceItemsCloned = new ArrayList<>();
         int calculatedTotal = 0;
@@ -1949,6 +1952,72 @@ public class BookingService {
         } else {
             newBooking.setPrice(
                     bookingDetails.getPrice() != null ? bookingDetails.getPrice() : existingBooking.getPrice());
+        }
+
+        if (existingWasPaid) {
+            int oldCash = safeInt(existingBooking.getPriceCash());
+            int oldCard = safeInt(existingBooking.getPriceCard());
+            int oldElectron = safeInt(existingBooking.getPriceElectron());
+            int oldPaidTotal = oldCash + oldCard + oldElectron;
+            if (oldPaidTotal == 0) {
+                oldPaidTotal = safeInt(existingBooking.getPrice());
+                String oldPaymentType = normalizePaymentType(existingBooking.getPaymentType(),
+                        existingBooking.getPaymmentType());
+                if ("card".equals(oldPaymentType)) {
+                    oldCard = oldPaidTotal;
+                    oldCash = 0;
+                    oldElectron = 0;
+                } else if ("payme".equals(oldPaymentType) || "electronic".equals(oldPaymentType)) {
+                    oldElectron = oldPaidTotal;
+                    oldCash = 0;
+                    oldCard = 0;
+                } else {
+                    oldCash = oldPaidTotal;
+                    oldCard = 0;
+                    oldElectron = 0;
+                }
+            }
+
+            newBooking.setPriceCash(oldCash);
+            newBooking.setPriceCard(oldCard);
+            newBooking.setPriceElectron(oldElectron);
+
+            int newTotal = safeInt(newBooking.getPrice());
+            int debtAmount = newTotal - oldPaidTotal;
+
+            if (debtAmount > 0) {
+                String selectedPaymentType = normalizePaymentType(bookingDetails.getPaymentType(),
+                        bookingDetails.getPaymmentType());
+                if ("mixed".equals(selectedPaymentType)) {
+                    if (safeInt(bookingDetails.getPriceElectron()) > 0) {
+                        selectedPaymentType = "payme";
+                    } else if (safeInt(bookingDetails.getPriceCard()) > 0) {
+                        selectedPaymentType = "card";
+                    } else {
+                        selectedPaymentType = "cash";
+                    }
+                }
+
+                if ("payme".equals(selectedPaymentType) || "electronic".equals(selectedPaymentType)) {
+                    newBooking.setPriceElectron(safeInt(newBooking.getPriceElectron()) + debtAmount);
+                } else if ("card".equals(selectedPaymentType)) {
+                    newBooking.setPriceCard(safeInt(newBooking.getPriceCard()) + debtAmount);
+                } else {
+                    newBooking.setPriceCash(safeInt(newBooking.getPriceCash()) + debtAmount);
+                }
+            }
+
+            if (debtAmount <= 0) {
+                newBooking.setStatusPayment(1);
+            } else {
+                int priceElectronValNew = safeInt(newBooking.getPriceElectron());
+                newBooking.setStatusPayment(priceElectronValNew <= 0 ? 1 : 0);
+            }
+        } else if (preservePaidTelegramStatus) {
+            newBooking.setStatusPayment(1);
+        } else {
+            int priceElectronValNew = safeInt(newBooking.getPriceElectron());
+            newBooking.setStatusPayment(priceElectronValNew <= 0 ? 1 : 0);
         }
 
         // Save New Booking

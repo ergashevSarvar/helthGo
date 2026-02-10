@@ -605,6 +605,13 @@ export default function Bookings() {
     const summaryDragging = useRef(false);
     const summaryDragOffset = useRef({ x: 0, y: 0 });
     const skipServiceRemoveOnCloseRef = useRef(false);
+    const originalPaymentSnapshotRef = useRef({
+        total: 0,
+        cash: 0,
+        card: 0,
+        electronic: 0,
+        statusPayment: 0,
+    });
     const [summaryPosition, setSummaryPosition] = useState({ x: 0, y: 0 });
 
     const resetSummaryPosition = useCallback(() => {
@@ -1705,34 +1712,6 @@ export default function Bookings() {
         timeSlot: overrides.timeSlot || '',
     });
 
-    const applyReissueAdjustment = (rows, isPaidEdit) => {
-        if (!isPaidEdit) return rows;
-
-        const credit = rows.filter(r => r.isDeleted).reduce((sum, r) => sum + (Number(r.price) || 0), 0);
-
-        if (credit === 0) {
-            // Reset to basePrice if available
-            return rows.map(r => (!r.isDeleted && r.basePrice !== undefined) ? { ...r, price: r.basePrice } : r);
-        }
-
-        const activeRows = rows.filter(r => !r.isDeleted);
-        if (activeRows.length === 0) return rows;
-
-        const targetRow = activeRows[activeRows.length - 1];
-        const targetId = targetRow.id;
-
-        return rows.map(r => {
-            if (r.id === targetId) {
-                const base = r.basePrice !== undefined ? r.basePrice : r.price;
-                return { ...r, price: base - credit };
-            }
-            if (!r.isDeleted) {
-                return (r.basePrice !== undefined) ? { ...r, price: r.basePrice } : r;
-            }
-            return r;
-        });
-    };
-
     const buildServiceRowsFromItems = (items) => {
         if (!Array.isArray(items)) return [];
         return items.map((item) => {
@@ -1758,12 +1737,11 @@ export default function Bookings() {
     const toggleServiceRow = (lowCat) => {
         if (!lowCat) return;
         const rowId = String(lowCat.id);
-        const isPaidEdit = dialogMode === 'edit' && formData.statusPayment === 1;
         shouldAutoScrollRef.current = true;
         setSelectedServiceRows((prev) => {
             const exists = prev.some((row) => row.id === rowId);
             let overrides = { partnerId: formData.partnerId || '' };
-            if (isPaidEdit && prev.length > 0) {
+            if (isPaymentPaidForEdit && prev.length > 0) {
                 overrides.timeSlot = prev[0].timeSlot;
                 overrides.doctorId = prev[0].doctorId;
             }
@@ -1783,12 +1761,11 @@ export default function Bookings() {
                 next = [...prev, buildServiceRow(lowCat, overrides)];
             }
 
-            return applyReissueAdjustment(next, isPaidEdit);
+            return next;
         });
     };
 
     const updateServiceRow = (rowId, updates) => {
-        const isPaidEdit = dialogMode === 'edit' && formData.statusPayment === 1;
         setSelectedServiceRows((prev) => {
             let next;
             if (updates?.remove) {
@@ -1811,7 +1788,7 @@ export default function Bookings() {
                     return row;
                 });
             }
-            return applyReissueAdjustment(next, isPaidEdit);
+            return next;
         });
     };
 
@@ -1853,7 +1830,7 @@ export default function Bookings() {
                 }
                 next = [...prev, buildServiceRow(lowCat, overrides)];
             }
-            return applyReissueAdjustment(next, isPaidEdit);
+            return next;
         });
 
         // Agar to'langan edit bo'lsa va allaqachon biror xizmat bo'lsa (vaqt avtomatik tushadi), servis pickerni ochmaymiz
@@ -2046,8 +2023,17 @@ export default function Bookings() {
             .map((lowCat) => String(lowCat.id));
 
     const selectedServicesTotal = useMemo(() => (
-        selectedServiceRows.reduce((sum, row) => sum + (Number(row.price) || 0), 0)
+        selectedServiceRows
+            .filter((row) => !row.isDeleted)
+            .reduce((sum, row) => sum + (Number(row.price) || 0), 0)
     ), [selectedServiceRows]);
+
+    const paidEditPriceDiff = useMemo(() => {
+        if (!(dialogMode === 'edit' && originalPaymentSnapshotRef.current.statusPayment === 1)) {
+            return 0;
+        }
+        return selectedServicesTotal - (originalPaymentSnapshotRef.current.total || 0);
+    }, [dialogMode, selectedServicesTotal]);
 
     const usedTimeSlotsByDoctor = useMemo(() => {
         const map = new Map();
@@ -2571,6 +2557,13 @@ export default function Bookings() {
             setSelectedServiceRows([]);
             setSelectedServiceTopCategory(null);
             setSelectedServiceCategory(null);
+            originalPaymentSnapshotRef.current = {
+                total: 0,
+                cash: 0,
+                card: 0,
+                electronic: 0,
+                statusPayment: 0,
+            };
         } else if ((mode === 'edit' || mode === 'view') && booking) {
             setDialogLoading(true);
             // Fetch all patients when opening edit dialog too, so we can change patient if needed or see correct name
@@ -2617,6 +2610,13 @@ export default function Bookings() {
                         startTime: startTime,
                         finishedTime: finishedTime,
                     });
+                    originalPaymentSnapshotRef.current = {
+                        total: Number(bookingData.priceCash || 0) + Number(bookingData.priceCard || 0) + Number(bookingData.priceElectron || 0),
+                        cash: Number(bookingData.priceCash || 0),
+                        card: Number(bookingData.priceCard || 0),
+                        electronic: Number(bookingData.priceElectron || 0),
+                        statusPayment: Number(bookingData.statusPayment || 0),
+                    };
                     setPatientSearchValue(patientName || '');
                     setSelectedBooking(bookingData);
                     if (bookingData.serviceItems && bookingData.serviceItems.length) {
@@ -2672,6 +2672,13 @@ export default function Bookings() {
                         startTime: startTime,
                         finishedTime: finishedTime,
                     });
+                    originalPaymentSnapshotRef.current = {
+                        total: Number(booking.priceCash || 0) + Number(booking.priceCard || 0) + Number(booking.priceElectron || 0),
+                        cash: Number(booking.priceCash || 0),
+                        card: Number(booking.priceCard || 0),
+                        electronic: Number(booking.priceElectron || 0),
+                        statusPayment: Number(booking.statusPayment || 0),
+                    };
 
                     // Also set patient details in fallback
                     const patientFull = booking.patient;
@@ -2763,6 +2770,13 @@ export default function Bookings() {
                     startTime: startTime,
                     finishedTime: finishedTime,
                 });
+                originalPaymentSnapshotRef.current = {
+                    total: Number(booking.priceCash || 0) + Number(booking.priceCard || 0) + Number(booking.priceElectron || 0),
+                    cash: Number(booking.priceCash || 0),
+                    card: Number(booking.priceCard || 0),
+                    electronic: Number(booking.priceElectron || 0),
+                    statusPayment: Number(booking.statusPayment || 0),
+                };
                 setPatientSearchValue(patientName || '');
                 if (booking.lowCategoryId) {
                     const lowCat = lowCategories.find(
@@ -2831,6 +2845,13 @@ export default function Bookings() {
         setSelectedServiceTopCategory(null);
         setSelectedServiceCategory(null);
         setValidationErrors({});
+        originalPaymentSnapshotRef.current = {
+            total: 0,
+            cash: 0,
+            card: 0,
+            electronic: 0,
+            statusPayment: 0,
+        };
     };
 
     const handleInputChange = async (e) => {
@@ -4955,7 +4976,7 @@ export default function Bookings() {
                                                 />
                                             </Grid>
                                             {/* Row 2: Payment method */}
-                                            <Grid item xs={12} sm={9}>
+                                            <Grid item xs={12} sm={paidEditPriceDiff !== 0 ? 5 : 9}>
                                                 <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
                                                     <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
                                                         {t('payment_method_label')}
@@ -4979,6 +5000,32 @@ export default function Bookings() {
                                                     )}
                                                 </FormControl>
                                             </Grid>
+                                            {paidEditPriceDiff !== 0 && (
+                                                <Grid item xs={12} sm={4}>
+                                                    <Box
+                                                        sx={{
+                                                            height: '100%',
+                                                            minHeight: 56,
+                                                            px: 2,
+                                                            py: 1.5,
+                                                            borderRadius: '10px',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                            textAlign: 'center',
+                                                            fontWeight: 700,
+                                                            color: '#b71c1c',
+                                                            backgroundColor: isDark ? 'rgba(244, 67, 54, 0.2)' : 'rgba(244, 67, 54, 0.12)',
+                                                            border: '1px solid',
+                                                            borderColor: isDark ? 'rgba(244, 67, 54, 0.5)' : 'rgba(244, 67, 54, 0.35)',
+                                                        }}
+                                                    >
+                                                        {paidEditPriceDiff < 0
+                                                            ? `Bemorga ${Math.abs(paidEditPriceDiff).toLocaleString('uz-UZ')} so'm to'lanishi kerak`
+                                                            : `Bemor ${Math.abs(paidEditPriceDiff).toLocaleString('uz-UZ')} so'm to'lashi kerak`}
+                                                    </Box>
+                                                </Grid>
+                                            )}
                                             <Grid item xs={12} sm={3}>
                                                 <Autocomplete
                                                     options={partners}
