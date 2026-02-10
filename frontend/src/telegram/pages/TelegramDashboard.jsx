@@ -179,7 +179,10 @@ const renderWeekDayButtons = (weekDays, selectedDay, onSelect, t) => {
       {weekDaysOrder.map((day) => {
         if (!weekDays.includes(day)) return null;
         const label = (t(day) || "").trim();
-        const shortLabel = label ? label[0].toUpperCase() : day[0].toUpperCase();
+        const normalizedLabel = label.replace(/\s+/g, "");
+        const shortLabel = normalizedLabel
+          ? normalizedLabel.slice(0, 2).toUpperCase()
+          : day.slice(0, 2).toUpperCase();
         const active = selectedDay === day;
         return (
           <Button
@@ -1016,7 +1019,28 @@ export default function TelegramDashboard() {
   return (
     <Page>
       <Header>
-        <Typography fontSize="1.9rem" fontWeight={900} color="#4f46e5">{t('tg_dash_title')}</Typography>
+        <Stack direction="row" alignItems="center" spacing={1.2} sx={{ minWidth: 0, flexWrap: "nowrap" }}>
+          <Typography
+            fontSize={{ xs: "1.5rem", sm: "1.9rem" }}
+            fontWeight={900}
+            color="#4f46e5"
+            noWrap
+            sx={{ lineHeight: 1.1 }}
+          >
+            Hadicha medical
+          </Typography>
+          <Box
+            component="img"
+            src="/logo_main.png"
+            alt="Hadicha medical"
+            sx={{
+              width: { xs: 30, sm: 34 },
+              height: { xs: 30, sm: 34 },
+              objectFit: "contain",
+              flexShrink: 0,
+            }}
+          />
+        </Stack>
         <TelegramLanguageToggle />
       </Header>
 
