@@ -462,6 +462,7 @@ export default function Bookings() {
     const [checkDialogOpen, setCheckDialogOpen] = useState(false);
     const [checkBooking, setCheckBooking] = useState(null);
     const [checkDataLoading, setCheckDataLoading] = useState(false);
+    const [actionLoading, setActionLoading] = useState({ id: null, type: null });
     const [userData, setUserData] = useState(null);
 
     // Reschedule modal: bemor vaqtida kelmasa navbatni boshqa kunga ko'chirish
@@ -3165,6 +3166,88 @@ export default function Bookings() {
                 // Add insUser/updUser if needed, usually handled by backend
             };
 
+            const splitAmount = (amount, totals) => {
+                const total = totals.reduce((s, v) => s + v, 0);
+                if (!total || !amount) return totals.map(() => 0);
+                let remaining = amount;
+                return totals.map((g, idx) => {
+                    if (idx === totals.length - 1) return remaining;
+                    const value = Math.round((amount * g) / total);
+                    remaining -= value;
+                    return value;
+                });
+            };
+
+            const groupsMap = new Map();
+            serviceItems.forEach((item) => {
+                const key = String(item.doctorId || '');
+                if (!groupsMap.has(key)) groupsMap.set(key, []);
+                groupsMap.get(key).push(item);
+            });
+
+            if (dialogMode !== 'edit' && groupsMap.size > 1) {
+                const groups = Array.from(groupsMap.values());
+                const groupTotals = groups.map((items) =>
+                    items.reduce((sum, item) => sum + (Number(item.price) || 0), 0)
+                );
+
+                const cashSplit = splitAmount(formData.priceCash || 0, groupTotals);
+                const cardSplit = splitAmount(formData.priceCard || 0, groupTotals);
+                const electronicSplit = splitAmount(formData.priceElectronic || 0, groupTotals);
+
+                const payloads = groups.map((items, idx) => {
+                    const firstItem = items[0];
+                    const groupTotal = groupTotals[idx];
+                    let paymentType = formData.paymentMethod;
+                    if (paymentType === 'electronic') paymentType = 'payme';
+
+                    let priceCash = 0;
+                    let priceCard = 0;
+                    let priceElectron = 0;
+
+                    if (formData.paymentMethod === 'mixed') {
+                        priceCash = cashSplit[idx] || 0;
+                        priceCard = cardSplit[idx] || 0;
+                        priceElectron = electronicSplit[idx] || 0;
+                    } else if (formData.paymentMethod === 'cash') {
+                        priceCash = groupTotal;
+                    } else if (formData.paymentMethod === 'card') {
+                        priceCard = groupTotal;
+                    } else if (formData.paymentMethod === 'electronic') {
+                        priceElectron = groupTotal;
+                    }
+
+                    return {
+                        ...bookingData,
+                        doctorId: firstItem.doctorId,
+                        lowCategoryId: firstItem.lowCategoryId,
+                        topCategoryId: firstItem.topCategoryId,
+                        categoryId: firstItem.categoryId,
+                        startTime: firstItem.startTime,
+                        price: groupTotal,
+                        priceCash,
+                        priceCard,
+                        priceElectron,
+                        paymentType: formData.paymentMethod === 'mixed' ? 'mixed' : paymentType,
+                        paymmentType: formData.paymentMethod === 'mixed' ? 'mixed' : paymentType,
+                        statusPayment: (priceElectron <= 0 || !priceElectron) ? 1 : 0,
+                        serviceItems: items,
+                    };
+                });
+
+                for (const payload of payloads) {
+                    const response = await api.post('/api/booking/save', payload);
+                    if (response.data?.resultCode !== 0) {
+                        throw new Error(response.data?.resultNote || t('booking_save_error'));
+                    }
+                }
+
+                toast.success(t('booking_save_success'));
+                handleCloseDialog();
+                fetchBookings();
+                return;
+            }
+
             // Set payment type based on payment method
             if (formData.paymentMethod === 'cash') {
                 bookingData.paymentType = 'cash';
@@ -3322,6 +3405,26 @@ export default function Bookings() {
             toast.error(err.response?.data?.resultNote || t('error_loading') || 'Chek ma\'lumotlarini olishda xatolik');
         } finally {
             setCheckDataLoading(false);
+        }
+    };
+
+    const handleCheckClickWithLoading = async (booking) => {
+        if (!booking?.id) return;
+        setActionLoading({ id: booking.id, type: 'print' });
+        try {
+            await handleCheckClick(booking);
+        } finally {
+            setActionLoading({ id: null, type: null });
+        }
+    };
+
+    const handleEditClick = async (booking) => {
+        if (!booking?.id) return;
+        setActionLoading({ id: booking.id, type: 'edit' });
+        try {
+            await handleOpenDialog('edit', booking);
+        } finally {
+            setActionLoading({ id: null, type: null });
         }
     };
 
@@ -3846,7 +3949,8 @@ export default function Bookings() {
                             <>
                                 <IconButton
                                     size="small"
-                                    onClick={() => handleCheckClick(params.row)}
+                                    onClick={() => handleCheckClickWithLoading(params.row)}
+                                    disabled={actionLoading.id === params.row.id}
                                     sx={{
                                         color: 'primary.main',
                                         bgcolor: 'rgba(102, 126, 234, 0.1)',
@@ -3856,11 +3960,13 @@ export default function Bookings() {
                                     }}
                                     title="Чек/Счёт"
                                 >
-                                    <PrintIcon fontSize="small" />
+                                    {actionLoading.id === params.row.id && actionLoading.type === 'print'
+                                        ? <CircularProgress size={16} thickness={5} color="inherit" />
+                                        : <PrintIcon fontSize="small" />}
                                 </IconButton>
                                 <IconButton
                                     size="small"
-                                    onClick={() => handleOpenDialog('edit', params.row)}
+                                    onClick={() => handleEditClick(params.row)}
                                     disabled={
                                         (() => {
                                             // Superadmin/Admin can edit everything
@@ -3892,7 +3998,9 @@ export default function Bookings() {
                                         })()
                                     }
                                 >
-                                    <EditIcon fontSize="small" />
+                                    {actionLoading.id === params.row.id && actionLoading.type === 'edit'
+                                        ? <CircularProgress size={16} thickness={5} color="inherit" />
+                                        : <EditIcon fontSize="small" />}
                                 </IconButton>
                                 {(() => {
                                     const priceElectronVal = params.row.priceElectron ?? params.row.price_electron ?? 0;
@@ -6538,7 +6646,7 @@ export default function Bookings() {
                                             </Box>
                                             <Box sx={{ borderTop: '2px dashed #000', my: 1, display: 'none' }} />
                                             <TableContainer sx={{
-                                                border: '0.75px solid #000',
+                                                border: '0.5px solid #000',
                                                 borderRadius: 0,
                                                 overflow: 'hidden',
                                             }}>
@@ -6547,7 +6655,7 @@ export default function Bookings() {
                                                     sx={{
                                                         borderCollapse: 'collapse',
                                                         '& th, & td': {
-                                                            border: '0.75px solid #000',
+                                                            border: '0.5px solid #000',
                                                         },
                                                     }}
                                                 >
@@ -6555,28 +6663,31 @@ export default function Bookings() {
                                                         <TableRow>
                                                             <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>№</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', p: 0.25, fontSize: '19px' }}>{t('check_service')}</TableCell>
-                                                            <TableCell sx={{ fontWeight: 'bold', width: 78, p: 0.25, textAlign: 'right', fontSize: '19px' }}>{t('check_price')}</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 78, p: 0.25, textAlign: 'right', fontSize: '17px' }}>{t('check_price')}</TableCell>
                                                         </TableRow>
                                                     </TableHead>
                                                     <TableBody>
                                                         {items.map((item, idx) => (
                                                             <TableRow key={item.id || idx}>
-                                                                <TableCell sx={{ p: 0.25, fontSize: '19px' }}>{idx + 1}</TableCell>
-                                                                <TableCell>
-                                                                    <Typography
-                                                                        variant="body2"
-                                                                        sx={{
-                                                                            fontWeight: 700,
-                                                                            fontSize: '20px',
-                                                                            '@media print': { fontSize: '22px !important' },
-                                                                        }}
-                                                                    >
-                                                                        {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
-                                                                    </Typography>
-                                                                </TableCell>
-                                                                <TableCell sx={{ textAlign: 'right', p: 0.25, fontSize: '19px' }}>
+                                                            <TableCell sx={{ p: 0.25, fontSize: '19px' }} className="check-service-index">{idx + 1}</TableCell>
+                                                            <TableCell>
+                                                                <Typography
+                                                                    variant="body2"
+                                                                    className="check-service-name"
+                                                                    sx={{
+                                                                        fontWeight: 700,
+                                                                        fontSize: '22px',
+                                                                        '@media print': { fontSize: '24px !important' },
+                                                                    }}
+                                                                >
+                                                                    {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
+                                                                </Typography>
+                                                            </TableCell>
+                                                            <TableCell sx={{ textAlign: 'right', p: 0.25, fontSize: '17px' }}>
+                                                                <Box component="span" className="check-service-price">
                                                                     {item.price != null ? item.price.toLocaleString() : '0'}
-                                                                </TableCell>
+                                                                </Box>
+                                                            </TableCell>
                                                             </TableRow>
                                                         ))}
                                                     </TableBody>
@@ -6677,7 +6788,7 @@ export default function Bookings() {
                                             </Box>
                                             <Box sx={{ borderTop: '2px dashed #000', my: 1, display: 'none' }} />
                                             <TableContainer sx={{
-                                                border: '0.75px solid #000',
+                                                border: '0.5px solid #000',
                                                 borderRadius: 0,
                                                 overflow: 'hidden',
                                             }}>
@@ -6686,7 +6797,7 @@ export default function Bookings() {
                                                     sx={{
                                                         borderCollapse: 'collapse',
                                                         '& th, & td': {
-                                                            border: '0.75px solid #000',
+                                                            border: '0.5px solid #000',
                                                         },
                                                     }}
                                                 >
@@ -6694,28 +6805,31 @@ export default function Bookings() {
                                                         <TableRow>
                                                             <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>№</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', p: 0.25, fontSize: '19px' }}>{t('check_service')}</TableCell>
-                                                            <TableCell sx={{ fontWeight: 'bold', width: 78, p: 0.25, textAlign: 'right', fontSize: '19px' }}>{t('check_price')}</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 78, p: 0.25, textAlign: 'right', fontSize: '17px' }}>{t('check_price')}</TableCell>
                                                         </TableRow>
                                                     </TableHead>
                                                     <TableBody>
                                                         {items.map((item, idx) => (
                                                             <TableRow key={item.id || idx}>
-                                                                <TableCell sx={{ p: 0.25, fontSize: '19px' }}>{idx + 1}</TableCell>
-                                                                <TableCell>
-                                                                    <Typography
-                                                                        variant="body2"
-                                                                        sx={{
-                                                                            fontWeight: 700,
-                                                                            fontSize: '20px',
-                                                                            '@media print': { fontSize: '22px !important' },
-                                                                        }}
-                                                                    >
-                                                                        {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
-                                                                    </Typography>
-                                                                </TableCell>
-                                                                <TableCell sx={{ textAlign: 'right', p: 0.25, fontSize: '19px' }}>
+                                                            <TableCell sx={{ p: 0.25, fontSize: '19px' }} className="check-service-index">{idx + 1}</TableCell>
+                                                            <TableCell>
+                                                                <Typography
+                                                                    variant="body2"
+                                                                    className="check-service-name"
+                                                                    sx={{
+                                                                        fontWeight: 700,
+                                                                        fontSize: '22px',
+                                                                        '@media print': { fontSize: '24px !important' },
+                                                                    }}
+                                                                >
+                                                                    {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
+                                                                </Typography>
+                                                            </TableCell>
+                                                            <TableCell sx={{ textAlign: 'right', p: 0.25, fontSize: '17px' }}>
+                                                                <Box component="span" className="check-service-price">
                                                                     {item.price ? item.price.toLocaleString() : '0'}
-                                                                </TableCell>
+                                                                </Box>
+                                                            </TableCell>
                                                             </TableRow>
                                                         ))}
                                                     </TableBody>
@@ -6931,6 +7045,18 @@ export default function Bookings() {
                     }
                     .check-content .MuiBox-root[style*="fontSize"] {
                         font-size: 12px !important;
+                    }
+                    .check-content .check-service-name {
+                        font-size: 24px !important;
+                        font-weight: 700 !important;
+                    }
+                    .check-content .check-service-price {
+                        font-size: 18px !important;
+                        font-weight: 600 !important;
+                    }
+                    .check-content .check-service-index {
+                        font-size: 18px !important;
+                        font-weight: 600 !important;
                     }
                 }
                 }
