@@ -178,7 +178,9 @@ const generateDays = (t, datesList = null, cnt = 5) => {
     return getLocalISODate(d);
   });
 
-  const source = Array.isArray(datesList) && datesList.length ? datesList : fallbackDates;
+  // If caller passes null/undefined, use fallback dates.
+  // If caller passes [], it means "no available dates" and must stay empty.
+  const source = datesList == null ? fallbackDates : (Array.isArray(datesList) ? datesList : []);
   const daysArr = t('tg_booking_days', { returnObjects: true });
   const monthsArr = t('tg_booking_months', { returnObjects: true });
 
@@ -260,6 +262,8 @@ export default function TelegramBooking() {
   const [userLogin, setUserLogin] = useState("");
 
   const isAuthorizedUser = userLogin === AUTHORIZED_USER_LOGIN;
+  const doctorUnavailableMessage = t("tg_booking_doctor_online_unavailable") || t("tg_booking_no_days_available_by_online_schedule");
+  const doctorUnavailableMessageLatin = t("tg_booking_doctor_online_unavailable_latin");
   const selectedDoctorId =
     lockedDoctor?.userId ||
     lockedDoctor?.id ||
@@ -613,12 +617,12 @@ export default function TelegramBooking() {
       return;
     }
 
-    console.log("Effect 481: Starting fetch. Date:", selectedDate, "Doctor:", lockedDoctor?.id, "LowId:", lowId);
+    console.log("Effect 481: Starting fetch. Date:", selectedDate, "Doctor:", selectedDoctorId, "LowId:", lowId);
 
     const payload = {
       date: selectedDate,
       lang: activeLang,
-      doctorId: lockedDoctor?.id || null,
+      doctorId: selectedDoctorId || null,
     };
 
     // Faqat lowId bo'lsa ham ishlaydi, topId va catId ixtiyoriy
@@ -664,7 +668,7 @@ export default function TelegramBooking() {
         const filteredAndExtendedDates = extendAllowedDates(
           sanitizedDates,
           5,
-          lockedDoctor?.id || null
+          selectedDoctorId || null
         );
         setAvailableDates(filteredAndExtendedDates);
 
@@ -717,9 +721,9 @@ export default function TelegramBooking() {
         });
 
         // MODE 2: Doctor mode вЂ“ faqat lockedDoctor ga mos doktorga filter qilamiz
-        if (lockedDoctor && lockedDoctor.id) {
+        if (lockedDoctor && selectedDoctorId) {
           finalDoctors = normalized.filter(
-            (doc) => String(doc.id) === String(lockedDoctor.id)
+            (doc) => String(doc.userId || doc.id) === String(selectedDoctorId)
           );
         }
 
@@ -770,6 +774,7 @@ export default function TelegramBooking() {
     catId,
     activeLang,
     lockedDoctor,
+    selectedDoctorId,
     doctorServicesIds, // Added dependency
     isSearchActive,
     isAuthorizedUser,
@@ -1000,7 +1005,7 @@ export default function TelegramBooking() {
     let active = true;
     (async () => {
       try {
-        const res = await api.post("/api/doctor/services", { doctorId: lockedDoctor.id });
+        const res = await api.post("/api/doctor/services", { doctorId: selectedDoctorId });
         if (!active) return;
 
         if (res.data?.resultCode === 0) {
@@ -1032,7 +1037,7 @@ export default function TelegramBooking() {
     })();
 
     return () => { active = false; };
-  }, [lockedDoctor?.id, isAuthorizedUser]);
+  }, [selectedDoctorId, isAuthorizedUser]);
 
   useEffect(() => {
     const doctorFromState = location.state?.doctor;
@@ -1054,12 +1059,12 @@ export default function TelegramBooking() {
   // 13) Agar vaqt tanlangan, lekin selectedDoctor uni oвЂz ichiga olmasa вЂ“ fallback doctor
   useEffect(() => {
     if (lockedDoctor && !selectedDoctor && doctors.length > 0) {
-      const match = doctors.find(d => String(d.id) === String(lockedDoctor.id));
+      const match = doctors.find(d => String(d.userId || d.id) === String(selectedDoctorId));
       if (match) {
         setSelectedDoctor(match);
       }
     }
-  }, [lockedDoctor, selectedDoctor, doctors]);
+  }, [lockedDoctor, selectedDoctor, doctors, selectedDoctorId]);
 
   // 14) Agar vaqt tanlangan, lekin selectedDoctor uni oвЂz ichiga olmasa вЂ“ fallback doctor
   useEffect(() => {
@@ -1411,9 +1416,16 @@ export default function TelegramBooking() {
           })}
         </Box>
         {days.length === 0 && (
-          <Typography color="#1d4ed8" fontSize="0.95rem" sx={{ mt: 1 }}>
-            {t("tg_booking_doctor_online_unavailable") || t("tg_booking_no_days_available_by_online_schedule")}
-          </Typography>
+          <Box sx={{ mt: 1 }}>
+            <Typography color="#1d4ed8" fontSize="0.95rem">
+              {doctorUnavailableMessage}
+            </Typography>
+            {activeLang === "uz" && doctorUnavailableMessageLatin ? (
+              <Typography color="#1d4ed8" fontSize="0.92rem" sx={{ mt: 0.5 }}>
+                {doctorUnavailableMessageLatin}
+              </Typography>
+            ) : null}
+          </Box>
         )}
 
         {/* TIME SELECT вЂ” vaqtlar faqat Xizmat turi va Shifokor ikkalasi tanlanganida koвЂrinadi */}
@@ -1435,9 +1447,16 @@ export default function TelegramBooking() {
             </Typography>
 
             {days.length === 0 ? (
-              <Typography color="#1d4ed8" fontSize="0.95rem">
-                {t("tg_booking_doctor_online_unavailable") || t("tg_booking_no_days_available_by_online_schedule")}
-              </Typography>
+              <Box>
+                <Typography color="#1d4ed8" fontSize="0.95rem">
+                  {doctorUnavailableMessage}
+                </Typography>
+                {activeLang === "uz" && doctorUnavailableMessageLatin ? (
+                  <Typography color="#1d4ed8" fontSize="0.92rem" sx={{ mt: 0.5 }}>
+                    {doctorUnavailableMessageLatin}
+                  </Typography>
+                ) : null}
+              </Box>
             ) : displayedTimeOptions.length === 0 ? (
               <Typography color="#1d4ed8" fontSize="0.95rem">
                 {t('tg_booking_no_time_found')}

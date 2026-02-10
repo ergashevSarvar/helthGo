@@ -166,9 +166,19 @@ const getWorkingHoursText = (workingHours, t) => {
 };
 
 const weekDaysOrder = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+const weekDayIndexMap = {
+  sunday: 0,
+  monday: 1,
+  tuesday: 2,
+  wednesday: 3,
+  thursday: 4,
+  friday: 5,
+  saturday: 6,
+};
 
 const renderWeekDayButtons = (weekDays, selectedDay, onSelect, t) => {
   if (!weekDays?.length) return null;
+  const tgDays = t('tg_booking_days', { returnObjects: true });
   return (
     <Stack
       direction="row"
@@ -178,8 +188,9 @@ const renderWeekDayButtons = (weekDays, selectedDay, onSelect, t) => {
     >
       {weekDaysOrder.map((day) => {
         if (!weekDays.includes(day)) return null;
-        const label = (t(day) || "").trim();
-        const normalizedLabel = label.replace(/\s+/g, "");
+        const dayIndex = weekDayIndexMap[day];
+        const label = Array.isArray(tgDays) ? String(tgDays?.[dayIndex] || "") : "";
+        const normalizedLabel = label.trim().replace(/\s+/g, "");
         const shortLabel = normalizedLabel
           ? normalizedLabel.slice(0, 2).toUpperCase()
           : day.slice(0, 2).toUpperCase();
@@ -1019,29 +1030,58 @@ export default function TelegramDashboard() {
   return (
     <Page>
       <Header>
-        <Stack direction="row" alignItems="center" spacing={1.2} sx={{ minWidth: 0, flexWrap: "nowrap" }}>
-          <Typography
-            fontSize={{ xs: "1.5rem", sm: "1.9rem" }}
-            fontWeight={900}
-            color="#4f46e5"
-            noWrap
-            sx={{ lineHeight: 1.1 }}
-          >
-            Hadicha medical
-          </Typography>
+        <Typography
+          fontSize={{ xs: "1.5rem", sm: "1.9rem" }}
+          fontWeight={900}
+          color="#4f46e5"
+          noWrap
+          sx={{ lineHeight: 1.1, minWidth: 0 }}
+        >
+          Hadicha medical
+        </Typography>
+
+        <Stack direction="row" alignItems="center" spacing={1}>
           <Box
-            component="img"
-            src="/logo_main.png"
-            alt="Hadicha medical"
             sx={{
-              width: { xs: 30, sm: 34 },
-              height: { xs: 30, sm: 34 },
-              objectFit: "contain",
+              height: 40,
+              px: 1,
+              borderRadius: "12px",
+              backgroundColor: "#ffffff",
+              border: "1px solid rgba(148,163,184,0.25)",
+              boxShadow: "0 10px 22px rgba(0,0,0,0.08)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
               flexShrink: 0,
+            }}
+          >
+            <Box
+              component="img"
+              src="/logo_main.png"
+              alt="Hadicha medical"
+              sx={{
+                width: 28,
+                height: 28,
+                objectFit: "contain",
+              }}
+            />
+          </Box>
+
+          <TelegramLanguageToggle
+            sx={{
+              height: 40,
+              minWidth: 54,
+              px: 1.2,
+              py: 0.6,
+              borderRadius: "12px",
+              border: "1px solid rgba(148,163,184,0.25)",
+              boxShadow: "0 10px 22px rgba(0,0,0,0.08)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
           />
         </Stack>
-        <TelegramLanguageToggle />
       </Header>
 
       {/* Main Tabs (Top Level) */}
