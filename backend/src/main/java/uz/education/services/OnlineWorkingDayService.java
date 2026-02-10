@@ -71,6 +71,14 @@ public class OnlineWorkingDayService {
         return getAllDays();
     }
 
+    /**
+     * Ensure all week day rows exist in DB.
+     * Missing rows are created as enabled=1 (working day by default).
+     */
+    public void ensureDefaultsOnStartup() {
+        initializeDefaults();
+    }
+
     private List<OnlineWorkingDay> initializeDefaults() {
         List<OnlineWorkingDay> toSave = new ArrayList<>();
         for (String day : DAYS) {

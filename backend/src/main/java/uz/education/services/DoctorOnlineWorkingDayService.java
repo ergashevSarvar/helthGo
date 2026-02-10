@@ -120,6 +120,45 @@ public class DoctorOnlineWorkingDayService {
         return getDoctorRow(user);
     }
 
+    /**
+     * Ensure every active doctor has 7 online day rows.
+     * Missing rows are created as enabled=0 (not working online by default).
+     */
+    public void ensureDefaultsOnStartup() {
+        List<User> doctors = userRepository.findAllActiveDoctorsOrdered();
+        if (doctors.isEmpty()) {
+            return;
+        }
+
+        List<String> doctorIds = doctors.stream().map(User::getId).toList();
+        List<DoctorOnlineWorkingDay> existingRows = doctorOnlineWorkingDayRepository.findByUserIdIn(doctorIds);
+
+        Map<String, Map<String, DoctorOnlineWorkingDay>> existingMap = new LinkedHashMap<>();
+        for (DoctorOnlineWorkingDay row : existingRows) {
+            existingMap
+                    .computeIfAbsent(row.getUserId(), k -> new LinkedHashMap<>())
+                    .put(row.getDayOfWeek().toLowerCase(Locale.ROOT), row);
+        }
+
+        List<DoctorOnlineWorkingDay> toInsert = new ArrayList<>();
+        for (String doctorId : doctorIds) {
+            Map<String, DoctorOnlineWorkingDay> dayMap = existingMap.getOrDefault(doctorId, Map.of());
+            for (String day : DAYS) {
+                if (!dayMap.containsKey(day)) {
+                    toInsert.add(DoctorOnlineWorkingDay.builder()
+                            .userId(doctorId)
+                            .dayOfWeek(day)
+                            .enabled(0)
+                            .build());
+                }
+            }
+        }
+
+        if (!toInsert.isEmpty()) {
+            doctorOnlineWorkingDayRepository.saveAll(toInsert);
+        }
+    }
+
     private DoctorOnlineWorkingDayRowResponse getDoctorRow(User doctor) {
         List<DoctorOnlineWorkingDay> rows = doctorOnlineWorkingDayRepository.findByUserIdIn(List.of(doctor.getId()));
         Map<String, Integer> dayValues = createEmptyDayMap();

@@ -90,7 +90,7 @@ const CustomPagination = () => {
             {/* Rows per page selector */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                    {t('rows_per_page') || t('wh_label_rows_per_page') || 'Кўрсатиш:'}
+                    {t('rows_per_page') || t('wh_label_rows_per_page') || 'РљСћСЂСЃР°С‚РёС€:'}
                 </Typography>
                 <Select
                     value={pageSize}
@@ -121,7 +121,7 @@ const CustomPagination = () => {
                     ))}
                 </Select>
                 <Typography variant="body2" sx={{ color: 'text.secondary', ml: 1, fontWeight: 500 }}>
-                    {t('total') || 'Жами'}: <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>{totalRows}</Box>
+                    {t('total') || 'Р–Р°РјРё'}: <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>{totalRows}</Box>
                 </Typography>
             </Box>
 
@@ -243,13 +243,13 @@ export default function DoctorWorkingHours() {
     const [validationErrors, setValidationErrors] = useState({});
 
     const daysOfWeek = [
-        { key: 'monday', label: t('monday') || 'Душанба', startTime: 'mondayStartTime', endTime: 'mondayEndTime' },
-        { key: 'tuesday', label: t('tuesday') || 'Сешанба', startTime: 'tuesdayStartTime', endTime: 'tuesdayEndTime' },
-        { key: 'wednesday', label: t('wednesday') || 'Чоршанба', startTime: 'wednesdayStartTime', endTime: 'wednesdayEndTime' },
-        { key: 'thursday', label: t('thursday') || 'Пайшанба', startTime: 'thursdayStartTime', endTime: 'thursdayEndTime' },
-        { key: 'friday', label: t('friday') || 'Жума', startTime: 'fridayStartTime', endTime: 'fridayEndTime' },
-        { key: 'saturday', label: t('saturday') || 'Шанба', startTime: 'saturdayStartTime', endTime: 'saturdayEndTime' },
-        { key: 'sunday', label: t('sunday') || 'Якшанба', startTime: 'sundayStartTime', endTime: 'sundayEndTime' },
+        { key: 'monday', label: t('monday') || 'Р”СѓС€Р°РЅР±Р°', startTime: 'mondayStartTime', endTime: 'mondayEndTime' },
+        { key: 'tuesday', label: t('tuesday') || 'РЎРµС€Р°РЅР±Р°', startTime: 'tuesdayStartTime', endTime: 'tuesdayEndTime' },
+        { key: 'wednesday', label: t('wednesday') || 'Р§РѕСЂС€Р°РЅР±Р°', startTime: 'wednesdayStartTime', endTime: 'wednesdayEndTime' },
+        { key: 'thursday', label: t('thursday') || 'РџР°Р№С€Р°РЅР±Р°', startTime: 'thursdayStartTime', endTime: 'thursdayEndTime' },
+        { key: 'friday', label: t('friday') || 'Р–СѓРјР°', startTime: 'fridayStartTime', endTime: 'fridayEndTime' },
+        { key: 'saturday', label: t('saturday') || 'РЁР°РЅР±Р°', startTime: 'saturdayStartTime', endTime: 'saturdayEndTime' },
+        { key: 'sunday', label: t('sunday') || 'РЇРєС€Р°РЅР±Р°', startTime: 'sundayStartTime', endTime: 'sundayEndTime' },
     ];
 
     const renderDayChip = (workingHour, day) => {
@@ -278,7 +278,7 @@ export default function DoctorWorkingHours() {
         } else {
             return (
                 <Chip
-                    label={t('wh_rest_day') || 'Дам'}
+                    label={t('wh_rest_day') || 'Р”Р°Рј'}
                     size="small"
                     sx={{
                         fontWeight: 'bold',
@@ -299,12 +299,12 @@ export default function DoctorWorkingHours() {
                 days.push(day.label.substring(0, 3)); // First 3 letters
             }
         });
-        return days.join(', ') || (t('wh_rest_days') || 'Дам кунлари');
+        return days.join(', ') || (t('wh_rest_days') || 'Р”Р°Рј РєСѓРЅР»Р°СЂРё');
     };
 
     const getDoctorName = (userId) => {
         const doctor = doctors.find(d => d.id === userId);
-        return doctor ? `${doctor.firstname} ${doctor.lastname}` : (t('wh_unknown_doctor') || 'Номаълум');
+        return doctor ? `${doctor.firstname} ${doctor.lastname}` : (t('wh_unknown_doctor') || 'РќРѕРјР°СЉР»СѓРј');
     };
 
     useEffect(() => {
@@ -329,11 +329,11 @@ export default function DoctorWorkingHours() {
             if (response.data.resultCode === 0) {
                 setWorkingHours(response.data.data);
             } else {
-                toast.error(response.data.resultNote || (t('wh_toast_load_error') || 'Иш вақтлари маълумотларини юклашда хатолик'));
+                toast.error(response.data.resultNote || (t('wh_toast_load_error') || 'РС€ РІР°Т›С‚Р»Р°СЂРё РјР°СЉР»СѓРјРѕС‚Р»Р°СЂРёРЅРё СЋРєР»Р°С€РґР° С…Р°С‚РѕР»РёРє'));
             }
         } catch (error) {
             console.error('Error fetching working hours:', error);
-            toast.error(t('wh_toast_load_error') || 'Иш вақтлари маълумотларини юклашда хатолик');
+            toast.error(t('wh_toast_load_error') || 'РС€ РІР°Т›С‚Р»Р°СЂРё РјР°СЉР»СѓРјРѕС‚Р»Р°СЂРёРЅРё СЋРєР»Р°С€РґР° С…Р°С‚РѕР»РёРє');
             // Mock data for development
             setWorkingHours([
                 {
@@ -469,7 +469,7 @@ export default function DoctorWorkingHours() {
     const columns = [
         {
             field: 'id',
-            headerName: '№',
+            headerName: 'в„–',
             width: 70,
             flex: 0,
             align: 'center',
@@ -500,7 +500,7 @@ export default function DoctorWorkingHours() {
         },
         {
             field: 'doctorName',
-            headerName: t('doctor') || 'Шифокор',
+            headerName: t('doctor') || 'РЁРёС„РѕРєРѕСЂ',
             flex: 1.5,
             minWidth: 200,
             renderCell: (params) => (
@@ -516,56 +516,56 @@ export default function DoctorWorkingHours() {
         },
         {
             field: 'monday',
-            headerName: t('monday') || 'Душанба',
+            headerName: t('monday') || 'Р”СѓС€Р°РЅР±Р°',
             flex: 0.8,
             minWidth: 120,
             renderCell: (params) => renderDayChip(params.row, 'monday'),
         },
         {
             field: 'tuesday',
-            headerName: t('tuesday') || 'Сешанба',
+            headerName: t('tuesday') || 'РЎРµС€Р°РЅР±Р°',
             flex: 0.8,
             minWidth: 120,
             renderCell: (params) => renderDayChip(params.row, 'tuesday'),
         },
         {
             field: 'wednesday',
-            headerName: t('wednesday') || 'Чоршанба',
+            headerName: t('wednesday') || 'Р§РѕСЂС€Р°РЅР±Р°',
             flex: 0.8,
             minWidth: 120,
             renderCell: (params) => renderDayChip(params.row, 'wednesday'),
         },
         {
             field: 'thursday',
-            headerName: t('thursday') || 'Пайшанба',
+            headerName: t('thursday') || 'РџР°Р№С€Р°РЅР±Р°',
             flex: 0.8,
             minWidth: 120,
             renderCell: (params) => renderDayChip(params.row, 'thursday'),
         },
         {
             field: 'friday',
-            headerName: t('friday') || 'Жума',
+            headerName: t('friday') || 'Р–СѓРјР°',
             flex: 0.8,
             minWidth: 120,
             renderCell: (params) => renderDayChip(params.row, 'friday'),
         },
         {
             field: 'saturday',
-            headerName: t('saturday') || 'Шанба',
+            headerName: t('saturday') || 'РЁР°РЅР±Р°',
             flex: 0.8,
             minWidth: 120,
             renderCell: (params) => renderDayChip(params.row, 'saturday'),
         },
         {
             field: 'sunday',
-            headerName: t('sunday') || 'Якшанба',
+            headerName: t('sunday') || 'РЇРєС€Р°РЅР±Р°',
             flex: 0.8,
             minWidth: 120,
             renderCell: (params) => renderDayChip(params.row, 'sunday'),
         },
         {
             field: 'actions',
-            headerName: t('actions') || 'Амаллар',
+            headerName: t('actions') || 'РђРјР°Р»Р»Р°СЂ',
             width: 140,
             flex: 0,
             renderCell: (params) => (
@@ -627,7 +627,7 @@ export default function DoctorWorkingHours() {
     const doctorOnlineColumns = [
         {
             field: 'id',
-            headerName: '№',
+            headerName: 'в„–',
             width: 70,
             align: 'center',
             headerAlign: 'center',
@@ -641,7 +641,7 @@ export default function DoctorWorkingHours() {
         },
         {
             field: 'doctorName',
-            headerName: t('doctor') || 'Шифокор',
+            headerName: t('doctor') || 'РЁРёС„РѕРєРѕСЂ',
             minWidth: 240,
             flex: 1.4,
             renderCell: (params) => (
@@ -672,7 +672,7 @@ export default function DoctorWorkingHours() {
                             size="small"
                         />
                         <Chip
-                            label={checked ? (t('wh_work_day') || 'Иш куни') : (t('wh_rest_day') || 'Дам')}
+                            label={checked ? (t('wh_work_day') || 'РС€ РєСѓРЅРё') : (t('wh_rest_day') || 'Р”Р°Рј')}
                             size="small"
                             sx={{
                                 fontWeight: 700,
@@ -723,13 +723,13 @@ export default function DoctorWorkingHours() {
         const errors = {};
 
         if (!formData.userId.trim()) {
-            errors.userId = t('wh_validation_doctor') || 'Шифокорни танлаш шарт';
+            errors.userId = t('wh_validation_doctor') || 'РЁРёС„РѕРєРѕСЂРЅРё С‚Р°РЅР»Р°С€ С€Р°СЂС‚';
         }
 
         // Check if at least one day is selected
         const hasWorkingDay = daysOfWeek.some(day => formData[day.key] === 1);
         if (!hasWorkingDay) {
-            errors.general = t('wh_validation_work_day') || 'Камида битта иш кунини танлаш шарт';
+            errors.general = t('wh_validation_work_day') || 'РљР°РјРёРґР° Р±РёС‚С‚Р° РёС€ РєСѓРЅРёРЅРё С‚Р°РЅР»Р°С€ С€Р°СЂС‚';
         }
 
         setValidationErrors(errors);
@@ -839,7 +839,7 @@ export default function DoctorWorkingHours() {
                 }
             } catch (error) {
                 console.error('Error fetching working hour details:', error);
-                toast.error(t('wh_toast_load_error_detail') || 'Маълумотларни юклашда хатолик юз берди');
+                toast.error(t('wh_toast_load_error_detail') || 'РњР°СЉР»СѓРјРѕС‚Р»Р°СЂРЅРё СЋРєР»Р°С€РґР° С…Р°С‚РѕР»РёРє СЋР· Р±РµСЂРґРё');
 
                 // Fallback to using the data from the table
                 setFormData({
@@ -928,7 +928,7 @@ export default function DoctorWorkingHours() {
         try {
             // Validate form
             if (!validateForm()) {
-                toast.error(t('wh_toast_fill_required') || t('fill_all_required') || 'Илтимос, барча мажбурий майдонларни тўлдиринг');
+                toast.error(t('wh_toast_fill_required') || t('fill_all_required') || 'РР»С‚РёРјРѕСЃ, Р±Р°СЂС‡Р° РјР°Р¶Р±СѓСЂРёР№ РјР°Р№РґРѕРЅР»Р°СЂРЅРё С‚СћР»РґРёСЂРёРЅРі');
                 return;
             }
 
@@ -964,11 +964,11 @@ export default function DoctorWorkingHours() {
             }
 
             if (response.data.resultCode === 0) {
-                toast.success(response.data.resultNote || (t('wh_toast_save_success') || 'Иш вақтлари муваффақиятли сақланди!'));
+                toast.success(response.data.resultNote || (t('wh_toast_save_success') || 'РС€ РІР°Т›С‚Р»Р°СЂРё РјСѓРІР°С„С„Р°Т›РёСЏС‚Р»Рё СЃР°Т›Р»Р°РЅРґРё!'));
                 handleCloseDialog();
                 fetchWorkingHours(); // Refresh the list
             } else {
-                toast.error(response.data.resultNote || (t('wh_toast_save_error') || 'Сақлашда хатолик юз берди'));
+                toast.error(response.data.resultNote || (t('wh_toast_save_error') || 'РЎР°Т›Р»Р°С€РґР° С…Р°С‚РѕР»РёРє СЋР· Р±РµСЂРґРё'));
             }
         } catch (error) {
             console.error('Error saving working hours:', error);
@@ -976,7 +976,7 @@ export default function DoctorWorkingHours() {
             const errorMessage = error.response?.data?.resultNote ||
                 error.response?.data?.message ||
                 error.message ||
-                (i18n.language === 'ru' ? 'Ошибка при сохранении' : (t('wh_toast_save_error') || 'Сақлашда хатолик юз берди'));
+                (i18n.language === 'ru' ? 'РћС€РёР±РєР° РїСЂРё СЃРѕС…СЂР°РЅРµРЅРёРё' : (t('wh_toast_save_error') || 'РЎР°Т›Р»Р°С€РґР° С…Р°С‚РѕР»РёРє СЋР· Р±РµСЂРґРё'));
             toast.error(errorMessage);
         }
     };
@@ -992,16 +992,16 @@ export default function DoctorWorkingHours() {
         try {
             const response = await api.post('/api/wh/delete', { id: workingHourToDelete.id });
             if (response.data.resultCode === 0) {
-                toast.success(i18n.language === 'ru' ? 'Рабочие часы успешно удалены' : (t('wh_toast_delete_success') || 'Иш вақтлари муваффақиятли ўчирилди'));
+                toast.success(i18n.language === 'ru' ? 'Р Р°Р±РѕС‡РёРµ С‡Р°СЃС‹ СѓСЃРїРµС€РЅРѕ СѓРґР°Р»РµРЅС‹' : (t('wh_toast_delete_success') || 'РС€ РІР°Т›С‚Р»Р°СЂРё РјСѓРІР°С„С„Р°Т›РёСЏС‚Р»Рё СћС‡РёСЂРёР»РґРё'));
                 fetchWorkingHours(); // Refresh the list
                 setDeleteDialogOpen(false);
                 setWorkingHourToDelete(null);
             } else {
-                toast.error(response.data.resultNote || (i18n.language === 'ru' ? 'Ошибка при удалении' : (t('wh_toast_delete_error') || 'Ўчиришда хатолик юз берди')));
+                toast.error(response.data.resultNote || (i18n.language === 'ru' ? 'РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё' : (t('wh_toast_delete_error') || 'РЋС‡РёСЂРёС€РґР° С…Р°С‚РѕР»РёРє СЋР· Р±РµСЂРґРё')));
             }
         } catch (error) {
             console.error('Error deleting working hours:', error);
-            toast.error(error.response?.data?.resultNote || (i18n.language === 'ru' ? 'Ошибка при удалении рабочих часов' : (t('wh_toast_delete_error') || 'Ўчиришда хатолик юз берди')));
+            toast.error(error.response?.data?.resultNote || (i18n.language === 'ru' ? 'РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё СЂР°Р±РѕС‡РёС… С‡Р°СЃРѕРІ' : (t('wh_toast_delete_error') || 'РЋС‡РёСЂРёС€РґР° С…Р°С‚РѕР»РёРє СЋР· Р±РµСЂРґРё')));
         }
     };
 
@@ -1016,7 +1016,7 @@ export default function DoctorWorkingHours() {
                 user={userData}
                 activeItem={activeItem}
                 onMenuItemClick={handleMenuItemClick}
-                title={t('page_doctor_working_hours') || 'Иш вақтлари'}
+                title={t('page_doctor_working_hours') || 'РС€ РІР°Т›С‚Р»Р°СЂРё'}
             >
                 <Box
                     sx={{
@@ -1038,7 +1038,7 @@ export default function DoctorWorkingHours() {
                 user={userData}
                 activeItem={activeItem}
                 onMenuItemClick={handleMenuItemClick}
-                title={t('page_doctor_working_hours') || 'Иш вақтлари'}
+                title={t('page_doctor_working_hours') || 'РС€ РІР°Т›С‚Р»Р°СЂРё'}
             >
                 {/* Content */}
                 <Box sx={{
@@ -1081,8 +1081,8 @@ export default function DoctorWorkingHours() {
                             }}
                         >
                             <Tab label={t('wh_list_title') || 'Иш вақтлари рўйхати'} />
-                            <Tab label="Онлайн иш кунлари" />
-                            <Tab label="Онлайн докторлар иш кунлари" />
+                            <Tab label={t('wh_online_days_tab') || 'Онлайн иш кунлари'} />
+                            <Tab label={t('wh_online_doctors_days_tab') || 'Онлайн докторлар иш кунлари'} />
                         </Tabs>
                     </Paper>
 
@@ -1107,12 +1107,12 @@ export default function DoctorWorkingHours() {
                             justifyContent: 'space-between'
                         }}>
                             <Typography variant="h6" fontWeight="600" color="text.primary">
-                                {t('wh_list_title') || 'Иш вақтлари рўйхати'}
+                                {t('wh_list_title') || 'РС€ РІР°Т›С‚Р»Р°СЂРё СЂСћР№С…Р°С‚Рё'}
                             </Typography>
                             <TextField
                                 size="small"
                                 variant="outlined"
-                                placeholder={t('search') || 'Қидириш...'}
+                                placeholder={t('search') || 'ТљРёРґРёСЂРёС€...'}
                                 value={searchText}
                                 onChange={(e) => setSearchText(e.target.value)}
                                 InputProps={{
@@ -1215,14 +1215,14 @@ export default function DoctorWorkingHours() {
                                     },
                                 }}
                                 localeText={{
-                                    footerRowSelected: (count) => (t('wh_footer_rows_selected', { count }) || `${count} та танланган`),
-                                    footerTotalRows: t('wh_footer_total_rows') || 'Жами қаторлар:',
-                                    noRowsLabel: t('wh_no_rows') || 'Ҳозирча иш вақтлари рўйхати бўш',
-                                    errorOverlayDefaultLabel: t('wh_error_overlay') || 'Хатолик юз берди',
+                                    footerRowSelected: (count) => (t('wh_footer_rows_selected', { count }) || `${count} С‚Р° С‚Р°РЅР»Р°РЅРіР°РЅ`),
+                                    footerTotalRows: t('wh_footer_total_rows') || 'Р–Р°РјРё Т›Р°С‚РѕСЂР»Р°СЂ:',
+                                    noRowsLabel: t('wh_no_rows') || 'ТІРѕР·РёСЂС‡Р° РёС€ РІР°Т›С‚Р»Р°СЂРё СЂСћР№С…Р°С‚Рё Р±СћС€',
+                                    errorOverlayDefaultLabel: t('wh_error_overlay') || 'РҐР°С‚РѕР»РёРє СЋР· Р±РµСЂРґРё',
                                     MuiTablePagination: {
-                                        labelRowsPerPage: t('wh_label_rows_per_page') || t('rows_per_page') || 'Саҳифада:',
+                                        labelRowsPerPage: t('wh_label_rows_per_page') || t('rows_per_page') || 'РЎР°ТіРёС„Р°РґР°:',
                                         labelDisplayedRows: ({ from, to, count }) =>
-                                            `${from}–${to} / ${count !== -1 ? count : (t('wh_label_displayed_rows_more', { to }) || `${to} дан кўп`)}`,
+                                            `${from}вЂ“${to} / ${count !== -1 ? count : (t('wh_label_displayed_rows_more', { to }) || `${to} РґР°РЅ РєСћРї`)}`,
                                     },
                                 }}
                             />
@@ -1245,9 +1245,9 @@ export default function DoctorWorkingHours() {
                                 borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
                                 backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
                             }}>
-                                <Typography variant="h6" fontWeight="700">Онлайн иш кунлари</Typography>
+                                <Typography variant="h6" fontWeight="700">{t('wh_online_days_tab') || 'Онлайн иш кунлари'}</Typography>
                                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                                    Ҳафта кунларини on/off қилиб онлайн қабул кунларини бошқаринг.
+                                    {t('wh_online_days_desc') || 'Ҳафта кунларини on/off қилиб онлайн қабул кунларини бошқаринг.'}
                                 </Typography>
                             </Box>
                             {onlineWeekDaysLoading ? (
@@ -1283,7 +1283,9 @@ export default function DoctorWorkingHours() {
                                                             {getDayFullLabel(day.key)}
                                                         </Typography>
                                                         <Typography variant="caption" color="text.secondary">
-                                                            {checked ? 'Онлайн қабул бор' : 'Онлайн қабул йўқ'}
+                                                            {checked
+                                                                ? (t('wh_online_accept_yes') || 'Онлайн қабул бор')
+                                                                : (t('wh_online_accept_no') || 'Онлайн қабул йўқ')}
                                                         </Typography>
                                                     </Box>
                                                     <Switch
@@ -1319,7 +1321,7 @@ export default function DoctorWorkingHours() {
                                 alignItems: 'center',
                                 justifyContent: 'space-between'
                             }}>
-                                <Typography variant="h6" fontWeight="700">Онлайн докторлар иш кунлари</Typography>
+                                <Typography variant="h6" fontWeight="700">{t('wh_online_doctors_days_tab') || 'Онлайн докторлар иш кунлари'}</Typography>
                                 <TextField
                                     size="small"
                                     variant="outlined"
@@ -1414,28 +1416,28 @@ export default function DoctorWorkingHours() {
                 }}
             >
                 <DialogTitle>
-                    {dialogMode === 'create' && (t('wh_add_title') || 'Янги иш вақти қўшиш')}
-                    {dialogMode === 'edit' && (t('wh_edit_title') || 'Иш вақтини таҳрирлаш')}
-                    {dialogMode === 'view' && (t('wh_view_title') || 'Иш вақти маълумотлари')}
+                    {dialogMode === 'create' && (t('wh_add_title') || 'РЇРЅРіРё РёС€ РІР°Т›С‚Рё Т›СћС€РёС€')}
+                    {dialogMode === 'edit' && (t('wh_edit_title') || 'РС€ РІР°Т›С‚РёРЅРё С‚Р°ТіСЂРёСЂР»Р°С€')}
+                    {dialogMode === 'view' && (t('wh_view_title') || 'РС€ РІР°Т›С‚Рё РјР°СЉР»СѓРјРѕС‚Р»Р°СЂРё')}
                 </DialogTitle>
 
                 <DialogContent>
                     {dialogLoading ? (
                         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
                             <CircularProgress />
-                            <Typography sx={{ ml: 2 }}>{t('loading') || t('wh_toast_load_error_detail') || 'Маълумотлар юкланмоқда...'}</Typography>
+                            <Typography sx={{ ml: 2 }}>{t('loading') || t('wh_toast_load_error_detail') || 'РњР°СЉР»СѓРјРѕС‚Р»Р°СЂ СЋРєР»Р°РЅРјРѕТ›РґР°...'}</Typography>
                         </Box>
                     ) : (
                         <Grid container spacing={2} sx={{ mt: 1 }}>
                             <Grid item xs={12}>
                                 <FormControl fullWidth error={!!validationErrors.userId}>
-                                    <InputLabel>{t('doctor') || 'Шифокор'} *</InputLabel>
+                                    <InputLabel>{t('doctor') || 'РЁРёС„РѕРєРѕСЂ'} *</InputLabel>
                                     <Select
                                         name="userId"
                                         value={formData.userId}
                                         onChange={handleInputChange}
                                         disabled={dialogMode === 'view'}
-                                        label={`${t('doctor') || 'Шифокор'} *`}
+                                        label={`${t('doctor') || 'РЁРёС„РѕРєРѕСЂ'} *`}
                                         required
                                     >
                                         {doctors.map((doctor) => (
@@ -1456,7 +1458,7 @@ export default function DoctorWorkingHours() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label={t('wh_dinner_start') || 'Тушлик бошланиш вақти'}
+                                    label={t('wh_dinner_start') || 'РўСѓС€Р»РёРє Р±РѕС€Р»Р°РЅРёС€ РІР°Т›С‚Рё'}
                                     type="time"
                                     name="dinnerStartTime"
                                     value={formData.dinnerStartTime}
@@ -1486,7 +1488,7 @@ export default function DoctorWorkingHours() {
                             <Grid item xs={12} sm={6}>
                                 <TextField
                                     fullWidth
-                                    label={t('wh_dinner_end') || 'Тушлик тугаш вақти'}
+                                    label={t('wh_dinner_end') || 'РўСѓС€Р»РёРє С‚СѓРіР°С€ РІР°Т›С‚Рё'}
                                     type="time"
                                     name="dinnerEndTime"
                                     value={formData.dinnerEndTime}
@@ -1552,7 +1554,7 @@ export default function DoctorWorkingHours() {
                                             <Grid item xs={12} sm={4}>
                                                 <TextField
                                                     fullWidth
-                                                    label={t('wh_start_time') || 'Бошланиш вақти'}
+                                                    label={t('wh_start_time') || 'Р‘РѕС€Р»Р°РЅРёС€ РІР°Т›С‚Рё'}
                                                     type="time"
                                                     name={day.startTime}
                                                     value={formData[day.startTime]}
@@ -1586,7 +1588,7 @@ export default function DoctorWorkingHours() {
                                             <Grid item xs={12} sm={4}>
                                                 <TextField
                                                     fullWidth
-                                                    label={t('wh_end_time') || 'Тугаш вақти'}
+                                                    label={t('wh_end_time') || 'РўСѓРіР°С€ РІР°Т›С‚Рё'}
                                                     type="time"
                                                     name={day.endTime}
                                                     value={formData[day.endTime]}
@@ -1627,7 +1629,7 @@ export default function DoctorWorkingHours() {
 
                 <DialogActions sx={{ p: 3 }}>
                     <Button onClick={handleCloseDialog}>
-                        {dialogMode === 'view' ? (t('close') || 'Ёпиш') : (t('cancel') || 'Бекор қилиш')}
+                        {dialogMode === 'view' ? (t('close') || 'РЃРїРёС€') : (t('cancel') || 'Р‘РµРєРѕСЂ Т›РёР»РёС€')}
                     </Button>
                     {dialogMode !== 'view' && (
                         <Button
@@ -1640,7 +1642,7 @@ export default function DoctorWorkingHours() {
                                 },
                             }}
                         >
-                            {t('save') || 'Сақлаш'}
+                            {t('save') || 'РЎР°Т›Р»Р°С€'}
                         </Button>
                     )}
                 </DialogActions>
@@ -1681,7 +1683,7 @@ export default function DoctorWorkingHours() {
                             <DeleteIcon sx={{ fontSize: 28 }} />
                         </Box>
                         <Typography variant="h6" fontWeight="bold">
-                            {t('wh_delete_confirm_title') || t('confirm_delete_title') || (i18n.language === 'ru' ? 'Подтверждение удаления' : 'Ўчиришни тасдиқлаш')}
+                            {t('wh_delete_confirm_title') || t('confirm_delete_title') || (i18n.language === 'ru' ? 'РџРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ СѓРґР°Р»РµРЅРёСЏ' : 'РЋС‡РёСЂРёС€РЅРё С‚Р°СЃРґРёТ›Р»Р°С€')}
                         </Typography>
                     </Box>
                 </DialogTitle>
@@ -1689,8 +1691,8 @@ export default function DoctorWorkingHours() {
                 <DialogContent sx={{ pt: 3, pb: 2 }}>
                     <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
                         {t('wh_confirm_delete_wh') || (i18n.language === 'ru'
-                            ? 'Вы уверены, что хотите удалить рабочие часы?'
-                            : 'Иш вақтларини ўчиришни хоҳлайсизми?')
+                            ? 'Р’С‹ СѓРІРµСЂРµРЅС‹, С‡С‚Рѕ С…РѕС‚РёС‚Рµ СѓРґР°Р»РёС‚СЊ СЂР°Р±РѕС‡РёРµ С‡Р°СЃС‹?'
+                            : 'РС€ РІР°Т›С‚Р»Р°СЂРёРЅРё СћС‡РёСЂРёС€РЅРё С…РѕТіР»Р°Р№СЃРёР·РјРё?')
                         }
                     </Typography>
                     {workingHourToDelete && (
@@ -1701,20 +1703,20 @@ export default function DoctorWorkingHours() {
                             border: '1px solid rgba(255, 107, 107, 0.2)'
                         }}>
                             <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1, color: 'error.main' }}>
-                                {(t('doctor') || (i18n.language === 'ru' ? 'Врач' : 'Шифокор'))}:
+                                {(t('doctor') || (i18n.language === 'ru' ? 'Р’СЂР°С‡' : 'РЁРёС„РѕРєРѕСЂ'))}:
                             </Typography>
                             <Typography variant="body1" sx={{ color: 'text.primary' }}>
                                 {workingHourToDelete.doctorName || getDoctorName(workingHourToDelete.userId)}
                             </Typography>
                             <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
-                                {t('wh_working_days_label') || (i18n.language === 'ru' ? 'Рабочие дни:' : 'Иш кунлари:')} {getWorkingDays(workingHourToDelete)}
+                                {t('wh_working_days_label') || (i18n.language === 'ru' ? 'Р Р°Р±РѕС‡РёРµ РґРЅРё:' : 'РС€ РєСѓРЅР»Р°СЂРё:')} {getWorkingDays(workingHourToDelete)}
                             </Typography>
                         </Box>
                     )}
                     <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary', fontStyle: 'italic' }}>
                         {t('wh_action_irreversible') || (i18n.language === 'ru'
-                            ? 'Это действие нельзя отменить.'
-                            : 'Бу амални бекор қилиб бўлмайди.')
+                            ? 'Р­С‚Рѕ РґРµР№СЃС‚РІРёРµ РЅРµР»СЊР·СЏ РѕС‚РјРµРЅРёС‚СЊ.'
+                            : 'Р‘Сѓ Р°РјР°Р»РЅРё Р±РµРєРѕСЂ Т›РёР»РёР± Р±СћР»РјР°Р№РґРё.')
                         }
                     </Typography>
                 </DialogContent>
@@ -1735,7 +1737,7 @@ export default function DoctorWorkingHours() {
                             }
                         }}
                     >
-                        {t('cancel') || (i18n.language === 'ru' ? 'Отмена' : 'Бекор қилиш')}
+                        {t('cancel') || (i18n.language === 'ru' ? 'РћС‚РјРµРЅР°' : 'Р‘РµРєРѕСЂ Т›РёР»РёС€')}
                     </Button>
                     <Button
                         onClick={handleDeleteConfirm}
@@ -1754,7 +1756,7 @@ export default function DoctorWorkingHours() {
                         }}
                         startIcon={<DeleteIcon />}
                     >
-                        {t('delete') || (i18n.language === 'ru' ? 'Удалить' : 'Ўчириш')}
+                        {t('delete') || (i18n.language === 'ru' ? 'РЈРґР°Р»РёС‚СЊ' : 'РЋС‡РёСЂРёС€')}
                     </Button>
                 </DialogActions>
             </Dialog>
