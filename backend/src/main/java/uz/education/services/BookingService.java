@@ -15,11 +15,15 @@ import uz.education.entity.LowCategory;
 import uz.education.entity.Category;
 import uz.education.entity.TopCategory;
 import uz.education.entity.Partner;
+import uz.education.entity.OnlineWorkingDay;
+import uz.education.entity.DoctorOnlineWorkingDay;
 import uz.education.repository.BookingRepository;
 import uz.education.repository.BookingRescheduleHistoryRepository;
 import uz.education.repository.BookingServiceItemRepository;
 import uz.education.repository.DoctorsWHRepository;
 import uz.education.repository.DoctorServicesRepository;
+import uz.education.repository.OnlineWorkingDayRepository;
+import uz.education.repository.DoctorOnlineWorkingDayRepository;
 import uz.education.repository.UserRepository;
 import uz.education.repository.HolidayRepository;
 import uz.education.repository.LowCategoryRepository;
@@ -41,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.Collections;
 import java.util.stream.Collectors;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.CacheEvict;
@@ -100,6 +105,12 @@ public class BookingService {
 
     @Autowired
     private TransactionRepository transactionRepository;
+
+    @Autowired
+    private OnlineWorkingDayRepository onlineWorkingDayRepository;
+
+    @Autowired
+    private DoctorOnlineWorkingDayRepository doctorOnlineWorkingDayRepository;
 
     public List<Booking> getAllBookings() {
         return bookingRepository.findAllActive();
@@ -2224,6 +2235,95 @@ public class BookingService {
         return getAvailableTimeSlots(doctorId, date, time, null, null, isExtended);
     }
 
+    private String toDayKey(DayOfWeek dayOfWeek) {
+        if (dayOfWeek == null) {
+            return null;
+        }
+        switch (dayOfWeek) {
+            case MONDAY:
+                return "monday";
+            case TUESDAY:
+                return "tuesday";
+            case WEDNESDAY:
+                return "wednesday";
+            case THURSDAY:
+                return "thursday";
+            case FRIDAY:
+                return "friday";
+            case SATURDAY:
+                return "saturday";
+            case SUNDAY:
+                return "sunday";
+            default:
+                return null;
+        }
+    }
+
+    private Set<String> loadEnabledGlobalOnlineDays() {
+        List<OnlineWorkingDay> rows = onlineWorkingDayRepository.findAllActiveOrdered();
+        if (rows == null || rows.isEmpty()) {
+            return new HashSet<>(List.of(
+                    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"));
+        }
+
+        Set<String> enabledDays = new HashSet<>();
+        for (OnlineWorkingDay row : rows) {
+            if (row == null || row.getDayOfWeek() == null) {
+                continue;
+            }
+            if (row.getEnabled() != null && row.getEnabled() > 0) {
+                enabledDays.add(row.getDayOfWeek().trim().toLowerCase());
+            }
+        }
+        return enabledDays;
+    }
+
+    private Map<String, Set<String>> loadDoctorEnabledOnlineDays(List<String> doctorIds) {
+        Map<String, Set<String>> result = new HashMap<>();
+        if (doctorIds == null || doctorIds.isEmpty()) {
+            return result;
+        }
+
+        List<DoctorOnlineWorkingDay> rows = doctorOnlineWorkingDayRepository.findByUserIdIn(doctorIds);
+        for (DoctorOnlineWorkingDay row : rows) {
+            if (row == null || row.getUserId() == null || row.getDayOfWeek() == null) {
+                continue;
+            }
+            if (row.getEnabled() != null && row.getEnabled() > 0) {
+                String userId = row.getUserId().trim();
+                String dayKey = row.getDayOfWeek().trim().toLowerCase();
+                result.computeIfAbsent(userId, k -> new HashSet<>()).add(dayKey);
+            }
+        }
+        return result;
+    }
+
+    private boolean isDoctorOnlineEnabledOnDate(
+            String doctorId,
+            LocalDate date,
+            Set<String> enabledGlobalDays,
+            Map<String, Set<String>> doctorEnabledDaysMap) {
+
+        if (doctorId == null || doctorId.trim().isEmpty() || date == null) {
+            return false;
+        }
+
+        String dayKey = toDayKey(date.getDayOfWeek());
+        if (dayKey == null) {
+            return false;
+        }
+
+        if (enabledGlobalDays == null || !enabledGlobalDays.contains(dayKey)) {
+            return false;
+        }
+
+        Set<String> doctorDays = doctorEnabledDaysMap != null
+                ? doctorEnabledDaysMap.getOrDefault(doctorId.trim(), Collections.emptySet())
+                : Collections.emptySet();
+
+        return doctorDays.contains(dayKey);
+    }
+
     public List<String> getAvailableTimeSlots(String doctorId, LocalDate date, String time, Integer treatTime,
             Integer breakTime, Boolean isExtended) {
         List<String> availableSlots = new ArrayList<>();
@@ -2232,6 +2332,13 @@ public class BookingService {
         Optional<DoctorsWH> doctorsWHOpt = doctorsWHRepository.findByUserId(doctorId);
         if (doctorsWHOpt.isEmpty()) {
             return availableSlots; // No working hours configured
+        }
+
+        // Online booking rules: day must be globally enabled and enabled for this doctor
+        Set<String> enabledGlobalDays = loadEnabledGlobalOnlineDays();
+        Map<String, Set<String>> doctorEnabledDays = loadDoctorEnabledOnlineDays(List.of(doctorId));
+        if (!isDoctorOnlineEnabledOnDate(doctorId, date, enabledGlobalDays, doctorEnabledDays)) {
+            return availableSlots;
         }
 
         DoctorsWH doctorsWH = doctorsWHOpt.get();
@@ -2979,6 +3086,8 @@ public class BookingService {
     public Map<String, Object> getAvailableTimeSlotsByDoctorId(String doctorId, LocalDate date, String time,
             Boolean isExtended) {
         Map<String, Object> result = new HashMap<>();
+        Set<String> enabledGlobalDays = loadEnabledGlobalOnlineDays();
+        Map<String, Set<String>> doctorEnabledDays = loadDoctorEnabledOnlineDays(List.of(doctorId));
 
         // Generate dates list: from current date to 5 working days ahead
         List<String> dates = new ArrayList<>();
@@ -2992,6 +3101,8 @@ public class BookingService {
         while (daysFound < 5 && daysChecked < 30) {
             LocalDate currentDate = today.plusDays(daysChecked);
             boolean isWorkingDay = true; // Default to true if no WH found (fallback)
+            boolean isOnlineDay = isDoctorOnlineEnabledOnDate(doctorId, currentDate, enabledGlobalDays,
+                    doctorEnabledDays);
 
             if (doctorsWHOptInit.isPresent()) {
                 DoctorsWH wh = doctorsWHOptInit.get();
@@ -3021,10 +3132,7 @@ public class BookingService {
                 }
             }
 
-            // Also check if filtering date matches (if user provided specific date, but
-            // here we generate list)
-
-            if (isWorkingDay) {
+            if (isWorkingDay && isOnlineDay) {
                 dates.add(currentDate.toString());
                 daysFound++;
             }
@@ -3034,7 +3142,9 @@ public class BookingService {
 
         // Get available times
         // Get available times
-        List<String> availableTimes = getAvailableTimeSlots(doctorId, date, time, null, null, isExtended);
+        List<String> availableTimes = isDoctorOnlineEnabledOnDate(doctorId, date, enabledGlobalDays, doctorEnabledDays)
+                ? getAvailableTimeSlots(doctorId, date, time, null, null, isExtended)
+                : new ArrayList<>();
         result.put("times", availableTimes);
 
         // Get doctor info
@@ -3235,6 +3345,7 @@ public class BookingService {
         Map<String, Object> result = new HashMap<>();
         List<DoctorAvailableTimesResponse> doctorsList = new ArrayList<>();
         Set<String> allTimesSet = new HashSet<>(); // For distinct times
+        Set<String> enabledGlobalDays = loadEnabledGlobalOnlineDays();
 
         // Generate dates list: from current date to 5 days ahead
         // IF doctorIdFilter is provided, use their specific working days
@@ -3242,14 +3353,18 @@ public class BookingService {
         LocalDate today = LocalDate.now();
 
         if (doctorIdFilter != null && !doctorIdFilter.trim().isEmpty()) {
+            String normalizedDoctorId = doctorIdFilter.trim();
+            Map<String, Set<String>> doctorEnabledDays = loadDoctorEnabledOnlineDays(List.of(normalizedDoctorId));
             // Fetch working hours first to determine valid dates for this specific doctor
-            Optional<DoctorsWH> doctorsWHOptInit = doctorsWHRepository.findByUserId(doctorIdFilter.trim());
+            Optional<DoctorsWH> doctorsWHOptInit = doctorsWHRepository.findByUserId(normalizedDoctorId);
             int daysFound = 0;
             int daysChecked = 0;
             // Check up to 30 days ahead to find 5 working days (prevent infinite loop)
             while (daysFound < 5 && daysChecked < 30) {
                 LocalDate currentDate = today.plusDays(daysChecked);
                 boolean isWorkingDay = true; // Default to true if no WH found (fallback)
+                boolean isOnlineDay = isDoctorOnlineEnabledOnDate(
+                        normalizedDoctorId, currentDate, enabledGlobalDays, doctorEnabledDays);
 
                 if (doctorsWHOptInit.isPresent()) {
                     DoctorsWH wh = doctorsWHOptInit.get();
@@ -3279,18 +3394,24 @@ public class BookingService {
                     }
                 }
 
-                if (isWorkingDay) {
+                if (isWorkingDay && isOnlineDay) {
                     dates.add(currentDate.toString());
                     daysFound++;
                 }
                 daysChecked++;
             }
         } else {
-            // Default 5 days regardless of doctor working hours (original behavior for
-            // category search)
-            for (int i = 0; i < 5; i++) {
-                LocalDate currentDate = today.plusDays(i);
-                dates.add(currentDate.toString());
+            // For category search, show only globally enabled online weekdays.
+            int daysFound = 0;
+            int daysChecked = 0;
+            while (daysFound < 5 && daysChecked < 30) {
+                LocalDate currentDate = today.plusDays(daysChecked);
+                String dayKey = toDayKey(currentDate.getDayOfWeek());
+                if (dayKey != null && enabledGlobalDays.contains(dayKey)) {
+                    dates.add(currentDate.toString());
+                    daysFound++;
+                }
+                daysChecked++;
             }
         }
         result.put("dates", dates);
@@ -3324,6 +3445,16 @@ public class BookingService {
                     doctorIds = new ArrayList<>();
                 }
             }
+        }
+
+        // Apply online-day restrictions for the requested date:
+        // 1) global online day must be enabled
+        // 2) doctor must have enabled=1 for that weekday
+        if (!doctorIds.isEmpty()) {
+            Map<String, Set<String>> doctorEnabledDays = loadDoctorEnabledOnlineDays(doctorIds);
+            doctorIds = doctorIds.stream()
+                    .filter(id -> isDoctorOnlineEnabledOnDate(id, date, enabledGlobalDays, doctorEnabledDays))
+                    .collect(Collectors.toList());
         }
         long queryEndTime = System.currentTimeMillis();
 
