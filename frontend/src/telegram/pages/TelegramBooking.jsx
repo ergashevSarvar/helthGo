@@ -47,8 +47,28 @@ const normalizeText = (text) => {
   if (!text) return "";
   return text.toLowerCase().trim().replace(/h/g, "x");
 };
-const latCyMap = { "o'": "ў", "g'": "ғ", ch: "ч", sh: "ш", yo: "ё", yu: "ю", ya: "я", a: "а", b: "б", v: "в", g: "г", d: "д", e: "е", j: "ж", z: "з", i: "и", y: "й", k: "к", l: "л", m: "м", n: "н", o: "о", p: "п", r: "р", s: "с", t: "т", u: "у", f: "ф", x: "х" };
-const cyLatMap = { ў: "o'", ғ: "g'", ч: "ch", ш: "sh", ё: "yo", ю: "yu", я: "ya", а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ж: "j", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "x" };
+const latCyMap = {
+  "o'": "ў",
+  "g'": "ғ",
+  ch: "ч",
+  sh: "ш",
+  yo: "ё",
+  yu: "ю",
+  ya: "я",
+  h: "х",
+  q: "қ",
+};
+const cyLatMap = {
+  "ў": "o'",
+  "ғ": "g'",
+  "ч": "ch",
+  "ш": "sh",
+  "ё": "yo",
+  "ю": "yu",
+  "я": "ya",
+  "х": "h",
+  "қ": "q",
+};
 const smartMatch = (target, search) => {
   if (!target || !search) return false;
   const nTarget = normalizeText(target);
@@ -223,7 +243,7 @@ export default function TelegramBooking() {
 
   const [doctors, setDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
-  const [lockedDoctor, setLockedDoctor] = useState(null); // doctor mode bo‘lsa shu to‘ldiriladi
+  const [lockedDoctor, setLockedDoctor] = useState(null); // doctor mode boвЂlsa shu toвЂldiriladi
 
   const [search, setSearch] = useState("");
   const [searchLoading, setSearchLoading] = useState(false);
@@ -240,7 +260,12 @@ export default function TelegramBooking() {
   const [userLogin, setUserLogin] = useState("");
 
   const isAuthorizedUser = userLogin === AUTHORIZED_USER_LOGIN;
-  const selectedDoctorId = lockedDoctor?.id || selectedDoctor?.id || null;
+  const selectedDoctorId =
+    lockedDoctor?.userId ||
+    lockedDoctor?.id ||
+    selectedDoctor?.userId ||
+    selectedDoctor?.id ||
+    null;
 
   const isDateAllowedByOnlineRules = useCallback((dateString, doctorId) => {
     if (!dateString) return false;
@@ -254,8 +279,12 @@ export default function TelegramBooking() {
       return false;
     }
 
-    if (doctorId && doctorOnlineWeekdaysMap?.[doctorId]) {
-      const status = doctorOnlineWeekdaysMap[doctorId][weekdayKey];
+    const doctorRule =
+      (doctorId && doctorOnlineWeekdaysMap?.[doctorId]) ||
+      (doctorId && doctorOnlineWeekdaysMap?.[String(doctorId)]) ||
+      null;
+    if (doctorRule) {
+      const status = doctorRule[weekdayKey];
       if (status === 0) return false;
     }
 
@@ -321,7 +350,7 @@ export default function TelegramBooking() {
       if (doctorServicesIds && doctorServicesIds.size > 0) {
         result = result.filter(l => doctorServicesIds.has(String(l.id)));
       }
-      // Shifokor xizmatlari yuklanayotganda bo‘sh qaytirmaymiz – lowId ochilib ketmasin
+      // Shifokor xizmatlari yuklanayotganda boвЂsh qaytirmaymiz вЂ“ lowId ochilib ketmasin
     }
 
     return result;
@@ -330,20 +359,7 @@ export default function TelegramBooking() {
   const trimmedSearch = search.trim();
   const isSearchActive = trimmedSearch.length >= 2;
 
-  // ESA-777: Only specific doctors are allowed to accept online bookings via Telegram
-  // Existing allowed doctors by ID + newly allowed doctors by login
-  const ENABLED_DOCTOR_IDS = [
-    "e97a7484-5814-46d0-898f-d22b705a9969",
-  ];
-
-  const ENABLED_DOCTOR_LOGINS = [];
-
-  // ESA-777: vaqtinchalik – "Mavjud vaqtlar" barcha xizmatlar va doktorlarda bo'sh chiqishi uchun.
-  // Keyinchalik quyidagi kodni qayta ishga tushirish kerak (commentdan chiqarib qo'yish).
   const availableTimeOptions = useMemo(() => {
-    // ESA-777 START – vaqtinchalik hech qanday vaqt ko'rsatilmasin
-    // return [];
-    // ESA-777 END – asl mantiq (qayta yoqish uchun commentdan chiqaring):
     const slotSet = new Set();
     (availableTimesFromApi || []).forEach((slot) => slot && slotSet.add(slot));
     doctors.forEach((doc) => {
@@ -357,7 +373,7 @@ export default function TelegramBooking() {
     });
   }, [doctors, availableTimesFromApi]);
 
-  // Bugun tanlanganida: faqat hozirgi vaqt + 30 daqiqadan keyingi vaqtlar ko‘rinadi
+  // Bugun tanlanganida: faqat hozirgi vaqt + 30 daqiqadan keyingi vaqtlar koвЂrinadi
   const displayedTimeOptions = useMemo(() => {
     const today = getLocalISODate();
     if (selectedDate !== today) return availableTimeOptions;
@@ -421,13 +437,6 @@ export default function TelegramBooking() {
 
   const doctorsLoading = isSearchActive && !lockedDoctor ? searchLoading : slotsLoading;
 
-  const isBookingDoctorEnabled = useMemo(() => {
-    const doctor = selectedDoctor || lockedDoctor;
-    if (!doctor) return false;
-    const id = String(doctor.id || '');
-    const login = String(doctor.login || '').toLowerCase();
-    return ENABLED_DOCTOR_IDS.includes(id) || ENABLED_DOCTOR_LOGINS.includes(login);
-  }, [selectedDoctor, lockedDoctor]);
 
 
   const getDoctorCode = (doctor) =>
@@ -493,7 +502,7 @@ export default function TelegramBooking() {
     };
   }, []);
 
-  // 1) Days list o‘zgarsa selectedDate moslashsin
+  // 1) Days list oвЂzgarsa selectedDate moslashsin
   useEffect(() => {
     if (!days.length) return;
     setSelectedDate((prev) =>
@@ -533,7 +542,7 @@ export default function TelegramBooking() {
     }
   }, [filteredLowCategories, lowId]);
 
-  // 4b) Doctor modal ochilganda shifokorlar ro‘yxatini yuklash
+  // 4b) Doctor modal ochilganda shifokorlar roвЂyxatini yuklash
   useEffect(() => {
     if (!doctorModalOpen) {
       setModalSearch("");
@@ -581,11 +590,11 @@ export default function TelegramBooking() {
     return () => { active = false; };
   }, [doctorModalOpen, lowId, isAuthorizedUser]);
 
-  // 5) V2 API orqali slotlar va shifokorlar – faqat shifokor tanlanganida yuklanadi
+  // 5) V2 API orqali slotlar va shifokorlar вЂ“ faqat shifokor tanlanganida yuklanadi
   useEffect(() => {
     if (!selectedDate) return;
 
-    // Shifokor tanlanmagan bo‘lsa vaqtlar yuklanmasin va eski ma’lumot tozalansin
+    // Shifokor tanlanmagan boвЂlsa vaqtlar yuklanmasin va eski maвЂ™lumot tozalansin
     if (!lockedDoctor) {
       setDoctors([]);
       setAvailableTimesFromApi([]);
@@ -598,7 +607,7 @@ export default function TelegramBooking() {
       return;
     }
 
-    // Agar search active va hali doktor tanlanmagan bo‘lsa – backenddan filter bo‘yicha ma’lumot olmaymiz
+    // Agar search active va hali doktor tanlanmagan boвЂlsa вЂ“ backenddan filter boвЂyicha maвЂ™lumot olmaymiz
     if (isSearchActive && !lockedDoctor) {
       console.log("Effect 481: Skipping because search is active and NO doctor locked");
       return;
@@ -667,7 +676,7 @@ export default function TelegramBooking() {
         // TopCategories va Categories endi ishlatilmaydi - faqat LowCategory ishlatiladi
         if (Array.isArray(data.lowCategories) && data.lowCategories.length) {
           // bu yerda faqat id + nameUz bor, master lowCategories bilan birga ishlatamiz
-          // hozircha master listni o‘zgartirmaymiz
+          // hozircha master listni oвЂzgartirmaymiz
         }
 
         const activeDateKey =
@@ -685,8 +694,9 @@ export default function TelegramBooking() {
 
         const normalized = dayDoctorsRaw.map((entry) => ({
           id: entry.doctorId,
+          userId: entry.userId || entry.doctorId,
           doctorId: entry.doctorId,
-          // Doctor login (backend User.login) if provided – used to enable Telegram booking
+          // Doctor login (backend User.login) if provided вЂ“ used to enable Telegram booking
           login: entry.login || entry.doctorLogin || entry.username || "",
           doctorName: entry.doctorName,
           specialityName: entry.doctorSpeciality,
@@ -706,7 +716,7 @@ export default function TelegramBooking() {
           return true;
         });
 
-        // MODE 2: Doctor mode – faqat lockedDoctor ga mos doktorga filter qilamiz
+        // MODE 2: Doctor mode вЂ“ faqat lockedDoctor ga mos doktorga filter qilamiz
         if (lockedDoctor && lockedDoctor.id) {
           finalDoctors = normalized.filter(
             (doc) => String(doc.id) === String(lockedDoctor.id)
@@ -715,7 +725,7 @@ export default function TelegramBooking() {
 
         setDoctors(finalDoctors);
 
-        // selectedDoctor ni yangilash (agar shu id bilan yangilangan bo‘lsa)
+        // selectedDoctor ni yangilash (agar shu id bilan yangilangan boвЂlsa)
         if (selectedDoctor?.id) {
           const updated = finalDoctors.find(
             (d) => String(d.id) === String(selectedDoctor.id)
@@ -840,14 +850,14 @@ export default function TelegramBooking() {
     };
   }, [isSearchActive, trimmedSearch, lockedDoctor, lowId, isAuthorizedUser]);
 
-  // 7) Agar lockedDoctor yo'q bo'lsa va filterlar o'zgarsa – tanlangan doktorni reset
+  // 7) Agar lockedDoctor yo'q bo'lsa va filterlar o'zgarsa вЂ“ tanlangan doktorni reset
   useEffect(() => {
     if (lockedDoctor) return;
     setSelectedDoctor(null);
     setSelectedTime("");
   }, [selectedDate, lowId, topId, catId, lockedDoctor]);
 
-  // 8) Eng yaqin vaqtni avtomatik tanlash (faqat ko‘rsatiladigan vaqtlar ichidan)
+  // 8) Eng yaqin vaqtni avtomatik tanlash (faqat koвЂrsatiladigan vaqtlar ichidan)
   useEffect(() => {
     if (selectedTime || displayedTimeOptions.length === 0) return;
     if (!doctors.length) return;
@@ -862,7 +872,7 @@ export default function TelegramBooking() {
     }
   }, [displayedTimeOptions, doctors, selectedTime, pickClosestTime]);
 
-  // 9) Agar selectedTime doctorlardan yo‘qolsa – reset
+  // 9) Agar selectedTime doctorlardan yoвЂqolsa вЂ“ reset
   useEffect(() => {
     if (!selectedTime) return;
     const stillAvailable = doctors.some((doc) =>
@@ -873,7 +883,7 @@ export default function TelegramBooking() {
     }
   }, [doctors, selectedTime]);
 
-  // 9b) Agar selectedTime displayedTimeOptions da yo‘q bo‘lsa (mas. bugun o‘tgan vaqt) – reset
+  // 9b) Agar selectedTime displayedTimeOptions da yoвЂq boвЂlsa (mas. bugun oвЂtgan vaqt) вЂ“ reset
   useEffect(() => {
     if (!selectedTime) return;
     if (!displayedTimeOptions.includes(selectedTime)) {
@@ -881,7 +891,7 @@ export default function TelegramBooking() {
     }
   }, [displayedTimeOptions, selectedTime]);
 
-  // 10) filteredDoctors o‘zgarganda selectedDoctorni sync qilish
+  // 10) filteredDoctors oвЂzgarganda selectedDoctorni sync qilish
   useEffect(() => {
     if (!selectedDoctor?.id) return;
     const updated = filteredDoctors.find(
@@ -896,7 +906,7 @@ export default function TelegramBooking() {
     }
   }, [filteredDoctors, selectedDoctor]);
 
-  // 11) selectedDoctor va selectedTime mos bo‘lmasligi holatini tozalash
+  // 11) selectedDoctor va selectedTime mos boвЂlmasligi holatini tozalash
   useEffect(() => {
     if (
       selectedDoctor &&
@@ -922,6 +932,7 @@ export default function TelegramBooking() {
       const locked = {
         ...doctor,
         id: doctor.id,
+        userId: doctor.userId || doctor.id,
         doctorName: fish || name,
       };
 
@@ -930,7 +941,7 @@ export default function TelegramBooking() {
       setSearch(fish || name);
       setSelectedTime("");
 
-      // Agar doctor.lowCategoryId bor bo‘lsa va hali kategoriya tanlanmagan bo'lsa, mosini tanlaymiz
+      // Agar doctor.lowCategoryId bor boвЂlsa va hali kategoriya tanlanmagan bo'lsa, mosini tanlaymiz
       if (!lowId && doctor.lowCategoryId && lowCategories.length) {
         const low = lowCategories.find(
           (l) => String(l.id) === String(doctor.lowCategoryId)
@@ -975,7 +986,7 @@ export default function TelegramBooking() {
     [handleDoctorSelect]
   );
 
-  // Doctor/services: Xizmat turi yoki Shifokor tanlanganda/yangilanganda avval shu so‘rov ketadi.
+  // Doctor/services: Xizmat turi yoki Shifokor tanlanganda/yangilanganda avval shu soвЂrov ketadi.
   // U tugagach getAvailableTimeSlotsV2 (effect 5) avtomatik ishga tushadi (doctorServicesIds dependency orqali).
   useEffect(() => {
     if (!lockedDoctor) {
@@ -983,7 +994,7 @@ export default function TelegramBooking() {
       return;
     }
 
-    // Yangi shifokor tanlanganida eski xizmatlar ro‘yxatini tozalaymiz – getAvailableTimeSlotsV2 shu so‘rov tugaguncha kutmasi uchun
+    // Yangi shifokor tanlanganida eski xizmatlar roвЂyxatini tozalaymiz вЂ“ getAvailableTimeSlotsV2 shu soвЂrov tugaguncha kutmasi uchun
     setDoctorServicesIds(null);
 
     let active = true;
@@ -1007,7 +1018,7 @@ export default function TelegramBooking() {
             }
           }
 
-          // Agar tanlangan xizmat turi shu shifokor xizmatlarida yo‘q bo‘lsa, lowId ni tozalaymiz
+          // Agar tanlangan xizmat turi shu shifokor xizmatlarida yoвЂq boвЂlsa, lowId ni tozalaymiz
           if (lowId && !ids.has(String(lowId))) {
             setLowId(null);
           }
@@ -1040,7 +1051,7 @@ export default function TelegramBooking() {
     }
   }, [location.state, handleDoctorSelect, lowCategories]);
 
-  // 13) Agar vaqt tanlangan, lekin selectedDoctor uni o‘z ichiga olmasa – fallback doctor
+  // 13) Agar vaqt tanlangan, lekin selectedDoctor uni oвЂz ichiga olmasa вЂ“ fallback doctor
   useEffect(() => {
     if (lockedDoctor && !selectedDoctor && doctors.length > 0) {
       const match = doctors.find(d => String(d.id) === String(lockedDoctor.id));
@@ -1050,7 +1061,7 @@ export default function TelegramBooking() {
     }
   }, [lockedDoctor, selectedDoctor, doctors]);
 
-  // 14) Agar vaqt tanlangan, lekin selectedDoctor uni o‘z ichiga olmasa – fallback doctor
+  // 14) Agar vaqt tanlangan, lekin selectedDoctor uni oвЂz ichiga olmasa вЂ“ fallback doctor
   useEffect(() => {
     if (!selectedTime) return;
     if (selectedDoctor && (selectedDoctor.availableTimes || []).includes(selectedTime)) {
@@ -1079,7 +1090,7 @@ export default function TelegramBooking() {
       : "";
 
     if (!normalized) {
-      // Search tozalansa – doctor mode dan chiqamiz, filter mode
+      // Search tozalansa вЂ“ doctor mode dan chiqamiz, filter mode
       setLockedDoctor(null);
       setSelectedDoctor(null);
       setDoctors([]);
@@ -1088,7 +1099,7 @@ export default function TelegramBooking() {
       return;
     }
 
-    // Agar lockedDoctor bor edi va endi nom o‘zgarsa – doctor mode ni bekor qilamiz
+    // Agar lockedDoctor bor edi va endi nom oвЂzgarsa вЂ“ doctor mode ni bekor qilamiz
     if (lockedDoctor && normalized !== lockedName) {
       setLockedDoctor(null);
       setSelectedDoctor(null);
@@ -1154,7 +1165,7 @@ export default function TelegramBooking() {
           </Stack>
         </FilterCard>
 
-        {/* SEARCH DOCTOR — bosilganda modal ochiladi, ro‘yxatdan tanlash */}
+        {/* SEARCH DOCTOR вЂ” bosilganda modal ochiladi, roвЂyxatdan tanlash */}
         <FilterCard
           onClick={() => !lockedDoctor && setDoctorModalOpen(true)}
           sx={{
@@ -1226,7 +1237,7 @@ export default function TelegramBooking() {
         </FilterCard>
       </Stack>
 
-      {/* DOCTOR SELECT MODAL — Dashboard kabi ro‘yxat + qidiruv */}
+      {/* DOCTOR SELECT MODAL вЂ” Dashboard kabi roвЂyxat + qidiruv */}
       <Modal
         open={doctorModalOpen}
         onClose={() => setDoctorModalOpen(false)}
@@ -1374,7 +1385,7 @@ export default function TelegramBooking() {
                 onClick={() => {
                   setSelectedDate(day.value);
                   setSelectedTime("");
-                  // lockedDoctor ni o‘zgartirmaymiz – bir doktor bilan sanani almashtirishga ruxsat beramiz
+                  // lockedDoctor ni oвЂzgartirmaymiz вЂ“ bir doktor bilan sanani almashtirishga ruxsat beramiz
                 }}
                 sx={{
                   borderRadius: "18px",
@@ -1405,7 +1416,7 @@ export default function TelegramBooking() {
           </Typography>
         )}
 
-        {/* TIME SELECT — vaqtlar faqat Xizmat turi va Shifokor ikkalasi tanlanganida ko‘rinadi */}
+        {/* TIME SELECT вЂ” vaqtlar faqat Xizmat turi va Shifokor ikkalasi tanlanganida koвЂrinadi */}
         {!lowId || (!selectedDoctor && !lockedDoctor) ? (
           <Box sx={{ mt: 3, mb: 1, textAlign: "center", py: 2 }}>
             <Typography
@@ -1423,8 +1434,11 @@ export default function TelegramBooking() {
               {t('tg_booking_times_label')}
             </Typography>
 
-            {/* ESA-777: faqat ruxsat etilgan shifokorlar (ID yoki login bo'yicha) uchun vaqtlar ko'rsatiladi */}
-            {displayedTimeOptions.length === 0 || !isBookingDoctorEnabled ? (
+            {days.length === 0 ? (
+              <Typography color="#1d4ed8" fontSize="0.95rem">
+                {t("tg_booking_doctor_online_unavailable") || t("tg_booking_no_days_available_by_online_schedule")}
+              </Typography>
+            ) : displayedTimeOptions.length === 0 ? (
               <Typography color="#1d4ed8" fontSize="0.95rem">
                 {t('tg_booking_no_time_found')}
               </Typography>
@@ -1479,8 +1493,6 @@ export default function TelegramBooking() {
           justifyContent: "center",
         }}
       >
-        {/* ESA-777: Booking button faqat ruxsat etilgan shifokorlar uchun ko'rinadi */}
-        {isBookingDoctorEnabled && (
           <Button
             fullWidth
             variant="contained"
@@ -1488,7 +1500,7 @@ export default function TelegramBooking() {
             onClick={async () => {
               if (!lowId || !selectedDoctor || !selectedTime) return;
 
-              // localStorage’dan patientni olish
+              // localStorageвЂ™dan patientni olish
               let userData = null;
               try {
                 userData = JSON.parse(localStorage.getItem("userData"));
@@ -1502,7 +1514,7 @@ export default function TelegramBooking() {
                 return;
               }
 
-              const realPatientId = userData.id; // 👈 ASOSIY JOY
+              const realPatientId = userData.id; // рџ‘€ ASOSIY JOY
 
               const date = selectedDay?.value || selectedDate;
               const treatTime =
@@ -1611,7 +1623,6 @@ export default function TelegramBooking() {
           >
             {t('tg_booking_button')}
           </Button>
-        )}
       </Box>
     </Page >
   );

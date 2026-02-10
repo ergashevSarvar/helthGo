@@ -90,17 +90,17 @@ const writeCachedList = (key, data) => {
 
 // ===================== UTILS (Smart Search) =====================
 const latCyMap = {
-  'ch': 'ч', 'sh': 'ш', 'yo': 'ё', 'ts': 'ц', 'yu': 'ю', 'ya': 'я', "o'": 'ў', "g'": 'ғ',
-  'a': 'а', 'b': 'б', 'v': 'в', 'g': 'г', 'd': 'д', 'e': 'е', 'j': 'ж', 'z': 'з', 'i': 'и',
-  'y': 'й', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о', 'p': 'п', 'r': 'р', 's': 'с',
-  't': 'т', 'u': 'у', 'f': 'ф', 'x': 'х', 'ъ': 'ъ', 'e': 'э', 'h': 'х'
+  'ch': 'С‡', 'sh': 'С€', 'yo': 'С‘', 'ts': 'С†', 'yu': 'СЋ', 'ya': 'СЏ', "o'": 'Сћ', "g'": 'Т“',
+  'a': 'Р°', 'b': 'Р±', 'v': 'РІ', 'g': 'Рі', 'd': 'Рґ', 'e': 'Рµ', 'j': 'Р¶', 'z': 'Р·', 'i': 'Рё',
+  'y': 'Р№', 'k': 'Рє', 'l': 'Р»', 'm': 'Рј', 'n': 'РЅ', 'o': 'Рѕ', 'p': 'Рї', 'r': 'СЂ', 's': 'СЃ',
+  't': 'С‚', 'u': 'Сѓ', 'f': 'С„', 'x': 'С…', 'СЉ': 'СЉ', 'e': 'СЌ', 'h': 'С…'
 };
 
 const cyLatMap = {
-  'ч': 'ch', 'ш': 'sh', 'ё': 'yo', 'ц': 'ts', 'ю': 'yu', 'я': 'ya', 'ў': "o'", 'ғ': "g'",
-  'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ж': 'j', 'з': 'z', 'и': 'i',
-  'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's',
-  'т': 't', 'у': 'u', 'ф': 'f', 'х': 'x', 'ъ': 'ъ', 'э': 'e', 'ы': 'y', 'ь': ''
+  'С‡': 'ch', 'С€': 'sh', 'С‘': 'yo', 'С†': 'ts', 'СЋ': 'yu', 'СЏ': 'ya', 'Сћ': "o'", 'Т“': "g'",
+  'Р°': 'a', 'Р±': 'b', 'РІ': 'v', 'Рі': 'g', 'Рґ': 'd', 'Рµ': 'e', 'Р¶': 'j', 'Р·': 'z', 'Рё': 'i',
+  'Р№': 'y', 'Рє': 'k', 'Р»': 'l', 'Рј': 'm', 'РЅ': 'n', 'Рѕ': 'o', 'Рї': 'p', 'СЂ': 'r', 'СЃ': 's',
+  'С‚': 't', 'Сѓ': 'u', 'С„': 'f', 'С…': 'x', 'СЉ': 'СЉ', 'СЌ': 'e', 'С‹': 'y', 'СЊ': ''
 };
 
 const normalizeText = (text) => {
@@ -325,34 +325,30 @@ const tabsContainerSx = {
 
 const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
   if (!categories?.length) return null;
-  const filteredCategories = categories.filter((cat) => {
-    const nameUz = (cat.nameUz || "").toLowerCase();
-    const nameRu = (cat.nameRu || "").toLowerCase();
-    const isOnline =
-      nameUz.includes("online") ||
-      nameUz.includes("онлайн") ||
-      nameRu.includes("online") ||
-      nameRu.includes("онлайн");
-    return !isOnline;
-  });
+
+  const allowedTopCategoryIds = new Set(["1", "5"]);
+  const filteredCategories = categories.filter((cat) => allowedTopCategoryIds.has(String(cat.id)));
+
   if (!filteredCategories.length) return null;
+
   return (
-    <Stack
-      direction="row"
-      spacing={1}
+    <Box
       sx={{
         mb: 2,
-        flexWrap: "wrap",
-        rowGap: 0.5,
+        display: "grid",
+        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+        columnGap: 1,
+        rowGap: 0.75,
         px: 1,
         pt: 0.5,
         pb: 0.5,
-        justifyContent: "flex-start",
+        overflowX: "hidden",
       }}
     >
       {filteredCategories.map((cat) => {
         const label = lang === "ru" ? cat.nameRu || cat.nameUz : cat.nameUz || cat.nameRu;
         const active = selectedId && String(selectedId) === String(cat.id);
+
         return (
           <Button
             key={cat.id}
@@ -361,12 +357,14 @@ const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
             onClick={() => onToggle(active ? null : cat.id)}
             sx={{
               borderRadius: "18px",
-              minWidth: 100,
-              px: 2,
+              width: "100%",
+              px: 1.5,
               textTransform: "none",
               fontWeight: 600,
               fontSize: "0.78rem",
-              whiteSpace: "nowrap",
+              whiteSpace: "normal",
+              lineHeight: 1.2,
+              minHeight: 36,
               bgcolor: active ? "#2563eb" : "#fff",
               color: active ? "#fff" : "#475569",
               borderColor: active ? "#2563eb" : "rgba(148,163,184,0.4)",
@@ -377,7 +375,7 @@ const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
           </Button>
         );
       })}
-    </Stack>
+    </Box>
   );
 };
 
@@ -405,25 +403,31 @@ const QrModal = ({ open, onClose, bookingId }) => {
         <Typography fontSize="1.1rem" color="#64748b" mb={1} fontWeight={600}>{t('tg_qr_subtitle')}</Typography>
         <Typography fontSize="0.95rem" color="#94a3b8" mb={4}>{t('tg_qr_tip')}</Typography>
         <Button onClick={onClose} variant="contained" fullWidth size="large" sx={{ py: 2.2, borderRadius: 2, fontWeight: 900, fontSize: "1.15rem", textTransform: "none" }}>{t('tg_qr_close')}</Button>
-        <Typography fontSize="0.75rem" color="#cbd5e1" mt={3} fontWeight={500}>Hadicha Medical © 2025</Typography>
+        <Typography fontSize="0.75rem" color="#cbd5e1" mt={3} fontWeight={500}>Hadicha Medical В© 2025</Typography>
       </Box>
     </Modal>
   );
 };
 
 // ===================== IMAGE PREVIEW MODAL (shifokor rasmini katta ko'rsatish) =====================
-const ImagePreviewModal = ({ open, onClose, src, name, doctor, onSelect }) => {
+const ImagePreviewModal = ({ open, onClose, src, name, doctor, onSelect, doctorOnlineDaysMap }) => {
   const { t } = useTranslation();
   const [selectedDay, setSelectedDay] = useState(null);
   const closeLabel = t('tg_preview_close');
   const selectLabel = t('tg_preview_select');
+  const onlineDaysForDoctor = doctor ? doctorOnlineDaysMap?.[doctor.id] : null;
+  const modalWeekDays = useMemo(() => {
+    const baseDays = doctor?.workingHours?.weekDays || [];
+    if (!onlineDaysForDoctor) return baseDays;
+    return baseDays.filter((day) => Number(onlineDaysForDoctor?.[day]) === 1);
+  }, [doctor, onlineDaysForDoctor]);
 
   useEffect(() => {
     if (!open || !doctor) return;
-    const available = doctor.workingHours?.weekDays || [];
+    const available = modalWeekDays;
     const first = weekDaysOrder.find((d) => available.includes(d)) || null;
     setSelectedDay(first);
-  }, [open, doctor]);
+  }, [open, doctor, modalWeekDays]);
 
   if (!src || !doctor) return null;
 
@@ -520,7 +524,7 @@ const ImagePreviewModal = ({ open, onClose, src, name, doctor, onSelect }) => {
             <Typography variant="caption" color="#475569" sx={{ mt: 2, letterSpacing: 0.5 }}>
               {t('tg_dash_week_schedule')}
             </Typography>
-            {renderWeekDayButtons(doctor.workingHours?.weekDays, selectedDay, setSelectedDay, t)}
+            {renderWeekDayButtons(modalWeekDays, selectedDay, setSelectedDay, t)}
             {selectedDay && (
               <Typography variant="body2" color="#0f172a" sx={{ mt: 1, fontWeight: 600 }}>
                 {getDayHoursText(doctor.workingHours, selectedDay, t)}
@@ -698,11 +702,12 @@ export default function TelegramDashboard() {
     const saved = sessionStorage.getItem("tg_dashboard_sub_tab");
     return saved ? parseInt(saved, 10) : 0;
   });
-  const [doctorViewMode, setDoctorViewMode] = useState("grid"); // 'list' | 'grid' — default: card (grid)
+  const [doctorViewMode, setDoctorViewMode] = useState("grid"); // 'list' | 'grid' вЂ” default: card (grid)
 
   const [doctors, setDoctors] = useState(() => readCachedList("doctors") || []);
   const [servicesList, setServicesList] = useState(() => readCachedList("services") || []);
   const [topCategories, setTopCategories] = useState(() => readCachedList("topCategories") || []);
+  const [doctorOnlineDaysMap, setDoctorOnlineDaysMap] = useState({});
   const [selectedTopCategoryId, setSelectedTopCategoryId] = useState(null);
   const [loadingDoctors, setLoadingDoctors] = useState(() => (readCachedList("doctors") || []).length === 0);
   const [loadingServices, setLoadingServices] = useState(() => (readCachedList("services") || []).length === 0);
@@ -720,6 +725,40 @@ export default function TelegramDashboard() {
   const [localSearch, setLocalSearch] = useState("");
   const handleTopCategoryToggle = useCallback((id) => {
     setSelectedTopCategoryId((prev) => (prev && String(prev) === String(id) ? null : id));
+  }, []);
+
+  // Fetch doctor online weekdays map (DoctorOnlineWorkingDay)
+  useEffect(() => {
+    (async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const res = await api.post("/api/doctor-online-days/getAll", {}, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.data?.resultCode === 0 && Array.isArray(res.data?.data)) {
+          const map = {};
+          res.data.data.forEach((row) => {
+            const userId = row?.userId;
+            if (!userId) return;
+            map[userId] = {
+              monday: Number(row?.monday) === 1 ? 1 : 0,
+              tuesday: Number(row?.tuesday) === 1 ? 1 : 0,
+              wednesday: Number(row?.wednesday) === 1 ? 1 : 0,
+              thursday: Number(row?.thursday) === 1 ? 1 : 0,
+              friday: Number(row?.friday) === 1 ? 1 : 0,
+              saturday: Number(row?.saturday) === 1 ? 1 : 0,
+              sunday: Number(row?.sunday) === 1 ? 1 : 0,
+            };
+          });
+          setDoctorOnlineDaysMap(map);
+        } else {
+          setDoctorOnlineDaysMap({});
+        }
+      } catch (err) {
+        console.error("Error fetching doctor online weekdays", err);
+        setDoctorOnlineDaysMap({});
+      }
+    })();
   }, []);
 
   // Bookings
@@ -956,16 +995,16 @@ export default function TelegramDashboard() {
         </Stack>
         <Box mb={1}>
           <Box sx={{ display: "flex", alignItems: "center", fontSize: "0.85rem", color: "#64748b", gap: "5px" }}>
-            <CalendarMonthRoundedIcon sx={{ fontSize: 16 }} /><span>{date}</span><span style={{ opacity: 0.6 }}>•</span>
-            <AccessTimeRoundedIcon sx={{ fontSize: 16 }} /><span>{time}</span><span style={{ opacity: 0.6 }}>•</span>
+            <CalendarMonthRoundedIcon sx={{ fontSize: 16 }} /><span>{date}</span><span style={{ opacity: 0.6 }}>вЂў</span>
+            <AccessTimeRoundedIcon sx={{ fontSize: 16 }} /><span>{time}</span><span style={{ opacity: 0.6 }}>вЂў</span>
             <MonetizationOnRoundedIcon sx={{ fontSize: 16 }} /><span>{priceText?.toLocaleString("uz-UZ")}</span>
           </Box>
         </Box>
         {(topCat || lowCat) && (
-          <Box sx={{ fontSize: "0.9rem", fontWeight: 600, color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", mb: 1, textAlign: "center", width: "100%", display: "block" }}>{topCat}{topCat && lowCat && (<span style={{ margin: "0 6px", color: "#94a3b8" }}>→</span>)}{lowCat}</Box>
+          <Box sx={{ fontSize: "0.9rem", fontWeight: 600, color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", mb: 1, textAlign: "center", width: "100%", display: "block" }}>{topCat}{topCat && lowCat && (<span style={{ margin: "0 6px", color: "#94a3b8" }}>в†’</span>)}{lowCat}</Box>
         )}
         {!paid && (
-          <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); navigate("/telegram/booking/accept", { state: { booking: b } }); }} sx={{ borderRadius: 2, py: 0.8, fontWeight: 700, fontSize: "0.8rem" }}>{t('tg_dash_pay')} • {priceText}</Button>
+          <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); navigate("/telegram/booking/accept", { state: { booking: b } }); }} sx={{ borderRadius: 2, py: 0.8, fontWeight: 700, fontSize: "0.8rem" }}>{t('tg_dash_pay')} вЂў {priceText}</Button>
         )}
         {paid && (
           <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); window.open("https://yandex.uz/maps/org/234831067465/?ll=69.334067%2C41.293999&z=16", "_blank"); }} startIcon={<LocationOnRoundedIcon />} sx={{ borderRadius: 2, py: 1, fontWeight: 700, fontSize: "0.9rem", background: "linear-gradient(120deg,#0d6efd,#2563eb)", boxShadow: "0 10px 25px rgba(37,99,235,0.35)", textTransform: "none" }}>{t('tg_dash_loc')}</Button>
@@ -1332,6 +1371,7 @@ export default function TelegramDashboard() {
         src={imagePreviewSrc}
         name={imagePreviewName}
         doctor={imagePreviewDoctor}
+        doctorOnlineDaysMap={doctorOnlineDaysMap}
         onSelect={() => navigate("/telegram/booking", { state: { doctor: imagePreviewDoctor } })}
       />
     </Page>
