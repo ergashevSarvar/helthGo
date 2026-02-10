@@ -6518,7 +6518,7 @@ export default function Bookings() {
                                                 <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{doctorShortName}</Box></Typography>
                                                 <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_registrator')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(checkBooking.registrar?.fullName) || getRegistrarShortNameForCheck(checkBooking.registrar)}</Box></Typography>
                                             </Box>
-                                            <Box sx={{ borderTop: '2px dashed #000', my: 1 }} />
+                                            <Box sx={{ borderTop: '2px dashed #000', my: 1, display: 'none' }} />
                                             <TableContainer sx={{
                                                 border: '1px solid #000',
                                                 borderRadius: 0,
@@ -6535,28 +6535,28 @@ export default function Bookings() {
                                                 >
                                                     <TableHead>
                                                         <TableRow>
-                                                            <TableCell sx={{ fontWeight: 'bold', width: 32 }}>№</TableCell>
-                                                            <TableCell sx={{ fontWeight: 'bold' }}>{t('check_service')}</TableCell>
-                                                            <TableCell sx={{ fontWeight: 'bold', width: 90, textAlign: 'right' }}>{t('check_price')}</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 28, p: 0.5, fontSize: '17px' }}>№</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', p: 0.5, fontSize: '17px' }}>{t('check_service')}</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 80, p: 0.5, textAlign: 'right', fontSize: '17px' }}>{t('check_price')}</TableCell>
                                                         </TableRow>
                                                     </TableHead>
                                                     <TableBody>
                                                         {items.map((item, idx) => (
                                                             <TableRow key={item.id || idx}>
-                                                                <TableCell>{idx + 1}</TableCell>
+                                                                <TableCell sx={{ p: 0.5, fontSize: '17px' }}>{idx + 1}</TableCell>
                                                                 <TableCell>
                                                                     <Typography
                                                                         variant="body2"
                                                                         sx={{
                                                                             fontWeight: 700,
-                                                                            fontSize: '16px',
-                                                                            '@media print': { fontSize: '18px !important' },
+                                                                            fontSize: '18px',
+                                                                            '@media print': { fontSize: '20px !important' },
                                                                         }}
                                                                     >
                                                                         {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
                                                                     </Typography>
                                                                 </TableCell>
-                                                                <TableCell sx={{ textAlign: 'right' }}>
+                                                                <TableCell sx={{ textAlign: 'right', p: 0.5, fontSize: '17px' }}>
                                                                     {item.price != null ? item.price.toLocaleString() : '0'}
                                                                 </TableCell>
                                                             </TableRow>
@@ -6565,7 +6565,7 @@ export default function Bookings() {
                                                 </Table>
                                             </TableContainer>
                                             {items.length >= 1 && (
-                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, pt: 1, borderTop: '1px solid #000', fontWeight: 'bold', fontSize: 'inherit', '@media print': { display: 'flex !important', visibility: 'visible !important' } }}>
+                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, pt: 1, fontWeight: 'bold', fontSize: 'inherit', '@media print': { display: 'flex !important', visibility: 'visible !important' } }}>
                                                     <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontWeight: 'bold', fontSize: 'inherit' }}>{t('check_sum')}</Typography>
                                                     <Typography variant="body2" sx={{ width: '90px', textAlign: 'right', fontWeight: 'bold', fontSize: 'inherit' }}>
                                                         {items.reduce((s, i) => s + (Number(i.price) || 0), 0).toLocaleString()}
@@ -6655,7 +6655,7 @@ export default function Bookings() {
                                                 <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{doctorShortName}</Box></Typography>
                                                 <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_registrator')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(checkBooking.registrar?.fullName) || getRegistrarShortNameForCheck(checkBooking.registrar)}</Box></Typography>
                                             </Box>
-                                            <Box sx={{ borderTop: '2px dashed #000', my: 1 }} />
+                                            <Box sx={{ borderTop: '2px dashed #000', my: 1, display: 'none' }} />
                                             <TableContainer sx={{
                                                 border: '1px solid #000',
                                                 borderRadius: 0,
@@ -6672,27 +6672,27 @@ export default function Bookings() {
                                                 >
                                                     <TableHead>
                                                         <TableRow>
-                                                            <TableCell sx={{ fontWeight: 'bold', width: 32 }}>№</TableCell>
-                                                            <TableCell sx={{ fontWeight: 'bold' }}>{t('check_service')}</TableCell>
-                                                            <TableCell sx={{ fontWeight: 'bold', width: 90, textAlign: 'right' }}>{t('check_price')}</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 28, p: 0.5, fontSize: '17px' }}>№</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', p: 0.5, fontSize: '17px' }}>{t('check_service')}</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 80, p: 0.5, textAlign: 'right', fontSize: '17px' }}>{t('check_price')}</TableCell>
                                                         </TableRow>
                                                     </TableHead>
                                                     <TableBody>
                                                         <TableRow>
-                                                            <TableCell>1</TableCell>
+                                                            <TableCell sx={{ p: 0.5, fontSize: '17px' }}>1</TableCell>
                                                             <TableCell>
                                                                 <Typography
                                                                     variant="body2"
                                                                     sx={{
                                                                         fontWeight: 700,
-                                                                        fontSize: '16px',
-                                                                        '@media print': { fontSize: '18px !important' },
+                                                                        fontSize: '18px',
+                                                                        '@media print': { fontSize: '20px !important' },
                                                                     }}
                                                                 >
                                                                     {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
                                                                 </Typography>
                                                             </TableCell>
-                                                            <TableCell sx={{ textAlign: 'right' }}>
+                                                            <TableCell sx={{ textAlign: 'right', p: 0.5, fontSize: '17px' }}>
                                                                 {item.price ? item.price.toLocaleString() : '0'}
                                                             </TableCell>
                                                         </TableRow>
