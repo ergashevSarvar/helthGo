@@ -107,6 +107,8 @@ const FilterIcon = styled(Box)({
 // TEXT COPY
 // ---------------------------------------------
 
+const RESTRICTED_DOCTOR_ID = "cacc445a-a1dc-4651-9002-fed7c0ccb6dd";
+const AUTHORIZED_USER_LOGIN = "998931792019";
 
 // ---------------------------------------------
 // HELPERS
@@ -228,6 +230,9 @@ export default function TelegramBooking() {
   const [modalDoctorList, setModalDoctorList] = useState([]);
   const [modalSearch, setModalSearch] = useState("");
   const [modalLoadingDoctors, setModalLoadingDoctors] = useState(false);
+  const [userLogin, setUserLogin] = useState("");
+
+  const isAuthorizedUser = userLogin === AUTHORIZED_USER_LOGIN;
 
   // -------------------- DERIVED HELPERS --------------------
   const getCategoryLabel = (item) => {
@@ -431,14 +436,9 @@ export default function TelegramBooking() {
         if (res.data?.resultCode === 0) {
           const list = Array.isArray(res.data.data) ? res.data.data : [];
 
-          const user = JSON.parse(localStorage.getItem("userData") || "{}");
-          const userLogin = user.login || "";
-          const RESTRICTED_DOCTOR_ID = "cacc445a-a1dc-4651-9002-fed7c0ccb6dd";
-          const AUTHORIZED_USER_LOGIN = "998931792019";
-
           const normalized = list
             .filter(d => {
-              if (userLogin !== AUTHORIZED_USER_LOGIN && String(d.id) === RESTRICTED_DOCTOR_ID) {
+              if (!isAuthorizedUser && String(d.id) === RESTRICTED_DOCTOR_ID) {
                 return false;
               }
               return true;
@@ -465,7 +465,7 @@ export default function TelegramBooking() {
       }
     })();
     return () => { active = false; };
-  }, [doctorModalOpen, lowId]);
+  }, [doctorModalOpen, lowId, isAuthorizedUser]);
 
   // 5) V2 API orqali slotlar va shifokorlar – faqat shifokor tanlanganida yuklanadi
   useEffect(() => {
@@ -580,13 +580,8 @@ export default function TelegramBooking() {
           price1: entry.price1 ?? null,
         }));
 
-        const user = JSON.parse(localStorage.getItem("userData") || "{}");
-        const userLogin = user.login || "";
-        const RESTRICTED_DOCTOR_ID = "cacc445a-a1dc-4651-9002-fed7c0ccb6dd";
-        const AUTHORIZED_USER_LOGIN = "998931792019";
-
         let finalDoctors = normalized.filter(doc => {
-          if (userLogin !== AUTHORIZED_USER_LOGIN && String(doc.id) === RESTRICTED_DOCTOR_ID) {
+          if (!isAuthorizedUser && String(doc.id) === RESTRICTED_DOCTOR_ID) {
             return false;
           }
           return true;
@@ -648,6 +643,7 @@ export default function TelegramBooking() {
     lockedDoctor,
     doctorServicesIds, // Added dependency
     isSearchActive,
+    isAuthorizedUser,
     selectedDoctor?.id,
     selectedTime,
   ]);
@@ -681,12 +677,7 @@ export default function TelegramBooking() {
             const list = Array.isArray(res.data.data) ? res.data.data : [];
             const normalized = list
               .filter(doc => {
-                const user = JSON.parse(localStorage.getItem("userData") || "{}");
-                const userLogin = user.login || "";
-                const RESTRICTED_DOCTOR_ID = "cacc445a-a1dc-4651-9002-fed7c0ccb6dd";
-                const AUTHORIZED_USER_LOGIN = "998931792019";
-
-                if (userLogin !== AUTHORIZED_USER_LOGIN && String(doc.id) === RESTRICTED_DOCTOR_ID) {
+                if (!isAuthorizedUser && String(doc.id) === RESTRICTED_DOCTOR_ID) {
                   return false;
                 }
                 return true;
@@ -727,7 +718,7 @@ export default function TelegramBooking() {
       active = false;
       clearTimeout(handler);
     };
-  }, [isSearchActive, trimmedSearch, lockedDoctor, lowId]);
+  }, [isSearchActive, trimmedSearch, lockedDoctor, lowId, isAuthorizedUser]);
 
   // 7) Agar lockedDoctor yo'q bo'lsa va filterlar o'zgarsa – tanlangan doktorni reset
   useEffect(() => {
@@ -834,6 +825,28 @@ export default function TelegramBooking() {
     [lowCategories, lowId]
   );
 
+  useEffect(() => {
+    try {
+      const user = JSON.parse(localStorage.getItem("userData") || "{}");
+      setUserLogin(user.login || "");
+    } catch (e) {
+      setUserLogin("");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthorizedUser) return;
+    if (lockedDoctor) return;
+    if (location.state?.doctor) return;
+    handleDoctorSelect({
+      id: RESTRICTED_DOCTOR_ID,
+      doctorName: "Shifokor",
+      firstname: "",
+      lastname: "",
+      middlename: "",
+    });
+  }, [isAuthorizedUser, lockedDoctor, location.state, handleDoctorSelect]);
+
   const handleSelectDoctorFromModal = useCallback(
     (doctor) => {
       setDoctorModalOpen(false);
@@ -867,6 +880,13 @@ export default function TelegramBooking() {
           });
           setDoctorServicesIds(ids);
 
+          if (isAuthorizedUser && !lowId && services.length) {
+            const firstServiceId = services.find(s => s.lowCategory?.id)?.lowCategory?.id;
+            if (firstServiceId) {
+              setLowId(firstServiceId);
+            }
+          }
+
           // Agar tanlangan xizmat turi shu shifokor xizmatlarida yo‘q bo‘lsa, lowId ni tozalaymiz
           if (lowId && !ids.has(String(lowId))) {
             setLowId(null);
@@ -881,7 +901,7 @@ export default function TelegramBooking() {
     })();
 
     return () => { active = false; };
-  }, [lockedDoctor?.id]);
+  }, [lockedDoctor?.id, isAuthorizedUser]);
 
   useEffect(() => {
     const doctorFromState = location.state?.doctor;
