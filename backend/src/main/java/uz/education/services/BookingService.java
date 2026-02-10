@@ -2327,21 +2327,24 @@ public class BookingService {
     public List<String> getAvailableTimeSlots(String doctorId, LocalDate date, String time, Integer treatTime,
             Integer breakTime, Boolean isExtended) {
         List<String> availableSlots = new ArrayList<>();
+        boolean liveBookingMode = Boolean.TRUE.equals(isExtended);
 
         // 1. Check if doctor has working hours configured
         Optional<DoctorsWH> doctorsWHOpt = doctorsWHRepository.findByUserId(doctorId);
-        if (doctorsWHOpt.isEmpty()) {
+        if (doctorsWHOpt.isEmpty() && !liveBookingMode) {
             return availableSlots; // No working hours configured
         }
 
-        // Online booking rules: day must be globally enabled and enabled for this doctor
-        Set<String> enabledGlobalDays = loadEnabledGlobalOnlineDays();
-        Map<String, Set<String>> doctorEnabledDays = loadDoctorEnabledOnlineDays(List.of(doctorId));
-        if (!isDoctorOnlineEnabledOnDate(doctorId, date, enabledGlobalDays, doctorEnabledDays)) {
-            return availableSlots;
+        if (!liveBookingMode) {
+            // Online booking rules: day must be globally enabled and enabled for this doctor
+            Set<String> enabledGlobalDays = loadEnabledGlobalOnlineDays();
+            Map<String, Set<String>> doctorEnabledDays = loadDoctorEnabledOnlineDays(List.of(doctorId));
+            if (!isDoctorOnlineEnabledOnDate(doctorId, date, enabledGlobalDays, doctorEnabledDays)) {
+                return availableSlots;
+            }
         }
 
-        DoctorsWH doctorsWH = doctorsWHOpt.get();
+        DoctorsWH doctorsWH = doctorsWHOpt.orElse(null);
 
         // 2. Check if the date is a working day
         DayOfWeek dayOfWeek = date.getDayOfWeek();
@@ -2349,42 +2352,50 @@ public class BookingService {
         LocalTime startTime = null;
         LocalTime endTime = null;
 
-        switch (dayOfWeek) {
-            case MONDAY:
-                isWorkingDay = doctorsWH.getMonday() != null && doctorsWH.getMonday() > 0;
-                startTime = doctorsWH.getMondayStartTime();
-                endTime = doctorsWH.getMondayEndTime();
-                break;
-            case TUESDAY:
-                isWorkingDay = doctorsWH.getTuesday() != null && doctorsWH.getTuesday() > 0;
-                startTime = doctorsWH.getTuesdayStartTime();
-                endTime = doctorsWH.getTuesdayEndTime();
-                break;
-            case WEDNESDAY:
-                isWorkingDay = doctorsWH.getWednesday() != null && doctorsWH.getWednesday() > 0;
-                startTime = doctorsWH.getWednesdayStartTime();
-                endTime = doctorsWH.getWednesdayEndTime();
-                break;
-            case THURSDAY:
-                isWorkingDay = doctorsWH.getThursday() != null && doctorsWH.getThursday() > 0;
-                startTime = doctorsWH.getThursdayStartTime();
-                endTime = doctorsWH.getThursdayEndTime();
-                break;
-            case FRIDAY:
-                isWorkingDay = doctorsWH.getFriday() != null && doctorsWH.getFriday() > 0;
-                startTime = doctorsWH.getFridayStartTime();
-                endTime = doctorsWH.getFridayEndTime();
-                break;
-            case SATURDAY:
-                isWorkingDay = doctorsWH.getSaturday() != null && doctorsWH.getSaturday() > 0;
-                startTime = doctorsWH.getSaturdayStartTime();
-                endTime = doctorsWH.getSaturdayEndTime();
-                break;
-            case SUNDAY:
-                isWorkingDay = doctorsWH.getSunday() != null && doctorsWH.getSunday() > 0;
-                startTime = doctorsWH.getSundayStartTime();
-                endTime = doctorsWH.getSundayEndTime();
-                break;
+        if (doctorsWH != null) {
+            switch (dayOfWeek) {
+                case MONDAY:
+                    isWorkingDay = doctorsWH.getMonday() != null && doctorsWH.getMonday() > 0;
+                    startTime = doctorsWH.getMondayStartTime();
+                    endTime = doctorsWH.getMondayEndTime();
+                    break;
+                case TUESDAY:
+                    isWorkingDay = doctorsWH.getTuesday() != null && doctorsWH.getTuesday() > 0;
+                    startTime = doctorsWH.getTuesdayStartTime();
+                    endTime = doctorsWH.getTuesdayEndTime();
+                    break;
+                case WEDNESDAY:
+                    isWorkingDay = doctorsWH.getWednesday() != null && doctorsWH.getWednesday() > 0;
+                    startTime = doctorsWH.getWednesdayStartTime();
+                    endTime = doctorsWH.getWednesdayEndTime();
+                    break;
+                case THURSDAY:
+                    isWorkingDay = doctorsWH.getThursday() != null && doctorsWH.getThursday() > 0;
+                    startTime = doctorsWH.getThursdayStartTime();
+                    endTime = doctorsWH.getThursdayEndTime();
+                    break;
+                case FRIDAY:
+                    isWorkingDay = doctorsWH.getFriday() != null && doctorsWH.getFriday() > 0;
+                    startTime = doctorsWH.getFridayStartTime();
+                    endTime = doctorsWH.getFridayEndTime();
+                    break;
+                case SATURDAY:
+                    isWorkingDay = doctorsWH.getSaturday() != null && doctorsWH.getSaturday() > 0;
+                    startTime = doctorsWH.getSaturdayStartTime();
+                    endTime = doctorsWH.getSaturdayEndTime();
+                    break;
+                case SUNDAY:
+                    isWorkingDay = doctorsWH.getSunday() != null && doctorsWH.getSunday() > 0;
+                    startTime = doctorsWH.getSundayStartTime();
+                    endTime = doctorsWH.getSundayEndTime();
+                    break;
+            }
+        }
+
+        if (liveBookingMode) {
+            isWorkingDay = true;
+            startTime = LocalTime.MIN;
+            endTime = LocalTime.of(23, 59, 59);
         }
 
         if (!isWorkingDay || startTime == null || endTime == null) {
@@ -2397,12 +2408,14 @@ public class BookingService {
         LocalDateTime dateEnd = date.atTime(23, 59, 59);
 
         // Check for full day holidays
-        for (Holiday holiday : holidays) {
-            if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
-                // Check if the entire date is within holiday
-                if (!dateStart.isBefore(holiday.getStartDateTime()) &&
-                        !dateEnd.isAfter(holiday.getEndDateTime())) {
-                    return availableSlots; // Full day holiday
+        if (!liveBookingMode) {
+            for (Holiday holiday : holidays) {
+                if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
+                    // Check if the entire date is within holiday
+                    if (!dateStart.isBefore(holiday.getStartDateTime()) &&
+                            !dateEnd.isAfter(holiday.getEndDateTime())) {
+                        return availableSlots; // Full day holiday
+                    }
                 }
             }
         }
@@ -2448,23 +2461,25 @@ public class BookingService {
         LocalTime adjustedStartTime = startTime;
         LocalTime adjustedEndTime = endTime;
 
-        for (Holiday holiday : holidays) {
-            if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
-                LocalDate holidayStartDate = holiday.getStartDateTime().toLocalDate();
-                LocalDate holidayEndDate = holiday.getEndDateTime().toLocalDate();
+        if (!liveBookingMode) {
+            for (Holiday holiday : holidays) {
+                if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
+                    LocalDate holidayStartDate = holiday.getStartDateTime().toLocalDate();
+                    LocalDate holidayEndDate = holiday.getEndDateTime().toLocalDate();
 
-                // If date is within holiday range, check if it's a partial day
-                if (!date.isBefore(holidayStartDate) && !date.isAfter(holidayEndDate)) {
-                    LocalTime holidayStartTime = holiday.getStartDateTime().toLocalTime();
-                    LocalTime holidayEndTime = holiday.getEndDateTime().toLocalTime();
+                    // If date is within holiday range, check if it's a partial day
+                    if (!date.isBefore(holidayStartDate) && !date.isAfter(holidayEndDate)) {
+                        LocalTime holidayStartTime = holiday.getStartDateTime().toLocalTime();
+                        LocalTime holidayEndTime = holiday.getEndDateTime().toLocalTime();
 
-                    // If holiday starts on this date and is after work start
-                    if (date.equals(holidayStartDate) && holidayStartTime.isAfter(startTime)) {
-                        adjustedEndTime = holidayStartTime.isBefore(endTime) ? holidayStartTime : endTime;
-                    }
-                    // If holiday ends on this date and is before work end
-                    if (date.equals(holidayEndDate) && holidayEndTime.isBefore(endTime)) {
-                        adjustedStartTime = holidayEndTime.isAfter(startTime) ? holidayEndTime : startTime;
+                        // If holiday starts on this date and is after work start
+                        if (date.equals(holidayStartDate) && holidayStartTime.isAfter(startTime)) {
+                            adjustedEndTime = holidayStartTime.isBefore(endTime) ? holidayStartTime : endTime;
+                        }
+                        // If holiday ends on this date and is before work end
+                        if (date.equals(holidayEndDate) && holidayEndTime.isBefore(endTime)) {
+                            adjustedStartTime = holidayEndTime.isAfter(startTime) ? holidayEndTime : startTime;
+                        }
                     }
                 }
             }
@@ -2619,6 +2634,7 @@ public class BookingService {
             Integer breakTime, Boolean isExtended) {
 
         List<String> availableSlots = new ArrayList<>();
+        boolean liveBookingMode = Boolean.TRUE.equals(isExtended);
 
         // OPTIMIZATION: Sort bookings by start time for faster lookup
         List<BookingServiceItem> sortedBookings = new ArrayList<>(allBookings);
@@ -2633,7 +2649,7 @@ public class BookingService {
         });
 
         // 1. Check if doctor has working hours configured
-        if (doctorsWH == null) {
+        if (doctorsWH == null && !liveBookingMode) {
             return availableSlots; // No working hours configured
         }
 
@@ -2643,45 +2659,47 @@ public class BookingService {
         LocalTime startTime = null;
         LocalTime endTime = null;
 
-        switch (dayOfWeek) {
-            case MONDAY:
-                isWorkingDay = doctorsWH.getMonday() != null && doctorsWH.getMonday() > 0;
-                startTime = doctorsWH.getMondayStartTime();
-                endTime = doctorsWH.getMondayEndTime();
-                break;
-            case TUESDAY:
-                isWorkingDay = doctorsWH.getTuesday() != null && doctorsWH.getTuesday() > 0;
-                startTime = doctorsWH.getTuesdayStartTime();
-                endTime = doctorsWH.getTuesdayEndTime();
-                break;
-            case WEDNESDAY:
-                isWorkingDay = doctorsWH.getWednesday() != null && doctorsWH.getWednesday() > 0;
-                startTime = doctorsWH.getWednesdayStartTime();
-                endTime = doctorsWH.getWednesdayEndTime();
-                break;
-            case THURSDAY:
-                isWorkingDay = doctorsWH.getThursday() != null && doctorsWH.getThursday() > 0;
-                startTime = doctorsWH.getThursdayStartTime();
-                endTime = doctorsWH.getThursdayEndTime();
-                break;
-            case FRIDAY:
-                isWorkingDay = doctorsWH.getFriday() != null && doctorsWH.getFriday() > 0;
-                startTime = doctorsWH.getFridayStartTime();
-                endTime = doctorsWH.getFridayEndTime();
-                break;
-            case SATURDAY:
-                isWorkingDay = doctorsWH.getSaturday() != null && doctorsWH.getSaturday() > 0;
-                startTime = doctorsWH.getSaturdayStartTime();
-                endTime = doctorsWH.getSaturdayEndTime();
-                break;
-            case SUNDAY:
-                isWorkingDay = doctorsWH.getSunday() != null && doctorsWH.getSunday() > 0;
-                startTime = doctorsWH.getSundayStartTime();
-                endTime = doctorsWH.getSundayEndTime();
-                break;
+        if (doctorsWH != null) {
+            switch (dayOfWeek) {
+                case MONDAY:
+                    isWorkingDay = doctorsWH.getMonday() != null && doctorsWH.getMonday() > 0;
+                    startTime = doctorsWH.getMondayStartTime();
+                    endTime = doctorsWH.getMondayEndTime();
+                    break;
+                case TUESDAY:
+                    isWorkingDay = doctorsWH.getTuesday() != null && doctorsWH.getTuesday() > 0;
+                    startTime = doctorsWH.getTuesdayStartTime();
+                    endTime = doctorsWH.getTuesdayEndTime();
+                    break;
+                case WEDNESDAY:
+                    isWorkingDay = doctorsWH.getWednesday() != null && doctorsWH.getWednesday() > 0;
+                    startTime = doctorsWH.getWednesdayStartTime();
+                    endTime = doctorsWH.getWednesdayEndTime();
+                    break;
+                case THURSDAY:
+                    isWorkingDay = doctorsWH.getThursday() != null && doctorsWH.getThursday() > 0;
+                    startTime = doctorsWH.getThursdayStartTime();
+                    endTime = doctorsWH.getThursdayEndTime();
+                    break;
+                case FRIDAY:
+                    isWorkingDay = doctorsWH.getFriday() != null && doctorsWH.getFriday() > 0;
+                    startTime = doctorsWH.getFridayStartTime();
+                    endTime = doctorsWH.getFridayEndTime();
+                    break;
+                case SATURDAY:
+                    isWorkingDay = doctorsWH.getSaturday() != null && doctorsWH.getSaturday() > 0;
+                    startTime = doctorsWH.getSaturdayStartTime();
+                    endTime = doctorsWH.getSaturdayEndTime();
+                    break;
+                case SUNDAY:
+                    isWorkingDay = doctorsWH.getSunday() != null && doctorsWH.getSunday() > 0;
+                    startTime = doctorsWH.getSundayStartTime();
+                    endTime = doctorsWH.getSundayEndTime();
+                    break;
+            }
         }
 
-        if (Boolean.TRUE.equals(isExtended)) {
+        if (liveBookingMode) {
             isWorkingDay = true;
             startTime = LocalTime.MIN;
             endTime = LocalTime.of(23, 59, 59);
@@ -2696,12 +2714,14 @@ public class BookingService {
         LocalDateTime dateEnd = date.atTime(23, 59, 59);
 
         // Check for full day holidays
-        for (Holiday holiday : holidays) {
-            if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
-                // Check if the entire date is within holiday
-                if (!dateStart.isBefore(holiday.getStartDateTime()) &&
-                        !dateEnd.isAfter(holiday.getEndDateTime())) {
-                    return availableSlots; // Full day holiday
+        if (!liveBookingMode) {
+            for (Holiday holiday : holidays) {
+                if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
+                    // Check if the entire date is within holiday
+                    if (!dateStart.isBefore(holiday.getStartDateTime()) &&
+                            !dateEnd.isAfter(holiday.getEndDateTime())) {
+                        return availableSlots; // Full day holiday
+                    }
                 }
             }
         }
@@ -2710,23 +2730,25 @@ public class BookingService {
         LocalTime adjustedStartTime = startTime;
         LocalTime adjustedEndTime = endTime;
 
-        for (Holiday holiday : holidays) {
-            if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
-                LocalDate holidayStartDate = holiday.getStartDateTime().toLocalDate();
-                LocalDate holidayEndDate = holiday.getEndDateTime().toLocalDate();
+        if (!liveBookingMode) {
+            for (Holiday holiday : holidays) {
+                if (holiday.getStartDateTime() != null && holiday.getEndDateTime() != null) {
+                    LocalDate holidayStartDate = holiday.getStartDateTime().toLocalDate();
+                    LocalDate holidayEndDate = holiday.getEndDateTime().toLocalDate();
 
-                // If date is within holiday range, check if it's a partial day
-                if (!date.isBefore(holidayStartDate) && !date.isAfter(holidayEndDate)) {
-                    LocalTime holidayStartTime = holiday.getStartDateTime().toLocalTime();
-                    LocalTime holidayEndTime = holiday.getEndDateTime().toLocalTime();
+                    // If date is within holiday range, check if it's a partial day
+                    if (!date.isBefore(holidayStartDate) && !date.isAfter(holidayEndDate)) {
+                        LocalTime holidayStartTime = holiday.getStartDateTime().toLocalTime();
+                        LocalTime holidayEndTime = holiday.getEndDateTime().toLocalTime();
 
-                    // If holiday starts on this date and is after work start
-                    if (date.equals(holidayStartDate) && holidayStartTime.isAfter(startTime)) {
-                        adjustedEndTime = holidayStartTime.isBefore(endTime) ? holidayStartTime : endTime;
-                    }
-                    // If holiday ends on this date and is before work end
-                    if (date.equals(holidayEndDate) && holidayEndTime.isBefore(endTime)) {
-                        adjustedStartTime = holidayEndTime.isAfter(startTime) ? holidayEndTime : startTime;
+                        // If holiday starts on this date and is after work start
+                        if (date.equals(holidayStartDate) && holidayStartTime.isAfter(startTime)) {
+                            adjustedEndTime = holidayStartTime.isBefore(endTime) ? holidayStartTime : endTime;
+                        }
+                        // If holiday ends on this date and is before work end
+                        if (date.equals(holidayEndDate) && holidayEndTime.isBefore(endTime)) {
+                            adjustedStartTime = holidayEndTime.isAfter(startTime) ? holidayEndTime : startTime;
+                        }
                     }
                 }
             }
@@ -3052,6 +3074,7 @@ public class BookingService {
     public Map<String, Object> getAvailableTimeSlotsByDoctorId(String doctorId, LocalDate date, String time,
             Boolean isExtended) {
         Map<String, Object> result = new HashMap<>();
+        boolean liveBookingMode = Boolean.TRUE.equals(isExtended);
         Set<String> enabledGlobalDays = loadEnabledGlobalOnlineDays();
         Map<String, Set<String>> doctorEnabledDays = loadDoctorEnabledOnlineDays(List.of(doctorId));
 
@@ -3059,56 +3082,63 @@ public class BookingService {
         List<String> dates = new ArrayList<>();
         LocalDate today = LocalDate.now();
 
-        // Fetch working hours first to determine valid dates
-        Optional<DoctorsWH> doctorsWHOptInit = doctorsWHRepository.findByUserId(doctorId);
-        int daysFound = 0;
-        int daysChecked = 0;
-        // Check up to 30 days ahead to find 5 working days (prevent infinite loop)
-        while (daysFound < 5 && daysChecked < 30) {
-            LocalDate currentDate = today.plusDays(daysChecked);
-            boolean isWorkingDay = true; // Default to true if no WH found (fallback)
-            boolean isOnlineDay = isDoctorOnlineEnabledOnDate(doctorId, currentDate, enabledGlobalDays,
-                    doctorEnabledDays);
+        if (liveBookingMode) {
+            for (int i = 0; i < 5; i++) {
+                dates.add(today.plusDays(i).toString());
+            }
+        } else {
+            // Fetch working hours first to determine valid dates
+            Optional<DoctorsWH> doctorsWHOptInit = doctorsWHRepository.findByUserId(doctorId);
+            int daysFound = 0;
+            int daysChecked = 0;
+            // Check up to 30 days ahead to find 5 working days (prevent infinite loop)
+            while (daysFound < 5 && daysChecked < 30) {
+                LocalDate currentDate = today.plusDays(daysChecked);
+                boolean isWorkingDay = true; // Default to true if no WH found (fallback)
+                boolean isOnlineDay = isDoctorOnlineEnabledOnDate(doctorId, currentDate, enabledGlobalDays,
+                        doctorEnabledDays);
 
-            if (doctorsWHOptInit.isPresent()) {
-                DoctorsWH wh = doctorsWHOptInit.get();
-                DayOfWeek dow = currentDate.getDayOfWeek();
-                switch (dow) {
-                    case MONDAY:
-                        isWorkingDay = wh.getMonday() != null && wh.getMonday() > 0;
-                        break;
-                    case TUESDAY:
-                        isWorkingDay = wh.getTuesday() != null && wh.getTuesday() > 0;
-                        break;
-                    case WEDNESDAY:
-                        isWorkingDay = wh.getWednesday() != null && wh.getWednesday() > 0;
-                        break;
-                    case THURSDAY:
-                        isWorkingDay = wh.getThursday() != null && wh.getThursday() > 0;
-                        break;
-                    case FRIDAY:
-                        isWorkingDay = wh.getFriday() != null && wh.getFriday() > 0;
-                        break;
-                    case SATURDAY:
-                        isWorkingDay = wh.getSaturday() != null && wh.getSaturday() > 0;
-                        break;
-                    case SUNDAY:
-                        isWorkingDay = wh.getSunday() != null && wh.getSunday() > 0;
-                        break;
+                if (doctorsWHOptInit.isPresent()) {
+                    DoctorsWH wh = doctorsWHOptInit.get();
+                    DayOfWeek dow = currentDate.getDayOfWeek();
+                    switch (dow) {
+                        case MONDAY:
+                            isWorkingDay = wh.getMonday() != null && wh.getMonday() > 0;
+                            break;
+                        case TUESDAY:
+                            isWorkingDay = wh.getTuesday() != null && wh.getTuesday() > 0;
+                            break;
+                        case WEDNESDAY:
+                            isWorkingDay = wh.getWednesday() != null && wh.getWednesday() > 0;
+                            break;
+                        case THURSDAY:
+                            isWorkingDay = wh.getThursday() != null && wh.getThursday() > 0;
+                            break;
+                        case FRIDAY:
+                            isWorkingDay = wh.getFriday() != null && wh.getFriday() > 0;
+                            break;
+                        case SATURDAY:
+                            isWorkingDay = wh.getSaturday() != null && wh.getSaturday() > 0;
+                            break;
+                        case SUNDAY:
+                            isWorkingDay = wh.getSunday() != null && wh.getSunday() > 0;
+                            break;
+                    }
                 }
-            }
 
-            if (isWorkingDay && isOnlineDay) {
-                dates.add(currentDate.toString());
-                daysFound++;
+                if (isWorkingDay && isOnlineDay) {
+                    dates.add(currentDate.toString());
+                    daysFound++;
+                }
+                daysChecked++;
             }
-            daysChecked++;
         }
         result.put("dates", dates);
 
         // Get available times
         // Get available times
-        List<String> availableTimes = isDoctorOnlineEnabledOnDate(doctorId, date, enabledGlobalDays, doctorEnabledDays)
+        List<String> availableTimes = (liveBookingMode
+                || isDoctorOnlineEnabledOnDate(doctorId, date, enabledGlobalDays, doctorEnabledDays))
                 ? getAvailableTimeSlots(doctorId, date, time, null, null, isExtended)
                 : new ArrayList<>();
         result.put("times", availableTimes);
@@ -3309,6 +3339,7 @@ public class BookingService {
             String doctorIdFilter, Boolean isExtended) {
 
         Map<String, Object> result = new HashMap<>();
+        boolean liveBookingMode = Boolean.TRUE.equals(isExtended);
         List<DoctorAvailableTimesResponse> doctorsList = new ArrayList<>();
         Set<String> allTimesSet = new HashSet<>(); // For distinct times
         Set<String> enabledGlobalDays = loadEnabledGlobalOnlineDays();
@@ -3320,64 +3351,76 @@ public class BookingService {
 
         if (doctorIdFilter != null && !doctorIdFilter.trim().isEmpty()) {
             String normalizedDoctorId = doctorIdFilter.trim();
-            Map<String, Set<String>> doctorEnabledDays = loadDoctorEnabledOnlineDays(List.of(normalizedDoctorId));
-            // Fetch working hours first to determine valid dates for this specific doctor
-            Optional<DoctorsWH> doctorsWHOptInit = doctorsWHRepository.findByUserId(normalizedDoctorId);
-            int daysFound = 0;
-            int daysChecked = 0;
-            // Check up to 30 days ahead to find 5 working days (prevent infinite loop)
-            while (daysFound < 5 && daysChecked < 30) {
-                LocalDate currentDate = today.plusDays(daysChecked);
-                boolean isWorkingDay = true; // Default to true if no WH found (fallback)
-                boolean isOnlineDay = isDoctorOnlineEnabledOnDate(
-                        normalizedDoctorId, currentDate, enabledGlobalDays, doctorEnabledDays);
+            if (liveBookingMode) {
+                for (int i = 0; i < 5; i++) {
+                    dates.add(today.plusDays(i).toString());
+                }
+            } else {
+                Map<String, Set<String>> doctorEnabledDays = loadDoctorEnabledOnlineDays(List.of(normalizedDoctorId));
+                // Fetch working hours first to determine valid dates for this specific doctor
+                Optional<DoctorsWH> doctorsWHOptInit = doctorsWHRepository.findByUserId(normalizedDoctorId);
+                int daysFound = 0;
+                int daysChecked = 0;
+                // Check up to 30 days ahead to find 5 working days (prevent infinite loop)
+                while (daysFound < 5 && daysChecked < 30) {
+                    LocalDate currentDate = today.plusDays(daysChecked);
+                    boolean isWorkingDay = true; // Default to true if no WH found (fallback)
+                    boolean isOnlineDay = isDoctorOnlineEnabledOnDate(
+                            normalizedDoctorId, currentDate, enabledGlobalDays, doctorEnabledDays);
 
-                if (doctorsWHOptInit.isPresent()) {
-                    DoctorsWH wh = doctorsWHOptInit.get();
-                    DayOfWeek dow = currentDate.getDayOfWeek();
-                    switch (dow) {
-                        case MONDAY:
-                            isWorkingDay = wh.getMonday() != null && wh.getMonday() > 0;
-                            break;
-                        case TUESDAY:
-                            isWorkingDay = wh.getTuesday() != null && wh.getTuesday() > 0;
-                            break;
-                        case WEDNESDAY:
-                            isWorkingDay = wh.getWednesday() != null && wh.getWednesday() > 0;
-                            break;
-                        case THURSDAY:
-                            isWorkingDay = wh.getThursday() != null && wh.getThursday() > 0;
-                            break;
-                        case FRIDAY:
-                            isWorkingDay = wh.getFriday() != null && wh.getFriday() > 0;
-                            break;
-                        case SATURDAY:
-                            isWorkingDay = wh.getSaturday() != null && wh.getSaturday() > 0;
-                            break;
-                        case SUNDAY:
-                            isWorkingDay = wh.getSunday() != null && wh.getSunday() > 0;
-                            break;
+                    if (doctorsWHOptInit.isPresent()) {
+                        DoctorsWH wh = doctorsWHOptInit.get();
+                        DayOfWeek dow = currentDate.getDayOfWeek();
+                        switch (dow) {
+                            case MONDAY:
+                                isWorkingDay = wh.getMonday() != null && wh.getMonday() > 0;
+                                break;
+                            case TUESDAY:
+                                isWorkingDay = wh.getTuesday() != null && wh.getTuesday() > 0;
+                                break;
+                            case WEDNESDAY:
+                                isWorkingDay = wh.getWednesday() != null && wh.getWednesday() > 0;
+                                break;
+                            case THURSDAY:
+                                isWorkingDay = wh.getThursday() != null && wh.getThursday() > 0;
+                                break;
+                            case FRIDAY:
+                                isWorkingDay = wh.getFriday() != null && wh.getFriday() > 0;
+                                break;
+                            case SATURDAY:
+                                isWorkingDay = wh.getSaturday() != null && wh.getSaturday() > 0;
+                                break;
+                            case SUNDAY:
+                                isWorkingDay = wh.getSunday() != null && wh.getSunday() > 0;
+                                break;
+                        }
                     }
-                }
 
-                if (isWorkingDay && isOnlineDay) {
-                    dates.add(currentDate.toString());
-                    daysFound++;
+                    if (isWorkingDay && isOnlineDay) {
+                        dates.add(currentDate.toString());
+                        daysFound++;
+                    }
+                    daysChecked++;
                 }
-                daysChecked++;
             }
         } else {
-            // For category search, show only globally enabled online weekdays.
-            int daysFound = 0;
-            int daysChecked = 0;
-            while (daysFound < 5 && daysChecked < 30) {
-                LocalDate currentDate = today.plusDays(daysChecked);
-                String dayKey = toDayKey(currentDate.getDayOfWeek());
-                if (dayKey != null && enabledGlobalDays.contains(dayKey)) {
-                    dates.add(currentDate.toString());
-                    daysFound++;
+            if (liveBookingMode) {
+                for (int i = 0; i < 5; i++) {
+                    dates.add(today.plusDays(i).toString());
                 }
-                daysChecked++;
+            } else {
+                // For category search, show only globally enabled online weekdays.
+                int daysFound = 0;
+                int daysChecked = 0;
+                while (daysFound < 5 && daysChecked < 30) {
+                    LocalDate currentDate = today.plusDays(daysChecked);
+                    String dayKey = toDayKey(currentDate.getDayOfWeek());
+                    if (dayKey != null && enabledGlobalDays.contains(dayKey)) {
+                        dates.add(currentDate.toString());
+                        daysFound++;
+                    }
+                    daysChecked++;
+                }
             }
         }
         result.put("dates", dates);
@@ -3404,7 +3447,7 @@ public class BookingService {
         // Apply online-day restrictions for the requested date:
         // 1) global online day must be enabled
         // 2) doctor must have enabled=1 for that weekday
-        if (!doctorIds.isEmpty()) {
+        if (!liveBookingMode && !doctorIds.isEmpty()) {
             Map<String, Set<String>> doctorEnabledDays = loadDoctorEnabledOnlineDays(doctorIds);
             doctorIds = doctorIds.stream()
                     .filter(id -> isDoctorOnlineEnabledOnDate(id, date, enabledGlobalDays, doctorEnabledDays))
