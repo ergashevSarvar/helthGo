@@ -41,7 +41,6 @@ import api from "../../api/axios";
 import TelegramLanguageToggle from "../components/TelegramLanguageToggle";
 import useSwipeNavigation from "../hooks/useSwipeNavigation";
 import useTelegramViewport from "../hooks/useTelegramViewport";
-import useCachedImage from "../hooks/useCachedImage";
 import { getTelegramLang } from "../utils/language";
 
 const TG_DASH_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
@@ -396,7 +395,7 @@ const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
 
 
 // ===================== QR MODAL =====================
-const QrModal = ({ open, onClose, bookingId, logoSrc }) => {
+const QrModal = ({ open, onClose, bookingId }) => {
   const { t } = useTranslation();
 
   return (
@@ -412,7 +411,7 @@ const QrModal = ({ open, onClose, bookingId, logoSrc }) => {
         <Box sx={{ position: "relative", display: "inline-block", p: 4, borderRadius: "50%", background: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)", boxShadow: "inset 0 10px 30px rgba(0,0,0,0.08), 0 20px 50px rgba(139,92,246,0.2)", mb: 3 }}>
           <Box sx={{ position: "absolute", inset: 8, borderRadius: "50%", background: "#fff" }} />
           <Box sx={{ position: "relative", zIndex: 2, p: 3, bgcolor: "#fff", borderRadius: 28, boxShadow: "0 12px 35px rgba(0,0,0,0.15)" }}>
-            <QRCodeCanvas value={`${bookingId}`} size={220} level="H" includeMargin={false} imageSettings={{ src: logoSrc || "/logo_main.png", height: 48, width: 48, excavate: true, opacity: 1 }} />
+            <QRCodeCanvas value={`${bookingId}`} size={220} level="H" includeMargin={false} imageSettings={{ src: "https://api.mctac.uz/logo_main.png", height: 48, width: 48, excavate: true, opacity: 1 }} />
           </Box>
         </Box>
         <Typography fontSize="1.1rem" color="#64748b" mb={1} fontWeight={600}>{t('tg_qr_subtitle')}</Typography>
@@ -690,7 +689,6 @@ const DeleteConfirmModal = ({ open, onClose, onConfirm, booking }) => {
 export default function TelegramDashboard() {
   const navigate = useNavigate();
   const { i18n, t } = useTranslation();
-  const logoSrc = useCachedImage("/logo_main.png", "tg_logo_main_data_url_v1");
   useSwipeNavigation();
   useTelegramViewport();
 
@@ -1032,7 +1030,17 @@ export default function TelegramDashboard() {
   return (
     <Page>
       <Header>
-        <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
+        <Typography
+          fontSize={{ xs: "1.5rem", sm: "1.9rem" }}
+          fontWeight={900}
+          color="#4f46e5"
+          noWrap
+          sx={{ lineHeight: 1.1, minWidth: 0 }}
+        >
+          Hadicha Medical
+        </Typography>
+
+        <Stack direction="row" alignItems="center" spacing={1}>
           <Box
             sx={{
               height: 40,
@@ -1049,8 +1057,8 @@ export default function TelegramDashboard() {
           >
             <Box
               component="img"
-              src={logoSrc}
-              alt="Hadicha medical"
+              src="/logo_main.png"
+              alt="Hadicha Medical"
               sx={{
                 width: 28,
                 height: 28,
@@ -1058,31 +1066,22 @@ export default function TelegramDashboard() {
               }}
             />
           </Box>
-          <Typography
-            fontSize={{ xs: "1.5rem", sm: "1.9rem" }}
-            fontWeight={900}
-            color="#4f46e5"
-            noWrap
-            sx={{ lineHeight: 1.1, minWidth: 0 }}
-          >
-            Hadicha medical
-          </Typography>
-        </Stack>
 
-        <TelegramLanguageToggle
-          sx={{
-            height: 40,
-            minWidth: 54,
-            px: 1.2,
-            py: 0.6,
-            borderRadius: "12px",
-            border: "1px solid rgba(148,163,184,0.25)",
-            boxShadow: "0 10px 22px rgba(0,0,0,0.08)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        />
+          <TelegramLanguageToggle
+            sx={{
+              height: 40,
+              minWidth: 54,
+              px: 1.2,
+              py: 0.6,
+              borderRadius: "12px",
+              border: "1px solid rgba(148,163,184,0.25)",
+              boxShadow: "0 10px 22px rgba(0,0,0,0.08)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          />
+        </Stack>
       </Header>
 
       {/* Main Tabs (Top Level) */}
@@ -1423,7 +1422,7 @@ export default function TelegramDashboard() {
 
 
 
-      <QrModal open={qrOpen} onClose={() => setQrOpen(false)} bookingId={qrId} logoSrc={logoSrc} />
+      <QrModal open={qrOpen} onClose={() => setQrOpen(false)} bookingId={qrId} />
       <DeleteConfirmModal
         open={deleteConfirmOpen}
         onClose={() => { setDeleteConfirmOpen(false); setBookingToDelete(null); }}
