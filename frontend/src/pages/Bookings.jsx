@@ -3344,7 +3344,7 @@ export default function Bookings() {
         }
     };
 
-    const handleCheckClick = async (booking) => {
+    const handleCheckClick = async (booking, onOpened) => {
         // 30 daqiqalik ogohlantirish vaqtincha o‘chirilgan: TG bronlar uchun doim tartib raqam chiqariladi
         // // Online bron (TG) va to'langan: qabul vaqtiga 30 daqiqadan kam qolgan bo'lsa navbat raqam berilmasin, ogohlantirish
         // const isPaidTg = (booking.statusPayment === 1 || booking.status_payment === 1) && String(booking.bookType || booking.book_type || '').toUpperCase() === 'TG';
@@ -3390,6 +3390,9 @@ export default function Bookings() {
         // Check va jadvalda tartib raqam backenddan kelgan currentBooking da; getCheckData dan keyin ham saqlab qolamiz
         setCheckBooking(currentBooking);
         setCheckDialogOpen(true);
+        if (typeof onOpened === 'function') {
+            onOpened();
+        }
         try {
             const res = await api.post('/api/booking/getCheckData', { id: currentBooking.id });
             if (res.data?.resultCode === 0 && res.data?.data) {
@@ -3412,9 +3415,10 @@ export default function Bookings() {
         if (!booking?.id) return;
         setActionLoading({ id: booking.id, type: 'print' });
         try {
-            await handleCheckClick(booking);
+            await handleCheckClick(booking, () => setActionLoading({ id: null, type: null }));
         } finally {
-            setActionLoading({ id: null, type: null });
+            // If dialog opened callback already cleared, this is a no-op.
+            setActionLoading((prev) => (prev.id === booking.id && prev.type === 'print') ? { id: null, type: null } : prev);
         }
     };
 
