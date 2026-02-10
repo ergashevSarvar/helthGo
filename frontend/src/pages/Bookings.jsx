@@ -705,6 +705,14 @@ export default function Bookings() {
         return items.every((it) => Number(it.topCategoryId) === TOP_CATEGORY_LAB);
     }, [checkBooking?.serviceItems]);
 
+    const isSingleDoctorCheck = useMemo(() => {
+        const items = checkBooking?.serviceItems;
+        if (!items?.length) return false;
+        const firstDoctorId = items[0]?.doctorId;
+        if (!firstDoctorId) return false;
+        return items.every((it) => String(it.doctorId) === String(firstDoctorId));
+    }, [checkBooking?.serviceItems]);
+
     // Get current date in YYYY-MM-DD format (Local time)
     const getCurrentDate = () => {
         const d = new Date();
@@ -5018,11 +5026,13 @@ export default function Bookings() {
                                                             fontWeight: 500,
                                                         }}
                                                     >
-                                                        {paidEditPriceDiff < 0 ? t('payment_diff_refund_prefix') : t('payment_diff_pay_prefix')}{' '}
-                                                        <Box component="span" sx={{ color: '#d32f2f', fontWeight: 800 }}>
+                                                        <Box component="span">{paidEditPriceDiff < 0 ? t('payment_diff_refund_prefix') : t('payment_diff_pay_prefix')}</Box>
+                                                        <Box component="span" sx={{ ml: 0.5, color: '#d32f2f', fontWeight: 800 }}>
                                                             {Math.abs(paidEditPriceDiff).toLocaleString('uz-UZ')}
-                                                        </Box>{' '}
-                                                        {paidEditPriceDiff < 0 ? t('payment_diff_refund_suffix') : t('payment_diff_pay_suffix')}
+                                                        </Box>
+                                                        <Box component="span" sx={{ ml: 0.5 }}>
+                                                            {paidEditPriceDiff < 0 ? t('payment_diff_refund_suffix') : t('payment_diff_pay_suffix')}
+                                                        </Box>
                                                     </Box>
                                                 </Grid>
                                             )}
@@ -6430,10 +6440,11 @@ export default function Bookings() {
                         </Box>
                     ) : checkItems.length > 0 && (
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                            {isLabOnlyCheck ? (
-                                /* Laboratoriya: barcha xizmatlar TOP_CATEGORY_ID=2 — bitta check, Xizmat qismida nom va narx ketma-ket */
+                            {isLabOnlyCheck || isSingleDoctorCheck ? (
+                                /* Bitta check: laboratoriya yoki barcha xizmatlar bitta shifokorda */
                                 (() => {
-                                    const first = checkBooking.serviceItems[0];
+                                    const items = checkBooking.serviceItems || [];
+                                    const first = items[0];
                                     const startTime = first?.startTime ? new Date(first.startTime) : null;
                                     const visitTime = startTime && !isNaN(startTime)
                                         ? startTime.toLocaleTimeString(checkLocale, { hour: '2-digit', minute: '2-digit' })
@@ -6508,21 +6519,56 @@ export default function Bookings() {
                                                 <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_registrator')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(checkBooking.registrar?.fullName) || getRegistrarShortNameForCheck(checkBooking.registrar)}</Box></Typography>
                                             </Box>
                                             <Box sx={{ borderTop: '2px dashed #000', my: 1 }} />
-                                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontWeight: 'bold', fontSize: '16px' }}>
-                                                <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontSize: 'inherit' }}>{t('check_service')}</Typography>
-                                                <Typography variant="body2" sx={{ width: '100px', textAlign: 'right', fontSize: 'inherit' }}>{t('check_price')}</Typography>
-                                            </Box>
-                                            {checkBooking.serviceItems.map((item, idx) => (
-                                                <Box key={item.id || idx} sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontSize: 'inherit', '@media print': { display: 'flex !important', visibility: 'visible !important' } }}>
-                                                    <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontWeight: 'bold', fontSize: 'inherit' }}>{getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}</Typography>
-                                                    <Typography variant="body2" sx={{ width: '90px', textAlign: 'right', fontSize: 'inherit' }}>{item.price != null ? item.price.toLocaleString() : '0'}</Typography>
-                                                </Box>
-                                            ))}
-                                            {checkBooking.serviceItems.length >= 1 && (
+                                            <TableContainer sx={{
+                                                border: '1px solid #000',
+                                                borderRadius: 0,
+                                                overflow: 'hidden',
+                                            }}>
+                                                <Table
+                                                    size="small"
+                                                    sx={{
+                                                        borderCollapse: 'collapse',
+                                                        '& th, & td': {
+                                                            border: '1px solid #000',
+                                                        },
+                                                    }}
+                                                >
+                                                    <TableHead>
+                                                        <TableRow>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 32 }}>№</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold' }}>{t('check_service')}</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 90, textAlign: 'right' }}>{t('check_price')}</TableCell>
+                                                        </TableRow>
+                                                    </TableHead>
+                                                    <TableBody>
+                                                        {items.map((item, idx) => (
+                                                            <TableRow key={item.id || idx}>
+                                                                <TableCell>{idx + 1}</TableCell>
+                                                                <TableCell>
+                                                                    <Typography
+                                                                        variant="body2"
+                                                                        sx={{
+                                                                            fontWeight: 700,
+                                                                            fontSize: '16px',
+                                                                            '@media print': { fontSize: '18px !important' },
+                                                                        }}
+                                                                    >
+                                                                        {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
+                                                                    </Typography>
+                                                                </TableCell>
+                                                                <TableCell sx={{ textAlign: 'right' }}>
+                                                                    {item.price != null ? item.price.toLocaleString() : '0'}
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            </TableContainer>
+                                            {items.length >= 1 && (
                                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, pt: 1, borderTop: '1px solid #000', fontWeight: 'bold', fontSize: 'inherit', '@media print': { display: 'flex !important', visibility: 'visible !important' } }}>
                                                     <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontWeight: 'bold', fontSize: 'inherit' }}>{t('check_sum')}</Typography>
                                                     <Typography variant="body2" sx={{ width: '90px', textAlign: 'right', fontWeight: 'bold', fontSize: 'inherit' }}>
-                                                        {checkBooking.serviceItems.reduce((s, i) => s + (Number(i.price) || 0), 0).toLocaleString()}
+                                                        {items.reduce((s, i) => s + (Number(i.price) || 0), 0).toLocaleString()}
                                                     </Typography>
                                                 </Box>
                                             )}
@@ -6610,14 +6656,49 @@ export default function Bookings() {
                                                 <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_registrator')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(checkBooking.registrar?.fullName) || getRegistrarShortNameForCheck(checkBooking.registrar)}</Box></Typography>
                                             </Box>
                                             <Box sx={{ borderTop: '2px dashed #000', my: 1 }} />
-                                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontWeight: 'bold', fontSize: '16px' }}>
-                                                <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontSize: 'inherit' }}>{t('check_service')}</Typography>
-                                                <Typography variant="body2" sx={{ width: '100px', textAlign: 'right', fontSize: 'inherit' }}>{t('check_price')}</Typography>
-                                            </Box>
-                                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontSize: 'inherit', '@media print': { display: 'flex !important', visibility: 'visible !important' } }}>
-                                                <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontWeight: 'bold', fontSize: 'inherit' }}>{getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}</Typography>
-                                                <Typography variant="body2" sx={{ width: '90px', textAlign: 'right', fontSize: 'inherit' }}>{item.price ? item.price.toLocaleString() : '0'}</Typography>
-                                            </Box>
+                                            <TableContainer sx={{
+                                                border: '1px solid #000',
+                                                borderRadius: 0,
+                                                overflow: 'hidden',
+                                            }}>
+                                                <Table
+                                                    size="small"
+                                                    sx={{
+                                                        borderCollapse: 'collapse',
+                                                        '& th, & td': {
+                                                            border: '1px solid #000',
+                                                        },
+                                                    }}
+                                                >
+                                                    <TableHead>
+                                                        <TableRow>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 32 }}>№</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold' }}>{t('check_service')}</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 90, textAlign: 'right' }}>{t('check_price')}</TableCell>
+                                                        </TableRow>
+                                                    </TableHead>
+                                                    <TableBody>
+                                                        <TableRow>
+                                                            <TableCell>1</TableCell>
+                                                            <TableCell>
+                                                                <Typography
+                                                                    variant="body2"
+                                                                    sx={{
+                                                                        fontWeight: 700,
+                                                                        fontSize: '16px',
+                                                                        '@media print': { fontSize: '18px !important' },
+                                                                    }}
+                                                                >
+                                                                    {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
+                                                                </Typography>
+                                                            </TableCell>
+                                                            <TableCell sx={{ textAlign: 'right' }}>
+                                                                {item.price ? item.price.toLocaleString() : '0'}
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    </TableBody>
+                                                </Table>
+                                            </TableContainer>
                                         </Box>
                                     );
                                 })
