@@ -1668,19 +1668,46 @@ public class BookingService {
 
     /**
      * Check if the booking has a completed Payme transaction.
-     * Returns "PAID" if a transaction with state 2 exists, otherwise "NOT_PAID".
+     * Returns "PAID" if a transaction with performTime (state=2) exists, otherwise "NOT_PAID".
+     * If booking payment type is not Payme/Electronic (or mixed with electronic amount), returns "NOT_APPLICABLE".
+     * When paid is detected, updates Booking.statusPayment = 1.
      */
     public String checkPaymeStatus(String bookingId) {
-        // Use native query to find transaction even if it is soft-deleted
-        Optional<Transaction> transaction = transactionRepository.findAnyByServiceIdAndState(bookingId, 2);
+        if (bookingId == null || bookingId.trim().isEmpty()) {
+            return "NOT_PAID";
+        }
 
-        if (transaction.isPresent()) {
-            // Additional check requested by user: "perform time bolsa"
-            // Since we filter by state=2 (COMPLETED), performTime should normally be
-            // present.
-            // We return PAID if found.
+        Booking booking = bookingRepository.findActiveById(bookingId).orElse(null);
+        if (booking != null) {
+            String paymentType = booking.getPaymentType();
+            if ((paymentType == null || paymentType.trim().isEmpty()) && booking.getPaymmentType() != null) {
+                paymentType = booking.getPaymmentType();
+            }
+            String p = paymentType != null ? paymentType.trim().toLowerCase() : "";
+            boolean hasElectronic = booking.getPriceElectron() != null && booking.getPriceElectron() > 0;
+            boolean isPayme = "payme".equals(p) || "electronic".equals(p) || ("mixed".equals(p) && hasElectronic);
+            if (!isPayme) {
+                return "NOT_APPLICABLE";
+            }
+        }
+
+        List<Transaction> transactions = transactionRepository.findByServiceId(bookingId);
+        boolean paid = false;
+        for (Transaction t : transactions) {
+            if (t.getPerformTime() != null && t.getState() != null && t.getState() == 2) {
+                paid = true;
+                break;
+            }
+        }
+
+        if (paid) {
+            if (booking != null && (booking.getStatusPayment() == null || booking.getStatusPayment() != 1)) {
+                booking.setStatusPayment(1);
+                bookingRepository.save(booking);
+            }
             return "PAID";
         }
+
         return "NOT_PAID";
     }
 

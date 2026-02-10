@@ -144,6 +144,10 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3)")
        long sumPriceElectron();
 
+       @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 AND b.statusPayment = 1 AND b.status IN :statuses AND b.startTime <= :threshold")
+       List<Booking> findPaidBookingsWithStaleStatus(@Param("statuses") java.util.List<Integer> statuses,
+                                                     @Param("threshold") java.time.LocalDateTime threshold);
+
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = ?1 AND b.status != ?2 AND b.startTime >= ?3 AND b.startTime < ?4 AND b.isDeleted = 0")
        long countByDoctorIdAndStatusNotAndStartTimeBetween(String doctorId, Integer status,
                      java.time.LocalDateTime startOfDay, java.time.LocalDateTime endOfDay);

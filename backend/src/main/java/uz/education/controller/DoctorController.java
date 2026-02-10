@@ -5,7 +5,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import uz.education.dto.ApiResponse;
+import uz.education.dto.DoctorWorkingHoursDto;
 import uz.education.entity.User;
+import uz.education.services.DoctorsWHService;
 import uz.education.services.UserService;
 
 import java.util.*;
@@ -22,6 +24,7 @@ public class DoctorController {
 
     private final UserService userService;
     private final DoctorServicesRepository doctorServicesRepository;
+    private final DoctorsWHService doctorsWHService;
 
     @PostMapping("/all")
     public ResponseEntity<ApiResponse<List<User>>> getAllDoctors() {
@@ -144,6 +147,13 @@ public class DoctorController {
             }
 
             // 4. Prepare response
+            Map<String, DoctorWorkingHoursDto> workingHoursByDoctor = doctorsWHService
+                    .getTodayWorkingHoursForUsers(doctors.stream()
+                            .map(User::getId)
+                            .filter(Objects::nonNull)
+                            .distinct()
+                            .collect(Collectors.toList()));
+
             if (isDoctorNameSearch && (lowCategoryIdFilter == null)) {
                 // Return with services structure if it was a name search AND no specific
                 // service filter was applied
@@ -153,7 +163,7 @@ public class DoctorController {
                 List<Map<String, Object>> responseDoctors = new ArrayList<>();
                 for (User doctor : doctors) {
                     User responseDoctor = userService.createResponseUserForList(doctor);
-                    Map<String, Object> doctorMap = convertUserToMap(responseDoctor);
+                    Map<String, Object> doctorMap = convertUserToMap(responseDoctor, workingHoursByDoctor);
                     List<Map<String, Object>> services = userService.getDoctorServicesWithNames(doctor.getId());
                     doctorMap.put("services", services);
                     responseDoctors.add(doctorMap);
@@ -171,7 +181,9 @@ public class DoctorController {
                         .map(doctor -> userService.createResponseUserForList(doctor))
                         .toList();
 
-                List<Object> responseDoctorsAsObjects = new ArrayList<>(responseDoctors);
+                List<Object> responseDoctorsAsObjects = responseDoctors.stream()
+                        .map(doctor -> convertUserToMap(doctor, workingHoursByDoctor))
+                        .collect(Collectors.toList());
 
                 String message = responseDoctorsAsObjects.isEmpty()
                         ? "Qidiruv bo'yicha shifokorlar topilmadi"
@@ -191,7 +203,7 @@ public class DoctorController {
     /**
      * Convert User object to Map for JSON serialization
      */
-    private Map<String, Object> convertUserToMap(User user) {
+    private Map<String, Object> convertUserToMap(User user, Map<String, DoctorWorkingHoursDto> workingHoursMap) {
         Map<String, Object> map = new HashMap<>();
         map.put("id", user.getId());
         map.put("login", user.getLogin());
@@ -227,6 +239,12 @@ public class DoctorController {
         map.put("updTime", user.getUpdTime());
         map.put("insUser", user.getInsUser());
         map.put("updUser", user.getUpdUser());
+        if (workingHoursMap != null) {
+            DoctorWorkingHoursDto hours = workingHoursMap.get(user.getId());
+            if (hours != null) {
+                map.put("workingHours", hours);
+            }
+        }
         return map;
     }
 

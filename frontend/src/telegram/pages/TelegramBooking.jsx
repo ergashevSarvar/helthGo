@@ -266,18 +266,10 @@ export default function TelegramBooking() {
   // ESA-777: Only specific doctors are allowed to accept online bookings via Telegram
   // Existing allowed doctors by ID + newly allowed doctors by login
   const ENABLED_DOCTOR_IDS = [
-    'cacc445a-a1dc-4651-9002-fed7c0ccb6dd',
-    'e97a7484-5814-46d0-898f-d22b705a9969',
-    'a6c22d04-c27d-4eaa-9e42-d92654917d35',
-    '58a1c6d3-d6c1-49a9-83aa-a2463e5d5446',
-    'c15e1bb7-2a9a-43a3-9cb8-b0201f80da40',
+    "e97a7484-5814-46d0-898f-d22b705a9969",
   ];
 
-  const ENABLED_DOCTOR_LOGINS = [
-    'умида',
-    'ginekolog',
-    'шоира',
-  ];
+  const ENABLED_DOCTOR_LOGINS = [];
 
   // ESA-777: vaqtinchalik – "Mavjud vaqtlar" barcha xizmatlar va doktorlarda bo'sh chiqishi uchun.
   // Keyinchalik quyidagi kodni qayta ishga tushirish kerak (commentdan chiqarib qo'yish).
@@ -1491,3 +1483,4 @@ export default function TelegramBooking() {
     </Page >
   );
 }
+
