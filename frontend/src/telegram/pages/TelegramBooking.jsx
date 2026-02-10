@@ -1041,9 +1041,7 @@ export default function TelegramBooking() {
           }
 
           // Agar tanlangan xizmat turi shu shifokor xizmatlarida yoРІР‚Вq boРІР‚Вlsa, lowId ni tozalaymiz
-          if (lowId && !ids.has(String(lowId))) {
-            setLowId(null);
-          }
+          // Intentionally keep currently selected service type.
         } else {
           setDoctorServicesIds(new Set());
         }
