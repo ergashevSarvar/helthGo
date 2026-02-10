@@ -995,8 +995,8 @@ export default function TelegramDashboard() {
         </Stack>
         <Box mb={1}>
           <Box sx={{ display: "flex", alignItems: "center", fontSize: "0.85rem", color: "#64748b", gap: "5px" }}>
-            <CalendarMonthRoundedIcon sx={{ fontSize: 16 }} /><span>{date}</span><span style={{ opacity: 0.6 }}>вЂў</span>
-            <AccessTimeRoundedIcon sx={{ fontSize: 16 }} /><span>{time}</span><span style={{ opacity: 0.6 }}>вЂў</span>
+            <CalendarMonthRoundedIcon sx={{ fontSize: 16 }} /><span>{date}</span><span style={{ opacity: 0.6 }}>|</span>
+            <AccessTimeRoundedIcon sx={{ fontSize: 16 }} /><span>{time}</span><span style={{ opacity: 0.6 }}>|</span>
             <MonetizationOnRoundedIcon sx={{ fontSize: 16 }} /><span>{priceText?.toLocaleString("uz-UZ")}</span>
           </Box>
         </Box>
@@ -1004,7 +1004,7 @@ export default function TelegramDashboard() {
           <Box sx={{ fontSize: "0.9rem", fontWeight: 600, color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", mb: 1, textAlign: "center", width: "100%", display: "block" }}>{topCat}{topCat && lowCat && (<span style={{ margin: "0 6px", color: "#94a3b8" }}>в†’</span>)}{lowCat}</Box>
         )}
         {!paid && (
-          <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); navigate("/telegram/booking/accept", { state: { booking: b } }); }} sx={{ borderRadius: 2, py: 0.8, fontWeight: 700, fontSize: "0.8rem" }}>{t('tg_dash_pay')} вЂў {priceText}</Button>
+          <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); navigate("/telegram/booking/accept", { state: { booking: b } }); }} sx={{ borderRadius: 2, py: 0.8, fontWeight: 700, fontSize: "0.8rem" }}>{t('tg_dash_pay')} - {priceText}</Button>
         )}
         {paid && (
           <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); window.open("https://yandex.uz/maps/org/234831067465/?ll=69.334067%2C41.293999&z=16", "_blank"); }} startIcon={<LocationOnRoundedIcon />} sx={{ borderRadius: 2, py: 1, fontWeight: 700, fontSize: "0.9rem", background: "linear-gradient(120deg,#0d6efd,#2563eb)", boxShadow: "0 10px 25px rgba(37,99,235,0.35)", textTransform: "none" }}>{t('tg_dash_loc')}</Button>
