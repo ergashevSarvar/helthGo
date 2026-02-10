@@ -21,7 +21,6 @@ import {
     CircularProgress,
     Grid,
     InputAdornment,
-    Stack,
     Tab,
     Tabs,
     useTheme as useMuiTheme,
@@ -1256,45 +1255,48 @@ export default function DoctorWorkingHours() {
                                     <CircularProgress />
                                 </Box>
                             ) : (
-                                <Stack spacing={1.5} sx={{ p: 2.5 }}>
+                                <Grid container spacing={1.5} sx={{ p: 2 }}>
                                     {daysOfWeek.map((day) => {
                                         const row = onlineWeekDays.find((item) => item.dayOfWeek === day.key);
                                         const checked = (row?.enabled || 0) === 1;
                                         return (
-                                            <Paper
-                                                key={day.key}
-                                                elevation={0}
-                                                sx={{
-                                                    borderRadius: 2.5,
-                                                    p: 2,
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'space-between',
-                                                    border: checked
-                                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.4)}`
-                                                        : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)'),
-                                                    background: checked
-                                                        ? `linear-gradient(135deg, ${hexToRgba(theme.colors.primary, 0.12)} 0%, ${hexToRgba(theme.colors.primaryDark, 0.08)} 100%)`
-                                                        : (isDark ? 'rgba(45,45,45,0.5)' : 'rgba(255,255,255,0.85)'),
-                                                }}
-                                            >
-                                                <Box>
-                                                    <Typography variant="subtitle1" fontWeight="700">
-                                                        {getDayFullLabel(day.key)}
-                                                    </Typography>
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        {checked ? 'Онлайн қабул бор' : 'Онлайн қабул йўқ'}
-                                                    </Typography>
-                                                </Box>
-                                                <Switch
-                                                    checked={checked}
-                                                    onChange={(event) => handleToggleOnlineWeekDay(day.key, event.target.checked)}
-                                                    color="primary"
-                                                />
-                                            </Paper>
+                                            <Grid item xs={12} sm={6} key={day.key}>
+                                                <Paper
+                                                    elevation={0}
+                                                    sx={{
+                                                        borderRadius: 2,
+                                                        p: 1.5,
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        minHeight: 86,
+                                                        border: checked
+                                                            ? `1px solid ${hexToRgba(theme.colors.primary, 0.4)}`
+                                                            : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)'),
+                                                        background: checked
+                                                            ? `linear-gradient(135deg, ${hexToRgba(theme.colors.primary, 0.12)} 0%, ${hexToRgba(theme.colors.primaryDark, 0.08)} 100%)`
+                                                            : (isDark ? 'rgba(45,45,45,0.5)' : 'rgba(255,255,255,0.85)'),
+                                                    }}
+                                                >
+                                                    <Box>
+                                                        <Typography variant="subtitle2" fontWeight="700">
+                                                            {getDayFullLabel(day.key)}
+                                                        </Typography>
+                                                        <Typography variant="caption" color="text.secondary">
+                                                            {checked ? 'Онлайн қабул бор' : 'Онлайн қабул йўқ'}
+                                                        </Typography>
+                                                    </Box>
+                                                    <Switch
+                                                        size="small"
+                                                        checked={checked}
+                                                        onChange={(event) => handleToggleOnlineWeekDay(day.key, event.target.checked)}
+                                                        color="primary"
+                                                    />
+                                                </Paper>
+                                            </Grid>
                                         );
                                     })}
-                                </Stack>
+                                </Grid>
                             )}
                         </Paper>
                     )}

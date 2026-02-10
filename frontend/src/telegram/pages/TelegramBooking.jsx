@@ -168,6 +168,8 @@ const generateDays = (t, datesList = null, cnt = 5) => {
     .filter(Boolean);
 };
 
+const WEEKDAY_KEYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
 const calcFinishedTime = (date, time, treat = 20) => {
   if (!date || !time) return "";
   const [h, m] = time.split(":").map(Number);
@@ -196,11 +198,8 @@ export default function TelegramBooking() {
   // -------------------- STATE --------------------
   const [availableDates, setAvailableDates] = useState([]);
   const [availableTimesFromApi, setAvailableTimesFromApi] = useState([]);
-
-  const days = useMemo(
-    () => generateDays(t, availableDates, 5),
-    [t, availableDates]
-  );
+  const [globalOnlineWeekdays, setGlobalOnlineWeekdays] = useState(null); // null => no restriction
+  const [doctorOnlineWeekdaysMap, setDoctorOnlineWeekdaysMap] = useState({});
 
   const [selectedDate, setSelectedDate] = useState(() => {
     const initialDays = generateDays(t, [], 5);
@@ -233,6 +232,66 @@ export default function TelegramBooking() {
   const [userLogin, setUserLogin] = useState("");
 
   const isAuthorizedUser = userLogin === AUTHORIZED_USER_LOGIN;
+  const selectedDoctorId = lockedDoctor?.id || selectedDoctor?.id || null;
+
+  const isDateAllowedByOnlineRules = useCallback((dateString, doctorId) => {
+    if (!dateString) return false;
+    const dt = new Date(dateString);
+    if (Number.isNaN(dt.getTime())) return false;
+
+    const weekdayKey = WEEKDAY_KEYS[dt.getDay()];
+    if (!weekdayKey) return false;
+
+    if (globalOnlineWeekdays instanceof Set && !globalOnlineWeekdays.has(weekdayKey)) {
+      return false;
+    }
+
+    if (doctorId && doctorOnlineWeekdaysMap?.[doctorId]) {
+      const status = doctorOnlineWeekdaysMap[doctorId][weekdayKey];
+      if (status === 0) return false;
+    }
+
+    return true;
+  }, [globalOnlineWeekdays, doctorOnlineWeekdaysMap]);
+
+  const extendAllowedDates = useCallback((dates = [], cnt = 5, doctorId = null) => {
+    const base = Array.isArray(dates) ? dates.filter(Boolean) : [];
+    const result = [];
+    const seen = new Set();
+
+    base.forEach((d) => {
+      if (isDateAllowedByOnlineRules(d, doctorId) && !seen.has(d)) {
+        result.push(d);
+        seen.add(d);
+      }
+    });
+
+    let cursor = new Date();
+    if (base.length) {
+      const lastBase = new Date(base[base.length - 1]);
+      if (!Number.isNaN(lastBase.getTime())) cursor = lastBase;
+    }
+
+    let guard = 0;
+    while (result.length < cnt && guard < 120) {
+      cursor = new Date(cursor);
+      cursor.setDate(cursor.getDate() + 1);
+      const nextDate = getLocalISODate(cursor);
+      if (!seen.has(nextDate) && isDateAllowedByOnlineRules(nextDate, doctorId)) {
+        result.push(nextDate);
+        seen.add(nextDate);
+      }
+      guard += 1;
+    }
+
+    return result;
+  }, [isDateAllowedByOnlineRules]);
+
+  const days = useMemo(() => {
+    const normalizedDates = sanitizeDates(availableDates);
+    const effectiveDates = extendAllowedDates(normalizedDates, 5, selectedDoctorId);
+    return generateDays(t, effectiveDates, 5);
+  }, [t, availableDates, selectedDoctorId, extendAllowedDates]);
 
   // -------------------- DERIVED HELPERS --------------------
   const getCategoryLabel = (item) => {
@@ -370,6 +429,61 @@ export default function TelegramBooking() {
   const showEmptyState = !doctorsLoading && displayedDoctors.length === 0;
 
   // -------------------- EFFECTS --------------------
+
+  // Online schedule rules (global weekdays + doctor weekdays)
+  useEffect(() => {
+    let active = true;
+
+    (async () => {
+      try {
+        const [globalRes, doctorRes] = await Promise.all([
+          api.post("/api/online-working-days/getAll", {}),
+          api.post("/api/doctor-online-days/getAll", {}),
+        ]);
+
+        if (!active) return;
+
+        if (globalRes.data?.resultCode === 0 && Array.isArray(globalRes.data?.data)) {
+          const enabledDays = new Set(
+            globalRes.data.data
+              .filter((row) => Number(row?.enabled) === 1 && row?.dayOfWeek)
+              .map((row) => String(row.dayOfWeek).toLowerCase())
+          );
+          setGlobalOnlineWeekdays(enabledDays);
+        } else {
+          setGlobalOnlineWeekdays(null);
+        }
+
+        if (doctorRes.data?.resultCode === 0 && Array.isArray(doctorRes.data?.data)) {
+          const map = {};
+          doctorRes.data.data.forEach((row) => {
+            const userId = row?.userId;
+            if (!userId) return;
+            map[userId] = {
+              monday: Number(row?.monday) === 1 ? 1 : 0,
+              tuesday: Number(row?.tuesday) === 1 ? 1 : 0,
+              wednesday: Number(row?.wednesday) === 1 ? 1 : 0,
+              thursday: Number(row?.thursday) === 1 ? 1 : 0,
+              friday: Number(row?.friday) === 1 ? 1 : 0,
+              saturday: Number(row?.saturday) === 1 ? 1 : 0,
+              sunday: Number(row?.sunday) === 1 ? 1 : 0,
+            };
+          });
+          setDoctorOnlineWeekdaysMap(map);
+        } else {
+          setDoctorOnlineWeekdaysMap({});
+        }
+      } catch (error) {
+        if (!active) return;
+        setGlobalOnlineWeekdays(null);
+        setDoctorOnlineWeekdaysMap({});
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // 1) Days list o‘zgarsa selectedDate moslashsin
   useEffect(() => {
@@ -530,7 +644,12 @@ export default function TelegramBooking() {
         // dates
         const rawDates = Array.isArray(data.dates) ? data.dates : [];
         const sanitizedDates = sanitizeDates(rawDates);
-        setAvailableDates(sanitizedDates);
+        const filteredAndExtendedDates = extendAllowedDates(
+          sanitizedDates,
+          5,
+          lockedDoctor?.id || null
+        );
+        setAvailableDates(filteredAndExtendedDates);
 
         // times
         const timeList = Array.isArray(data.times) ? data.times : [];
@@ -544,8 +663,8 @@ export default function TelegramBooking() {
         }
 
         const activeDateKey =
-          (sanitizedDates.includes(selectedDate) && selectedDate) ||
-          sanitizedDates[0] ||
+          (filteredAndExtendedDates.includes(selectedDate) && selectedDate) ||
+          filteredAndExtendedDates[0] ||
           selectedDate;
 
         if (activeDateKey && activeDateKey !== selectedDate) {
@@ -638,6 +757,7 @@ export default function TelegramBooking() {
     isAuthorizedUser,
     selectedDoctor?.id,
     selectedTime,
+    extendAllowedDates,
   ]);
 
   // 6) Doktor qidirish (MODE 2 boshlanishi)
@@ -1271,6 +1391,11 @@ export default function TelegramBooking() {
             );
           })}
         </Box>
+        {days.length === 0 && (
+          <Typography color="#1d4ed8" fontSize="0.95rem" sx={{ mt: 1 }}>
+            {t("tg_booking_no_days_available_by_online_schedule")}
+          </Typography>
+        )}
 
         {/* TIME SELECT — vaqtlar faqat Xizmat turi va Shifokor ikkalasi tanlanganida ko‘rinadi */}
         {!lowId || (!selectedDoctor && !lockedDoctor) ? (
