@@ -126,14 +126,22 @@ const getLocalISODate = (date = new Date()) => {
   return local.toISOString().split("T")[0];
 };
 
+const parseIsoDateLocal = (dateString) => {
+  if (!dateString || typeof dateString !== "string") return null;
+  const safe = dateString.trim().slice(0, 10);
+  const dt = new Date(`${safe}T00:00:00`);
+  if (Number.isNaN(dt.getTime())) return null;
+  return dt;
+};
+
 const sanitizeDates = (list = []) => {
   const todayIso = getLocalISODate();
   const filtered = (Array.isArray(list) ? list : [])
     .map((d) => d && String(d))
     .filter((d) => {
       if (!d) return false;
-      const dt = new Date(d);
-      return !Number.isNaN(dt.getTime()) && d >= todayIso;
+      const dt = parseIsoDateLocal(d);
+      return !!dt && !Number.isNaN(dt.getTime()) && d >= todayIso;
     });
   if (filtered.length) return filtered;
   if (Array.isArray(list) && list.length > 0) {
@@ -156,8 +164,8 @@ const generateDays = (t, datesList = null, cnt = 5) => {
 
   return source
     .map((dateString) => {
-      const d = new Date(dateString);
-      if (Number.isNaN(d.getTime())) return null;
+      const d = parseIsoDateLocal(dateString);
+      if (!d || Number.isNaN(d.getTime())) return null;
       return {
         value: dateString,
         label: d.getDate(),
@@ -236,8 +244,8 @@ export default function TelegramBooking() {
 
   const isDateAllowedByOnlineRules = useCallback((dateString, doctorId) => {
     if (!dateString) return false;
-    const dt = new Date(dateString);
-    if (Number.isNaN(dt.getTime())) return false;
+    const dt = parseIsoDateLocal(dateString);
+    if (!dt || Number.isNaN(dt.getTime())) return false;
 
     const weekdayKey = WEEKDAY_KEYS[dt.getDay()];
     if (!weekdayKey) return false;
@@ -266,10 +274,10 @@ export default function TelegramBooking() {
       }
     });
 
-    let cursor = new Date();
+    let cursor = parseIsoDateLocal(getLocalISODate()) || new Date();
     if (base.length) {
-      const lastBase = new Date(base[base.length - 1]);
-      if (!Number.isNaN(lastBase.getTime())) cursor = lastBase;
+      const lastBase = parseIsoDateLocal(base[base.length - 1]);
+      if (lastBase && !Number.isNaN(lastBase.getTime())) cursor = lastBase;
     }
 
     let guard = 0;

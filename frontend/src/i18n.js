@@ -434,7 +434,7 @@ const resources = {
             "tg_booking_select_service_and_doctor_hint": "Avval xizmat turi va shifokorni tanlang",
             "tg_booking_results_title": "Natijalar",
             "tg_booking_button": "Брон қилиш",
-            "tg_booking_no_time_found": "Ushbu kun uchun barcha qabullar band. Boshqa sanani yoki boshqa shifokorni tanlang.",
+            "tg_booking_no_time_found": "Ушбу кун учун барча қабуллар банд. Бошқа санани ёки бошқа шифокорни танланг.",
             "tg_booking_no_days_available_by_online_schedule": "Онлайн иш жадвалига кўра ҳозирча саналар мавжуд эмас.",
             "tg_booking_category_error": "Xizmat kategoriyasi aniqlanmadi. Iltimos yuqori/katеgoriya/қуйи kategoriya ni to'liq tanlang.",
             "tg_booking_user_error": "User ma’lumot noto‘g‘ri!",
