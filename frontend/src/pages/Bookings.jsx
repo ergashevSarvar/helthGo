@@ -6676,14 +6676,14 @@ export default function Bookings() {
                                                                     className="check-service-name"
                                                                     sx={{
                                                                         fontWeight: 700,
-                                                                        fontSize: '22px',
-                                                                        '@media print': { fontSize: '24px !important' },
+                                                                            fontSize: '16px',
+                                                                            '@media print': { fontSize: '16px !important' },
                                                                     }}
                                                                 >
                                                                     {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
                                                                 </Typography>
                                                             </TableCell>
-                                                            <TableCell sx={{ textAlign: 'right', p: 0.25, fontSize: '17px' }}>
+                                                                <TableCell sx={{ textAlign: 'right', p: 0.25, fontSize: '16px' }}>
                                                                 <Box component="span" className="check-service-price">
                                                                     {item.price != null ? item.price.toLocaleString() : '0'}
                                                                 </Box>
@@ -6818,14 +6818,14 @@ export default function Bookings() {
                                                                     className="check-service-name"
                                                                     sx={{
                                                                         fontWeight: 700,
-                                                                        fontSize: '22px',
-                                                                        '@media print': { fontSize: '24px !important' },
+                                                                            fontSize: '16px',
+                                                                            '@media print': { fontSize: '16px !important' },
                                                                     }}
                                                                 >
                                                                     {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
                                                                 </Typography>
                                                             </TableCell>
-                                                            <TableCell sx={{ textAlign: 'right', p: 0.25, fontSize: '17px' }}>
+                                                                <TableCell sx={{ textAlign: 'right', p: 0.25, fontSize: '16px' }}>
                                                                 <Box component="span" className="check-service-price">
                                                                     {item.price ? item.price.toLocaleString() : '0'}
                                                                 </Box>
@@ -7047,15 +7047,15 @@ export default function Bookings() {
                         font-size: 12px !important;
                     }
                     .check-content .check-service-name {
-                        font-size: 24px !important;
+                        font-size: 16px !important;
                         font-weight: 700 !important;
                     }
                     .check-content .check-service-price {
-                        font-size: 18px !important;
+                        font-size: 16px !important;
                         font-weight: 600 !important;
                     }
                     .check-content .check-service-index {
-                        font-size: 18px !important;
+                        font-size: 16px !important;
                         font-weight: 600 !important;
                     }
                 }
