@@ -1401,7 +1401,7 @@ export default function TelegramBooking() {
         </Box>
         {days.length === 0 && (
           <Typography color="#1d4ed8" fontSize="0.95rem" sx={{ mt: 1 }}>
-            {t("tg_booking_no_days_available_by_online_schedule")}
+            {t("tg_booking_doctor_online_unavailable") || t("tg_booking_no_days_available_by_online_schedule")}
           </Typography>
         )}
 

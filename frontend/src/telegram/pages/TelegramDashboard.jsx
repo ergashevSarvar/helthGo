@@ -43,6 +43,51 @@ import useSwipeNavigation from "../hooks/useSwipeNavigation";
 import useTelegramViewport from "../hooks/useTelegramViewport";
 import { getTelegramLang } from "../utils/language";
 
+const TG_DASH_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const TG_DASH_CACHE_PREFIX = "tg_dashboard_cache_v1";
+const tgDashRuntimeCache = {
+  doctors: null,
+  services: null,
+  topCategories: null,
+};
+
+const readCachedList = (key) => {
+  const runtimeEntry = tgDashRuntimeCache[key];
+  if (runtimeEntry && Date.now() - runtimeEntry.ts < TG_DASH_CACHE_TTL_MS) {
+    return runtimeEntry.data;
+  }
+
+  try {
+    const raw = sessionStorage.getItem(`${TG_DASH_CACHE_PREFIX}_${key}`);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw);
+    const isFresh = parsed?.ts && Date.now() - parsed.ts < TG_DASH_CACHE_TTL_MS;
+    if (!isFresh || !Array.isArray(parsed?.data)) {
+      sessionStorage.removeItem(`${TG_DASH_CACHE_PREFIX}_${key}`);
+      return null;
+    }
+
+    tgDashRuntimeCache[key] = parsed;
+    return parsed.data;
+  } catch (e) {
+    return null;
+  }
+};
+
+const writeCachedList = (key, data) => {
+  const payload = {
+    ts: Date.now(),
+    data: Array.isArray(data) ? data : [],
+  };
+  tgDashRuntimeCache[key] = payload;
+  try {
+    sessionStorage.setItem(`${TG_DASH_CACHE_PREFIX}_${key}`, JSON.stringify(payload));
+  } catch (e) {
+    // ignore storage write errors (quota/private mode)
+  }
+};
+
 // ===================== UTILS (Smart Search) =====================
 const latCyMap = {
   'ch': 'ч', 'sh': 'ш', 'yo': 'ё', 'ts': 'ц', 'yu': 'ю', 'ya': 'я', "o'": 'ў', "g'": 'ғ',
@@ -655,12 +700,12 @@ export default function TelegramDashboard() {
   });
   const [doctorViewMode, setDoctorViewMode] = useState("grid"); // 'list' | 'grid' — default: card (grid)
 
-  const [doctors, setDoctors] = useState([]);
-  const [servicesList, setServicesList] = useState([]);
-  const [topCategories, setTopCategories] = useState([]);
+  const [doctors, setDoctors] = useState(() => readCachedList("doctors") || []);
+  const [servicesList, setServicesList] = useState(() => readCachedList("services") || []);
+  const [topCategories, setTopCategories] = useState(() => readCachedList("topCategories") || []);
   const [selectedTopCategoryId, setSelectedTopCategoryId] = useState(null);
-  const [loadingDoctors, setLoadingDoctors] = useState(false);
-  const [loadingServices, setLoadingServices] = useState(false);
+  const [loadingDoctors, setLoadingDoctors] = useState(() => (readCachedList("doctors") || []).length === 0);
+  const [loadingServices, setLoadingServices] = useState(() => (readCachedList("services") || []).length === 0);
 
   // Persist Tab State
   useEffect(() => {
@@ -712,6 +757,13 @@ export default function TelegramDashboard() {
 
   // Fetch Doctors
   useEffect(() => {
+    const cachedDoctors = readCachedList("doctors");
+    if (Array.isArray(cachedDoctors) && cachedDoctors.length) {
+      setDoctors(cachedDoctors);
+      setLoadingDoctors(false);
+      return;
+    }
+
     (async () => {
       setLoadingDoctors(true);
       try {
@@ -735,6 +787,7 @@ export default function TelegramDashboard() {
             photo: d.photo || "",
           }));
           setDoctors(normalized);
+          writeCachedList("doctors", normalized);
         }
       } catch (e) {
         console.error("Error fetching doctors", e);
@@ -747,6 +800,13 @@ export default function TelegramDashboard() {
   // Fetch Services
   useEffect(() => {
     if (serviceSubTab === 1 && servicesList.length === 0) {
+      const cachedServices = readCachedList("services");
+      if (Array.isArray(cachedServices) && cachedServices.length) {
+        setServicesList(cachedServices);
+        setLoadingServices(false);
+        return;
+      }
+
       (async () => {
         setLoadingServices(true);
         try {
@@ -757,6 +817,7 @@ export default function TelegramDashboard() {
           if (res.data.resultCode === 0) {
             const filtered = res.data.data.filter(s => s.show === 1);
             setServicesList(filtered);
+            writeCachedList("services", filtered);
           }
         } catch (e) {
           console.error("Error fetching services", e);
@@ -769,6 +830,12 @@ export default function TelegramDashboard() {
 
   // Fetch top categories for service tabs
   useEffect(() => {
+    const cachedTopCategories = readCachedList("topCategories");
+    if (Array.isArray(cachedTopCategories) && cachedTopCategories.length) {
+      setTopCategories(cachedTopCategories);
+      return;
+    }
+
     (async () => {
       try {
         const token = localStorage.getItem("token");
@@ -778,6 +845,7 @@ export default function TelegramDashboard() {
         if (res.data.resultCode === 0) {
           const filteredTop = res.data.data?.filter((cat) => cat.show === 1) || [];
           setTopCategories(filteredTop);
+          writeCachedList("topCategories", filteredTop);
         }
       } catch (err) {
         console.error("Error fetching top categories", err);
