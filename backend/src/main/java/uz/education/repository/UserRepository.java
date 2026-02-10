@@ -61,4 +61,7 @@ public interface UserRepository extends JpaRepository<User, String> {
     // Statistics query for total doctors
     @Query("SELECT COUNT(u) FROM User u WHERE u.userType = 'doctor' AND u.isDeleted = 0")
     Long countAllDoctors();
+
+    @Query("SELECT u FROM User u WHERE u.userType = 'doctor' AND (u.isDeleted IS NULL OR u.isDeleted = 0) ORDER BY u.lastname, u.firstname")
+    List<User> findAllActiveDoctorsOrdered();
 }

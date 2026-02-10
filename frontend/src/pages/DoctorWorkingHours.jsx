@@ -21,6 +21,9 @@ import {
     CircularProgress,
     Grid,
     InputAdornment,
+    Stack,
+    Tab,
+    Tabs,
     useTheme as useMuiTheme,
 } from '@mui/material';
 import {
@@ -37,7 +40,6 @@ import {
     Edit as EditIcon,
     Delete as DeleteIcon,
     Visibility as ViewIcon,
-    Schedule as ScheduleIcon,
     Search as SearchIcon,
     NavigateBefore as NavigateBeforeIcon,
     NavigateNext as NavigateNextIcon,
@@ -188,6 +190,11 @@ export default function DoctorWorkingHours() {
     const [workingHours, setWorkingHours] = useState([]);
     const [doctors, setDoctors] = useState([]);
     const [searchText, setSearchText] = useState('');
+    const [activeTab, setActiveTab] = useState(0);
+    const [onlineWeekDays, setOnlineWeekDays] = useState([]);
+    const [onlineWeekDaysLoading, setOnlineWeekDaysLoading] = useState(false);
+    const [doctorOnlineDays, setDoctorOnlineDays] = useState([]);
+    const [doctorOnlineDaysLoading, setDoctorOnlineDaysLoading] = useState(false);
     const [paginationModel, setPaginationModel] = useState(() => {
         const savedPageSize = localStorage.getItem('doctorWorkingHoursPageSize');
         return {
@@ -311,6 +318,8 @@ export default function DoctorWorkingHours() {
         }
         fetchWorkingHours();
         fetchDoctors();
+        fetchOnlineWeekDays();
+        fetchDoctorOnlineDays();
     }, []);
 
     const fetchWorkingHours = async () => {
@@ -377,6 +386,83 @@ export default function DoctorWorkingHours() {
                 { id: '1', firstname: 'Alisher', lastname: 'Valiyev', userType: 'doctor' },
                 { id: '2', firstname: 'Malika', lastname: 'Tosheva', userType: 'doctor' },
             ]);
+        }
+    };
+
+    const fetchOnlineWeekDays = async () => {
+        try {
+            setOnlineWeekDaysLoading(true);
+            const response = await api.post('/api/online-working-days/getAll', {});
+            if (response.data.resultCode === 0) {
+                setOnlineWeekDays(response.data.data || []);
+            } else {
+                toast.error(response.data.resultNote || 'Online ish kunlarini yuklashda xatolik');
+            }
+        } catch (error) {
+            console.error('Error fetching online weekdays:', error);
+            toast.error('Online ish kunlarini yuklashda xatolik');
+            setOnlineWeekDays(daysOfWeek.map((day, index) => ({
+                id: `${index + 1}`,
+                dayOfWeek: day.key,
+                dayOrder: index + 1,
+                enabled: 1,
+            })));
+        } finally {
+            setOnlineWeekDaysLoading(false);
+        }
+    };
+
+    const fetchDoctorOnlineDays = async () => {
+        try {
+            setDoctorOnlineDaysLoading(true);
+            const response = await api.post('/api/doctor-online-days/getAll', {});
+            if (response.data.resultCode === 0) {
+                setDoctorOnlineDays(response.data.data || []);
+            } else {
+                toast.error(response.data.resultNote || 'Online doktorlar ish kunlarini yuklashda xatolik');
+            }
+        } catch (error) {
+            console.error('Error fetching doctor online weekdays:', error);
+            toast.error('Online doktorlar ish kunlarini yuklashda xatolik');
+            setDoctorOnlineDays([]);
+        } finally {
+            setDoctorOnlineDaysLoading(false);
+        }
+    };
+
+    const handleToggleOnlineWeekDay = async (dayOfWeek, checked) => {
+        const enabled = checked ? 1 : 0;
+        const prevRows = onlineWeekDays;
+
+        setOnlineWeekDays(prev => prev.map(row => row.dayOfWeek === dayOfWeek ? { ...row, enabled } : row));
+
+        try {
+            const response = await api.post('/api/online-working-days/update', { dayOfWeek, enabled });
+            if (response.data.resultCode !== 0) {
+                throw new Error(response.data.resultNote || 'Saqlashda xatolik');
+            }
+        } catch (error) {
+            console.error('Error updating online weekday:', error);
+            toast.error(error.message || 'Online ish kunini saqlashda xatolik');
+            setOnlineWeekDays(prevRows);
+        }
+    };
+
+    const handleToggleDoctorOnlineDay = async (userId, dayOfWeek, checked) => {
+        const enabled = checked ? 1 : 0;
+        const prevRows = doctorOnlineDays;
+
+        setDoctorOnlineDays(prev => prev.map(row => row.userId === userId ? { ...row, [dayOfWeek]: enabled } : row));
+
+        try {
+            const response = await api.post('/api/doctor-online-days/update', { userId, dayOfWeek, enabled });
+            if (response.data.resultCode !== 0) {
+                throw new Error(response.data.resultNote || 'Saqlashda xatolik');
+            }
+        } catch (error) {
+            console.error('Error updating doctor online weekday:', error);
+            toast.error(error.message || 'Doktor online kunini saqlashda xatolik');
+            setDoctorOnlineDays(prevRows);
         }
     };
 
@@ -539,6 +625,74 @@ export default function DoctorWorkingHours() {
         },
     ];
 
+    const doctorOnlineColumns = [
+        {
+            field: 'id',
+            headerName: '№',
+            width: 70,
+            align: 'center',
+            headerAlign: 'center',
+            sortable: false,
+            filterable: false,
+            renderCell: (params) => (
+                <Typography variant="body2" fontWeight="600" color="text.secondary">
+                    {params.api.getRowIndexRelativeToVisibleRows(params.row.userId) + 1}
+                </Typography>
+            ),
+        },
+        {
+            field: 'doctorName',
+            headerName: t('doctor') || 'Шифокор',
+            minWidth: 240,
+            flex: 1.4,
+            renderCell: (params) => (
+                <Box>
+                    <Typography variant="body2" fontWeight="600">
+                        {params.value || '-'}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                        {params.row.doctorEmail || '-'}
+                    </Typography>
+                </Box>
+            ),
+        },
+        ...daysOfWeek.map((day) => ({
+            field: day.key,
+            headerName: day.label,
+            minWidth: 160,
+            flex: 1,
+            sortable: false,
+            filterable: false,
+            renderCell: (params) => {
+                const checked = (params.row?.[day.key] || 0) === 1;
+                return (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Switch
+                            checked={checked}
+                            onChange={(event) => handleToggleDoctorOnlineDay(params.row.userId, day.key, event.target.checked)}
+                            size="small"
+                        />
+                        <Chip
+                            label={checked ? (t('wh_work_day') || 'Иш куни') : (t('wh_rest_day') || 'Дам')}
+                            size="small"
+                            sx={{
+                                fontWeight: 700,
+                                borderRadius: '8px',
+                                backgroundColor: checked
+                                    ? (isDark ? 'rgba(129, 199, 132, 0.28)' : 'rgba(129, 199, 132, 0.2)')
+                                    : (isDark ? 'rgba(158, 158, 158, 0.25)' : 'rgba(158, 158, 158, 0.12)'),
+                                color: checked ? '#2e7d32' : '#616161',
+                                border: checked
+                                    ? '1px solid rgba(76, 175, 80, 0.35)'
+                                    : '1px solid rgba(158, 158, 158, 0.28)',
+                            }}
+                        />
+                    </Box>
+                );
+            },
+        })),
+    ];
+
     // Filter working hours based on search text
     const filteredWorkingHoursWithSearch = workingHours.filter((workingHour) => {
         if (!searchText) return true;
@@ -554,6 +708,17 @@ export default function DoctorWorkingHours() {
             workingDays.includes(searchLower)
         );
     });
+
+    const filteredDoctorOnlineDaysWithSearch = doctorOnlineDays.filter((row) => {
+        if (!searchText) return true;
+        const searchLower = searchText.toLowerCase();
+        return (
+            (row.doctorName || '').toLowerCase().includes(searchLower) ||
+            (row.doctorEmail || '').toLowerCase().includes(searchLower)
+        );
+    });
+
+    const getDayFullLabel = (dayKey) => daysOfWeek.find((day) => day.key === dayKey)?.label || dayKey;
 
     const validateForm = () => {
         const errors = {};
@@ -882,8 +1047,48 @@ export default function DoctorWorkingHours() {
                     flexDirection: 'column',
                     gap: 2
                 }}>
+                    <Paper elevation={0} sx={{
+                        borderRadius: 3,
+                        px: 2,
+                        py: 1,
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
+                        background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
+                        backdropFilter: 'blur(20px) saturate(180%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                    }}>
+                        <Tabs
+                            value={activeTab}
+                            onChange={(event, value) => setActiveTab(value)}
+                            variant="scrollable"
+                            scrollButtons="auto"
+                            sx={{
+                                '& .MuiTab-root': {
+                                    fontWeight: 700,
+                                    textTransform: 'none',
+                                    minHeight: 44,
+                                    borderRadius: 2,
+                                    mx: 0.5,
+                                    color: 'text.secondary',
+                                },
+                                '& .Mui-selected': {
+                                    color: `${theme.colors.primary} !important`,
+                                    backgroundColor: hexToRgba(theme.colors.primary, 0.1),
+                                },
+                                '& .MuiTabs-indicator': {
+                                    height: 3,
+                                    borderRadius: 4,
+                                    background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                                }
+                            }}
+                        >
+                            <Tab label={t('wh_list_title') || 'Иш вақтлари рўйхати'} />
+                            <Tab label="Онлайн иш кунлари" />
+                            <Tab label="Онлайн докторлар иш кунлари" />
+                        </Tabs>
+                    </Paper>
 
                     {/* Working Hours DataGrid */}
+                    {activeTab === 0 && (
                     <Paper elevation={0} sx={{
                         borderRadius: 3,
                         overflow: 'hidden',
@@ -1024,8 +1229,150 @@ export default function DoctorWorkingHours() {
                             />
                         </Box>
                     </Paper>
+                    )}
+
+                    {activeTab === 1 && (
+                        <Paper elevation={0} sx={{
+                            borderRadius: 3,
+                            overflow: 'hidden',
+                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
+                            background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
+                            backdropFilter: 'blur(20px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        }}>
+                            <Box sx={{
+                                px: 3,
+                                py: 2,
+                                borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                            }}>
+                                <Typography variant="h6" fontWeight="700">Онлайн иш кунлари</Typography>
+                                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                                    Ҳафта кунларини on/off қилиб онлайн қабул кунларини бошқаринг.
+                                </Typography>
+                            </Box>
+                            {onlineWeekDaysLoading ? (
+                                <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+                                    <CircularProgress />
+                                </Box>
+                            ) : (
+                                <Stack spacing={1.5} sx={{ p: 2.5 }}>
+                                    {daysOfWeek.map((day) => {
+                                        const row = onlineWeekDays.find((item) => item.dayOfWeek === day.key);
+                                        const checked = (row?.enabled || 0) === 1;
+                                        return (
+                                            <Paper
+                                                key={day.key}
+                                                elevation={0}
+                                                sx={{
+                                                    borderRadius: 2.5,
+                                                    p: 2,
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'space-between',
+                                                    border: checked
+                                                        ? `1px solid ${hexToRgba(theme.colors.primary, 0.4)}`
+                                                        : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)'),
+                                                    background: checked
+                                                        ? `linear-gradient(135deg, ${hexToRgba(theme.colors.primary, 0.12)} 0%, ${hexToRgba(theme.colors.primaryDark, 0.08)} 100%)`
+                                                        : (isDark ? 'rgba(45,45,45,0.5)' : 'rgba(255,255,255,0.85)'),
+                                                }}
+                                            >
+                                                <Box>
+                                                    <Typography variant="subtitle1" fontWeight="700">
+                                                        {getDayFullLabel(day.key)}
+                                                    </Typography>
+                                                    <Typography variant="caption" color="text.secondary">
+                                                        {checked ? 'Онлайн қабул бор' : 'Онлайн қабул йўқ'}
+                                                    </Typography>
+                                                </Box>
+                                                <Switch
+                                                    checked={checked}
+                                                    onChange={(event) => handleToggleOnlineWeekDay(day.key, event.target.checked)}
+                                                    color="primary"
+                                                />
+                                            </Paper>
+                                        );
+                                    })}
+                                </Stack>
+                            )}
+                        </Paper>
+                    )}
+
+                    {activeTab === 2 && (
+                        <Paper elevation={0} sx={{
+                            borderRadius: 3,
+                            overflow: 'hidden',
+                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.4)',
+                            background: isDark ? 'rgba(45, 45, 45, 0.8)' : 'rgba(255, 255, 255, 0.6)',
+                            backdropFilter: 'blur(20px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                        }}>
+                            <Box sx={{
+                                px: 3,
+                                py: 2,
+                                borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.1)}`,
+                                backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between'
+                            }}>
+                                <Typography variant="h6" fontWeight="700">Онлайн докторлар иш кунлари</Typography>
+                                <TextField
+                                    size="small"
+                                    variant="outlined"
+                                    placeholder={t('search') || 'Qidirish...'}
+                                    value={searchText}
+                                    onChange={(e) => setSearchText(e.target.value)}
+                                    InputProps={{
+                                        startAdornment: (
+                                            <InputAdornment position="start">
+                                                <SearchIcon fontSize="small" color="action" />
+                                            </InputAdornment>
+                                        ),
+                                    }}
+                                    sx={{
+                                        width: { xs: '100%', sm: '260px' },
+                                        '& .MuiOutlinedInput-root': {
+                                            borderRadius: 2,
+                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : '#fff',
+                                        },
+                                    }}
+                                />
+                            </Box>
+
+                            <Box sx={{ width: '100%', overflowX: 'auto' }}>
+                                <DataGrid
+                                    rows={filteredDoctorOnlineDaysWithSearch}
+                                    columns={doctorOnlineColumns}
+                                    getRowId={(row) => row.userId}
+                                    loading={doctorOnlineDaysLoading}
+                                    pagination
+                                    paginationModel={paginationModel}
+                                    onPaginationModelChange={setPaginationModel}
+                                    pageSizeOptions={[5, 10, 25, 50, 100]}
+                                    disableRowSelectionOnClick
+                                    autoHeight
+                                    slots={{ pagination: CustomPagination }}
+                                    sx={{
+                                        border: 'none',
+                                        '& .MuiDataGrid-cell': {
+                                            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.05)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
+                                            py: 1.2,
+                                            px: 1.5,
+                                        },
+                                        '& .MuiDataGrid-columnHeaders': {
+                                            backgroundColor: isDark ? 'rgba(45, 45, 45, 0.4)' : hexToRgba(theme.colors.primary, 0.03),
+                                            borderBottom: isDark ? '2px solid rgba(255, 255, 255, 0.1)' : `2px solid ${hexToRgba(theme.colors.primary, 0.12)}`,
+                                        },
+                                    }}
+                                />
+                            </Box>
+                        </Paper>
+                    )}
 
                     {/* Floating Action Button */}
+                    {activeTab === 0 && (
                     <DraggableFab
                         color="primary"
                         aria-label="add"
@@ -1043,6 +1390,7 @@ export default function DoctorWorkingHours() {
                     >
                         <AddIcon sx={{ fontSize: 20 }} />
                     </DraggableFab>
+                    )}
                 </Box>
             </ModernLayout>
 
