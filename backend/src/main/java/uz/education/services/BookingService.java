@@ -3425,26 +3425,14 @@ public class BookingService {
         List<String> doctorIds = doctorServicesRepository.findDistinctUserIdsByCategories(
                 topCatStr, catStr, lowCatStr);
 
-        // Apply doctorIdFilter if provided
+        // Apply doctorIdFilter if provided.
+        // Doctor mode must prioritize explicit doctor selection and not discard the doctor
+        // when doctor_services mapping is missing/incomplete for a selected low category.
         if (doctorIdFilter != null && !doctorIdFilter.trim().isEmpty()) {
             String targetId = doctorIdFilter.trim();
             System.out.println(
                     "DEBUG: Filtering for doctorId=" + targetId + ". list contains? " + doctorIds.contains(targetId));
-            if (doctorIds.contains(targetId)) {
-                doctorIds = java.util.Collections.singletonList(targetId);
-            } else {
-                // Doctor doesn't provide this service!
-                // BUT if this is an admin request (isExtended=true), we allow it anyway
-                if (Boolean.TRUE.equals(isExtended)) {
-                    System.out.println("DEBUG: Doctor " + targetId + " not in service list, but forcing for admin.");
-                    doctorIds = java.util.Collections.singletonList(targetId);
-                } else {
-                    System.out
-                            .println("DEBUG: Doctor ID " + targetId + " NOT found in service providers list "
-                                    + doctorIds);
-                    doctorIds = new ArrayList<>();
-                }
-            }
+            doctorIds = java.util.Collections.singletonList(targetId);
         }
 
         // Apply online-day restrictions for the requested date:
