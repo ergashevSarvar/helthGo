@@ -5004,25 +5004,25 @@ export default function Bookings() {
                                                 <Grid item xs={12} sm={4}>
                                                     <Box
                                                         sx={{
-                                                            height: '100%',
-                                                            minHeight: 56,
-                                                            px: 2,
-                                                            py: 1.5,
+                                                            height: 56,
+                                                            px: 1.5,
                                                             borderRadius: '10px',
                                                             display: 'flex',
                                                             alignItems: 'center',
                                                             justifyContent: 'center',
                                                             textAlign: 'center',
-                                                            fontWeight: 700,
-                                                            color: '#b71c1c',
-                                                            backgroundColor: isDark ? 'rgba(244, 67, 54, 0.2)' : 'rgba(244, 67, 54, 0.12)',
                                                             border: '1px solid',
-                                                            borderColor: isDark ? 'rgba(244, 67, 54, 0.5)' : 'rgba(244, 67, 54, 0.35)',
+                                                            borderColor: '#ef5350',
+                                                            backgroundColor: isDark ? 'rgba(255,255,255,0.02)' : '#fff',
+                                                            color: '#111',
+                                                            fontWeight: 500,
                                                         }}
                                                     >
-                                                        {paidEditPriceDiff < 0
-                                                            ? `Bemorga ${Math.abs(paidEditPriceDiff).toLocaleString('uz-UZ')} so'm to'lanishi kerak`
-                                                            : `Bemor ${Math.abs(paidEditPriceDiff).toLocaleString('uz-UZ')} so'm to'lashi kerak`}
+                                                        {paidEditPriceDiff < 0 ? t('payment_diff_refund_prefix') : t('payment_diff_pay_prefix')}{' '}
+                                                        <Box component="span" sx={{ color: '#d32f2f', fontWeight: 800 }}>
+                                                            {Math.abs(paidEditPriceDiff).toLocaleString('uz-UZ')}
+                                                        </Box>{' '}
+                                                        {paidEditPriceDiff < 0 ? t('payment_diff_refund_suffix') : t('payment_diff_pay_suffix')}
                                                     </Box>
                                                 </Grid>
                                             )}
@@ -6495,6 +6495,13 @@ export default function Bookings() {
                                                     if (!normalizedDob) return '---';
                                                     return normalizedDob.split('-').reverse().join('.');
                                                 })()}</Box></Typography>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
+                                                    {t('phone')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
+                                                        const p = checkBooking.patient || (allPatients && allPatients.find(u => u.id === checkBooking.patientId));
+                                                        const phone = p?.phone || p?.phone1 || p?.login || '';
+                                                        return phone || '---';
+                                                    })()}</Box>
+                                                </Typography>
                                                 <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_visit_time')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{visitTime}</Box></Typography>
                                                 <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_room')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{roomText}</Box></Typography>
                                                 <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{doctorShortName}</Box></Typography>
@@ -6590,6 +6597,13 @@ export default function Bookings() {
                                                     if (!normalizedDob) return '---';
                                                     return normalizedDob.split('-').reverse().join('.');
                                                 })()}</Box></Typography>
+                                                <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>
+                                                    {t('phone')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{(() => {
+                                                        const p = checkBooking.patient || (allPatients && allPatients.find(u => u.id === checkBooking.patientId));
+                                                        const phone = p?.phone || p?.phone1 || p?.login || '';
+                                                        return phone || '---';
+                                                    })()}</Box>
+                                                </Typography>
                                                 <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_visit_time')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{visitTime}</Box></Typography>
                                                 <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_room')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{roomText}</Box></Typography>
                                                 <Typography variant="body1" sx={{ mb: 0.2, fontSize: 'inherit' }}>{t('check_doctor')}: <Box component="span" sx={{ fontWeight: 'bold' }}>{doctorShortName}</Box></Typography>
