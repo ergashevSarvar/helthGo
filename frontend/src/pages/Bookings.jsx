@@ -345,9 +345,9 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
                 ) : (
                     <Chip
                         label={
-                            paymeStatus === 'PAID' ? (i18n.language === 'ru' ? "Р С›Р С—Р В»Р В°РЎвЂЎР ВµР Р…Р С•" : "To'langan") :
-                                paymeStatus === 'NOT_PAID' ? (i18n.language === 'ru' ? "Р СњР Вµ Р С•Р С—Р В»Р В°РЎвЂЎР ВµР Р…Р С•" : "To'lanmagan") :
-                                    paymeStatus === 'NOT_APPLICABLE' ? (i18n.language === 'ru' ? "Р СњР Вµ Р Р…Р В°РЎвЂЎР С‘РЎРѓР В»Р ВµР Р…Р С•" : "Hisoblanmagan") :
+                            paymeStatus === 'PAID' ? (i18n.language === 'ru' ? "Р В РЎвЂєР В РЎвЂ”Р В Р’В»Р В Р’В°Р РЋРІР‚РЋР В Р’ВµР В Р вЂ¦Р В РЎвЂў" : "To'langan") :
+                                paymeStatus === 'NOT_PAID' ? (i18n.language === 'ru' ? "Р В РЎСљР В Р’Вµ Р В РЎвЂўР В РЎвЂ”Р В Р’В»Р В Р’В°Р РЋРІР‚РЋР В Р’ВµР В Р вЂ¦Р В РЎвЂў" : "To'lanmagan") :
+                                    paymeStatus === 'NOT_APPLICABLE' ? (i18n.language === 'ru' ? "Р В РЎСљР В Р’Вµ Р В Р вЂ¦Р В Р’В°Р РЋРІР‚РЋР В РЎвЂР РЋР С“Р В Р’В»Р В Р’ВµР В Р вЂ¦Р В РЎвЂў" : "Hisoblanmagan") :
                                         paymeStatus === 'ERROR' ? "Error" : "-"
                         }
                         size="small"
@@ -627,6 +627,7 @@ export default function Bookings() {
         cash: 0,
         card: 0,
         electronic: 0,
+        click: 0,
         statusPayment: 0,
     });
     const [summaryPosition, setSummaryPosition] = useState({ x: 0, y: 0 });
@@ -714,7 +715,7 @@ export default function Bookings() {
         }];
     }, [checkBooking]);
 
-    /** TOP_CATEGORY_ID=2 РІР‚вЂќ Laboratoriya. Agar barcha xizmatlar Lab bo'lsa, bitta checkda ketma-ket ko'rsatamiz. */
+    /** TOP_CATEGORY_ID=2 Р Р†Р вЂљРІР‚Сњ Laboratoriya. Agar barcha xizmatlar Lab bo'lsa, bitta checkda ketma-ket ko'rsatamiz. */
     const TOP_CATEGORY_LAB = 2;
     const isLabOnlyCheck = useMemo(() => {
         const items = checkBooking?.serviceItems;
@@ -1473,7 +1474,7 @@ export default function Bookings() {
         return `998${timestamp.toString().slice(-6)}${random.toString().padStart(3, '0')}`;
     };
 
-    /** Har bir so'z bosh harfini katta qiladi, probellar o'zgarishsiz qoladi (nodirov komil o'g'li РІвЂ вЂ™ Nodirov Komil O'g'li) */
+    /** Har bir so'z bosh harfini katta qiladi, probellar o'zgarishsiz qoladi (nodirov komil o'g'li Р Р†РІР‚В РІР‚в„ў Nodirov Komil O'g'li) */
     const capitalizeEachWord = (text) => {
         if (!text || typeof text !== 'string') return text;
         return text.replace(/(\S)(\S*)/g, (_, first, rest) => first.toUpperCase() + rest.toLowerCase());
@@ -1510,8 +1511,8 @@ export default function Bookings() {
 
     const normalizeGenderValue = (value) => {
         const normalized = (value || '').toString().trim().toLowerCase();
-        if (['m', 'male', 'erkak', 'man', 'Р С', 'erkaklar'].includes(normalized)) return 'Erkak';
-        if (['f', 'female', 'ayol', 'woman', 'Р В¶', 'ayollar'].includes(normalized)) return 'Ayol';
+        if (['m', 'male', 'erkak', 'man', 'Р В РЎВ', 'erkaklar'].includes(normalized)) return 'Erkak';
+        if (['f', 'female', 'ayol', 'woman', 'Р В Р’В¶', 'ayollar'].includes(normalized)) return 'Ayol';
         return value || '';
     };
 
@@ -1567,10 +1568,10 @@ export default function Bookings() {
         let s = text.toString().toLowerCase().trim();
 
         const cyrillicToLatinMap = {
-            'Р В°': 'a', 'Р В±': 'b', 'Р Р†': 'v', 'Р С–': 'g', 'Р Т‘': 'd', 'Р Вµ': 'e', 'РЎвЂ': 'yo', 'Р В¶': 'j', 'Р В·': 'z',
-            'Р С‘': 'i', 'Р в„–': 'y', 'Р С”': 'k', 'Р В»': 'l', 'Р С': 'm', 'Р Р…': 'n', 'Р С•': 'o', 'Р С—': 'p', 'РЎР‚': 'r',
-            'РЎРѓ': 's', 'РЎвЂљ': 't', 'РЎС“': 'u', 'РЎвЂћ': 'f', 'РЎвЂ¦': 'h', 'РЎвЂ ': 'ts', 'РЎвЂЎ': 'ch', 'РЎв‚¬': 'sh', 'РЎР‰': '',
-            'РЎвЂ№': 'i', 'РЎРЉ': '', 'РЎРЊ': 'e', 'РЎР‹': 'yu', 'РЎРЏ': 'ya', 'РЎС›': 'o', 'РўвЂє': 'q', 'РўвЂњ': 'g', 'РўС–': 'h'
+            'Р В Р’В°': 'a', 'Р В Р’В±': 'b', 'Р В Р вЂ ': 'v', 'Р В РЎвЂ“': 'g', 'Р В РўвЂ': 'd', 'Р В Р’Вµ': 'e', 'Р РЋРІР‚В': 'yo', 'Р В Р’В¶': 'j', 'Р В Р’В·': 'z',
+            'Р В РЎвЂ': 'i', 'Р В РІвЂћвЂ“': 'y', 'Р В РЎвЂќ': 'k', 'Р В Р’В»': 'l', 'Р В РЎВ': 'm', 'Р В Р вЂ¦': 'n', 'Р В РЎвЂў': 'o', 'Р В РЎвЂ”': 'p', 'Р РЋР вЂљ': 'r',
+            'Р РЋР С“': 's', 'Р РЋРІР‚С™': 't', 'Р РЋРЎвЂњ': 'u', 'Р РЋРІР‚С›': 'f', 'Р РЋРІР‚В¦': 'h', 'Р РЋРІР‚В ': 'ts', 'Р РЋРІР‚РЋ': 'ch', 'Р РЋРІвЂљВ¬': 'sh', 'Р РЋР вЂ°': '',
+            'Р РЋРІР‚в„–': 'i', 'Р РЋР Р‰': '', 'Р РЋР РЉ': 'e', 'Р РЋР вЂ№': 'yu', 'Р РЋР РЏ': 'ya', 'Р РЋРЎвЂє': 'o', 'Р СћРІР‚С”': 'q', 'Р СћРІР‚Сљ': 'g', 'Р СћРЎвЂ“': 'h'
         };
 
         let result = '';
@@ -1582,7 +1583,7 @@ export default function Bookings() {
         result = result.replace(/x/g, 'h');
 
         // Maxsus belgilarni olib tashlaymiz (o', g' va h.k.)
-        result = result.replace(/['`РІР‚ВРІР‚в„ўРљВ»]/g, '');
+        result = result.replace(/['`Р Р†Р вЂљР’ВР Р†Р вЂљРІвЂћСћР С™Р’В»]/g, '');
 
         return result;
     };
@@ -1718,7 +1719,7 @@ export default function Bookings() {
         return '';
     };
 
-    /** "HH:mm" yoki "H:mm" formatidagi slotni daqiqaga (0РІР‚вЂњ1439) aylantiradi */
+    /** "HH:mm" yoki "H:mm" formatidagi slotni daqiqaga (0Р Р†Р вЂљРІР‚Сљ1439) aylantiradi */
     const slotToMinutes = (slot) => {
         if (!slot || typeof slot !== 'string') return null;
         const parts = slot.trim().split(':');
@@ -2066,21 +2067,21 @@ export default function Bookings() {
     const canonicalizeUzbek = (text) => {
         if (!text) return '';
         let str = text.toString().toLowerCase()
-            .replace(/[РІР‚в„ў`РљВ»]/g, "'")
-            .replace(/РІР‚в„ў/g, "'");
+            .replace(/[Р Р†Р вЂљРІвЂћСћ`Р С™Р’В»]/g, "'")
+            .replace(/Р Р†Р вЂљРІвЂћСћ/g, "'");
 
         // Common substitutions to unify scripts and phonetics
         const maps = [
             // Multi-char Latin to single char Cyrillic/Normalized
-            ["o'", 'Р“В¶'], ["g'", 'Р”Сџ'], ['sh', 'Р•Сџ'], ['ch', 'Р“В§'], ['ng', 'Р“В±'],
-            ['ya', 'РЎРЏ'], ['yo', 'РЎвЂ'], ['yu', 'РЎР‹'], ['ye', 'Р Вµ'],
+            ["o'", 'Р вЂњР’В¶'], ["g'", 'Р вЂќРЎСџ'], ['sh', 'Р вЂўРЎСџ'], ['ch', 'Р вЂњР’В§'], ['ng', 'Р вЂњР’В±'],
+            ['ya', 'Р РЋР РЏ'], ['yo', 'Р РЋРІР‚В'], ['yu', 'Р РЋР вЂ№'], ['ye', 'Р В Р’Вµ'],
 
             // Cyrillic to Normalized Latin/Simplified
-            ['РЎС›', 'Р“В¶'], ['РўвЂњ', 'Р”Сџ'], ['РЎв‚¬', 'Р•Сџ'], ['РЎвЂЎ', 'Р“В§'], ['РЎРЏ', 'РЎРЏ'], ['РЎвЂ', 'РЎвЂ'], ['РЎР‹', 'РЎР‹'],
-            ['РўС–', 'h'], ['РЎвЂ¦', 'h'], ['РЎвЂ№', 'i'], ['Р Вµ', 'e'], ['РЎРЊ', 'e'], ['РЎвЂћ', 'f'], ['РЎвЂ ', 'ts'],
-            ['Р В°', 'a'], ['Р В±', 'b'], ['Р Т‘', 'd'], ['Р С–', 'g'], ['Р С‘', 'i'], ['Р В¶', 'j'], ['Р С”', 'k'],
-            ['Р В»', 'l'], ['Р С', 'm'], ['Р Р…', 'n'], ['Р С•', 'o'], ['Р С—', 'p'], ['РЎР‚', 'r'], ['РЎРѓ', 's'],
-            ['РЎвЂљ', 't'], ['РЎС“', 'u'], ['Р Р†', 'v'], ['Р в„–', 'y'], ['Р В·: ', 'z'], ['РўвЂє', 'q'], ['РЎР‰', ''], ['РЎРЉ', ''],
+            ['Р РЋРЎвЂє', 'Р вЂњР’В¶'], ['Р СћРІР‚Сљ', 'Р вЂќРЎСџ'], ['Р РЋРІвЂљВ¬', 'Р вЂўРЎСџ'], ['Р РЋРІР‚РЋ', 'Р вЂњР’В§'], ['Р РЋР РЏ', 'Р РЋР РЏ'], ['Р РЋРІР‚В', 'Р РЋРІР‚В'], ['Р РЋР вЂ№', 'Р РЋР вЂ№'],
+            ['Р СћРЎвЂ“', 'h'], ['Р РЋРІР‚В¦', 'h'], ['Р РЋРІР‚в„–', 'i'], ['Р В Р’Вµ', 'e'], ['Р РЋР РЉ', 'e'], ['Р РЋРІР‚С›', 'f'], ['Р РЋРІР‚В ', 'ts'],
+            ['Р В Р’В°', 'a'], ['Р В Р’В±', 'b'], ['Р В РўвЂ', 'd'], ['Р В РЎвЂ“', 'g'], ['Р В РЎвЂ', 'i'], ['Р В Р’В¶', 'j'], ['Р В РЎвЂќ', 'k'],
+            ['Р В Р’В»', 'l'], ['Р В РЎВ', 'm'], ['Р В Р вЂ¦', 'n'], ['Р В РЎвЂў', 'o'], ['Р В РЎвЂ”', 'p'], ['Р РЋР вЂљ', 'r'], ['Р РЋР С“', 's'],
+            ['Р РЋРІР‚С™', 't'], ['Р РЋРЎвЂњ', 'u'], ['Р В Р вЂ ', 'v'], ['Р В РІвЂћвЂ“', 'y'], ['Р В Р’В·: ', 'z'], ['Р СћРІР‚С”', 'q'], ['Р РЋР вЂ°', ''], ['Р РЋР Р‰', ''],
 
             // Phonetic equivalencies
             ['x', 'h'], // Treat x and h as same
@@ -2091,7 +2092,7 @@ export default function Bookings() {
         });
 
         // Final cleanup: remove anything that's not a word character or a standard latin letter
-        return str.replace(/[^a-z0-9Р“В¶Р”СџР•СџР“В§Р“В±РЎРЏРЎвЂРЎР‹Р Вµ]/g, '');
+        return str.replace(/[^a-z0-9Р вЂњР’В¶Р вЂќРЎСџР вЂўРЎСџР вЂњР’В§Р вЂњР’В±Р РЋР РЏР РЋРІР‚ВР РЋР вЂ№Р В Р’Вµ]/g, '');
     };
 
     const matchesServiceSearch = (value, query) => {
@@ -2124,6 +2125,25 @@ export default function Bookings() {
             .filter((lowCat) => String(lowCat.categoryId) === String(categoryId))
             .map((lowCat) => String(lowCat.id));
 
+    const getOriginalPaidTotal = (bookingLike) => {
+        const cash = Number(bookingLike?.priceCash ?? 0) || 0;
+        const card = Number(bookingLike?.priceCard ?? 0) || 0;
+        const electronic = Number(bookingLike?.priceElectron ?? 0) || 0;
+        const click = Number(bookingLike?.priceClick ?? 0) || 0;
+        const splitTotal = cash + card + electronic + click;
+        if (splitTotal > 0) return splitTotal;
+
+        const priceTotal = Number(bookingLike?.price ?? 0) || 0;
+        if (priceTotal > 0) return priceTotal;
+
+        const serviceItems = Array.isArray(bookingLike?.serviceItems) ? bookingLike.serviceItems : [];
+        const itemsTotal = serviceItems.reduce((sum, item) => {
+            if (Number(item?.isDeleted || 0) === 1) return sum;
+            return sum + (Number(item?.price ?? 0) || 0);
+        }, 0);
+        return itemsTotal > 0 ? itemsTotal : 0;
+    };
+
     const selectedServicesTotal = useMemo(() => (
         selectedServiceRows
             .filter((row) => !row.isDeleted)
@@ -2131,11 +2151,28 @@ export default function Bookings() {
     ), [selectedServiceRows]);
 
     const paidEditPriceDiff = useMemo(() => {
-        if (!(dialogMode === 'edit' && originalPaymentSnapshotRef.current.statusPayment === 1)) {
+        if (dialogMode !== 'edit') {
             return 0;
         }
-        return selectedServicesTotal - (originalPaymentSnapshotRef.current.total || 0);
+        const originalTotal = Number(originalPaymentSnapshotRef.current.total || 0);
+        if (originalTotal <= 0) {
+            return 0;
+        }
+        return selectedServicesTotal - originalTotal;
     }, [dialogMode, selectedServicesTotal]);
+
+    const hasClickPaymentSelected = useMemo(
+        () => formData.paymentMethod === 'click' || (formData.paymentMethod === 'mixed' && (Number(formData.priceClick) || 0) > 0),
+        [formData.paymentMethod, formData.priceClick]
+    );
+    const shouldShowPaymentInfoBox = useMemo(
+        () => paidEditPriceDiff !== 0 || (dialogMode === 'edit' && hasClickPaymentSelected && selectedServicesTotal > 0),
+        [paidEditPriceDiff, dialogMode, hasClickPaymentSelected, selectedServicesTotal]
+    );
+    const paymentInfoAmount = useMemo(
+        () => (paidEditPriceDiff !== 0 ? Math.abs(paidEditPriceDiff) : selectedServicesTotal),
+        [paidEditPriceDiff, selectedServicesTotal]
+    );
 
     const usedTimeSlotsByDoctor = useMemo(() => {
         const map = new Map();
@@ -2434,7 +2471,7 @@ export default function Bookings() {
         return parts.join(' ') || 'Noma\'lum';
     };
 
-    /** Check da shifokor: Familiya I.O. (masalan Р В®Р В»Р Т‘Р В°РЎв‚¬Р ВµР Р†Р В° Р В¤.Р Сљ.) */
+    /** Check da shifokor: Familiya I.O. (masalan Р В Р’В®Р В Р’В»Р В РўвЂР В Р’В°Р РЋРІвЂљВ¬Р В Р’ВµР В Р вЂ Р В Р’В° Р В Р’В¤.Р В РЎС™.) */
     const getDoctorShortNameForCheck = (doctorId) => {
         const doctor = doctors.find(d => d.id === doctorId);
         if (!doctor) return 'Noma\'lum';
@@ -2510,7 +2547,7 @@ export default function Bookings() {
     };
 
     const getPaymentTypeText = (paymentType, bookType) => {
-        // book_type=TG (Telegram) РІР‚вЂќ avtomatik Elektron
+        // book_type=TG (Telegram) Р Р†Р вЂљРІР‚Сњ avtomatik Elektron
         if (bookType && String(bookType).toUpperCase() === 'TG') {
             return t('payment_method_electronic');
         }
@@ -2733,7 +2770,7 @@ export default function Bookings() {
                         finishedTime: finishedTime,
                     });
                     originalPaymentSnapshotRef.current = {
-                        total: Number(bookingData.priceCash || 0) + Number(bookingData.priceCard || 0) + Number(bookingData.priceElectron || 0) + Number(bookingData.priceClick || 0),
+                        total: getOriginalPaidTotal(bookingData),
                         cash: Number(bookingData.priceCash || 0),
                         card: Number(bookingData.priceCard || 0),
                         electronic: Number(bookingData.priceElectron || 0),
@@ -2799,7 +2836,7 @@ export default function Bookings() {
                         finishedTime: finishedTime,
                     });
                     originalPaymentSnapshotRef.current = {
-                        total: Number(booking.priceCash || 0) + Number(booking.priceCard || 0) + Number(booking.priceElectron || 0) + Number(booking.priceClick || 0),
+                        total: getOriginalPaidTotal(booking),
                         cash: Number(booking.priceCash || 0),
                         card: Number(booking.priceCard || 0),
                         electronic: Number(booking.priceElectron || 0),
@@ -2901,7 +2938,7 @@ export default function Bookings() {
                     finishedTime: finishedTime,
                 });
                 originalPaymentSnapshotRef.current = {
-                    total: Number(booking.priceCash || 0) + Number(booking.priceCard || 0) + Number(booking.priceElectron || 0) + Number(booking.priceClick || 0),
+                    total: getOriginalPaidTotal(booking),
                     cash: Number(booking.priceCash || 0),
                     card: Number(booking.priceCard || 0),
                     electronic: Number(booking.priceElectron || 0),
@@ -3504,7 +3541,7 @@ export default function Bookings() {
     };
 
     const handleCheckClick = async (booking, onOpened) => {
-        // 30 daqiqalik ogohlantirish vaqtincha oРІР‚Вchirilgan: TG bronlar uchun doim tartib raqam chiqariladi
+        // 30 daqiqalik ogohlantirish vaqtincha oР Р†Р вЂљР’Вchirilgan: TG bronlar uchun doim tartib raqam chiqariladi
         // // Online bron (TG) va to'langan: qabul vaqtiga 30 daqiqadan kam qolgan bo'lsa navbat raqam berilmasin, ogohlantirish
         // const isPaidTg = (booking.statusPayment === 1 || booking.status_payment === 1) && String(booking.bookType || booking.book_type || '').toUpperCase() === 'TG';
         // if (isPaidTg) {
@@ -3778,7 +3815,7 @@ export default function Bookings() {
         const cols = [
             {
                 field: 'id',
-                headerName: 'РІвЂћвЂ“',
+                headerName: 'Р Р†РІР‚С›РІР‚вЂњ',
                 width: 70,
                 flex: 0,
                 align: 'center',
@@ -3879,7 +3916,7 @@ export default function Bookings() {
             },
             {
                 field: 'visitDateTime',
-                headerName: t('booking_visit_time') || 'РўС™Р В°Р В±РЎС“Р В» Р Р†Р В°РўвЂєРЎвЂљР С‘',
+                headerName: t('booking_visit_time') || 'Р СћРЎв„ўР В Р’В°Р В Р’В±Р РЋРЎвЂњР В Р’В» Р В Р вЂ Р В Р’В°Р СћРІР‚С”Р РЋРІР‚С™Р В РЎвЂ',
                 flex: 1,
                 minWidth: 170,
                 renderCell: (params) => {
@@ -4121,7 +4158,7 @@ export default function Bookings() {
                                             bgcolor: 'rgba(102, 126, 234, 0.2)',
                                         },
                                     }}
-                                    title="Р В§Р ВµР С”/Р РЋРЎвЂЎРЎвЂРЎвЂљ"
+                                    title="Р В Р’В§Р В Р’ВµР В РЎвЂќ/Р В Р Р‹Р РЋРІР‚РЋР РЋРІР‚ВР РЋРІР‚С™"
                                 >
                                     {actionLoading.id === params.row.id && actionLoading.type === 'print'
                                         ? <CircularProgress size={16} thickness={5} color="inherit" />
@@ -4243,7 +4280,7 @@ export default function Bookings() {
 
             // Columns config
             worksheet.columns = [
-                { header: 'РІвЂћвЂ“', key: 'number', width: 5 },
+                { header: 'Р Р†РІР‚С›РІР‚вЂњ', key: 'number', width: 5 },
                 { header: 'Book ID', key: 'bookId', width: 18 },
                 { header: t('booking_order') || 'Navbat', key: 'orderNumber', width: 10 },
                 { header: t('booking_patient') || 'Bemor', key: 'patient', width: 25 },
@@ -4679,7 +4716,7 @@ export default function Bookings() {
                                     whiteSpace: 'nowrap'
                                 }}>
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {t('stats_terminal_short') || 'Терминал'}:
+                                        {t('stats_terminal_short') || 'РўРµСЂРјРёРЅР°Р»'}:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
                                         {new Intl.NumberFormat('uz-UZ').format(statistics.card)} {t('currency_sum') || t('sum') || 'sum'}
@@ -4732,7 +4769,7 @@ export default function Bookings() {
                                     }
                                     label={
                                         <Typography color="error" fontWeight="600" sx={{ userSelect: 'none', fontSize: '0.875rem' }}>
-                                            {t('deleted_bookings') || (i18n.language === 'ru' ? "Р Р€Р Т‘Р В°Р В»Р ВµР Р…Р Р…РЎвЂ№Р Вµ" : "O'chirilganlar")}
+                                            {t('deleted_bookings') || (i18n.language === 'ru' ? "Р В Р в‚¬Р В РўвЂР В Р’В°Р В Р’В»Р В Р’ВµР В Р вЂ¦Р В Р вЂ¦Р РЋРІР‚в„–Р В Р’Вµ" : "O'chirilganlar")}
                                         </Typography>
                                     }
                                     sx={{
@@ -5346,34 +5383,6 @@ export default function Bookings() {
                                                     }}
                                                 />
                                             </Grid>
-                                            {paidEditPriceDiff !== 0 && (
-                                                <Grid item xs={12}>
-                                                    <Box
-                                                        sx={{
-                                                            height: 56,
-                                                            px: 1.5,
-                                                            borderRadius: '10px',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            textAlign: 'center',
-                                                            border: '1px solid',
-                                                            borderColor: '#ef5350',
-                                                            backgroundColor: isDark ? 'rgba(255,255,255,0.02)' : '#fff',
-                                                            color: '#111',
-                                                            fontWeight: 500,
-                                                        }}
-                                                    >
-                                                        <Box component="span">{paidEditPriceDiff < 0 ? t('payment_diff_refund_prefix') : t('payment_diff_pay_prefix')}</Box>
-                                                        <Box component="span" sx={{ ml: 0.5, color: '#d32f2f', fontWeight: 800 }}>
-                                                            {Math.abs(paidEditPriceDiff).toLocaleString('uz-UZ')}
-                                                        </Box>
-                                                        <Box component="span" sx={{ ml: 0.5 }}>
-                                                            {paidEditPriceDiff < 0 ? t('payment_diff_refund_suffix') : t('payment_diff_pay_suffix')}
-                                                        </Box>
-                                                    </Box>
-                                                </Grid>
-                                            )}
                                             <Grid item xs={12} sm={3}>
                                                 <Autocomplete
                                                     options={partners}
@@ -5403,6 +5412,135 @@ export default function Bookings() {
                                                     )}
                                                 />
                                             </Grid>
+                                            {(shouldShowPaymentInfoBox || hasClickPaymentSelected) && (
+                                                <>
+                                                    {shouldShowPaymentInfoBox && (
+                                                        <Grid item xs={12} md={hasClickPaymentSelected ? 4 : 12}>
+                                                            <Box
+                                                                sx={{
+                                                                    height: 56,
+                                                                    px: 1.5,
+                                                                    borderRadius: '10px',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    textAlign: 'center',
+                                                                    border: '1px solid',
+                                                                    borderColor: '#ef5350',
+                                                                    backgroundColor: isDark ? 'rgba(255,255,255,0.02)' : '#fff',
+                                                                    color: '#111',
+                                                                    fontWeight: 500,
+                                                                }}
+                                                            >
+                                                                <Box component="span">{paidEditPriceDiff < 0 ? t('payment_diff_refund_prefix') : t('payment_diff_pay_prefix')}</Box>
+                                                                <Box component="span" sx={{ ml: 0.5, color: '#d32f2f', fontWeight: 800 }}>
+                                                                    {paymentInfoAmount.toLocaleString('uz-UZ')}
+                                                                </Box>
+                                                                <Box component="span" sx={{ ml: 0.5 }}>
+                                                                    {paidEditPriceDiff < 0 ? t('payment_diff_refund_suffix') : t('payment_diff_pay_suffix')}
+                                                                </Box>
+                                                            </Box>
+                                                        </Grid>
+                                                    )}
+
+                                                    {hasClickPaymentSelected && (
+                                                        <Grid item xs={12} md={shouldShowPaymentInfoBox ? 8 : 12}>
+                                                            <Box
+                                                                sx={{
+                                                                    p: 1.5,
+                                                                    borderRadius: '10px',
+                                                                    border: '1px dashed',
+                                                                    borderColor: validationErrors.clickCheckFile ? 'error.main' : (isDark ? 'rgba(255,255,255,0.2)' : '#b0bec5'),
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.05) : '#f8fbfd',
+                                                                    display: 'flex',
+                                                                    gap: 2,
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'space-between',
+                                                                    width: '100%',
+                                                                }}
+                                                            >
+                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+                                                                    <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                                                                        {t('click_check_file_label')}
+                                                                    </Typography>
+                                                                    <Button
+                                                                        variant="outlined"
+                                                                        component="label"
+                                                                        disabled={dialogMode === 'view' || !isPaymentMethodEditable}
+                                                                        size="small"
+                                                                        sx={{ textTransform: 'none', minWidth: 120 }}
+                                                                    >
+                                                                        {t('upload_file') || 'Р¤Р°Р№Р» СЋРєР»Р°С€'}
+                                                                        <input
+                                                                            hidden
+                                                                            type="file"
+                                                                            accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                                                                            onChange={handleClickCheckFileChange}
+                                                                        />
+                                                                    </Button>
+                                                                    {(clickCheckFileObject?.name || formData.clickCheckFile) ? (
+                                                                        <Typography
+                                                                            variant="body2"
+                                                                            onClick={() => clickCheckPreviewUrl && setClickCheckPreviewOpen(true)}
+                                                                            sx={{
+                                                                                color: theme.colors.primary,
+                                                                                maxWidth: 280,
+                                                                                overflow: 'hidden',
+                                                                                textOverflow: 'ellipsis',
+                                                                                whiteSpace: 'nowrap',
+                                                                                textDecoration: 'underline',
+                                                                                cursor: clickCheckPreviewUrl ? 'zoom-in' : 'default'
+                                                                            }}
+                                                                        >
+                                                                            {clickCheckFileObject?.name || formData.clickCheckFile}
+                                                                        </Typography>
+                                                                    ) : (
+                                                                        <Typography
+                                                                            variant="body2"
+                                                                            sx={{
+                                                                                color: 'text.secondary',
+                                                                                maxWidth: 280,
+                                                                                overflow: 'hidden',
+                                                                                textOverflow: 'ellipsis',
+                                                                                whiteSpace: 'nowrap'
+                                                                            }}
+                                                                        >
+                                                                            {t('click_check_file_hint')}
+                                                                        </Typography>
+                                                                    )}
+                                                                </Box>
+                                                                {clickCheckPreviewUrl && (
+                                                                    <Box
+                                                                        onClick={() => setClickCheckPreviewOpen(true)}
+                                                                        sx={{
+                                                                            width: 84,
+                                                                            height: 56,
+                                                                            borderRadius: '8px',
+                                                                            border: '1px solid rgba(0,0,0,0.15)',
+                                                                            overflow: 'hidden',
+                                                                            cursor: 'zoom-in',
+                                                                            flexShrink: 0,
+                                                                            backgroundColor: '#fff'
+                                                                        }}
+                                                                    >
+                                                                        <Box
+                                                                            component="img"
+                                                                            src={clickCheckPreviewUrl}
+                                                                            alt="Click check"
+                                                                            sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                                                        />
+                                                                    </Box>
+                                                                )}
+                                                                {validationErrors.clickCheckFile && (
+                                                                    <Typography variant="caption" color="error" sx={{ width: '100%' }}>
+                                                                        {validationErrors.clickCheckFile}
+                                                                    </Typography>
+                                                                )}
+                                                            </Box>
+                                                        </Grid>
+                                                    )}
+                                                </>
+                                            )}
                                             {/* Row 3: Mixed Payment - Show price inputs */}
                                             {formData.paymentMethod === 'mixed' && (
                                                 <>
@@ -5546,102 +5684,6 @@ export default function Bookings() {
                                                         />
                                                     </Grid>
                                                 </>
-                                            )}
-                                            {(formData.paymentMethod === 'click' || (formData.paymentMethod === 'mixed' && (Number(formData.priceClick) || 0) > 0)) && (
-                                                <Grid item xs={12} md={8}>
-                                                    <Box
-                                                        sx={{
-                                                            p: 1.5,
-                                                            borderRadius: '10px',
-                                                            border: '1px dashed',
-                                                            borderColor: validationErrors.clickCheckFile ? 'error.main' : (isDark ? 'rgba(255,255,255,0.2)' : '#b0bec5'),
-                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.05) : '#f8fbfd',
-                                                            display: 'flex',
-                                                            gap: 2,
-                                                            alignItems: 'center',
-                                                            justifyContent: 'space-between',
-                                                            width: { xs: '100%', md: 'calc(100% - 300px)' },
-                                                        }}
-                                                    >
-                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
-                                                            <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                                                                {t('click_check_file_label')}
-                                                            </Typography>
-                                                            <Button
-                                                                variant="outlined"
-                                                                component="label"
-                                                                disabled={dialogMode === 'view' || !isPaymentMethodEditable}
-                                                                size="small"
-                                                                sx={{ textTransform: 'none', minWidth: 120 }}
-                                                            >
-                                                                {t('upload_file') || 'Р В¤Р В°Р в„–Р В» РЎР‹Р С”Р В»Р В°РЎв‚¬'}
-                                                                <input
-                                                                    hidden
-                                                                    type="file"
-                                                                    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                                                                    onChange={handleClickCheckFileChange}
-                                                                />
-                                                            </Button>
-                                                            {(clickCheckFileObject?.name || formData.clickCheckFile) ? (
-                                                                <Typography
-                                                                    variant="body2"
-                                                                    onClick={() => clickCheckPreviewUrl && setClickCheckPreviewOpen(true)}
-                                                                    sx={{
-                                                                        color: theme.colors.primary,
-                                                                        maxWidth: 280,
-                                                                        overflow: 'hidden',
-                                                                        textOverflow: 'ellipsis',
-                                                                        whiteSpace: 'nowrap',
-                                                                        textDecoration: 'underline',
-                                                                        cursor: clickCheckPreviewUrl ? 'zoom-in' : 'default'
-                                                                    }}
-                                                                >
-                                                                    {clickCheckFileObject?.name || formData.clickCheckFile}
-                                                                </Typography>
-                                                            ) : (
-                                                                <Typography
-                                                                    variant="body2"
-                                                                    sx={{
-                                                                        color: 'text.secondary',
-                                                                        maxWidth: 280,
-                                                                        overflow: 'hidden',
-                                                                        textOverflow: 'ellipsis',
-                                                                        whiteSpace: 'nowrap'
-                                                                    }}
-                                                                >
-                                                                    {t('click_check_file_hint')}
-                                                                </Typography>
-                                                            )}
-                                                        </Box>
-                                                        {clickCheckPreviewUrl && (
-                                                            <Box
-                                                                onClick={() => setClickCheckPreviewOpen(true)}
-                                                                sx={{
-                                                                    width: 84,
-                                                                    height: 56,
-                                                                    borderRadius: '8px',
-                                                                    border: '1px solid rgba(0,0,0,0.15)',
-                                                                    overflow: 'hidden',
-                                                                    cursor: 'zoom-in',
-                                                                    flexShrink: 0,
-                                                                    backgroundColor: '#fff'
-                                                                }}
-                                                            >
-                                                                <Box
-                                                                    component="img"
-                                                                    src={clickCheckPreviewUrl}
-                                                                    alt="Click check"
-                                                                    sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                                                />
-                                                            </Box>
-                                                        )}
-                                                        {validationErrors.clickCheckFile && (
-                                                            <Typography variant="caption" color="error" sx={{ width: '100%' }}>
-                                                                {validationErrors.clickCheckFile}
-                                                            </Typography>
-                                                        )}
-                                                    </Box>
-                                                </Grid>
                                             )}
                                         </Grid>
                                     </Paper>
@@ -5986,7 +6028,7 @@ export default function Bookings() {
                     >
                         <TableHead>
                             <TableRow>
-                                <TableCell sx={{ fontWeight: 600 }}>РІвЂћвЂ“</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>Р Р†РІР‚С›РІР‚вЂњ</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>{t('queue_number')}</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>{t('service_type')}</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>{t('price_col')}</TableCell>
@@ -6250,7 +6292,7 @@ export default function Bookings() {
                             <DeleteIcon sx={{ fontSize: 28 }} />
                         </Box>
                         <Typography variant="h6" fontWeight="bold">
-                            {i18n.language === 'ru' ? 'Р СџР С•Р Т‘РЎвЂљР Р†Р ВµРЎР‚Р В¶Р Т‘Р ВµР Р…Р С‘Р Вµ РЎС“Р Т‘Р В°Р В»Р ВµР Р…Р С‘РЎРЏ' : 'O\'chirishni tasdiqlash'}
+                            {i18n.language === 'ru' ? 'Р В РЎСџР В РЎвЂўР В РўвЂР РЋРІР‚С™Р В Р вЂ Р В Р’ВµР РЋР вЂљР В Р’В¶Р В РўвЂР В Р’ВµР В Р вЂ¦Р В РЎвЂР В Р’Вµ Р РЋРЎвЂњР В РўвЂР В Р’В°Р В Р’В»Р В Р’ВµР В Р вЂ¦Р В РЎвЂР РЋР РЏ' : 'O\'chirishni tasdiqlash'}
                         </Typography>
                     </Box>
                 </DialogTitle>
@@ -6263,7 +6305,7 @@ export default function Bookings() {
                 }}>
                     <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
                         {i18n.language === 'ru'
-                            ? 'Р вЂ™РЎвЂ№ РЎС“Р Р†Р ВµРЎР‚Р ВµР Р…РЎвЂ№, РЎвЂЎРЎвЂљР С• РЎвЂ¦Р С•РЎвЂљР С‘РЎвЂљР Вµ РЎС“Р Т‘Р В°Р В»Р С‘РЎвЂљРЎРЉ Р В±РЎР‚Р С•Р Р…Р С‘РЎР‚Р С•Р Р†Р В°Р Р…Р С‘Р Вµ?'
+                            ? 'Р В РІР‚в„ўР РЋРІР‚в„– Р РЋРЎвЂњР В Р вЂ Р В Р’ВµР РЋР вЂљР В Р’ВµР В Р вЂ¦Р РЋРІР‚в„–, Р РЋРІР‚РЋР РЋРІР‚С™Р В РЎвЂў Р РЋРІР‚В¦Р В РЎвЂўР РЋРІР‚С™Р В РЎвЂР РЋРІР‚С™Р В Р’Вµ Р РЋРЎвЂњР В РўвЂР В Р’В°Р В Р’В»Р В РЎвЂР РЋРІР‚С™Р РЋР Р‰ Р В Р’В±Р РЋР вЂљР В РЎвЂўР В Р вЂ¦Р В РЎвЂР РЋР вЂљР В РЎвЂўР В Р вЂ Р В Р’В°Р В Р вЂ¦Р В РЎвЂР В Р’Вµ?'
                             : 'Bronni o\'chirishni xohlaysizmi?'
                         }
                     </Typography>
@@ -6493,7 +6535,7 @@ export default function Bookings() {
                             <QrCodeIcon sx={{ fontSize: 28 }} />
                         </Box>
                         <Typography variant="h6" fontWeight="bold">
-                            {i18n.language === 'ru' ? 'QR Р С”Р С•Р Т‘ Р Т‘Р В»РЎРЏ Р С•Р С—Р В»Р В°РЎвЂљРЎвЂ№' : 'To\'lov uchun QR kod'}
+                            {i18n.language === 'ru' ? 'QR Р В РЎвЂќР В РЎвЂўР В РўвЂ Р В РўвЂР В Р’В»Р РЋР РЏ Р В РЎвЂўР В РЎвЂ”Р В Р’В»Р В Р’В°Р РЋРІР‚С™Р РЋРІР‚в„–' : 'To\'lov uchun QR kod'}
                         </Typography>
                     </Box>
                 </DialogTitle>
@@ -6516,7 +6558,7 @@ export default function Bookings() {
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 4 }}>
                             <CircularProgress size={60} />
                             <Typography variant="body1" sx={{ mt: 2, color: 'text.secondary' }}>
-                                {i18n.language === 'ru' ? 'QR Р С”Р С•Р Т‘ Р С–Р ВµР Р…Р ВµРЎР‚Р В°РЎвЂ Р С‘РЎРЏР В»Р В°Р Р…Р С‘Р СР С•РўвЂєР Т‘Р В°...' : 'QR kod yaratilmoqda...'}
+                                {i18n.language === 'ru' ? 'QR Р В РЎвЂќР В РЎвЂўР В РўвЂ Р В РЎвЂ“Р В Р’ВµР В Р вЂ¦Р В Р’ВµР РЋР вЂљР В Р’В°Р РЋРІР‚В Р В РЎвЂР РЋР РЏР В Р’В»Р В Р’В°Р В Р вЂ¦Р В РЎвЂР В РЎВР В РЎвЂўР СћРІР‚С”Р В РўвЂР В Р’В°...' : 'QR kod yaratilmoqda...'}
                             </Typography>
                         </Box>
                     ) : qrCodeUrl ? (
@@ -6561,10 +6603,10 @@ export default function Bookings() {
                                     startIcon={<ContentCopyIcon />}
                                     onClick={() => {
                                         navigator.clipboard.writeText(qrCodeUrl);
-                                        toast.success(i18n.language === 'ru' ? 'URL РЎРѓР С”Р С•Р С—Р С‘РЎР‚Р С•Р Р†Р В°Р Р…' : 'URL nusxalandi');
+                                        toast.success(i18n.language === 'ru' ? 'URL Р РЋР С“Р В РЎвЂќР В РЎвЂўР В РЎвЂ”Р В РЎвЂР РЋР вЂљР В РЎвЂўР В Р вЂ Р В Р’В°Р В Р вЂ¦' : 'URL nusxalandi');
                                     }}
                                 >
-                                    {i18n.language === 'ru' ? 'Р РЋР С”Р С•Р С—Р С‘РЎР‚Р С•Р Р†Р В°РЎвЂљРЎРЉ URL' : 'URL ni nusxalash'}
+                                    {i18n.language === 'ru' ? 'Р В Р Р‹Р В РЎвЂќР В РЎвЂўР В РЎвЂ”Р В РЎвЂР РЋР вЂљР В РЎвЂўР В Р вЂ Р В Р’В°Р РЋРІР‚С™Р РЋР Р‰ URL' : 'URL ni nusxalash'}
                                 </Button>
                                 <Button
                                     variant="outlined"
@@ -6573,13 +6615,13 @@ export default function Bookings() {
                                         window.open(qrCodeUrl, '_blank', 'noopener,noreferrer');
                                     }}
                                 >
-                                    {i18n.language === 'ru' ? 'Р С›РЎвЂљР С”РЎР‚РЎвЂ№РЎвЂљРЎРЉ URL' : 'URL ni ochish'}
+                                    {i18n.language === 'ru' ? 'Р В РЎвЂєР РЋРІР‚С™Р В РЎвЂќР РЋР вЂљР РЋРІР‚в„–Р РЋРІР‚С™Р РЋР Р‰ URL' : 'URL ni ochish'}
                                 </Button>
                             </Box>
                         </>
                     ) : (
                         <Typography variant="body1" color="text.secondary" sx={{ py: 4 }}>
-                            {i18n.language === 'ru' ? 'QR Р С”Р С•Р Т‘ Р СР В°Р Р†Р В¶РЎС“Р Т‘ РЎРЊР СР В°РЎРѓ' : 'QR kod mavjud emas'}
+                            {i18n.language === 'ru' ? 'QR Р В РЎвЂќР В РЎвЂўР В РўвЂ Р В РЎВР В Р’В°Р В Р вЂ Р В Р’В¶Р РЋРЎвЂњР В РўвЂ Р РЋР РЉР В РЎВР В Р’В°Р РЋР С“' : 'QR kod mavjud emas'}
                         </Typography>
                     )}
                 </DialogContent>
@@ -6962,7 +7004,7 @@ export default function Bookings() {
                                                 >
                                                     <TableHead>
                                                         <TableRow>
-                                                            <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>РІвЂћвЂ“</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>Р Р†РІР‚С›РІР‚вЂњ</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', p: 0.25, fontSize: '19px' }}>{t('check_service')}</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', width: 78, p: 0.25, textAlign: 'right', fontSize: '17px' }}>{t('check_price')}</TableCell>
                                                         </TableRow>
@@ -7104,7 +7146,7 @@ export default function Bookings() {
                                                 >
                                                     <TableHead>
                                                         <TableRow>
-                                                            <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>РІвЂћвЂ“</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>Р Р†РІР‚С›РІР‚вЂњ</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', p: 0.25, fontSize: '19px' }}>{t('check_service')}</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', width: 78, p: 0.25, textAlign: 'right', fontSize: '17px' }}>{t('check_price')}</TableCell>
                                                         </TableRow>
@@ -7304,7 +7346,7 @@ export default function Bookings() {
                         page-break-after: auto !important;
                         break-after: auto !important;
                     }
-                    /* Lab (TOP_CATEGORY_ID=2): bitta check, Xprinter XP-80T da har bir xizmat alohida sahifa boРІР‚Вlib ketmasligi */
+                    /* Lab (TOP_CATEGORY_ID=2): bitta check, Xprinter XP-80T da har bir xizmat alohida sahifa boР Р†Р вЂљР’Вlib ketmasligi */
                     .check-content-lab,
                     .check-content.check-content-lab {
                         page-break-after: auto !important;

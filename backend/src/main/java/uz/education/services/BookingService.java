@@ -64,6 +64,35 @@ import jakarta.persistence.PersistenceContext;
 public class BookingService {
     private static final long MAX_CHECK_FILE_SIZE = 5L * 1024L * 1024L;
     private static final String CHECK_UPLOAD_DIR = "src/main/resources/static/check";
+    private static final LocalTime ORDER_DAY_RESET_TIME = LocalTime.of(3, 0);
+
+    private static class OrderDayWindow {
+        private final LocalDate orderDate;
+        private final LocalDateTime start;
+        private final LocalDateTime end;
+
+        private OrderDayWindow(LocalDate orderDate, LocalDateTime start, LocalDateTime end) {
+            this.orderDate = orderDate;
+            this.start = start;
+            this.end = end;
+        }
+    }
+
+    /**
+     * Operational day for order numbers: from 03:00 to next day 03:00.
+     */
+    private OrderDayWindow resolveOrderDayWindow(LocalDateTime referenceTime) {
+        if (referenceTime == null) {
+            referenceTime = LocalDateTime.now();
+        }
+        LocalDate logicalDate = referenceTime.toLocalDate();
+        if (referenceTime.toLocalTime().isBefore(ORDER_DAY_RESET_TIME)) {
+            logicalDate = logicalDate.minusDays(1);
+        }
+        LocalDateTime start = logicalDate.atTime(ORDER_DAY_RESET_TIME);
+        LocalDateTime end = start.plusDays(1);
+        return new OrderDayWindow(logicalDate, start, end);
+    }
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -715,10 +744,11 @@ public class BookingService {
             return createEnhancedBookingResponse(booking);
         }
 
-        LocalDateTime startOfDay = startTime.toLocalDate().atStartOfDay();
-        LocalDateTime endOfDay = startTime.toLocalDate().plusDays(1).atStartOfDay();
+        OrderDayWindow orderDay = resolveOrderDayWindow(startTime);
+        LocalDateTime startOfDay = orderDay.start;
+        LocalDateTime endOfDay = orderDay.end;
         int lockKey1 = doctorId.hashCode();
-        long lockKey2 = startTime.toLocalDate().toEpochDay();
+        long lockKey2 = orderDay.orderDate.toEpochDay();
         entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(CAST(:k1 AS int), CAST(:k2 AS int))")
                 .setParameter("k1", lockKey1)
                 .setParameter("k2", lockKey2)
@@ -765,7 +795,7 @@ public class BookingService {
         }
 
         lockedBooking.setOrderNumber(nextOrder);
-        lockedBooking.setOrderDate(startTime.toLocalDate());
+        lockedBooking.setOrderDate(orderDay.orderDate);
         Booking saved = bookingRepository.save(lockedBooking);
         entityManager.flush();
         publishBookingChange("BOOKING_UPDATED", bookingId);
@@ -1271,13 +1301,13 @@ public class BookingService {
 
         if (referenceTime != null && booking.getDoctorId() != null) {
             try {
-                LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
-                // Kun bo'yicha barcha bronlarni o'z ichiga olish: startTime < keyingi kun 00:00:00
-                LocalDateTime endOfDay = referenceTime.toLocalDate().plusDays(1).atStartOfDay();
+                OrderDayWindow orderDay = resolveOrderDayWindow(referenceTime);
+                LocalDateTime startOfDay = orderDay.start;
+                LocalDateTime endOfDay = orderDay.end;
 
                 // Doctor+kun bo'yicha DB lock: bir nechta save bir vaqtda kelsa ham tartib raqam takrorlanmaydi (key = doctorId, kun)
                 int lockKey1 = booking.getDoctorId().hashCode();
-                long lockKey2 = referenceTime.toLocalDate().toEpochDay();
+                long lockKey2 = orderDay.orderDate.toEpochDay();
                 entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(CAST(:k1 AS int), CAST(:k2 AS int))")
                         .setParameter("k1", lockKey1)
                         .setParameter("k2", lockKey2)
@@ -1289,8 +1319,8 @@ public class BookingService {
 
                 int nextOrder = (maxOrder == null ? 0 : maxOrder) + 1;
                 booking.setOrderNumber(nextOrder);
-                booking.setOrderDate(referenceTime.toLocalDate());
-                System.out.println("[BookingService] assignNextOrderNumber: doctorId=" + booking.getDoctorId() + ", date=" + referenceTime.toLocalDate() + ", maxOrder=" + maxOrder + " -> orderNumber=" + nextOrder);
+                booking.setOrderDate(orderDay.orderDate);
+                System.out.println("[BookingService] assignNextOrderNumber: doctorId=" + booking.getDoctorId() + ", date=" + orderDay.orderDate + ", maxOrder=" + maxOrder + " -> orderNumber=" + nextOrder);
             } catch (Exception e) {
                 System.err.println("Error calculating order number: " + e.getMessage());
                 booking.setOrderNumber(999);
@@ -1313,14 +1343,16 @@ public class BookingService {
             booking.setStartTime(referenceTime);
         }
 
-        java.time.LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
-        java.time.LocalDateTime endOfDay = referenceTime.toLocalDate().plusDays(1).atStartOfDay();
+        OrderDayWindow orderDay = resolveOrderDayWindow(referenceTime);
+        java.time.LocalDateTime startOfDay = orderDay.start;
+        java.time.LocalDateTime endOfDay = orderDay.end;
 
         // Count existing bookings for TopCategoryId=2 on this day
         long count = bookingRepository.countByTopCategoryIdAndStartTimeBetween(2L, startOfDay, endOfDay);
 
         // Assign next number
         booking.setOrderNumber((int) count + 1);
+        booking.setOrderDate(orderDay.orderDate);
     }
 
     private void saveBookingServiceItems(Booking booking, List<BookingServiceItem> items) {
@@ -2101,13 +2133,15 @@ public class BookingService {
             }
 
             if (referenceTime != null) {
-                java.time.LocalDateTime startOfDay = referenceTime.toLocalDate().atStartOfDay();
+                OrderDayWindow orderDay = resolveOrderDayWindow(referenceTime);
+                java.time.LocalDateTime startOfDay = orderDay.start;
 
                 // Calculate order number based on how many bookings start EARLIER today
                 long earlierCount = bookingRepository.countByDoctorIdAndStatusNotAndStartTimeBetween(
                         booking.getDoctorId(), 2, startOfDay, referenceTime);
 
                 booking.setOrderNumber((int) (earlierCount + 1));
+                booking.setOrderDate(orderDay.orderDate);
 
                 Booking saved = bookingRepository.save(booking);
                 publishBookingChange("BOOKING_UPDATED", saved.getId());
