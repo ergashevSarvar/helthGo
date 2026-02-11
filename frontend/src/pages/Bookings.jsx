@@ -1330,7 +1330,10 @@ export default function Bookings() {
             });
             if (response.data.resultCode === 0) {
                 const data = response.data.data;
-                const times = data.times || [];
+                let times = data.times || [];
+                if (!Array.isArray(times) || times.length === 0) {
+                    times = generateEmergencySlots(lowCategoryId);
+                }
                 setAvailableTimeSlots(times);
 
                 // Doctor tanlanganda eng yaqin bosh vaqt avtomatik tanlansin (create rejimida)
@@ -1375,11 +1378,11 @@ export default function Bookings() {
                     }
                 }
             } else {
-                setAvailableTimeSlots([]);
+                setAvailableTimeSlots(generateEmergencySlots(lowCategoryId));
             }
         } catch (error) {
             console.error('Error fetching available time slots:', error);
-            setAvailableTimeSlots([]);
+            setAvailableTimeSlots(generateEmergencySlots(lowCategoryId));
         } finally {
             setLoadingTimeSlots(false);
         }
@@ -1411,12 +1414,16 @@ export default function Bookings() {
 
             if (response.data.resultCode === 0) {
                 const data = response.data.data;
-                return data.times || [];
+                const times = data.times || [];
+                if (Array.isArray(times) && times.length > 0) {
+                    return times;
+                }
+                return generateEmergencySlots(lowCategoryId);
             }
         } catch (error) {
             console.error('Error fetching row time slots:', error);
         }
-        return [];
+        return generateEmergencySlots(lowCategoryId);
     };
 
     const ensureDoctorIdsForLowCategory = async (lowCategoryId) => {
@@ -1441,7 +1448,8 @@ export default function Bookings() {
                 topCategoryId: lowCat.topCategoryId ? String(lowCat.topCategoryId) : null,
                 categoryId: lowCat.categoryId ? String(lowCat.categoryId) : null,
                 lowCategoryId: String(lowCategoryId),
-                lang: i18n.language || 'uz'
+                lang: i18n.language || 'uz',
+                isExtended: true,
             }, { timeout: 30000 });
 
             if (response.data.resultCode === 0) {
@@ -1721,6 +1729,42 @@ export default function Bookings() {
         return h * 60 + m;
     };
 
+    const generateEmergencySlots = (lowCategoryId, minHoursAhead = 3) => {
+        const lowCat = lowCategories.find(
+            (lc) => lc.id === lowCategoryId || String(lc.id) === String(lowCategoryId)
+        );
+        const treatMinutes = Math.max(5, Number(lowCat?.treatTime) || 20);
+        const breakMinutes = Math.max(0, Number(lowCat?.breakTime) || 5);
+        const stepMinutes = Math.max(5, treatMinutes + breakMinutes);
+
+        const now = new Date();
+        const end = new Date(now.getTime() + (minHoursAhead * 60 * 60 * 1000));
+        const cursor = new Date(now);
+        cursor.setSeconds(0, 0);
+
+        const remainder = cursor.getMinutes() % stepMinutes;
+        if (remainder !== 0) {
+            cursor.setMinutes(cursor.getMinutes() + (stepMinutes - remainder));
+        }
+        if (cursor <= now) {
+            cursor.setMinutes(cursor.getMinutes() + stepMinutes);
+        }
+
+        const slots = [];
+        while (cursor <= end) {
+            slots.push(`${cursor.getHours()}:${String(cursor.getMinutes()).padStart(2, '0')}`);
+            cursor.setMinutes(cursor.getMinutes() + stepMinutes);
+        }
+
+        if (slots.length === 0) {
+            const fallback = new Date(now.getTime() + 15 * 60 * 1000);
+            fallback.setSeconds(0, 0);
+            slots.push(`${fallback.getHours()}:${String(fallback.getMinutes()).padStart(2, '0')}`);
+        }
+
+        return [...new Set(slots)];
+    };
+
     /** Bugun uchun faqat hozirgi vaqtdan keyingi slotlarni qaytaradi 
      * 6 soatlik extension orqali midnightdan keyingi slotlar ham kelishi mumkin (masalan 01:00).
      * Agar slot vaqti hozirgi vaqtdan kichik bo'lsa (masalan hozir 22:00, slot 01:00),
@@ -1942,14 +1986,16 @@ export default function Bookings() {
         setServicePickerLoading(true);
         const slots = await fetchAvailableTimeSlotsForRow(doctorId, rowId);
         const futureSlots = filterSlotsFromCurrentTime(slots);
+        const baseSlots = futureSlots.length > 0 ? futureSlots : generateEmergencySlots(rowId);
         const usedSlots = usedTimeSlotsByDoctor.get(String(doctorId)) || new Set();
-        const filteredSlots = futureSlots.filter((slot) => !usedSlots.has(slot));
-        setServicePickerTimes(filteredSlots);
+        const filteredSlots = baseSlots.filter((slot) => !usedSlots.has(slot));
+        const finalSlots = filteredSlots.length > 0 ? filteredSlots : baseSlots;
+        setServicePickerTimes(finalSlots);
         setServicePickerLoading(false);
 
         // Doctor tanlanganda eng yaqin bosh vaqt avtomatik tanlansin (bitta doctorga bir vaqtda bitta bemor)
-        if (filteredSlots.length > 0) {
-            updateServiceRow(rowId, { timeSlot: filteredSlots[0] });
+        if (finalSlots.length > 0) {
+            updateServiceRow(rowId, { timeSlot: finalSlots[0] });
             if (autoSelect) {
                 skipServiceRemoveOnCloseRef.current = true;
                 handleCloseServicePicker();
@@ -2003,9 +2049,10 @@ export default function Bookings() {
         setTimeSlotLoading(true);
         const slots = await fetchAvailableTimeSlotsForRow(row.doctorId, row.id);
         const futureSlots = filterSlotsFromCurrentTime(slots);
+        const baseSlots = futureSlots.length > 0 ? futureSlots : generateEmergencySlots(row.id);
         const usedSlots = usedTimeSlotsByDoctor.get(String(row.doctorId)) || new Set();
-        const filteredSlots = futureSlots.filter((slot) => !usedSlots.has(slot) || slot === row.timeSlot);
-        setTimeSlotOptions(filteredSlots);
+        const filteredSlots = baseSlots.filter((slot) => !usedSlots.has(slot) || slot === row.timeSlot);
+        setTimeSlotOptions(filteredSlots.length > 0 ? filteredSlots : baseSlots);
         setTimeSlotLoading(false);
     };
 

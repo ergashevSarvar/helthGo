@@ -43,19 +43,65 @@ import useSwipeNavigation from "../hooks/useSwipeNavigation";
 import useTelegramViewport from "../hooks/useTelegramViewport";
 import { getTelegramLang } from "../utils/language";
 
+const TG_DASH_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const TG_DASH_CACHE_PREFIX = "tg_dashboard_cache_v1";
+const tgDashRuntimeCache = {
+  doctors: null,
+  services: null,
+  topCategories: null,
+  categories: null,
+};
+
+const readCachedList = (key) => {
+  const runtimeEntry = tgDashRuntimeCache[key];
+  if (runtimeEntry && Date.now() - runtimeEntry.ts < TG_DASH_CACHE_TTL_MS) {
+    return runtimeEntry.data;
+  }
+
+  try {
+    const raw = sessionStorage.getItem(`${TG_DASH_CACHE_PREFIX}_${key}`);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw);
+    const isFresh = parsed?.ts && Date.now() - parsed.ts < TG_DASH_CACHE_TTL_MS;
+    if (!isFresh || !Array.isArray(parsed?.data)) {
+      sessionStorage.removeItem(`${TG_DASH_CACHE_PREFIX}_${key}`);
+      return null;
+    }
+
+    tgDashRuntimeCache[key] = parsed;
+    return parsed.data;
+  } catch (e) {
+    return null;
+  }
+};
+
+const writeCachedList = (key, data) => {
+  const payload = {
+    ts: Date.now(),
+    data: Array.isArray(data) ? data : [],
+  };
+  tgDashRuntimeCache[key] = payload;
+  try {
+    sessionStorage.setItem(`${TG_DASH_CACHE_PREFIX}_${key}`, JSON.stringify(payload));
+  } catch (e) {
+    // ignore storage write errors (quota/private mode)
+  }
+};
+
 // ===================== UTILS (Smart Search) =====================
 const latCyMap = {
-  'ch': 'ч', 'sh': 'ш', 'yo': 'ё', 'ts': 'ц', 'yu': 'ю', 'ya': 'я', "o'": 'ў', "g'": 'ғ',
-  'a': 'а', 'b': 'б', 'v': 'в', 'g': 'г', 'd': 'д', 'e': 'е', 'j': 'ж', 'z': 'з', 'i': 'и',
-  'y': 'й', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о', 'p': 'п', 'r': 'р', 's': 'с',
-  't': 'т', 'u': 'у', 'f': 'ф', 'x': 'х', 'ъ': 'ъ', 'e': 'э', 'h': 'х'
+  'ch': 'С‡', 'sh': 'С€', 'yo': 'С‘', 'ts': 'С†', 'yu': 'СЋ', 'ya': 'СЏ', "o'": 'Сћ', "g'": 'Т“',
+  'a': 'Р°', 'b': 'Р±', 'v': 'РІ', 'g': 'Рі', 'd': 'Рґ', 'e': 'Рµ', 'j': 'Р¶', 'z': 'Р·', 'i': 'Рё',
+  'y': 'Р№', 'k': 'Рє', 'l': 'Р»', 'm': 'Рј', 'n': 'РЅ', 'o': 'Рѕ', 'p': 'Рї', 'r': 'СЂ', 's': 'СЃ',
+  't': 'С‚', 'u': 'Сѓ', 'f': 'С„', 'x': 'С…', 'СЉ': 'СЉ', 'e': 'СЌ', 'h': 'С…'
 };
 
 const cyLatMap = {
-  'ч': 'ch', 'ш': 'sh', 'ё': 'yo', 'ц': 'ts', 'ю': 'yu', 'я': 'ya', 'ў': "o'", 'ғ': "g'",
-  'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ж': 'j', 'з': 'z', 'и': 'i',
-  'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's',
-  'т': 't', 'у': 'u', 'ф': 'f', 'х': 'x', 'ъ': 'ъ', 'э': 'e', 'ы': 'y', 'ь': ''
+  'С‡': 'ch', 'С€': 'sh', 'С‘': 'yo', 'С†': 'ts', 'СЋ': 'yu', 'СЏ': 'ya', 'Сћ': "o'", 'Т“': "g'",
+  'Р°': 'a', 'Р±': 'b', 'РІ': 'v', 'Рі': 'g', 'Рґ': 'd', 'Рµ': 'e', 'Р¶': 'j', 'Р·': 'z', 'Рё': 'i',
+  'Р№': 'y', 'Рє': 'k', 'Р»': 'l', 'Рј': 'm', 'РЅ': 'n', 'Рѕ': 'o', 'Рї': 'p', 'СЂ': 'r', 'СЃ': 's',
+  'С‚': 't', 'Сѓ': 'u', 'С„': 'f', 'С…': 'x', 'СЉ': 'СЉ', 'СЌ': 'e', 'С‹': 'y', 'СЊ': ''
 };
 
 const normalizeText = (text) => {
@@ -121,9 +167,19 @@ const getWorkingHoursText = (workingHours, t) => {
 };
 
 const weekDaysOrder = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+const weekDayIndexMap = {
+  sunday: 0,
+  monday: 1,
+  tuesday: 2,
+  wednesday: 3,
+  thursday: 4,
+  friday: 5,
+  saturday: 6,
+};
 
 const renderWeekDayButtons = (weekDays, selectedDay, onSelect, t) => {
   if (!weekDays?.length) return null;
+  const tgDays = t('tg_booking_days', { returnObjects: true });
   return (
     <Stack
       direction="row"
@@ -133,8 +189,12 @@ const renderWeekDayButtons = (weekDays, selectedDay, onSelect, t) => {
     >
       {weekDaysOrder.map((day) => {
         if (!weekDays.includes(day)) return null;
-        const label = (t(day) || "").trim();
-        const shortLabel = label ? label[0].toUpperCase() : day[0].toUpperCase();
+        const dayIndex = weekDayIndexMap[day];
+        const label = Array.isArray(tgDays) ? String(tgDays?.[dayIndex] || "") : "";
+        const normalizedLabel = label.trim().replace(/\s+/g, "");
+        const shortLabel = normalizedLabel
+          ? normalizedLabel.slice(0, 2).toUpperCase()
+          : day.slice(0, 2).toUpperCase();
         const active = selectedDay === day;
         return (
           <Button
@@ -278,36 +338,33 @@ const tabsContainerSx = {
   "& .MuiTabs-indicator": { display: "none" },
 };
 
+const ALLOWED_TOP_CATEGORY_IDS = new Set(["1", "5"]);
+
 const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
   if (!categories?.length) return null;
-  const filteredCategories = categories.filter((cat) => {
-    const nameUz = (cat.nameUz || "").toLowerCase();
-    const nameRu = (cat.nameRu || "").toLowerCase();
-    const isOnline =
-      nameUz.includes("online") ||
-      nameUz.includes("онлайн") ||
-      nameRu.includes("online") ||
-      nameRu.includes("онлайн");
-    return !isOnline;
-  });
+
+  const filteredCategories = categories.filter((cat) => ALLOWED_TOP_CATEGORY_IDS.has(String(cat.id)));
+
   if (!filteredCategories.length) return null;
+
   return (
-    <Stack
-      direction="row"
-      spacing={1}
+    <Box
       sx={{
         mb: 2,
-        flexWrap: "wrap",
-        rowGap: 0.5,
+        display: "grid",
+        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+        columnGap: 1,
+        rowGap: 0.75,
         px: 1,
         pt: 0.5,
         pb: 0.5,
-        justifyContent: "flex-start",
+        overflowX: "hidden",
       }}
     >
       {filteredCategories.map((cat) => {
         const label = lang === "ru" ? cat.nameRu || cat.nameUz : cat.nameUz || cat.nameRu;
         const active = selectedId && String(selectedId) === String(cat.id);
+
         return (
           <Button
             key={cat.id}
@@ -316,12 +373,14 @@ const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
             onClick={() => onToggle(active ? null : cat.id)}
             sx={{
               borderRadius: "18px",
-              minWidth: 100,
-              px: 2,
+              width: "100%",
+              px: 1.5,
               textTransform: "none",
               fontWeight: 600,
               fontSize: "0.78rem",
-              whiteSpace: "nowrap",
+              whiteSpace: "normal",
+              lineHeight: 1.2,
+              minHeight: 36,
               bgcolor: active ? "#2563eb" : "#fff",
               color: active ? "#fff" : "#475569",
               borderColor: active ? "#2563eb" : "rgba(148,163,184,0.4)",
@@ -332,7 +391,50 @@ const TopCategoryTabs = ({ categories, lang, selectedId, onToggle }) => {
           </Button>
         );
       })}
-    </Stack>
+    </Box>
+  );
+};
+
+const ServiceCategoryTabs = ({ categories, selectedId, onToggle }) => {
+  if (!categories?.length) return null;
+
+  return (
+    <Box
+      sx={{
+        mb: 2,
+        px: 1,
+        display: "flex",
+        flexWrap: "wrap",
+        gap: 1,
+      }}
+    >
+      {categories.map((cat) => {
+        const active = selectedId && String(selectedId) === String(cat.id);
+        return (
+          <Button
+            key={cat.id}
+            size="small"
+            variant={active ? "contained" : "outlined"}
+            onClick={() => onToggle(active ? null : cat.id)}
+            sx={{
+              borderRadius: "10px",
+              px: 1.4,
+              minHeight: 32,
+              textTransform: "none",
+              fontWeight: 700,
+              fontSize: "0.8rem",
+              lineHeight: 1.2,
+              color: active ? "#fff" : "#0f766e",
+              bgcolor: active ? "#0f9bb7" : "#fff",
+              borderColor: active ? "#0f9bb7" : "rgba(15,118,110,0.35)",
+              boxShadow: active ? "0 8px 18px rgba(15,155,183,0.25)" : "none",
+            }}
+          >
+            {cat.label}
+          </Button>
+        );
+      })}
+    </Box>
   );
 };
 
@@ -360,25 +462,31 @@ const QrModal = ({ open, onClose, bookingId }) => {
         <Typography fontSize="1.1rem" color="#64748b" mb={1} fontWeight={600}>{t('tg_qr_subtitle')}</Typography>
         <Typography fontSize="0.95rem" color="#94a3b8" mb={4}>{t('tg_qr_tip')}</Typography>
         <Button onClick={onClose} variant="contained" fullWidth size="large" sx={{ py: 2.2, borderRadius: 2, fontWeight: 900, fontSize: "1.15rem", textTransform: "none" }}>{t('tg_qr_close')}</Button>
-        <Typography fontSize="0.75rem" color="#cbd5e1" mt={3} fontWeight={500}>Hadicha Medical © 2025</Typography>
+        <Typography fontSize="0.75rem" color="#cbd5e1" mt={3} fontWeight={500}>Hadicha Medical В© 2025</Typography>
       </Box>
     </Modal>
   );
 };
 
 // ===================== IMAGE PREVIEW MODAL (shifokor rasmini katta ko'rsatish) =====================
-const ImagePreviewModal = ({ open, onClose, src, name, doctor, onSelect }) => {
+const ImagePreviewModal = ({ open, onClose, src, name, doctor, onSelect, doctorOnlineDaysMap }) => {
   const { t } = useTranslation();
   const [selectedDay, setSelectedDay] = useState(null);
   const closeLabel = t('tg_preview_close');
   const selectLabel = t('tg_preview_select');
+  const onlineDaysForDoctor = doctor ? doctorOnlineDaysMap?.[doctor.id] : null;
+  const modalWeekDays = useMemo(() => {
+    const baseDays = doctor?.workingHours?.weekDays || [];
+    if (!onlineDaysForDoctor) return baseDays;
+    return baseDays.filter((day) => Number(onlineDaysForDoctor?.[day]) === 1);
+  }, [doctor, onlineDaysForDoctor]);
 
   useEffect(() => {
     if (!open || !doctor) return;
-    const available = doctor.workingHours?.weekDays || [];
+    const available = modalWeekDays;
     const first = weekDaysOrder.find((d) => available.includes(d)) || null;
     setSelectedDay(first);
-  }, [open, doctor]);
+  }, [open, doctor, modalWeekDays]);
 
   if (!src || !doctor) return null;
 
@@ -475,7 +583,7 @@ const ImagePreviewModal = ({ open, onClose, src, name, doctor, onSelect }) => {
             <Typography variant="caption" color="#475569" sx={{ mt: 2, letterSpacing: 0.5 }}>
               {t('tg_dash_week_schedule')}
             </Typography>
-            {renderWeekDayButtons(doctor.workingHours?.weekDays, selectedDay, setSelectedDay, t)}
+            {renderWeekDayButtons(modalWeekDays, selectedDay, setSelectedDay, t)}
             {selectedDay && (
               <Typography variant="body2" color="#0f172a" sx={{ mt: 1, fontWeight: 600 }}>
                 {getDayHoursText(doctor.workingHours, selectedDay, t)}
@@ -653,14 +761,17 @@ export default function TelegramDashboard() {
     const saved = sessionStorage.getItem("tg_dashboard_sub_tab");
     return saved ? parseInt(saved, 10) : 0;
   });
-  const [doctorViewMode, setDoctorViewMode] = useState("grid"); // 'list' | 'grid' — default: card (grid)
+  const [doctorViewMode, setDoctorViewMode] = useState("grid"); // 'list' | 'grid' вЂ” default: card (grid)
 
-  const [doctors, setDoctors] = useState([]);
-  const [servicesList, setServicesList] = useState([]);
-  const [topCategories, setTopCategories] = useState([]);
+  const [doctors, setDoctors] = useState(() => readCachedList("doctors") || []);
+  const [servicesList, setServicesList] = useState(() => readCachedList("services") || []);
+  const [topCategories, setTopCategories] = useState(() => readCachedList("topCategories") || []);
+  const [categories, setCategories] = useState(() => readCachedList("categories") || []);
+  const [doctorOnlineDaysMap, setDoctorOnlineDaysMap] = useState({});
   const [selectedTopCategoryId, setSelectedTopCategoryId] = useState(null);
-  const [loadingDoctors, setLoadingDoctors] = useState(false);
-  const [loadingServices, setLoadingServices] = useState(false);
+  const [selectedServiceCategoryId, setSelectedServiceCategoryId] = useState(null);
+  const [loadingDoctors, setLoadingDoctors] = useState(() => (readCachedList("doctors") || []).length === 0);
+  const [loadingServices, setLoadingServices] = useState(() => (readCachedList("services") || []).length === 0);
 
   // Persist Tab State
   useEffect(() => {
@@ -675,6 +786,44 @@ export default function TelegramDashboard() {
   const [localSearch, setLocalSearch] = useState("");
   const handleTopCategoryToggle = useCallback((id) => {
     setSelectedTopCategoryId((prev) => (prev && String(prev) === String(id) ? null : id));
+    setSelectedServiceCategoryId(null);
+  }, []);
+  const handleServiceCategoryToggle = useCallback((id) => {
+    setSelectedServiceCategoryId((prev) => (prev && String(prev) === String(id) ? null : id));
+  }, []);
+
+  // Fetch doctor online weekdays map (DoctorOnlineWorkingDay)
+  useEffect(() => {
+    (async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const res = await api.post("/api/doctor-online-days/getAll", {}, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.data?.resultCode === 0 && Array.isArray(res.data?.data)) {
+          const map = {};
+          res.data.data.forEach((row) => {
+            const userId = row?.userId;
+            if (!userId) return;
+            map[userId] = {
+              monday: Number(row?.monday) === 1 ? 1 : 0,
+              tuesday: Number(row?.tuesday) === 1 ? 1 : 0,
+              wednesday: Number(row?.wednesday) === 1 ? 1 : 0,
+              thursday: Number(row?.thursday) === 1 ? 1 : 0,
+              friday: Number(row?.friday) === 1 ? 1 : 0,
+              saturday: Number(row?.saturday) === 1 ? 1 : 0,
+              sunday: Number(row?.sunday) === 1 ? 1 : 0,
+            };
+          });
+          setDoctorOnlineDaysMap(map);
+        } else {
+          setDoctorOnlineDaysMap({});
+        }
+      } catch (err) {
+        console.error("Error fetching doctor online weekdays", err);
+        setDoctorOnlineDaysMap({});
+      }
+    })();
   }, []);
 
   // Bookings
@@ -712,6 +861,13 @@ export default function TelegramDashboard() {
 
   // Fetch Doctors
   useEffect(() => {
+    const cachedDoctors = readCachedList("doctors");
+    if (Array.isArray(cachedDoctors) && cachedDoctors.length) {
+      setDoctors(cachedDoctors);
+      setLoadingDoctors(false);
+      return;
+    }
+
     (async () => {
       setLoadingDoctors(true);
       try {
@@ -735,6 +891,7 @@ export default function TelegramDashboard() {
             photo: d.photo || "",
           }));
           setDoctors(normalized);
+          writeCachedList("doctors", normalized);
         }
       } catch (e) {
         console.error("Error fetching doctors", e);
@@ -747,6 +904,13 @@ export default function TelegramDashboard() {
   // Fetch Services
   useEffect(() => {
     if (serviceSubTab === 1 && servicesList.length === 0) {
+      const cachedServices = readCachedList("services");
+      if (Array.isArray(cachedServices) && cachedServices.length) {
+        setServicesList(cachedServices);
+        setLoadingServices(false);
+        return;
+      }
+
       (async () => {
         setLoadingServices(true);
         try {
@@ -757,6 +921,7 @@ export default function TelegramDashboard() {
           if (res.data.resultCode === 0) {
             const filtered = res.data.data.filter(s => s.show === 1);
             setServicesList(filtered);
+            writeCachedList("services", filtered);
           }
         } catch (e) {
           console.error("Error fetching services", e);
@@ -769,6 +934,12 @@ export default function TelegramDashboard() {
 
   // Fetch top categories for service tabs
   useEffect(() => {
+    const cachedTopCategories = readCachedList("topCategories");
+    if (Array.isArray(cachedTopCategories) && cachedTopCategories.length) {
+      setTopCategories(cachedTopCategories);
+      return;
+    }
+
     (async () => {
       try {
         const token = localStorage.getItem("token");
@@ -778,9 +949,35 @@ export default function TelegramDashboard() {
         if (res.data.resultCode === 0) {
           const filteredTop = res.data.data?.filter((cat) => cat.show === 1) || [];
           setTopCategories(filteredTop);
+          writeCachedList("topCategories", filteredTop);
         }
       } catch (err) {
         console.error("Error fetching top categories", err);
+      }
+    })();
+  }, []);
+
+  // Fetch pod categories for service tabs
+  useEffect(() => {
+    const cachedCategories = readCachedList("categories");
+    if (Array.isArray(cachedCategories) && cachedCategories.length) {
+      setCategories(cachedCategories);
+      return;
+    }
+
+    (async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const res = await api.post("/api/cat/all", {}, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.data.resultCode === 0) {
+          const allCategories = Array.isArray(res.data?.data) ? res.data.data : [];
+          setCategories(allCategories);
+          writeCachedList("categories", allCategories);
+        }
+      } catch (err) {
+        console.error("Error fetching categories", err);
       }
     })();
   }, []);
@@ -840,10 +1037,56 @@ export default function TelegramDashboard() {
     return [...list].sort((a, b) => (a.fullname || "").localeCompare(b.fullname || "", undefined, { sensitivity: "base" }));
   }, [doctors, localSearch]);
 
+  const serviceCategoryTabs = useMemo(() => {
+    const categoryNameById = new Map(
+      categories.map((cat) => [String(cat.id), lang === "ru" ? (cat.nameRu || cat.nameUz) : (cat.nameUz || cat.nameRu)])
+    );
+
+    const list = servicesList.filter((svc) => {
+      const topId = String(svc.topCategoryId || "");
+      if (!ALLOWED_TOP_CATEGORY_IDS.has(topId)) return false;
+      if (!selectedTopCategoryId) return true;
+      return topId === String(selectedTopCategoryId);
+    });
+
+    const byCategory = new Map();
+    list.forEach((svc) => {
+      const categoryId = svc?.categoryId;
+      if (categoryId === null || categoryId === undefined || categoryId === "") return;
+      const key = String(categoryId);
+      if (byCategory.has(key)) return;
+      const labelFromCategory = categoryNameById.get(key);
+      const labelFallback = lang === "ru"
+        ? svc.categoryNameRu || svc.categoryNameUz
+        : svc.categoryNameUz || svc.categoryNameRu;
+      byCategory.set(key, {
+        id: key,
+        label: labelFromCategory || labelFallback || key,
+      });
+    });
+
+    return Array.from(byCategory.values()).sort((a, b) =>
+      String(a.label || "").localeCompare(String(b.label || ""), lang === "ru" ? "ru" : "uz", { sensitivity: "base" })
+    );
+  }, [categories, servicesList, lang, selectedTopCategoryId]);
+
+  useEffect(() => {
+    if (!selectedServiceCategoryId) return;
+    const exists = serviceCategoryTabs.some((cat) => String(cat.id) === String(selectedServiceCategoryId));
+    if (!exists) {
+      setSelectedServiceCategoryId(null);
+    }
+  }, [serviceCategoryTabs, selectedServiceCategoryId]);
+
   const filteredServices = useMemo(() => {
-    let list = servicesList;
+    let list = servicesList.filter((svc) => ALLOWED_TOP_CATEGORY_IDS.has(String(svc.topCategoryId || "")));
+
     if (selectedTopCategoryId) {
       list = list.filter((svc) => String(svc.topCategoryId) === String(selectedTopCategoryId));
+    }
+
+    if (selectedServiceCategoryId) {
+      list = list.filter((svc) => String(svc.categoryId) === String(selectedServiceCategoryId));
     }
 
     if (!localSearch) {
@@ -854,7 +1097,7 @@ export default function TelegramDashboard() {
       const name = lang === "ru" ? svc.nameRu : svc.nameUz;
       return smartMatch(name, localSearch);
     });
-  }, [servicesList, localSearch, lang, selectedTopCategoryId]);
+  }, [servicesList, localSearch, lang, selectedTopCategoryId, selectedServiceCategoryId]);
 
   const renderBookingCard = (b) => {
     const paid = b.statusPayment === 1;
@@ -888,16 +1131,16 @@ export default function TelegramDashboard() {
         </Stack>
         <Box mb={1}>
           <Box sx={{ display: "flex", alignItems: "center", fontSize: "0.85rem", color: "#64748b", gap: "5px" }}>
-            <CalendarMonthRoundedIcon sx={{ fontSize: 16 }} /><span>{date}</span><span style={{ opacity: 0.6 }}>•</span>
-            <AccessTimeRoundedIcon sx={{ fontSize: 16 }} /><span>{time}</span><span style={{ opacity: 0.6 }}>•</span>
+            <CalendarMonthRoundedIcon sx={{ fontSize: 16 }} /><span>{date}</span><span style={{ opacity: 0.6 }}>|</span>
+            <AccessTimeRoundedIcon sx={{ fontSize: 16 }} /><span>{time}</span><span style={{ opacity: 0.6 }}>|</span>
             <MonetizationOnRoundedIcon sx={{ fontSize: 16 }} /><span>{priceText?.toLocaleString("uz-UZ")}</span>
           </Box>
         </Box>
         {(topCat || lowCat) && (
-          <Box sx={{ fontSize: "0.9rem", fontWeight: 600, color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", mb: 1, textAlign: "center", width: "100%", display: "block" }}>{topCat}{topCat && lowCat && (<span style={{ margin: "0 6px", color: "#94a3b8" }}>→</span>)}{lowCat}</Box>
+          <Box sx={{ fontSize: "0.9rem", fontWeight: 600, color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", mb: 1, textAlign: "center", width: "100%", display: "block" }}>{topCat}{topCat && lowCat && (<span style={{ margin: "0 6px", color: "#94a3b8" }}>в†’</span>)}{lowCat}</Box>
         )}
         {!paid && (
-          <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); navigate("/telegram/booking/accept", { state: { booking: b } }); }} sx={{ borderRadius: 2, py: 0.8, fontWeight: 700, fontSize: "0.8rem" }}>{t('tg_dash_pay')} • {priceText}</Button>
+          <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); navigate("/telegram/booking/accept", { state: { booking: b } }); }} sx={{ borderRadius: 2, py: 0.8, fontWeight: 700, fontSize: "0.8rem" }}>{t('tg_dash_pay')} - {priceText}</Button>
         )}
         {paid && (
           <Button fullWidth variant="contained" size="large" onClick={(e) => { e.stopPropagation(); window.open("https://yandex.uz/maps/org/234831067465/?ll=69.334067%2C41.293999&z=16", "_blank"); }} startIcon={<LocationOnRoundedIcon />} sx={{ borderRadius: 2, py: 1, fontWeight: 700, fontSize: "0.9rem", background: "linear-gradient(120deg,#0d6efd,#2563eb)", boxShadow: "0 10px 25px rgba(37,99,235,0.35)", textTransform: "none" }}>{t('tg_dash_loc')}</Button>
@@ -909,8 +1152,58 @@ export default function TelegramDashboard() {
   return (
     <Page>
       <Header>
-        <Typography fontSize="1.9rem" fontWeight={900} color="#4f46e5">{t('tg_dash_title')}</Typography>
-        <TelegramLanguageToggle />
+        <Typography
+          fontSize={{ xs: "1.5rem", sm: "1.9rem" }}
+          fontWeight={900}
+          color="#4f46e5"
+          noWrap
+          sx={{ lineHeight: 1.1, minWidth: 0 }}
+        >
+          Hadicha Medical
+        </Typography>
+
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <Box
+            sx={{
+              height: 40,
+              px: 1,
+              borderRadius: "12px",
+              backgroundColor: "#ffffff",
+              border: "1px solid rgba(148,163,184,0.25)",
+              boxShadow: "0 10px 22px rgba(0,0,0,0.08)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+            }}
+          >
+            <Box
+              component="img"
+              src="/logo_main.png"
+              alt="Hadicha Medical"
+              sx={{
+                width: 28,
+                height: 28,
+                objectFit: "contain",
+              }}
+            />
+          </Box>
+
+          <TelegramLanguageToggle
+            sx={{
+              height: 40,
+              minWidth: 54,
+              px: 1.2,
+              py: 0.6,
+              borderRadius: "12px",
+              border: "1px solid rgba(148,163,184,0.25)",
+              boxShadow: "0 10px 22px rgba(0,0,0,0.08)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          />
+        </Stack>
       </Header>
 
       {/* Main Tabs (Top Level) */}
@@ -1118,6 +1411,11 @@ export default function TelegramDashboard() {
                 selectedId={selectedTopCategoryId}
                 onToggle={handleTopCategoryToggle}
               />
+              <ServiceCategoryTabs
+                categories={serviceCategoryTabs}
+                selectedId={selectedServiceCategoryId}
+                onToggle={handleServiceCategoryToggle}
+              />
               <Box>
                 {loadingServices ? (
                   <Box py={4} textAlign="center"><CircularProgress /></Box>
@@ -1264,6 +1562,7 @@ export default function TelegramDashboard() {
         src={imagePreviewSrc}
         name={imagePreviewName}
         doctor={imagePreviewDoctor}
+        doctorOnlineDaysMap={doctorOnlineDaysMap}
         onSelect={() => navigate("/telegram/booking", { state: { doctor: imagePreviewDoctor } })}
       />
     </Page>
