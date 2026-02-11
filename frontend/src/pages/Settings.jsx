@@ -22,7 +22,6 @@ import {
     Save as SaveIcon
 } from '@mui/icons-material';
 import { setFavicon } from '../utils/favicon';
-import { useTheme as useMuiTheme } from '@mui/material';
 import { companyDetailsAPI } from '../api/companyDetails';
 import { toast } from 'react-toastify';
 
@@ -56,6 +55,7 @@ export default function Settings() {
         phone2: '',
         mfo: '',
         bankName: '',
+        bankCardNumber: '',
         accountNumber: '',
         oked: '',
         address: ''
@@ -87,7 +87,12 @@ export default function Settings() {
             if (response.data && response.data.resultCode === 0) {
                 // If data is null/empty, we keep the default empty state
                 if (response.data.data) {
-                    setCompanyDetails(response.data.data);
+                    const cardDigits = (response.data.data.bankCardNumber || '').replace(/\D/g, '').slice(0, 16);
+                    const formattedCardNumber = cardDigits.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+                    setCompanyDetails({
+                        ...response.data.data,
+                        bankCardNumber: formattedCardNumber
+                    });
                 }
             }
         } catch (error) {
@@ -108,6 +113,15 @@ export default function Settings() {
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
+        if (name === 'bankCardNumber') {
+            const digitsOnly = value.replace(/\D/g, '').slice(0, 16);
+            const formatted = digitsOnly.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+            setCompanyDetails(prev => ({
+                ...prev,
+                bankCardNumber: formatted
+            }));
+            return;
+        }
         setCompanyDetails(prev => ({
             ...prev,
             [name]: value
@@ -122,7 +136,12 @@ export default function Settings() {
                 toast.success('Ma\'lumotlar muvaffaqiyatli saqlandi');
                 setIsEditing(false);
                 if (response.data.data) {
-                    setCompanyDetails(response.data.data);
+                    const cardDigits = (response.data.data.bankCardNumber || '').replace(/\D/g, '').slice(0, 16);
+                    const formattedCardNumber = cardDigits.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+                    setCompanyDetails({
+                        ...response.data.data,
+                        bankCardNumber: formattedCardNumber
+                    });
                 }
             } else {
                 toast.error('Saqlashda xatolik yuz berdi');
@@ -213,12 +232,13 @@ export default function Settings() {
                                     startIcon={loading ? <CircularProgress size={20} color="inherit" /> : (isEditing ? <SaveIcon /> : <EditIcon />)}
                                     disabled={loading}
                                     sx={{
+                                        textTransform: 'none',
                                         background: isEditing
                                             ? 'linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%)'
                                             : `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                                     }}
                                 >
-                                    {isEditing ? (t('save') || 'Saqlash') : (t('edit') || 'Tahrirlash')}
+                                    {isEditing ? (t('save') || 'Сақлаш') : (t('edit') || 'Таҳрирлаш')}
                                 </Button>
                             </Box>
 
@@ -363,7 +383,7 @@ export default function Settings() {
                                         }}
                                     />
                                 </Grid>
-                                <Grid item xs={12}>
+                                <Grid item xs={12} sm={6}>
                                     <TextField
                                         fullWidth
                                         label={t('bank_name') || "Bank nomi"}
@@ -372,6 +392,31 @@ export default function Settings() {
                                         onChange={handleInputChange}
                                         disabled={!isEditing}
                                         variant="outlined"
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': {
+                                                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.8)',
+                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                    borderColor: theme.colors.primary,
+                                                },
+                                            }
+                                        }}
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        label={t('bank_card_number') || "Банк карта рақам"}
+                                        name="bankCardNumber"
+                                        value={companyDetails.bankCardNumber || ''}
+                                        onChange={handleInputChange}
+                                        disabled={!isEditing}
+                                        variant="outlined"
+                                        placeholder="1234 5678 9012 3456"
+                                        inputProps={{
+                                            inputMode: 'numeric',
+                                            pattern: '[0-9 ]*',
+                                            maxLength: 19
+                                        }}
                                         sx={{
                                             '& .MuiOutlinedInput-root': {
                                                 backgroundColor: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.8)',

@@ -75,6 +75,12 @@ public class Booking extends AbstractAuditingEntity {
     @Column(name = "price_electron", nullable = false)
     private Integer priceElectron = 0;
 
+    @Column(name = "price_click", nullable = false)
+    private Integer priceClick = 0;
+
+    @Column(name = "click_check_file", length = 255)
+    private String clickCheckFile = "";
+
     @Column(name = "start_time", columnDefinition = "TIMESTAMP(0) WITHOUT TIME ZONE")
     private LocalDateTime startTime;
 
@@ -180,6 +186,22 @@ public class Booking extends AbstractAuditingEntity {
 
     public void setPriceElectron(Integer priceElectron) {
         this.priceElectron = priceElectron;
+    }
+
+    public Integer getPriceClick() {
+        return priceClick;
+    }
+
+    public void setPriceClick(Integer priceClick) {
+        this.priceClick = priceClick;
+    }
+
+    public String getClickCheckFile() {
+        return clickCheckFile;
+    }
+
+    public void setClickCheckFile(String clickCheckFile) {
+        this.clickCheckFile = clickCheckFile;
     }
 
     public String getPaymmentType() {

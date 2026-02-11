@@ -26,12 +26,14 @@ import uz.education.repository.LowCategoryRepository;
 import uz.education.repository.TransactionRepository;
 import uz.education.entity.Transaction;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Date;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.DayOfWeek;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -42,6 +44,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.security.MessageDigest;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,6 +57,8 @@ import jakarta.persistence.PersistenceContext;
 
 @Service
 public class BookingService {
+    private static final long MAX_CHECK_FILE_SIZE = 5L * 1024L * 1024L;
+    private static final String CHECK_UPLOAD_DIR = "src/main/resources/static/check";
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -331,22 +339,18 @@ public class BookingService {
                         }
                     }
 
-                    // Filter by appointment date (startTime) instead of created date (insTime)
-                    // Requested by user: check for start_time not instime
+                    // Filter by created time (insTime) with custom day window:
+                    // from dateFrom 03:00 inclusive to (dateTo + 1 day) 03:00 exclusive
                     if (dateFrom != null && dateTo != null) {
-                        if (booking.getStartTime() != null) {
-                            // Convert LocalDateTime to LocalDate
-                            LocalDate appointmentDate = booking.getStartTime().toLocalDate();
-
-                            // Include dates that are on or after dateFrom AND on or before dateTo
-                            // isBefore returns true if appointmentDate < dateFrom
-                            // isAfter returns true if appointmentDate > dateTo
-                            // So we want to keep bookings where: dateFrom <= appointmentDate <= dateTo
-                            if (appointmentDate.isBefore(dateFrom) || appointmentDate.isAfter(dateTo)) {
-                                return false;
-                            }
-                        } else {
-                            // If booking has no start time, exclude it from date range filter
+                        if (booking.getInsTime() == null) {
+                            return false;
+                        }
+                        LocalDateTime createdAt = booking.getInsTime().toInstant()
+                                .atZone(ZoneId.systemDefault())
+                                .toLocalDateTime();
+                        LocalDateTime startBoundary = dateFrom.atTime(3, 0);
+                        LocalDateTime endBoundaryExclusive = dateTo.plusDays(1).atTime(3, 0);
+                        if (createdAt.isBefore(startBoundary) || !createdAt.isBefore(endBoundaryExclusive)) {
                             return false;
                         }
                     }
@@ -906,6 +910,7 @@ public class BookingService {
             booking.setPaymmentType("payme");
             // Telegram bookings are always electronic (Payme)
             booking.setPriceElectron(booking.getPrice());
+            booking.setPriceClick(0);
         }
 
         // price_electron=0 -> status_payment=1 (to'langan), price_electron>0 (Payme qo'shilgan) -> status_payment=0 (to'lanmadi)
@@ -1454,6 +1459,8 @@ public class BookingService {
         bookingData.put("priceCash", booking.getPriceCash());
         bookingData.put("priceCard", booking.getPriceCard());
         bookingData.put("priceElectron", booking.getPriceElectron());
+        bookingData.put("priceClick", booking.getPriceClick());
+        bookingData.put("clickCheckFile", booking.getClickCheckFile());
         bookingData.put("startTime", booking.getStartTime());
         bookingData.put("bookingTime", booking.getBookingTime());
         bookingData.put("finishedTime", booking.getFinishedTime());
@@ -1835,6 +1842,12 @@ public class BookingService {
             existingBooking.setPriceElectron(
                     bookingDetails.getPriceElectron() != null ? bookingDetails.getPriceElectron()
                             : existingBooking.getPriceElectron());
+            existingBooking.setPriceClick(
+                    bookingDetails.getPriceClick() != null ? bookingDetails.getPriceClick()
+                            : existingBooking.getPriceClick());
+            existingBooking.setClickCheckFile(
+                    bookingDetails.getClickCheckFile() != null ? bookingDetails.getClickCheckFile()
+                            : existingBooking.getClickCheckFile());
             if (preservePaidTelegramStatus || existingWasPaid) {
                 existingBooking.setStatusPayment(1);
             } else {
@@ -1912,6 +1925,10 @@ public class BookingService {
                 bookingDetails.getPriceCard() != null ? bookingDetails.getPriceCard() : existingBooking.getPriceCard());
         newBooking.setPriceElectron(bookingDetails.getPriceElectron() != null ? bookingDetails.getPriceElectron()
                 : existingBooking.getPriceElectron());
+        newBooking.setPriceClick(bookingDetails.getPriceClick() != null ? bookingDetails.getPriceClick()
+                : existingBooking.getPriceClick());
+        newBooking.setClickCheckFile(bookingDetails.getClickCheckFile() != null ? bookingDetails.getClickCheckFile()
+                : existingBooking.getClickCheckFile());
         // 3. Handle Service Items
         List<BookingServiceItem> newServiceItemsCloned = new ArrayList<>();
         int calculatedTotal = 0;
@@ -1958,7 +1975,8 @@ public class BookingService {
             int oldCash = safeInt(existingBooking.getPriceCash());
             int oldCard = safeInt(existingBooking.getPriceCard());
             int oldElectron = safeInt(existingBooking.getPriceElectron());
-            int oldPaidTotal = oldCash + oldCard + oldElectron;
+            int oldClick = safeInt(existingBooking.getPriceClick());
+            int oldPaidTotal = oldCash + oldCard + oldElectron + oldClick;
             if (oldPaidTotal == 0) {
                 oldPaidTotal = safeInt(existingBooking.getPrice());
                 String oldPaymentType = normalizePaymentType(existingBooking.getPaymentType(),
@@ -1971,16 +1989,24 @@ public class BookingService {
                     oldElectron = oldPaidTotal;
                     oldCash = 0;
                     oldCard = 0;
+                    oldClick = 0;
+                } else if ("click".equals(oldPaymentType)) {
+                    oldClick = oldPaidTotal;
+                    oldCash = 0;
+                    oldCard = 0;
+                    oldElectron = 0;
                 } else {
                     oldCash = oldPaidTotal;
                     oldCard = 0;
                     oldElectron = 0;
+                    oldClick = 0;
                 }
             }
 
             newBooking.setPriceCash(oldCash);
             newBooking.setPriceCard(oldCard);
             newBooking.setPriceElectron(oldElectron);
+            newBooking.setPriceClick(oldClick);
 
             int newTotal = safeInt(newBooking.getPrice());
             int debtAmount = newTotal - oldPaidTotal;
@@ -1991,6 +2017,8 @@ public class BookingService {
                 if ("mixed".equals(selectedPaymentType)) {
                     if (safeInt(bookingDetails.getPriceElectron()) > 0) {
                         selectedPaymentType = "payme";
+                    } else if (safeInt(bookingDetails.getPriceClick()) > 0) {
+                        selectedPaymentType = "click";
                     } else if (safeInt(bookingDetails.getPriceCard()) > 0) {
                         selectedPaymentType = "card";
                     } else {
@@ -2000,6 +2028,8 @@ public class BookingService {
 
                 if ("payme".equals(selectedPaymentType) || "electronic".equals(selectedPaymentType)) {
                     newBooking.setPriceElectron(safeInt(newBooking.getPriceElectron()) + debtAmount);
+                } else if ("click".equals(selectedPaymentType)) {
+                    newBooking.setPriceClick(safeInt(newBooking.getPriceClick()) + debtAmount);
                 } else if ("card".equals(selectedPaymentType)) {
                     newBooking.setPriceCard(safeInt(newBooking.getPriceCard()) + debtAmount);
                 } else {
@@ -3864,6 +3894,15 @@ public class BookingService {
                     booking.setPriceElectron(total);
                     booking.setPriceCash(0);
                     booking.setPriceCard(0);
+                    booking.setPriceClick(0);
+                    updated = true;
+                }
+            } else if ("click".equalsIgnoreCase(paymentType)) {
+                if (booking.getPriceClick() == null || booking.getPriceClick() == 0) {
+                    booking.setPriceClick(total);
+                    booking.setPriceCash(0);
+                    booking.setPriceCard(0);
+                    booking.setPriceElectron(0);
                     updated = true;
                 }
             } else if ("card".equalsIgnoreCase(paymentType)) {
@@ -3871,6 +3910,7 @@ public class BookingService {
                     booking.setPriceCard(total);
                     booking.setPriceCash(0);
                     booking.setPriceElectron(0);
+                    booking.setPriceClick(0);
                     updated = true;
                 }
             } else if ("cash".equalsIgnoreCase(paymentType)) {
@@ -3878,6 +3918,7 @@ public class BookingService {
                     booking.setPriceCash(total);
                     booking.setPriceCard(0);
                     booking.setPriceElectron(0);
+                    booking.setPriceClick(0);
                     updated = true;
                 }
             }
@@ -3888,6 +3929,52 @@ public class BookingService {
             }
         }
         return "Fixed " + count + " bookings for date: " + today;
+    }
+
+    public String uploadClickCheckFile(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new RuntimeException("Fayl yuborilmadi");
+        }
+        if (file.getSize() > MAX_CHECK_FILE_SIZE) {
+            throw new RuntimeException("Fayl hajmi 5MB dan oshmasligi kerak");
+        }
+
+        String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "";
+        String lower = originalName.toLowerCase();
+        String extension;
+        if (lower.endsWith(".jpg")) {
+            extension = ".jpg";
+        } else if (lower.endsWith(".jpeg")) {
+            extension = ".jpeg";
+        } else if (lower.endsWith(".png")) {
+            extension = ".png";
+        } else {
+            throw new RuntimeException("Faqat .jpg, .jpeg, .png fayllarga ruxsat beriladi");
+        }
+
+        try {
+            byte[] bytes = file.getBytes();
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            byte[] hash = md.digest(bytes);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hash) {
+                sb.append(String.format("%02x", b));
+            }
+            String fileName = sb.toString() + extension;
+
+            Path uploadPath = Paths.get(CHECK_UPLOAD_DIR);
+            if (!Files.exists(uploadPath)) {
+                Files.createDirectories(uploadPath);
+            }
+
+            Path filePath = uploadPath.resolve(fileName);
+            if (!Files.exists(filePath)) {
+                file.transferTo(filePath);
+            }
+            return fileName;
+        } catch (Exception e) {
+            throw new RuntimeException("Faylni saqlashda xatolik: " + e.getMessage());
+        }
     }
 
     private void updatePatientInfo(Booking booking) {

@@ -32,12 +32,26 @@ public class CompanyDetailsService {
             existing.setPhone2(details.getPhone2());
             existing.setMfo(details.getMfo());
             existing.setBankName(details.getBankName());
+            String bankCardDigits = details.getBankCardNumber() == null
+                    ? null
+                    : details.getBankCardNumber().replaceAll("\\D", "");
+            if (bankCardDigits != null && bankCardDigits.length() > 16) {
+                bankCardDigits = bankCardDigits.substring(0, 16);
+            }
+            existing.setBankCardNumber(bankCardDigits);
             existing.setAccountNumber(details.getAccountNumber());
             existing.setOked(details.getOked());
             existing.setAddress(details.getAddress());
             repository.save(existing);
             return ApiResponse.success(existing, "Ma'lumotlar muvaffaqiyatli yangilandi");
         } else {
+            String bankCardDigits = details.getBankCardNumber() == null
+                    ? null
+                    : details.getBankCardNumber().replaceAll("\\D", "");
+            if (bankCardDigits != null && bankCardDigits.length() > 16) {
+                bankCardDigits = bankCardDigits.substring(0, 16);
+            }
+            details.setBankCardNumber(bankCardDigits);
             repository.save(details);
             return ApiResponse.success(details, "Ma'lumotlar muvaffaqiyatli saqlandi");
         }

@@ -15,6 +15,10 @@ public class WebConfig implements WebMvcConfigurer {
         String photosPath = Paths.get("src/main/resources/static/photos").toAbsolutePath().toString();
         registry.addResourceHandler("/photos/**")
                 .addResourceLocations("file:" + photosPath + "/");
+
+        String checkPath = Paths.get("src/main/resources/static/check").toAbsolutePath().toString();
+        registry.addResourceHandler("/check/**")
+                .addResourceLocations("file:" + checkPath + "/");
     }
 }
 

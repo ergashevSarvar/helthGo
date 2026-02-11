@@ -23,6 +23,7 @@ public class CompanyDetails {
     private String phone2;
     private String mfo;
     private String bankName;
+    private String bankCardNumber;
     private String accountNumber; // P/C
     private String oked;
     private String address;

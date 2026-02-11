@@ -104,6 +104,16 @@ const safeDateToISOString = (dateValue, format = 'full') => {
     return `${year}-${month}-${day}T${hour}:${minute}`;
 };
 
+const isInCustomInsTimeRange = (insTime, dateFrom, dateTo) => {
+    if (!insTime || !dateFrom || !dateTo) return false;
+    const createdAt = new Date(insTime);
+    if (Number.isNaN(createdAt.getTime())) return false;
+    const startBoundary = new Date(`${dateFrom}T03:00:00`);
+    const endBoundaryExclusive = new Date(`${dateTo}T03:00:00`);
+    endBoundaryExclusive.setDate(endBoundaryExclusive.getDate() + 1);
+    return createdAt >= startBoundary && createdAt < endBoundaryExclusive;
+};
+
 // Custom Pagination Component for a more modern look
 const CustomPagination = () => {
     const apiRef = useGridApiContext();
@@ -260,7 +270,7 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
         setOpen(false);
     };
 
-    const total = (params.row.priceCash || 0) + (params.row.priceCard || 0) + (params.row.priceElectron || 0);
+    const total = (params.row.priceCash || 0) + (params.row.priceCard || 0) + (params.row.priceElectron || 0) + (params.row.priceClick || 0);
 
     // Dynamic Price Display based on Filter
     const paymentFilter = (filters.paymentType || '').toLowerCase();
@@ -272,6 +282,8 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
         displayPrice = params.row.priceCard || 0;
     } else if (paymentFilter === 'payme' || paymentFilter === 'electronic') {
         displayPrice = params.row.priceElectron || 0;
+    } else if (paymentFilter === 'click') {
+        displayPrice = params.row.priceClick || 0;
     } else {
         displayPrice = total > 0 ? total : (params.value || 0);
     }
@@ -315,6 +327,10 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
                 <span>{t('filter_electronic') || 'Elektron'}:</span>
                 <b>{(params.row.priceElectron || 0).toLocaleString()}</b>
             </Typography>
+            <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                <span>{t('filter_click') || 'Click'}:</span>
+                <b>{(params.row.priceClick || 0).toLocaleString()}</b>
+            </Typography>
             <Divider sx={{ my: 0.5, borderColor: 'rgba(255,255,255,0.2)' }} />
             <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
                 <span>{t('check_total') || 'Jami'}:</span>
@@ -329,9 +345,9 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
                 ) : (
                     <Chip
                         label={
-                            paymeStatus === 'PAID' ? (i18n.language === 'ru' ? "Оплачено" : "To'langan") :
-                                paymeStatus === 'NOT_PAID' ? (i18n.language === 'ru' ? "Не оплачено" : "To'lanmagan") :
-                                    paymeStatus === 'NOT_APPLICABLE' ? (i18n.language === 'ru' ? "Не начислено" : "Hisoblanmagan") :
+                            paymeStatus === 'PAID' ? (i18n.language === 'ru' ? "Р С›Р С—Р В»Р В°РЎвЂЎР ВµР Р…Р С•" : "To'langan") :
+                                paymeStatus === 'NOT_PAID' ? (i18n.language === 'ru' ? "Р СњР Вµ Р С•Р С—Р В»Р В°РЎвЂЎР ВµР Р…Р С•" : "To'lanmagan") :
+                                    paymeStatus === 'NOT_APPLICABLE' ? (i18n.language === 'ru' ? "Р СњР Вµ Р Р…Р В°РЎвЂЎР С‘РЎРѓР В»Р ВµР Р…Р С•" : "Hisoblanmagan") :
                                         paymeStatus === 'ERROR' ? "Error" : "-"
                         }
                         size="small"
@@ -698,7 +714,7 @@ export default function Bookings() {
         }];
     }, [checkBooking]);
 
-    /** TOP_CATEGORY_ID=2 — Laboratoriya. Agar barcha xizmatlar Lab bo'lsa, bitta checkda ketma-ket ko'rsatamiz. */
+    /** TOP_CATEGORY_ID=2 РІР‚вЂќ Laboratoriya. Agar barcha xizmatlar Lab bo'lsa, bitta checkda ketma-ket ko'rsatamiz. */
     const TOP_CATEGORY_LAB = 2;
     const isLabOnlyCheck = useMemo(() => {
         const items = checkBooking?.serviceItems;
@@ -758,7 +774,9 @@ export default function Bookings() {
         priceCash: 0,
         priceCard: 0,
         priceElectronic: 0,
+        priceClick: 0,
         paymentMethod: 'cash',
+        clickCheckFile: '',
         partnerId: '',
         selectedTimeSlot: '',
         startTime: '',
@@ -805,6 +823,9 @@ export default function Bookings() {
     });
 
     const [validationErrors, setValidationErrors] = useState({});
+    const [clickCheckFileObject, setClickCheckFileObject] = useState(null);
+    const [clickCheckPreviewOpen, setClickCheckPreviewOpen] = useState(false);
+    const [clickCheckObjectUrl, setClickCheckObjectUrl] = useState('');
     const [searchText, setSearchText] = useState('');
     const [paginationModel, setPaginationModel] = useState(() => {
         const savedPageSize = localStorage.getItem('bookingsPageSize');
@@ -826,6 +847,27 @@ export default function Bookings() {
     const lastWsRefreshRef = useRef(0);
     const servicePanelRef = useRef(null);
     const stompClientRef = useRef(null);
+
+    useEffect(() => {
+        if (!clickCheckFileObject) {
+            setClickCheckObjectUrl('');
+            return undefined;
+        }
+        const objectUrl = URL.createObjectURL(clickCheckFileObject);
+        setClickCheckObjectUrl(objectUrl);
+        return () => {
+            URL.revokeObjectURL(objectUrl);
+        };
+    }, [clickCheckFileObject]);
+
+    const clickCheckPreviewUrl = useMemo(() => {
+        if (clickCheckObjectUrl) return clickCheckObjectUrl;
+        if (formData.clickCheckFile) {
+            const base = (api.defaults.baseURL || '').replace(/\/+$/, '');
+            return `${base}/check/${formData.clickCheckFile}`;
+        }
+        return '';
+    }, [clickCheckObjectUrl, formData.clickCheckFile]);
 
     const scrollServicePanelToBottom = () => {
         requestAnimationFrame(() => {
@@ -1071,8 +1113,8 @@ export default function Bookings() {
             } else {
                 // For admin/superadmin, fetch all bookings with date filter
                 response = await api.post('/api/booking/getAll', {
-                    startDate: filters.dateFrom,
-                    endDate: filters.dateTo,
+                    dateFrom: filters.dateFrom,
+                    dateTo: filters.dateTo,
                     isDeleted: isDeletedOverride, // Added isDeleted filter
                 });
             }
@@ -1082,23 +1124,9 @@ export default function Bookings() {
 
                 // For doctors, also filter by date range if provided
                 if (isDoctor && filters.dateFrom && filters.dateTo) {
-                    bookingsData = bookingsData.filter(booking => {
-                        if (!booking.startTime && !booking.finishedTime) return false;
-
-                        const startDate = safeDateToISOString(booking.startTime, 'date');
-                        const finishedDate = safeDateToISOString(booking.finishedTime, 'date');
-
-                        if (startDate && finishedDate) {
-                            return (startDate >= filters.dateFrom && startDate <= filters.dateTo) ||
-                                (finishedDate >= filters.dateFrom && finishedDate <= filters.dateTo) ||
-                                (startDate <= filters.dateFrom && finishedDate >= filters.dateTo);
-                        } else if (startDate) {
-                            return startDate >= filters.dateFrom && startDate <= filters.dateTo;
-                        } else if (finishedDate) {
-                            return finishedDate >= filters.dateFrom && finishedDate <= filters.dateTo;
-                        }
-                        return false;
-                    });
+                    bookingsData = bookingsData.filter((booking) =>
+                        isInCustomInsTimeRange(booking.insTime, filters.dateFrom, filters.dateTo)
+                    );
                 }
 
                 setBookings(bookingsData);
@@ -1437,7 +1465,7 @@ export default function Bookings() {
         return `998${timestamp.toString().slice(-6)}${random.toString().padStart(3, '0')}`;
     };
 
-    /** Har bir so'z bosh harfini katta qiladi, probellar o'zgarishsiz qoladi (nodirov komil o'g'li → Nodirov Komil O'g'li) */
+    /** Har bir so'z bosh harfini katta qiladi, probellar o'zgarishsiz qoladi (nodirov komil o'g'li РІвЂ вЂ™ Nodirov Komil O'g'li) */
     const capitalizeEachWord = (text) => {
         if (!text || typeof text !== 'string') return text;
         return text.replace(/(\S)(\S*)/g, (_, first, rest) => first.toUpperCase() + rest.toLowerCase());
@@ -1474,8 +1502,8 @@ export default function Bookings() {
 
     const normalizeGenderValue = (value) => {
         const normalized = (value || '').toString().trim().toLowerCase();
-        if (['m', 'male', 'erkak', 'man', 'м', 'erkaklar'].includes(normalized)) return 'Erkak';
-        if (['f', 'female', 'ayol', 'woman', 'ж', 'ayollar'].includes(normalized)) return 'Ayol';
+        if (['m', 'male', 'erkak', 'man', 'Р С', 'erkaklar'].includes(normalized)) return 'Erkak';
+        if (['f', 'female', 'ayol', 'woman', 'Р В¶', 'ayollar'].includes(normalized)) return 'Ayol';
         return value || '';
     };
 
@@ -1531,10 +1559,10 @@ export default function Bookings() {
         let s = text.toString().toLowerCase().trim();
 
         const cyrillicToLatinMap = {
-            'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'j', 'з': 'z',
-            'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r',
-            'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'h', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'ъ': '',
-            'ы': 'i', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya', 'ў': 'o', 'қ': 'q', 'ғ': 'g', 'ҳ': 'h'
+            'Р В°': 'a', 'Р В±': 'b', 'Р Р†': 'v', 'Р С–': 'g', 'Р Т‘': 'd', 'Р Вµ': 'e', 'РЎвЂ': 'yo', 'Р В¶': 'j', 'Р В·': 'z',
+            'Р С‘': 'i', 'Р в„–': 'y', 'Р С”': 'k', 'Р В»': 'l', 'Р С': 'm', 'Р Р…': 'n', 'Р С•': 'o', 'Р С—': 'p', 'РЎР‚': 'r',
+            'РЎРѓ': 's', 'РЎвЂљ': 't', 'РЎС“': 'u', 'РЎвЂћ': 'f', 'РЎвЂ¦': 'h', 'РЎвЂ ': 'ts', 'РЎвЂЎ': 'ch', 'РЎв‚¬': 'sh', 'РЎР‰': '',
+            'РЎвЂ№': 'i', 'РЎРЉ': '', 'РЎРЊ': 'e', 'РЎР‹': 'yu', 'РЎРЏ': 'ya', 'РЎС›': 'o', 'РўвЂє': 'q', 'РўвЂњ': 'g', 'РўС–': 'h'
         };
 
         let result = '';
@@ -1546,7 +1574,7 @@ export default function Bookings() {
         result = result.replace(/x/g, 'h');
 
         // Maxsus belgilarni olib tashlaymiz (o', g' va h.k.)
-        result = result.replace(/['`‘’ʻ]/g, '');
+        result = result.replace(/['`РІР‚ВРІР‚в„ўРљВ»]/g, '');
 
         return result;
     };
@@ -1682,7 +1710,7 @@ export default function Bookings() {
         return '';
     };
 
-    /** "HH:mm" yoki "H:mm" formatidagi slotni daqiqaga (0–1439) aylantiradi */
+    /** "HH:mm" yoki "H:mm" formatidagi slotni daqiqaga (0РІР‚вЂњ1439) aylantiradi */
     const slotToMinutes = (slot) => {
         if (!slot || typeof slot !== 'string') return null;
         const parts = slot.trim().split(':');
@@ -1991,21 +2019,21 @@ export default function Bookings() {
     const canonicalizeUzbek = (text) => {
         if (!text) return '';
         let str = text.toString().toLowerCase()
-            .replace(/[’`ʻ]/g, "'")
-            .replace(/’/g, "'");
+            .replace(/[РІР‚в„ў`РљВ»]/g, "'")
+            .replace(/РІР‚в„ў/g, "'");
 
         // Common substitutions to unify scripts and phonetics
         const maps = [
             // Multi-char Latin to single char Cyrillic/Normalized
-            ["o'", 'ö'], ["g'", 'ğ'], ['sh', 'ş'], ['ch', 'ç'], ['ng', 'ñ'],
-            ['ya', 'я'], ['yo', 'ё'], ['yu', 'ю'], ['ye', 'е'],
+            ["o'", 'Р“В¶'], ["g'", 'Р”Сџ'], ['sh', 'Р•Сџ'], ['ch', 'Р“В§'], ['ng', 'Р“В±'],
+            ['ya', 'РЎРЏ'], ['yo', 'РЎвЂ'], ['yu', 'РЎР‹'], ['ye', 'Р Вµ'],
 
             // Cyrillic to Normalized Latin/Simplified
-            ['ў', 'ö'], ['ғ', 'ğ'], ['ш', 'ş'], ['ч', 'ç'], ['я', 'я'], ['ё', 'ё'], ['ю', 'ю'],
-            ['ҳ', 'h'], ['х', 'h'], ['ы', 'i'], ['е', 'e'], ['э', 'e'], ['ф', 'f'], ['ц', 'ts'],
-            ['а', 'a'], ['б', 'b'], ['д', 'd'], ['г', 'g'], ['и', 'i'], ['ж', 'j'], ['к', 'k'],
-            ['л', 'l'], ['м', 'm'], ['н', 'n'], ['о', 'o'], ['п', 'p'], ['р', 'r'], ['с', 's'],
-            ['т', 't'], ['у', 'u'], ['в', 'v'], ['й', 'y'], ['з: ', 'z'], ['қ', 'q'], ['ъ', ''], ['ь', ''],
+            ['РЎС›', 'Р“В¶'], ['РўвЂњ', 'Р”Сџ'], ['РЎв‚¬', 'Р•Сџ'], ['РЎвЂЎ', 'Р“В§'], ['РЎРЏ', 'РЎРЏ'], ['РЎвЂ', 'РЎвЂ'], ['РЎР‹', 'РЎР‹'],
+            ['РўС–', 'h'], ['РЎвЂ¦', 'h'], ['РЎвЂ№', 'i'], ['Р Вµ', 'e'], ['РЎРЊ', 'e'], ['РЎвЂћ', 'f'], ['РЎвЂ ', 'ts'],
+            ['Р В°', 'a'], ['Р В±', 'b'], ['Р Т‘', 'd'], ['Р С–', 'g'], ['Р С‘', 'i'], ['Р В¶', 'j'], ['Р С”', 'k'],
+            ['Р В»', 'l'], ['Р С', 'm'], ['Р Р…', 'n'], ['Р С•', 'o'], ['Р С—', 'p'], ['РЎР‚', 'r'], ['РЎРѓ', 's'],
+            ['РЎвЂљ', 't'], ['РЎС“', 'u'], ['Р Р†', 'v'], ['Р в„–', 'y'], ['Р В·: ', 'z'], ['РўвЂє', 'q'], ['РЎР‰', ''], ['РЎРЉ', ''],
 
             // Phonetic equivalencies
             ['x', 'h'], // Treat x and h as same
@@ -2016,7 +2044,7 @@ export default function Bookings() {
         });
 
         // Final cleanup: remove anything that's not a word character or a standard latin letter
-        return str.replace(/[^a-z0-9öğşçñяёюе]/g, '');
+        return str.replace(/[^a-z0-9Р“В¶Р”СџР•СџР“В§Р“В±РЎРЏРЎвЂРЎР‹Р Вµ]/g, '');
     };
 
     const matchesServiceSearch = (value, query) => {
@@ -2179,6 +2207,7 @@ export default function Bookings() {
             cash: paidBookings.reduce((sum, b) => sum + (b.priceCash || 0), 0),
             card: paidBookings.reduce((sum, b) => sum + (b.priceCard || 0), 0),
             electronic: paidBookings.reduce((sum, b) => sum + (b.priceElectron || 0), 0),
+            click: paidBookings.reduce((sum, b) => sum + (b.priceClick || 0), 0),
         };
     }, [filteredBookings]);
 
@@ -2271,6 +2300,9 @@ export default function Bookings() {
                 if (fType === 'payme' || fType === 'electronic') {
                     return pType === 'payme' || pType === 'electronic' || (pType === 'mixed' && (booking.priceElectron || 0) > 0);
                 }
+                if (fType === 'click') {
+                    return pType === 'click' || (pType === 'mixed' && (booking.priceClick || 0) > 0);
+                }
                 if (fType === 'mixed') {
                     return pType === 'mixed';
                 }
@@ -2292,30 +2324,11 @@ export default function Bookings() {
             }
         }
 
-        // Filter by date range (based on start_time and finished_time)
+        // Filter by date range (based on insTime with 03:00-03:00 window)
         if (filters.dateFrom && filters.dateTo) {
-            filtered = filtered.filter(booking => {
-                if (!booking.startTime && !booking.finishedTime) return false;
-
-                // Check if booking overlaps with date range
-                const startDate = safeDateToISOString(booking.startTime, 'date');
-                const finishedDate = safeDateToISOString(booking.finishedTime, 'date');
-
-                // Booking is included if:
-                // - start_time is within range, OR
-                // - finished_time is within range, OR
-                // - booking spans the entire range
-                if (startDate && finishedDate) {
-                    return (startDate >= filters.dateFrom && startDate <= filters.dateTo) ||
-                        (finishedDate >= filters.dateFrom && finishedDate <= filters.dateTo) ||
-                        (startDate <= filters.dateFrom && finishedDate >= filters.dateTo);
-                } else if (startDate) {
-                    return startDate >= filters.dateFrom && startDate <= filters.dateTo;
-                } else if (finishedDate) {
-                    return finishedDate >= filters.dateFrom && finishedDate <= filters.dateTo;
-                }
-                return false;
-            });
+            filtered = filtered.filter((booking) =>
+                isInCustomInsTimeRange(booking.insTime, filters.dateFrom, filters.dateTo)
+            );
         }
 
         // Filter by search text
@@ -2374,7 +2387,7 @@ export default function Bookings() {
         return parts.join(' ') || 'Noma\'lum';
     };
 
-    /** Check da shifokor: Familiya I.O. (masalan Юлдашева Ф.М.) */
+    /** Check da shifokor: Familiya I.O. (masalan Р В®Р В»Р Т‘Р В°РЎв‚¬Р ВµР Р†Р В° Р В¤.Р Сљ.) */
     const getDoctorShortNameForCheck = (doctorId) => {
         const doctor = doctors.find(d => d.id === doctorId);
         if (!doctor) return 'Noma\'lum';
@@ -2450,7 +2463,7 @@ export default function Bookings() {
     };
 
     const getPaymentTypeText = (paymentType, bookType) => {
-        // book_type=TG (Telegram) — avtomatik Elektron
+        // book_type=TG (Telegram) РІР‚вЂќ avtomatik Elektron
         if (bookType && String(bookType).toUpperCase() === 'TG') {
             return t('payment_method_electronic');
         }
@@ -2461,6 +2474,7 @@ export default function Bookings() {
         if (v === 'cash') return t('payment_method_cash');
         if (v === 'card') return t('payment_method_card');
         if (v === 'electronic' || v === 'payme') return t('payment_method_electronic');
+        if (v === 'click') return t('payment_method_click') || 'Click';
         if (v === 'mixed') return t('payment_method_mixed');
         return paymentType;
     };
@@ -2472,8 +2486,15 @@ export default function Bookings() {
         if (v === 'cash') return 'cash';
         if (v === 'card') return 'card';
         if (v === 'payme' || v === 'electronic') return 'electronic';
+        if (v === 'click') return 'click';
         if (v === 'mixed') return 'mixed';
         return 'cash';
+    };
+
+    const isClickAttachmentRequired = (data = formData) => {
+        if (data.paymentMethod === 'click') return true;
+        if (data.paymentMethod === 'mixed' && (Number(data.priceClick) || 0) > 0) return true;
+        return false;
     };
 
     const validateForm = () => {
@@ -2515,13 +2536,35 @@ export default function Bookings() {
         }
         // Payment validation for mixed payment
         if (formData.paymentMethod === 'mixed') {
-            if (!formData.priceCash && !formData.priceCard && !formData.priceElectronic) {
+            if (!formData.priceCash && !formData.priceCard && !formData.priceElectronic && !formData.priceClick) {
                 errors.paymentMethod = 'Aralash to\'lov uchun kamida bitta narx kiritilishi shart';
             }
         }
 
         setValidationErrors(errors);
         return Object.keys(errors).length === 0;
+    };
+
+    const handleClickCheckFileChange = (e) => {
+        const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+        if (!file) {
+            setClickCheckFileObject(null);
+            return;
+        }
+
+        const maxSize = 5 * 1024 * 1024;
+        const allowed = ['image/jpeg', 'image/jpg', 'image/png'];
+        if (!allowed.includes((file.type || '').toLowerCase())) {
+            toast.error(t('click_check_file_hint'));
+            return;
+        }
+        if (file.size > maxSize) {
+            toast.error(t('click_check_file_hint'));
+            return;
+        }
+
+        setClickCheckFileObject(file);
+        setValidationErrors(prev => ({ ...prev, clickCheckFile: undefined }));
     };
 
     const handleMenuItemClick = (itemId) => {
@@ -2568,12 +2611,15 @@ export default function Bookings() {
                 priceCash: 0,
                 priceCard: 0,
                 priceElectronic: 0,
+                priceClick: 0,
                 paymentMethod: 'cash',
+                clickCheckFile: '',
                 partnerId: '',
                 selectedTimeSlot: '',
                 startTime: '',
                 finishedTime: '',
             });
+            setClickCheckFileObject(null);
             setPatientSearchValue('');
             setAvailableTimeSlots([]);
             setDoctorCategories({
@@ -2631,19 +2677,23 @@ export default function Bookings() {
                         priceCash: bookingData.priceCash ?? 0,
                         priceCard: bookingData.priceCard ?? 0,
                         priceElectronic: bookingData.priceElectron ?? 0,
+                        priceClick: bookingData.priceClick ?? 0,
                         paymentMethod: bookingPaymentToFormMethod(bookingData.paymentType || bookingData.paymmentType),
+                        clickCheckFile: bookingData.clickCheckFile || '',
                         notes: bookingData.notes || '',
                         partnerId: bookingData.partnerId || '',
                         startTime: startTime,
                         finishedTime: finishedTime,
                     });
                     originalPaymentSnapshotRef.current = {
-                        total: Number(bookingData.priceCash || 0) + Number(bookingData.priceCard || 0) + Number(bookingData.priceElectron || 0),
+                        total: Number(bookingData.priceCash || 0) + Number(bookingData.priceCard || 0) + Number(bookingData.priceElectron || 0) + Number(bookingData.priceClick || 0),
                         cash: Number(bookingData.priceCash || 0),
                         card: Number(bookingData.priceCard || 0),
                         electronic: Number(bookingData.priceElectron || 0),
+                        click: Number(bookingData.priceClick || 0),
                         statusPayment: Number(bookingData.statusPayment || 0),
                     };
+                    setClickCheckFileObject(null);
                     setPatientSearchValue(patientName || '');
                     setSelectedBooking(bookingData);
                     if (bookingData.serviceItems && bookingData.serviceItems.length) {
@@ -2693,19 +2743,23 @@ export default function Bookings() {
                         priceCash: booking.priceCash ?? 0,
                         priceCard: booking.priceCard ?? 0,
                         priceElectronic: booking.priceElectron ?? 0,
+                        priceClick: booking.priceClick ?? 0,
                         paymentMethod: bookingPaymentToFormMethod(booking.paymentType || booking.paymmentType),
+                        clickCheckFile: booking.clickCheckFile || '',
                         notes: booking.notes || '',
                         partnerId: booking.partnerId || '',
                         startTime: startTime,
                         finishedTime: finishedTime,
                     });
                     originalPaymentSnapshotRef.current = {
-                        total: Number(booking.priceCash || 0) + Number(booking.priceCard || 0) + Number(booking.priceElectron || 0),
+                        total: Number(booking.priceCash || 0) + Number(booking.priceCard || 0) + Number(booking.priceElectron || 0) + Number(booking.priceClick || 0),
                         cash: Number(booking.priceCash || 0),
                         card: Number(booking.priceCard || 0),
                         electronic: Number(booking.priceElectron || 0),
+                        click: Number(booking.priceClick || 0),
                         statusPayment: Number(booking.statusPayment || 0),
                     };
+                    setClickCheckFileObject(null);
 
                     // Also set patient details in fallback
                     const patientFull = booking.patient;
@@ -2791,19 +2845,23 @@ export default function Bookings() {
                     priceCash: booking.priceCash ?? 0,
                     priceCard: booking.priceCard ?? 0,
                     priceElectronic: booking.priceElectron ?? 0,
+                    priceClick: booking.priceClick ?? 0,
                     paymentMethod: bookingPaymentToFormMethod(booking.paymentType || booking.paymmentType),
+                    clickCheckFile: booking.clickCheckFile || '',
                     notes: booking.notes || '',
                     partnerId: booking.partnerId || '',
                     startTime: startTime,
                     finishedTime: finishedTime,
                 });
                 originalPaymentSnapshotRef.current = {
-                    total: Number(booking.priceCash || 0) + Number(booking.priceCard || 0) + Number(booking.priceElectron || 0),
+                    total: Number(booking.priceCash || 0) + Number(booking.priceCard || 0) + Number(booking.priceElectron || 0) + Number(booking.priceClick || 0),
                     cash: Number(booking.priceCash || 0),
                     card: Number(booking.priceCard || 0),
                     electronic: Number(booking.priceElectron || 0),
+                    click: Number(booking.priceClick || 0),
                     statusPayment: Number(booking.statusPayment || 0),
                 };
+                setClickCheckFileObject(null);
                 setPatientSearchValue(patientName || '');
                 if (booking.lowCategoryId) {
                     const lowCat = lowCategories.find(
@@ -2855,12 +2913,15 @@ export default function Bookings() {
             priceCash: 0,
             priceCard: 0,
             priceElectronic: 0,
+            priceClick: 0,
             paymentMethod: 'cash',
+            clickCheckFile: '',
             partnerId: '',
             selectedTimeSlot: '',
             startTime: '',
             finishedTime: '',
         });
+        setClickCheckFileObject(null);
         setPatientSearchValue('');
         setAvailableTimeSlots([]);
         setDoctorCategories({
@@ -2877,6 +2938,7 @@ export default function Bookings() {
             cash: 0,
             card: 0,
             electronic: 0,
+            click: 0,
             statusPayment: 0,
         };
     };
@@ -2886,7 +2948,7 @@ export default function Bookings() {
         setFormData(prev => {
             const newData = {
                 ...prev,
-                [name]: name === 'lowCategoryId' || name === 'topCategoryId' || name === 'categoryId' || name === 'status' || name === 'statusPayment' || name === 'price' || name === 'priceCash' || name === 'priceCard' || name === 'priceElectronic'
+                [name]: name === 'lowCategoryId' || name === 'topCategoryId' || name === 'categoryId' || name === 'status' || name === 'statusPayment' || name === 'price' || name === 'priceCash' || name === 'priceCard' || name === 'priceElectronic' || name === 'priceClick'
                     ? (value === '' ? null : (isNaN(value) ? value : parseInt(value)))
                     : value
             };
@@ -2901,8 +2963,8 @@ export default function Bookings() {
 
             // Calculate total price when in mixed mode
             if (newData.paymentMethod === 'mixed') {
-                if (name === 'priceCash' || name === 'priceCard' || name === 'priceElectronic') {
-                    newData.price = (newData.priceCash || 0) + (newData.priceCard || 0) + (newData.priceElectronic || 0);
+                if (name === 'priceCash' || name === 'priceCard' || name === 'priceElectronic' || name === 'priceClick') {
+                    newData.price = (newData.priceCash || 0) + (newData.priceCard || 0) + (newData.priceElectronic || 0) + (newData.priceClick || 0);
                 }
             }
 
@@ -2929,16 +2991,18 @@ export default function Bookings() {
             if (name === 'paymentMethod') {
                 if (value === 'electronic') {
                     newData.statusPayment = 0; // Elektron to'lov har doim to'lanmagan
+                } else if (value === 'click') {
+                    newData.statusPayment = 1;
                 } else if (value === 'cash' || value === 'card') {
                     newData.statusPayment = 1; // Naqd yoki Bank kartasi har doim to'langan
                 } else if (value === 'mixed') {
-                    // Aralash to'lovda elektron narxga qarab belgilanadi (default 1, lekin saqlashda qayta hisoblanadi)
+                    // Aralash to'lovda faqat Payme (priceElectronic) bo'lsa to'lanmagan
                     newData.statusPayment = (newData.priceElectronic || 0) > 0 ? 0 : 1;
                 }
             }
 
-            // When priceElectronic changes in mixed mode, update statusPayment
-            if (name === 'priceElectronic' && prev.paymentMethod === 'mixed') {
+            // When electronic/click price changes in mixed mode, update statusPayment
+            if ((name === 'priceElectronic' || name === 'priceClick') && prev.paymentMethod === 'mixed') {
                 newData.statusPayment = (newData.priceElectronic || 0) > 0 ? 0 : 1;
             }
 
@@ -2968,24 +3032,34 @@ export default function Bookings() {
                     newData.priceCash = prev.price;
                     newData.priceCard = 0;
                     newData.priceElectronic = 0;
+                    newData.priceClick = 0;
                 } else if (value === 'card') {
                     newData.priceCash = 0;
                     newData.priceCard = prev.price;
                     newData.priceElectronic = 0;
+                    newData.priceClick = 0;
                 } else if (value === 'electronic') {
                     newData.priceCash = 0;
                     newData.priceCard = 0;
                     newData.priceElectronic = prev.price;
+                    newData.priceClick = 0;
+                } else if (value === 'click') {
+                    newData.priceCash = 0;
+                    newData.priceCard = 0;
+                    newData.priceElectronic = 0;
+                    newData.priceClick = prev.price;
                 }
             }
 
             // Update statusPayment based on payment method
             if (value === 'electronic') {
                 newData.statusPayment = 0; // Elektron to'lov har doim to'lanmagan
+            } else if (value === 'click') {
+                newData.statusPayment = 1;
             } else if (value === 'cash' || value === 'card') {
                 newData.statusPayment = 1; // Naqd yoki Bank kartasi har doim to'langan
             } else if (value === 'mixed') {
-                // Aralash to'lovda elektron narxga qarab belgilanadi
+                // Aralash to'lovda faqat Payme (priceElectronic) bo'lsa to'lanmagan
                 newData.statusPayment = (newData.priceElectronic || 0) > 0 ? 0 : 1;
             } else {
                 newData.statusPayment = 0;
@@ -3019,12 +3093,30 @@ export default function Bookings() {
             }
 
             if (formData.paymentMethod === 'mixed') {
-                const totalEntered = (parseInt(formData.priceCash) || 0) + (parseInt(formData.priceCard) || 0) + (parseInt(formData.priceElectronic) || 0);
+                const totalEntered = (parseInt(formData.priceCash) || 0) + (parseInt(formData.priceCard) || 0) + (parseInt(formData.priceElectronic) || 0) + (parseInt(formData.priceClick) || 0);
 
                 if (totalEntered !== totalExpected) {
                     toast.error(t('mixed_payment_mismatch', { total: totalExpected, entered: totalEntered }));
                     return;
                 }
+            }
+
+            let uploadedClickFileName = formData.clickCheckFile || '';
+            if (isClickAttachmentRequired(formData)) {
+                if (clickCheckFileObject) {
+                    const uploadFormData = new FormData();
+                    uploadFormData.append('file', clickCheckFileObject);
+                    const uploadRes = await api.post('/api/booking/upload-check', uploadFormData, {
+                        headers: { 'Content-Type': 'multipart/form-data' }
+                    });
+                    if (uploadRes.data?.resultCode !== 0 || !uploadRes.data?.data?.fileName) {
+                        toast.error(uploadRes.data?.resultNote || t('save_error') || 'Fayl yuklashda xatolik');
+                        return;
+                    }
+                    uploadedClickFileName = uploadRes.data.data.fileName;
+                }
+            } else {
+                uploadedClickFileName = '';
             }
 
             // Check if patient exists, if not create new patient
@@ -3146,15 +3238,17 @@ export default function Bookings() {
                 statusPayment: (() => {
                     // price_electron=0 -> to'langan (1), price_electron>0 (Payme qo'shilgan) -> to'lanmadi (0)
                     const priceElectronVal = formData.priceElectronic ?? 0;
-                    return (priceElectronVal <= 0 || !priceElectronVal) ? 1 : 0;
+                    return (priceElectronVal <= 0) ? 1 : 0;
                 })(),
                 description: formData.description || '',
                 price: totalExpected,
                 priceCash: formData.priceCash || 0,
                 priceCard: formData.priceCard || 0,
                 priceElectron: formData.priceElectronic || 0, // Frontend uses priceElectronic, backend priceElectron
+                priceClick: formData.priceClick || 0,
                 paymentType: formData.paymentMethod,
                 paymmentType: formData.paymentMethod, // Support legacy typo if needed
+                clickCheckFile: uploadedClickFileName,
                 notes: formData.notes || '',
                 startTime: startTimeValue,
                 finishedTime: formData.finishedTime,
@@ -3194,6 +3288,7 @@ export default function Bookings() {
                 const cashSplit = splitAmount(formData.priceCash || 0, groupTotals);
                 const cardSplit = splitAmount(formData.priceCard || 0, groupTotals);
                 const electronicSplit = splitAmount(formData.priceElectronic || 0, groupTotals);
+                const clickSplit = splitAmount(formData.priceClick || 0, groupTotals);
 
                 const payloads = groups.map((items, idx) => {
                     const firstItem = items[0];
@@ -3204,17 +3299,21 @@ export default function Bookings() {
                     let priceCash = 0;
                     let priceCard = 0;
                     let priceElectron = 0;
+                    let priceClick = 0;
 
                     if (formData.paymentMethod === 'mixed') {
                         priceCash = cashSplit[idx] || 0;
                         priceCard = cardSplit[idx] || 0;
                         priceElectron = electronicSplit[idx] || 0;
+                        priceClick = clickSplit[idx] || 0;
                     } else if (formData.paymentMethod === 'cash') {
                         priceCash = groupTotal;
                     } else if (formData.paymentMethod === 'card') {
                         priceCard = groupTotal;
                     } else if (formData.paymentMethod === 'electronic') {
                         priceElectron = groupTotal;
+                    } else if (formData.paymentMethod === 'click') {
+                        priceClick = groupTotal;
                     }
 
                     return {
@@ -3228,9 +3327,11 @@ export default function Bookings() {
                         priceCash,
                         priceCard,
                         priceElectron,
+                        priceClick,
+                        clickCheckFile: uploadedClickFileName,
                         paymentType: formData.paymentMethod === 'mixed' ? 'mixed' : paymentType,
                         paymmentType: formData.paymentMethod === 'mixed' ? 'mixed' : paymentType,
-                        statusPayment: (priceElectron <= 0 || !priceElectron) ? 1 : 0,
+                        statusPayment: (priceElectron <= 0) ? 1 : 0,
                         serviceItems: items,
                     };
                 });
@@ -3255,30 +3356,41 @@ export default function Bookings() {
                 bookingData.priceCash = totalExpected;
                 bookingData.priceCard = 0;
                 bookingData.priceElectron = 0;
+                bookingData.priceClick = 0;
             } else if (formData.paymentMethod === 'card') {
                 bookingData.paymentType = 'card';
                 bookingData.paymmentType = 'card';
                 bookingData.priceCash = 0;
                 bookingData.priceCard = totalExpected;
                 bookingData.priceElectron = 0;
+                bookingData.priceClick = 0;
             } else if (formData.paymentMethod === 'electronic') {
                 bookingData.paymentType = 'payme';
                 bookingData.paymmentType = 'payme';
                 bookingData.priceCash = 0;
                 bookingData.priceCard = 0;
                 bookingData.priceElectron = totalExpected;
+                bookingData.priceClick = 0;
+            } else if (formData.paymentMethod === 'click') {
+                bookingData.paymentType = 'click';
+                bookingData.paymmentType = 'click';
+                bookingData.priceCash = 0;
+                bookingData.priceCard = 0;
+                bookingData.priceElectron = 0;
+                bookingData.priceClick = totalExpected;
             } else if (formData.paymentMethod === 'mixed') {
                 bookingData.paymentType = 'mixed';
                 bookingData.paymmentType = 'mixed';
-                bookingData.price = (formData.priceCash || 0) + (formData.priceCard || 0) + (formData.priceElectronic || 0);
+                bookingData.price = (formData.priceCash || 0) + (formData.priceCard || 0) + (formData.priceElectronic || 0) + (formData.priceClick || 0);
                 bookingData.priceCash = formData.priceCash || 0;
                 bookingData.priceCard = formData.priceCard || 0;
                 bookingData.priceElectron = formData.priceElectronic || 0;
+                bookingData.priceClick = formData.priceClick || 0;
             }
 
             // price_electron=0 -> status_payment=1 (to'langan), price_electron>0 -> status_payment=0 (to'lanmadi / Payme qo'shilgan)
             const finalPriceElectron = bookingData.priceElectron ?? 0;
-            bookingData.statusPayment = (finalPriceElectron <= 0 || !finalPriceElectron) ? 1 : 0;
+            bookingData.statusPayment = (finalPriceElectron <= 0) ? 1 : 0;
 
             if (dialogMode === 'edit') {
                 bookingData.id = selectedBooking.id;
@@ -3345,7 +3457,7 @@ export default function Bookings() {
     };
 
     const handleCheckClick = async (booking, onOpened) => {
-        // 30 daqiqalik ogohlantirish vaqtincha o‘chirilgan: TG bronlar uchun doim tartib raqam chiqariladi
+        // 30 daqiqalik ogohlantirish vaqtincha oРІР‚Вchirilgan: TG bronlar uchun doim tartib raqam chiqariladi
         // // Online bron (TG) va to'langan: qabul vaqtiga 30 daqiqadan kam qolgan bo'lsa navbat raqam berilmasin, ogohlantirish
         // const isPaidTg = (booking.statusPayment === 1 || booking.status_payment === 1) && String(booking.bookType || booking.book_type || '').toUpperCase() === 'TG';
         // if (isPaidTg) {
@@ -3619,7 +3731,7 @@ export default function Bookings() {
         const cols = [
             {
                 field: 'id',
-                headerName: '№',
+                headerName: 'РІвЂћвЂ“',
                 width: 70,
                 flex: 0,
                 align: 'center',
@@ -3720,7 +3832,7 @@ export default function Bookings() {
             },
             {
                 field: 'visitDateTime',
-                headerName: t('booking_visit_time') || 'Қабул вақти',
+                headerName: t('booking_visit_time') || 'РўС™Р В°Р В±РЎС“Р В» Р Р†Р В°РўвЂєРЎвЂљР С‘',
                 flex: 1,
                 minWidth: 170,
                 renderCell: (params) => {
@@ -3962,7 +4074,7 @@ export default function Bookings() {
                                             bgcolor: 'rgba(102, 126, 234, 0.2)',
                                         },
                                     }}
-                                    title="Чек/Счёт"
+                                    title="Р В§Р ВµР С”/Р РЋРЎвЂЎРЎвЂРЎвЂљ"
                                 >
                                     {actionLoading.id === params.row.id && actionLoading.type === 'print'
                                         ? <CircularProgress size={16} thickness={5} color="inherit" />
@@ -4084,7 +4196,7 @@ export default function Bookings() {
 
             // Columns config
             worksheet.columns = [
-                { header: '№', key: 'number', width: 5 },
+                { header: 'РІвЂћвЂ“', key: 'number', width: 5 },
                 { header: 'Book ID', key: 'bookId', width: 18 },
                 { header: t('booking_order') || 'Navbat', key: 'orderNumber', width: 10 },
                 { header: t('booking_patient') || 'Bemor', key: 'patient', width: 25 },
@@ -4094,6 +4206,7 @@ export default function Bookings() {
                 { header: t('filter_cash') || 'Naqd', key: 'priceCash', width: 15 },
                 { header: t('filter_card') || 'Terminal', key: 'priceCard', width: 15 },
                 { header: t('filter_electronic') || 'Elektron', key: 'priceElectron', width: 15 },
+                { header: t('filter_click') || 'Click', key: 'priceClick', width: 15 },
                 { header: t('booking_status') || 'Status', key: 'status', width: 15 },
                 { header: t('booking_status_payment') || 'To\'lov', key: 'paymentStatus', width: 15 },
                 { header: t('booking_visit_time') || 'Qabul vaqti', key: 'startTime', width: 20 },
@@ -4145,6 +4258,7 @@ export default function Bookings() {
                     priceCash: booking.priceCash || 0,
                     priceCard: booking.priceCard || 0,
                     priceElectron: booking.priceElectron || 0,
+                    priceClick: booking.priceClick || 0,
                     status: statusMap[booking.status] || booking.status,
                     paymentStatus: paymentStatusMap[booking.statusPayment] || booking.statusPayment,
                     startTime: booking.startTime ? new Date(booking.startTime).toLocaleString('ru-RU') : '',
@@ -4393,6 +4507,7 @@ export default function Bookings() {
                                         <MenuItem value="cash">{t('filter_cash')}</MenuItem>
                                         <MenuItem value="card">{t('filter_card')}</MenuItem>
                                         <MenuItem value="payme">{t('filter_electronic')}</MenuItem>
+                                        <MenuItem value="click">{t('filter_click') || 'Click'}</MenuItem>
                                         <MenuItem value="mixed">{t('filter_mixed')}</MenuItem>
                                     </Select>
                                 </FormControl>
@@ -4487,10 +4602,10 @@ export default function Bookings() {
                                     whiteSpace: 'nowrap'
                                 }}>
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        Жами:
+                                        {t('total') || 'Total'}:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {new Intl.NumberFormat('uz-UZ').format(statistics.total)} сўм
+                                        {new Intl.NumberFormat('uz-UZ').format(statistics.total)} {t('currency_sum') || t('sum') || 'sum'}
                                     </Typography>
                                 </Box>
 
@@ -4502,10 +4617,10 @@ export default function Bookings() {
                                     whiteSpace: 'nowrap'
                                 }}>
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        Нақд:
+                                        {t('naqd') || 'Cash'}:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {new Intl.NumberFormat('uz-UZ').format(statistics.cash)} сўм
+                                        {new Intl.NumberFormat('uz-UZ').format(statistics.cash)} {t('currency_sum') || t('sum') || 'sum'}
                                     </Typography>
                                 </Box>
 
@@ -4517,10 +4632,10 @@ export default function Bookings() {
                                     whiteSpace: 'nowrap'
                                 }}>
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        Терминал:
+                                        {t('terminal') || 'Terminal'}:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {new Intl.NumberFormat('uz-UZ').format(statistics.card)} сўм
+                                        {new Intl.NumberFormat('uz-UZ').format(statistics.card)} {t('currency_sum') || t('sum') || 'sum'}
                                     </Typography>
                                 </Box>
 
@@ -4532,10 +4647,25 @@ export default function Bookings() {
                                     whiteSpace: 'nowrap'
                                 }}>
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        Электрон:
+                                        {t('elektron') || 'Electronic'}:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {new Intl.NumberFormat('uz-UZ').format(statistics.electronic)} сўм
+                                        {new Intl.NumberFormat('uz-UZ').format(statistics.electronic)} {t('currency_sum') || t('sum') || 'sum'}
+                                    </Typography>
+                                </Box>
+
+                                {/* Click */}
+                                <Box sx={{
+                                    display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, borderRadius: '6px',
+                                    backgroundColor: isDark ? hexToRgba(theme.colors.success, 0.15) : '#e8f5e9',
+                                    border: `1px solid ${isDark ? theme.colors.success : '#4caf50'}`,
+                                    whiteSpace: 'nowrap'
+                                }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
+                                        {t('filter_click') || 'Click'}:
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
+                                        {new Intl.NumberFormat('uz-UZ').format(statistics.click)} {t('currency_sum') || t('sum') || 'sum'}
                                     </Typography>
                                 </Box>
                             </Box>
@@ -4555,7 +4685,7 @@ export default function Bookings() {
                                     }
                                     label={
                                         <Typography color="error" fontWeight="600" sx={{ userSelect: 'none', fontSize: '0.875rem' }}>
-                                            {t('deleted_bookings') || (i18n.language === 'ru' ? "Удаленные" : "O'chirilganlar")}
+                                            {t('deleted_bookings') || (i18n.language === 'ru' ? "Р Р€Р Т‘Р В°Р В»Р ВµР Р…Р Р…РЎвЂ№Р Вµ" : "O'chirilganlar")}
                                         </Typography>
                                     }
                                     sx={{
@@ -5114,7 +5244,7 @@ export default function Bookings() {
                                                 />
                                             </Grid>
                                             {/* Row 2: Payment method */}
-                                            <Grid item xs={12} sm={paidEditPriceDiff !== 0 ? 5 : 9}>
+                                            <Grid item xs={12} sm={6}>
                                                 <FormControl component="fieldset" error={!!validationErrors.paymentMethod}>
                                                     <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
                                                         {t('payment_method_label')}
@@ -5129,6 +5259,7 @@ export default function Bookings() {
                                                         <FormControlLabel value="cash" control={<Radio />} label={t('payment_method_cash')} disabled={!isPaymentMethodEditable} />
                                                         <FormControlLabel value="card" control={<Radio />} label={t('payment_method_card')} disabled={!isPaymentMethodEditable || selectedServicesTotal < 0} />
                                                         <FormControlLabel value="electronic" control={<Radio />} label={t('payment_method_electronic')} disabled={!isPaymentMethodEditable || selectedServicesTotal < 0} />
+                                                        <FormControlLabel value="click" control={<Radio />} label={t('payment_method_click') || 'Click'} disabled={!isPaymentMethodEditable || selectedServicesTotal < 0} />
                                                         <FormControlLabel value="mixed" control={<Radio />} label={t('payment_method_mixed')} disabled={!isPaymentMethodEditable || selectedServicesTotal < 0} />
                                                     </RadioGroup>
                                                     {validationErrors.paymentMethod && (
@@ -5138,8 +5269,38 @@ export default function Bookings() {
                                                     )}
                                                 </FormControl>
                                             </Grid>
+                                            <Grid item xs={12} sm={3}>
+                                                <TextField
+                                                    fullWidth
+                                                    label={t('booking_description')}
+                                                    name="description"
+                                                    value={formData.description}
+                                                    onChange={handleInputChange}
+                                                    disabled={dialogMode === 'view'}
+                                                    sx={{
+                                                        '& .MuiOutlinedInput-root': {
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                            borderRadius: '10px',
+                                                            transition: 'all 0.3s ease',
+                                                            '&:hover': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                },
+                                                            },
+                                                            '&.Mui-focused': {
+                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                '& .MuiOutlinedInput-notchedOutline': {
+                                                                    borderColor: theme.colors.primary,
+                                                                    borderWidth: '2px',
+                                                                },
+                                                            },
+                                                        },
+                                                    }}
+                                                />
+                                            </Grid>
                                             {paidEditPriceDiff !== 0 && (
-                                                <Grid item xs={12} sm={4}>
+                                                <Grid item xs={12}>
                                                     <Box
                                                         sx={{
                                                             height: 56,
@@ -5198,7 +5359,7 @@ export default function Bookings() {
                                             {/* Row 3: Mixed Payment - Show price inputs */}
                                             {formData.paymentMethod === 'mixed' && (
                                                 <>
-                                                    <Grid item xs={12} sm={4}>
+                                                    <Grid item xs={12} sm={3}>
                                                         <TextField
                                                             fullWidth
                                                             label={t('price_cash_label')}
@@ -5234,7 +5395,7 @@ export default function Bookings() {
                                                             }}
                                                         />
                                                     </Grid>
-                                                    <Grid item xs={12} sm={4}>
+                                                    <Grid item xs={12} sm={3}>
                                                         <TextField
                                                             fullWidth
                                                             label={t('price_card_label')}
@@ -5270,7 +5431,7 @@ export default function Bookings() {
                                                             }}
                                                         />
                                                     </Grid>
-                                                    <Grid item xs={12} sm={4}>
+                                                    <Grid item xs={12} sm={3}>
                                                         <TextField
                                                             fullWidth
                                                             label={t('price_electronic_label')}
@@ -5306,46 +5467,135 @@ export default function Bookings() {
                                                             }}
                                                         />
                                                     </Grid>
+                                                    <Grid item xs={12} sm={3}>
+                                                        <TextField
+                                                            fullWidth
+                                                            label={t('price_click_label') || 'Click narx'}
+                                                            type="number"
+                                                            name="priceClick"
+                                                            value={formData.priceClick}
+                                                            onChange={handleInputChange}
+                                                            disabled={dialogMode === 'view' || !isPaymentMethodEditable}
+                                                            sx={{
+                                                                '& .MuiOutlinedInput-root': {
+                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                                    borderRadius: '10px',
+                                                                    transition: 'all 0.3s ease',
+                                                                    '&:hover': {
+                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                                            borderColor: theme.colors.primary,
+                                                                        },
+                                                                    },
+                                                                    '&.Mui-focused': {
+                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                        '& .MuiOutlinedInput-notchedOutline': {
+                                                                            borderColor: theme.colors.primary,
+                                                                            borderWidth: '2px',
+                                                                        },
+                                                                    },
+                                                                },
+                                                            }}
+                                                        />
+                                                    </Grid>
                                                 </>
                                             )}
-                                            {/* Row 4: Tavsif */}
-                                            <Grid item xs={12}>
-                                                <TextField
-                                                    fullWidth
-                                                    label={t('booking_description')}
-                                                    name="description"
-                                                    value={formData.description}
-                                                    onChange={handleInputChange}
-                                                    disabled={dialogMode === 'view'}
-                                                    multiline
-                                                    rows={3}
-                                                    sx={{
-                                                        '& .MuiOutlinedInput-root': {
-                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                            borderRadius: '12px',
-                                                            transition: 'all 0.3s ease',
-                                                            '&:hover': {
-                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                                    borderColor: theme.colors.primary,
-                                                                },
-                                                            },
-                                                            '&.Mui-focused': {
-                                                                backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                                '& .MuiOutlinedInput-notchedOutline': {
-                                                                    borderColor: theme.colors.primary,
-                                                                    borderWidth: '2px',
-                                                                },
-                                                            },
-                                                        },
-                                                        '& .MuiInputLabel-root': {
-                                                            '&.Mui-focused': {
-                                                                color: theme.colors.primary,
-                                                            },
-                                                        },
-                                                    }}
-                                                />
-                                            </Grid>
+                                            {(formData.paymentMethod === 'click' || (formData.paymentMethod === 'mixed' && (Number(formData.priceClick) || 0) > 0)) && (
+                                                <Grid item xs={12} md={8}>
+                                                    <Box
+                                                        sx={{
+                                                            p: 1.5,
+                                                            borderRadius: '10px',
+                                                            border: '1px dashed',
+                                                            borderColor: validationErrors.clickCheckFile ? 'error.main' : (isDark ? 'rgba(255,255,255,0.2)' : '#b0bec5'),
+                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.05) : '#f8fbfd',
+                                                            display: 'flex',
+                                                            gap: 2,
+                                                            alignItems: 'center',
+                                                            justifyContent: 'space-between',
+                                                            width: { xs: '100%', md: 'calc(100% - 300px)' },
+                                                        }}
+                                                    >
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+                                                            <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                                                                {t('click_check_file_label')}
+                                                            </Typography>
+                                                            <Button
+                                                                variant="outlined"
+                                                                component="label"
+                                                                disabled={dialogMode === 'view' || !isPaymentMethodEditable}
+                                                                size="small"
+                                                                sx={{ textTransform: 'none', minWidth: 120 }}
+                                                            >
+                                                                {t('upload_file') || 'Р В¤Р В°Р в„–Р В» РЎР‹Р С”Р В»Р В°РЎв‚¬'}
+                                                                <input
+                                                                    hidden
+                                                                    type="file"
+                                                                    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                                                                    onChange={handleClickCheckFileChange}
+                                                                />
+                                                            </Button>
+                                                            {(clickCheckFileObject?.name || formData.clickCheckFile) ? (
+                                                                <Typography
+                                                                    variant="body2"
+                                                                    onClick={() => clickCheckPreviewUrl && setClickCheckPreviewOpen(true)}
+                                                                    sx={{
+                                                                        color: theme.colors.primary,
+                                                                        maxWidth: 280,
+                                                                        overflow: 'hidden',
+                                                                        textOverflow: 'ellipsis',
+                                                                        whiteSpace: 'nowrap',
+                                                                        textDecoration: 'underline',
+                                                                        cursor: clickCheckPreviewUrl ? 'zoom-in' : 'default'
+                                                                    }}
+                                                                >
+                                                                    {clickCheckFileObject?.name || formData.clickCheckFile}
+                                                                </Typography>
+                                                            ) : (
+                                                                <Typography
+                                                                    variant="body2"
+                                                                    sx={{
+                                                                        color: 'text.secondary',
+                                                                        maxWidth: 280,
+                                                                        overflow: 'hidden',
+                                                                        textOverflow: 'ellipsis',
+                                                                        whiteSpace: 'nowrap'
+                                                                    }}
+                                                                >
+                                                                    {t('click_check_file_hint')}
+                                                                </Typography>
+                                                            )}
+                                                        </Box>
+                                                        {clickCheckPreviewUrl && (
+                                                            <Box
+                                                                onClick={() => setClickCheckPreviewOpen(true)}
+                                                                sx={{
+                                                                    width: 84,
+                                                                    height: 56,
+                                                                    borderRadius: '8px',
+                                                                    border: '1px solid rgba(0,0,0,0.15)',
+                                                                    overflow: 'hidden',
+                                                                    cursor: 'zoom-in',
+                                                                    flexShrink: 0,
+                                                                    backgroundColor: '#fff'
+                                                                }}
+                                                            >
+                                                                <Box
+                                                                    component="img"
+                                                                    src={clickCheckPreviewUrl}
+                                                                    alt="Click check"
+                                                                    sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                                                />
+                                                            </Box>
+                                                        )}
+                                                        {validationErrors.clickCheckFile && (
+                                                            <Typography variant="caption" color="error" sx={{ width: '100%' }}>
+                                                                {validationErrors.clickCheckFile}
+                                                            </Typography>
+                                                        )}
+                                                    </Box>
+                                                </Grid>
+                                            )}
                                         </Grid>
                                     </Paper>
                                 </Grid>
@@ -5689,7 +5939,7 @@ export default function Bookings() {
                     >
                         <TableHead>
                             <TableRow>
-                                <TableCell sx={{ fontWeight: 600 }}>№</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>РІвЂћвЂ“</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>{t('queue_number')}</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>{t('service_type')}</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>{t('price_col')}</TableCell>
@@ -5953,7 +6203,7 @@ export default function Bookings() {
                             <DeleteIcon sx={{ fontSize: 28 }} />
                         </Box>
                         <Typography variant="h6" fontWeight="bold">
-                            {i18n.language === 'ru' ? 'Подтверждение удаления' : 'O\'chirishni tasdiqlash'}
+                            {i18n.language === 'ru' ? 'Р СџР С•Р Т‘РЎвЂљР Р†Р ВµРЎР‚Р В¶Р Т‘Р ВµР Р…Р С‘Р Вµ РЎС“Р Т‘Р В°Р В»Р ВµР Р…Р С‘РЎРЏ' : 'O\'chirishni tasdiqlash'}
                         </Typography>
                     </Box>
                 </DialogTitle>
@@ -5966,7 +6216,7 @@ export default function Bookings() {
                 }}>
                     <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
                         {i18n.language === 'ru'
-                            ? 'Вы уверены, что хотите удалить бронирование?'
+                            ? 'Р вЂ™РЎвЂ№ РЎС“Р Р†Р ВµРЎР‚Р ВµР Р…РЎвЂ№, РЎвЂЎРЎвЂљР С• РЎвЂ¦Р С•РЎвЂљР С‘РЎвЂљР Вµ РЎС“Р Т‘Р В°Р В»Р С‘РЎвЂљРЎРЉ Р В±РЎР‚Р С•Р Р…Р С‘РЎР‚Р С•Р Р†Р В°Р Р…Р С‘Р Вµ?'
                             : 'Bronni o\'chirishni xohlaysizmi?'
                         }
                     </Typography>
@@ -6196,7 +6446,7 @@ export default function Bookings() {
                             <QrCodeIcon sx={{ fontSize: 28 }} />
                         </Box>
                         <Typography variant="h6" fontWeight="bold">
-                            {i18n.language === 'ru' ? 'QR код для оплаты' : 'To\'lov uchun QR kod'}
+                            {i18n.language === 'ru' ? 'QR Р С”Р С•Р Т‘ Р Т‘Р В»РЎРЏ Р С•Р С—Р В»Р В°РЎвЂљРЎвЂ№' : 'To\'lov uchun QR kod'}
                         </Typography>
                     </Box>
                 </DialogTitle>
@@ -6219,7 +6469,7 @@ export default function Bookings() {
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 4 }}>
                             <CircularProgress size={60} />
                             <Typography variant="body1" sx={{ mt: 2, color: 'text.secondary' }}>
-                                {i18n.language === 'ru' ? 'QR код генерацияланимоқда...' : 'QR kod yaratilmoqda...'}
+                                {i18n.language === 'ru' ? 'QR Р С”Р С•Р Т‘ Р С–Р ВµР Р…Р ВµРЎР‚Р В°РЎвЂ Р С‘РЎРЏР В»Р В°Р Р…Р С‘Р СР С•РўвЂєР Т‘Р В°...' : 'QR kod yaratilmoqda...'}
                             </Typography>
                         </Box>
                     ) : qrCodeUrl ? (
@@ -6264,10 +6514,10 @@ export default function Bookings() {
                                     startIcon={<ContentCopyIcon />}
                                     onClick={() => {
                                         navigator.clipboard.writeText(qrCodeUrl);
-                                        toast.success(i18n.language === 'ru' ? 'URL скопирован' : 'URL nusxalandi');
+                                        toast.success(i18n.language === 'ru' ? 'URL РЎРѓР С”Р С•Р С—Р С‘РЎР‚Р С•Р Р†Р В°Р Р…' : 'URL nusxalandi');
                                     }}
                                 >
-                                    {i18n.language === 'ru' ? 'Скопировать URL' : 'URL ni nusxalash'}
+                                    {i18n.language === 'ru' ? 'Р РЋР С”Р С•Р С—Р С‘РЎР‚Р С•Р Р†Р В°РЎвЂљРЎРЉ URL' : 'URL ni nusxalash'}
                                 </Button>
                                 <Button
                                     variant="outlined"
@@ -6276,13 +6526,13 @@ export default function Bookings() {
                                         window.open(qrCodeUrl, '_blank', 'noopener,noreferrer');
                                     }}
                                 >
-                                    {i18n.language === 'ru' ? 'Открыть URL' : 'URL ni ochish'}
+                                    {i18n.language === 'ru' ? 'Р С›РЎвЂљР С”РЎР‚РЎвЂ№РЎвЂљРЎРЉ URL' : 'URL ni ochish'}
                                 </Button>
                             </Box>
                         </>
                     ) : (
                         <Typography variant="body1" color="text.secondary" sx={{ py: 4 }}>
-                            {i18n.language === 'ru' ? 'QR код мавжуд эмас' : 'QR kod mavjud emas'}
+                            {i18n.language === 'ru' ? 'QR Р С”Р С•Р Т‘ Р СР В°Р Р†Р В¶РЎС“Р Т‘ РЎРЊР СР В°РЎРѓ' : 'QR kod mavjud emas'}
                         </Typography>
                     )}
                 </DialogContent>
@@ -6665,7 +6915,7 @@ export default function Bookings() {
                                                 >
                                                     <TableHead>
                                                         <TableRow>
-                                                            <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>№</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>РІвЂћвЂ“</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', p: 0.25, fontSize: '19px' }}>{t('check_service')}</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', width: 78, p: 0.25, textAlign: 'right', fontSize: '17px' }}>{t('check_price')}</TableCell>
                                                         </TableRow>
@@ -6807,7 +7057,7 @@ export default function Bookings() {
                                                 >
                                                     <TableHead>
                                                         <TableRow>
-                                                            <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>№</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>РІвЂћвЂ“</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', p: 0.25, fontSize: '19px' }}>{t('check_service')}</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', width: 78, p: 0.25, textAlign: 'right', fontSize: '17px' }}>{t('check_price')}</TableCell>
                                                         </TableRow>
@@ -7007,7 +7257,7 @@ export default function Bookings() {
                         page-break-after: auto !important;
                         break-after: auto !important;
                     }
-                    /* Lab (TOP_CATEGORY_ID=2): bitta check, Xprinter XP-80T da har bir xizmat alohida sahifa bo‘lib ketmasligi */
+                    /* Lab (TOP_CATEGORY_ID=2): bitta check, Xprinter XP-80T da har bir xizmat alohida sahifa boРІР‚Вlib ketmasligi */
                     .check-content-lab,
                     .check-content.check-content-lab {
                         page-break-after: auto !important;
@@ -7066,10 +7316,36 @@ export default function Bookings() {
                 }
             `}</style>
 
+            <Dialog
+                open={clickCheckPreviewOpen}
+                onClose={() => setClickCheckPreviewOpen(false)}
+                maxWidth="md"
+                fullWidth
+            >
+                <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    {t('click_check_file_label')}
+                    <IconButton onClick={() => setClickCheckPreviewOpen(false)}>
+                        <CloseIcon />
+                    </IconButton>
+                </DialogTitle>
+                <DialogContent sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+                    {clickCheckPreviewUrl && (
+                        <Box
+                            component="img"
+                            src={clickCheckPreviewUrl}
+                            alt="Click check preview"
+                            sx={{ maxWidth: '100%', maxHeight: '75vh', objectFit: 'contain' }}
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
+
             <ToastContainer position="top-right" autoClose={3000} />
         </>
     );
 }
+
+
 
 
 

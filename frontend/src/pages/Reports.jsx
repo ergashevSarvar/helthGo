@@ -507,6 +507,18 @@ export default function Reports() {
         return `${day}.${month}.${year} ${hour}:${minute}`;
     };
 
+    const isInCustomInsTimeRange = (insTime, fromDate, toDate) => {
+        if (!insTime || !fromDate || !toDate) return false;
+        const createdAt = new Date(insTime);
+        if (Number.isNaN(createdAt.getTime())) return false;
+
+        const startBoundary = new Date(`${fromDate}T03:00:00`);
+        const endBoundaryExclusive = new Date(`${toDate}T03:00:00`);
+        endBoundaryExclusive.setDate(endBoundaryExclusive.getDate() + 1);
+
+        return createdAt >= startBoundary && createdAt < endBoundaryExclusive;
+    };
+
     const fetchStats2Bookings = async () => {
         try {
             setLoadingStats2(true);
@@ -658,8 +670,14 @@ export default function Reports() {
                     return booking;
                 });
 
-                // Filter by payment type (naqd, terminal, payme) on frontend
-                // Filter by payment type (naqd, terminal, payme) on frontend
+                // 03:00 -> next day 03:00 window
+                if (dateFrom && dateTo) {
+                    bookingsData = bookingsData.filter((booking) =>
+                        isInCustomInsTimeRange(booking.insTime, dateFrom, dateTo)
+                    );
+                }
+
+                // Filter by payment type (naqd, terminal, payme, click) on frontend
                 if (paymentTypeFilter !== 'all') {
                     if (paymentTypeFilter === 'naqd') {
                         bookingsData = bookingsData.filter(booking =>
@@ -675,6 +693,11 @@ export default function Reports() {
                         bookingsData = bookingsData.filter(booking =>
                             booking.paymmentType === 'payme' ||
                             (booking.paymmentType === 'mixed' && (booking.priceElectron || 0) > 0)
+                        );
+                    } else if (paymentTypeFilter === 'click') {
+                        bookingsData = bookingsData.filter(booking =>
+                            booking.paymmentType === 'click' ||
+                            (booking.paymmentType === 'mixed' && (booking.priceClick || 0) > 0)
                         );
                     } else if (paymentTypeFilter === 'mixed') {
                         bookingsData = bookingsData.filter(booking => booking.paymmentType === 'mixed');
@@ -1264,10 +1287,12 @@ export default function Reports() {
 
                 if (paymentType === 'cash') {
                     paymentTypeText = t('naqd') || 'Нақд';
-                } else if (paymentType === 'card') {
+                } else if (paymentType === 'card' || paymentType === 'terminal') {
                     paymentTypeText = t('terminal') || 'Терминал (Банк картаси)';
                 } else if (paymentType === 'payme') {
                     paymentTypeText = t('elektron') || 'Электрон (Payme)';
+                } else if (paymentType === 'click') {
+                    paymentTypeText = t('filter_click') || 'Click';
                 } else {
                     if (booking.priceCash > 0) {
                         paymentTypeText = t('naqd') || 'Нақд';
@@ -1275,6 +1300,8 @@ export default function Reports() {
                         paymentTypeText = t('terminal') || 'Терминал (Банк картаси)';
                     } else if (booking.priceElectron > 0) {
                         paymentTypeText = t('elektron') || 'Электрон (Payme)';
+                    } else if (booking.priceClick > 0) {
+                        paymentTypeText = t('filter_click') || 'Click';
                     }
                 }
 
@@ -1292,6 +1319,7 @@ export default function Reports() {
                     [t('price_cash') || 'Нақд']: booking.priceCash || 0,
                     [t('price_card') || 'Терминал']: booking.priceCard || 0,
                     [t('price_electron') || 'Электрон']: booking.priceElectron || 0,
+                    [t('price_click_label') || 'Click']: booking.priceClick || 0,
                     [t('doctor') || 'Шифокор']: doctorName,
                     [t('partner') || 'Ҳамкор']: partnerName,
                     [t('partner_share') || 'Ҳамкор улуши']: partnerShare,
@@ -1316,6 +1344,7 @@ export default function Reports() {
                 { header: t('price_cash') || 'Нақд', key: 'priceCash', width: 15 },
                 { header: t('price_card') || 'Терминал', key: 'priceCard', width: 15 },
                 { header: t('price_electron') || 'Электрон', key: 'priceElectron', width: 15 },
+                { header: t('price_click_label') || 'Click', key: 'priceClick', width: 15 },
                 { header: t('doctor') || 'Шифокор', key: 'doctor', width: 30 },
                 { header: t('partner') || 'Ҳамкор', key: 'partner', width: 30 },
                 { header: t('partner_share') || 'Ҳамкор улуши', key: 'partnerShare', width: 18 },
@@ -1358,6 +1387,7 @@ export default function Reports() {
                     priceCash: row[t('price_cash') || 'Нақд'] || 0,
                     priceCard: row[t('price_card') || 'Терминал'] || 0,
                     priceElectron: row[t('price_electron') || 'Электрон'] || 0,
+                    priceClick: row[t('price_click_label') || 'Click'] || 0,
                     doctor: row[t('doctor') || 'Шифокор'] || '',
                     partner: row[t('partner') || 'Ҳамкор'] || '',
                     partnerShare: row[t('partner_share') || 'Ҳамкор улуши'] || 0,
@@ -1391,6 +1421,7 @@ export default function Reports() {
             const totalCash = allData.reduce((sum, row) => sum + (row[t('price_cash') || 'Нақд'] || 0), 0);
             const totalCard = allData.reduce((sum, row) => sum + (row[t('price_card') || 'Терминал'] || 0), 0);
             const totalElectron = allData.reduce((sum, row) => sum + (row[t('price_electron') || 'Электрон'] || 0), 0);
+            const totalClick = allData.reduce((sum, row) => sum + (row[t('price_click_label') || 'Click'] || 0), 0);
             const totalPartnerShare = allData.reduce((sum, row) => sum + (row[t('partner_share') || 'Ҳамкор улуши'] || 0), 0);
 
             const totalRow = worksheet.addRow({
@@ -1405,6 +1436,7 @@ export default function Reports() {
                 priceCash: totalCash,
                 priceCard: totalCard,
                 priceElectron: totalElectron,
+                priceClick: totalClick,
                 doctor: '',
                 partner: '',
                 partnerShare: totalPartnerShare,
@@ -2211,6 +2243,7 @@ export default function Reports() {
                                                     <MenuItem value="naqd">{t('naqd') || 'Нақд'}</MenuItem>
                                                     <MenuItem value="terminal">{t('terminal') || 'Терминал (Банк картаси)'}</MenuItem>
                                                     <MenuItem value="payme">{t('elektron') || 'Электрон (Payme)'}</MenuItem>
+                                                    <MenuItem value="click">{t('filter_click') || 'Click'}</MenuItem>
                                                     <MenuItem value="mixed">{t('mixed') || 'Аралаш'}</MenuItem>
                                                 </Select>
                                             </FormControl>
@@ -2540,7 +2573,7 @@ export default function Reports() {
                                 {/* Statistics Banner */}
                                 <Grid container spacing={2} sx={{ mb: 2 }}>
                                     {/* 1. Umumiy daromad */}
-                                    <Grid item xs={12} sm={6} md={2.4} sx={{ display: 'flex' }}>
+                                    <Grid item xs={12} sm={6} md={2} sx={{ display: 'flex' }}>
                                         <Box
                                             sx={{
                                                 display: 'flex',
@@ -2575,7 +2608,7 @@ export default function Reports() {
                                     </Grid>
 
                                     {/* 2. Naqd */}
-                                    <Grid item xs={12} sm={6} md={2.4} sx={{ display: 'flex' }}>
+                                    <Grid item xs={12} sm={6} md={2} sx={{ display: 'flex' }}>
                                         <Box
                                             sx={{
                                                 display: 'flex',
@@ -2610,7 +2643,7 @@ export default function Reports() {
                                     </Grid>
 
                                     {/* 3. Terminal (Bank kartasi) */}
-                                    <Grid item xs={12} sm={6} md={2.4} sx={{ display: 'flex' }}>
+                                    <Grid item xs={12} sm={6} md={2} sx={{ display: 'flex' }}>
                                         <Box
                                             sx={{
                                                 display: 'flex',
@@ -2645,7 +2678,7 @@ export default function Reports() {
                                     </Grid>
 
                                     {/* 4. Elektron (Payme) */}
-                                    <Grid item xs={12} sm={6} md={2.4} sx={{ display: 'flex' }}>
+                                    <Grid item xs={12} sm={6} md={2} sx={{ display: 'flex' }}>
                                         <Box
                                             sx={{
                                                 display: 'flex',
@@ -2679,8 +2712,43 @@ export default function Reports() {
                                         </Box>
                                     </Grid>
 
-                                    {/* 5. Ko'rsatilgan xizmatlar */}
-                                    <Grid item xs={12} sm={6} md={2.4} sx={{ display: 'flex' }}>
+                                    {/* 5. Click */}
+                                    <Grid item xs={12} sm={6} md={2} sx={{ display: 'flex' }}>
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                gap: 1,
+                                                px: 2,
+                                                py: 1.5,
+                                                borderRadius: '8px',
+                                                backgroundColor: '#e8f5e9',
+                                                border: '1px solid #4caf50',
+                                                width: '100%',
+                                                minHeight: '48px',
+                                            }}
+                                        >
+                                            <Typography
+                                                variant="body2"
+                                                sx={{
+                                                    fontWeight: 600,
+                                                    color: '#2e7d32',
+                                                    textAlign: 'center',
+                                                }}
+                                            >
+                                                {t('filter_click') || 'Click'}:{' '}
+                                                <span style={{ fontWeight: 700 }}>
+                                                    {new Intl.NumberFormat('uz-UZ').format(
+                                                        bookings.reduce((sum, booking) => sum + (booking.priceClick || 0), 0)
+                                                    )} {t('sum')}
+                                                </span>
+                                            </Typography>
+                                        </Box>
+                                    </Grid>
+
+                                    {/* 6. Ko'rsatilgan xizmatlar */}
+                                    <Grid item xs={12} sm={6} md={2} sx={{ display: 'flex' }}>
                                         <Box
                                             sx={{
                                                 display: 'flex',
@@ -2831,6 +2899,8 @@ export default function Reports() {
                                                 paymentTypeText = t('terminal') || 'Терминал (Банк картаси)';
                                             } else if (paymentType === 'payme') {
                                                 paymentTypeText = t('elektron') || 'Электрон (Payme)';
+                                            } else if (paymentType === 'click') {
+                                                paymentTypeText = t('filter_click') || 'Click';
                                             } else {
                                                 // Try to infer from price fields if payment type is missing/unknown
                                                 if (booking.priceCash > 0) {
@@ -2839,6 +2909,8 @@ export default function Reports() {
                                                     paymentTypeText = t('terminal') || 'Терминал (Банк картаси)';
                                                 } else if (booking.priceElectron > 0) {
                                                     paymentTypeText = t('elektron') || 'Электрон (Payme)';
+                                                } else if (booking.priceClick > 0) {
+                                                    paymentTypeText = t('filter_click') || 'Click';
                                                 }
                                             }
 
@@ -2855,6 +2927,7 @@ export default function Reports() {
                                                 priceCash: booking.priceCash || 0,
                                                 priceCard: booking.priceCard || 0,
                                                 priceElectron: booking.priceElectron || 0,
+                                                priceClick: booking.priceClick || 0,
                                                 doctor: doctorName,
                                                 partner: partnerName,
                                                 partnerShare: partnerShare,
@@ -3047,6 +3120,27 @@ export default function Reports() {
                                             {
                                                 field: 'priceElectron',
                                                 headerName: t('price_electron') || 'Электрон',
+                                                width: 120,
+                                                headerAlign: 'right',
+                                                align: 'right',
+                                                resizable: true,
+                                                renderCell: (params) => {
+                                                    return (
+                                                        <Box sx={{
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            fontSize: '0.8125rem',
+                                                            fontWeight: 500
+                                                        }}>
+                                                            {new Intl.NumberFormat('uz-UZ').format(params.value)}
+                                                        </Box>
+                                                    );
+                                                },
+                                            },
+                                            {
+                                                field: 'priceClick',
+                                                headerName: t('price_click_label') || 'Click',
                                                 width: 120,
                                                 headerAlign: 'right',
                                                 align: 'right',

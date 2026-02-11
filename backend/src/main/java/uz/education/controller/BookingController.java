@@ -3,6 +3,7 @@ package uz.education.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import uz.education.dto.ApiResponse;
 import uz.education.dto.BookingRequest;
 import uz.education.entity.Booking;
@@ -109,6 +110,17 @@ public class BookingController {
             }
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(66, "Booking saqlashda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/upload-check")
+    public ResponseEntity<ApiResponse<Map<String, String>>> uploadClickCheck(
+            @RequestParam("file") MultipartFile file) {
+        try {
+            String fileName = bookingService.uploadClickCheckFile(file);
+            return ResponseEntity.ok(ApiResponse.success(Map.of("fileName", fileName), "Fayl muvaffaqiyatli yuklandi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(66, e.getMessage()));
         }
     }
 
