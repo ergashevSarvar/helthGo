@@ -2126,6 +2126,15 @@ export default function Bookings() {
             .map((lowCat) => String(lowCat.id));
 
     const getOriginalPaidTotal = (bookingLike) => {
+        const serviceItems = Array.isArray(bookingLike?.serviceItems) ? bookingLike.serviceItems : [];
+        const deletedItemsTotal = serviceItems.reduce((sum, item) => {
+            const isDeletedItem = Number(item?.isDeleted ?? item?.deleted ?? 0) === 1;
+            if (!isDeletedItem) return sum;
+            return sum + (Number(item?.price ?? 0) || 0);
+        }, 0);
+        // If history has deleted service items, those represent already-paid old services.
+        if (deletedItemsTotal > 0) return deletedItemsTotal;
+
         const cash = Number(bookingLike?.priceCash ?? 0) || 0;
         const card = Number(bookingLike?.priceCard ?? 0) || 0;
         const electronic = Number(bookingLike?.priceElectron ?? 0) || 0;
@@ -2136,7 +2145,6 @@ export default function Bookings() {
         const priceTotal = Number(bookingLike?.price ?? 0) || 0;
         if (priceTotal > 0) return priceTotal;
 
-        const serviceItems = Array.isArray(bookingLike?.serviceItems) ? bookingLike.serviceItems : [];
         const itemsTotal = serviceItems.reduce((sum, item) => {
             if (Number(item?.isDeleted || 0) === 1) return sum;
             return sum + (Number(item?.price ?? 0) || 0);
