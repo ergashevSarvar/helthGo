@@ -4679,7 +4679,7 @@ export default function Bookings() {
                                     whiteSpace: 'nowrap'
                                 }}>
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {t('terminal') || 'Terminal'}:
+                                        {t('stats_terminal_short') || 'Терминал'}:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
                                         {new Intl.NumberFormat('uz-UZ').format(statistics.card)} {t('currency_sum') || t('sum') || 'sum'}
@@ -4694,7 +4694,7 @@ export default function Bookings() {
                                     whiteSpace: 'nowrap'
                                 }}>
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {t('elektron') || 'Electronic'}:
+                                        {t('stats_payme_short') || 'Payme'}:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
                                         {new Intl.NumberFormat('uz-UZ').format(statistics.electronic)} {t('currency_sum') || t('sum') || 'sum'}
