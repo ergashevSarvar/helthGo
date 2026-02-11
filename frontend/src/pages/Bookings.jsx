@@ -345,9 +345,9 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
                 ) : (
                     <Chip
                         label={
-                            paymeStatus === 'PAID' ? (i18n.language === 'ru' ? "Р В РЎвЂєР В РЎвЂ”Р В Р’В»Р В Р’В°Р РЋРІР‚РЋР В Р’ВµР В Р вЂ¦Р В РЎвЂў" : "To'langan") :
-                                paymeStatus === 'NOT_PAID' ? (i18n.language === 'ru' ? "Р В РЎСљР В Р’Вµ Р В РЎвЂўР В РЎвЂ”Р В Р’В»Р В Р’В°Р РЋРІР‚РЋР В Р’ВµР В Р вЂ¦Р В РЎвЂў" : "To'lanmagan") :
-                                    paymeStatus === 'NOT_APPLICABLE' ? (i18n.language === 'ru' ? "Р В РЎСљР В Р’Вµ Р В Р вЂ¦Р В Р’В°Р РЋРІР‚РЋР В РЎвЂР РЋР С“Р В Р’В»Р В Р’ВµР В Р вЂ¦Р В РЎвЂў" : "Hisoblanmagan") :
+                            paymeStatus === 'PAID' ? (i18n.language === 'ru' ? "Р В Р’В Р РЋРІР‚С”Р В Р’В Р РЋРІР‚вЂќР В Р’В Р вЂ™Р’В»Р В Р’В Р вЂ™Р’В°Р В Р Р‹Р Р†Р вЂљР Р‹Р В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚Сћ" : "To'langan") :
+                                paymeStatus === 'NOT_PAID' ? (i18n.language === 'ru' ? "Р В Р’В Р РЋРЎС™Р В Р’В Р вЂ™Р’Вµ Р В Р’В Р РЋРІР‚СћР В Р’В Р РЋРІР‚вЂќР В Р’В Р вЂ™Р’В»Р В Р’В Р вЂ™Р’В°Р В Р Р‹Р Р†Р вЂљР Р‹Р В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚Сћ" : "To'lanmagan") :
+                                    paymeStatus === 'NOT_APPLICABLE' ? (i18n.language === 'ru' ? "Р В Р’В Р РЋРЎС™Р В Р’В Р вЂ™Р’Вµ Р В Р’В Р В РІР‚В¦Р В Р’В Р вЂ™Р’В°Р В Р Р‹Р Р†Р вЂљР Р‹Р В Р’В Р РЋРІР‚ВР В Р Р‹Р В РЎвЂњР В Р’В Р вЂ™Р’В»Р В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚Сћ" : "Hisoblanmagan") :
                                         paymeStatus === 'ERROR' ? "Error" : "-"
                         }
                         size="small"
@@ -715,7 +715,7 @@ export default function Bookings() {
         }];
     }, [checkBooking]);
 
-    /** TOP_CATEGORY_ID=2 Р Р†Р вЂљРІР‚Сњ Laboratoriya. Agar barcha xizmatlar Lab bo'lsa, bitta checkda ketma-ket ko'rsatamiz. */
+    /** TOP_CATEGORY_ID=2 Р В Р вЂ Р В РІР‚С™Р Р†Р вЂљРЎСљ Laboratoriya. Agar barcha xizmatlar Lab bo'lsa, bitta checkda ketma-ket ko'rsatamiz. */
     const TOP_CATEGORY_LAB = 2;
     const isLabOnlyCheck = useMemo(() => {
         const items = checkBooking?.serviceItems;
@@ -1474,7 +1474,7 @@ export default function Bookings() {
         return `998${timestamp.toString().slice(-6)}${random.toString().padStart(3, '0')}`;
     };
 
-    /** Har bir so'z bosh harfini katta qiladi, probellar o'zgarishsiz qoladi (nodirov komil o'g'li Р Р†РІР‚В РІР‚в„ў Nodirov Komil O'g'li) */
+    /** Har bir so'z bosh harfini katta qiladi, probellar o'zgarishsiz qoladi (nodirov komil o'g'li Р В Р вЂ Р Р†Р вЂљР’В Р Р†Р вЂљРІвЂћСћ Nodirov Komil O'g'li) */
     const capitalizeEachWord = (text) => {
         if (!text || typeof text !== 'string') return text;
         return text.replace(/(\S)(\S*)/g, (_, first, rest) => first.toUpperCase() + rest.toLowerCase());
@@ -1511,8 +1511,8 @@ export default function Bookings() {
 
     const normalizeGenderValue = (value) => {
         const normalized = (value || '').toString().trim().toLowerCase();
-        if (['m', 'male', 'erkak', 'man', 'Р В РЎВ', 'erkaklar'].includes(normalized)) return 'Erkak';
-        if (['f', 'female', 'ayol', 'woman', 'Р В Р’В¶', 'ayollar'].includes(normalized)) return 'Ayol';
+        if (['m', 'male', 'erkak', 'man', 'Р В Р’В Р РЋР’В', 'erkaklar'].includes(normalized)) return 'Erkak';
+        if (['f', 'female', 'ayol', 'woman', 'Р В Р’В Р вЂ™Р’В¶', 'ayollar'].includes(normalized)) return 'Ayol';
         return value || '';
     };
 
@@ -1568,10 +1568,10 @@ export default function Bookings() {
         let s = text.toString().toLowerCase().trim();
 
         const cyrillicToLatinMap = {
-            'Р В Р’В°': 'a', 'Р В Р’В±': 'b', 'Р В Р вЂ ': 'v', 'Р В РЎвЂ“': 'g', 'Р В РўвЂ': 'd', 'Р В Р’Вµ': 'e', 'Р РЋРІР‚В': 'yo', 'Р В Р’В¶': 'j', 'Р В Р’В·': 'z',
-            'Р В РЎвЂ': 'i', 'Р В РІвЂћвЂ“': 'y', 'Р В РЎвЂќ': 'k', 'Р В Р’В»': 'l', 'Р В РЎВ': 'm', 'Р В Р вЂ¦': 'n', 'Р В РЎвЂў': 'o', 'Р В РЎвЂ”': 'p', 'Р РЋР вЂљ': 'r',
-            'Р РЋР С“': 's', 'Р РЋРІР‚С™': 't', 'Р РЋРЎвЂњ': 'u', 'Р РЋРІР‚С›': 'f', 'Р РЋРІР‚В¦': 'h', 'Р РЋРІР‚В ': 'ts', 'Р РЋРІР‚РЋ': 'ch', 'Р РЋРІвЂљВ¬': 'sh', 'Р РЋР вЂ°': '',
-            'Р РЋРІР‚в„–': 'i', 'Р РЋР Р‰': '', 'Р РЋР РЉ': 'e', 'Р РЋР вЂ№': 'yu', 'Р РЋР РЏ': 'ya', 'Р РЋРЎвЂє': 'o', 'Р СћРІР‚С”': 'q', 'Р СћРІР‚Сљ': 'g', 'Р СћРЎвЂ“': 'h'
+            'Р В Р’В Р вЂ™Р’В°': 'a', 'Р В Р’В Р вЂ™Р’В±': 'b', 'Р В Р’В Р В РІР‚В ': 'v', 'Р В Р’В Р РЋРІР‚вЂњ': 'g', 'Р В Р’В Р СћРІР‚В': 'd', 'Р В Р’В Р вЂ™Р’Вµ': 'e', 'Р В Р Р‹Р Р†Р вЂљР’В': 'yo', 'Р В Р’В Р вЂ™Р’В¶': 'j', 'Р В Р’В Р вЂ™Р’В·': 'z',
+            'Р В Р’В Р РЋРІР‚В': 'i', 'Р В Р’В Р Р†РІР‚С›РІР‚вЂњ': 'y', 'Р В Р’В Р РЋРІР‚Сњ': 'k', 'Р В Р’В Р вЂ™Р’В»': 'l', 'Р В Р’В Р РЋР’В': 'm', 'Р В Р’В Р В РІР‚В¦': 'n', 'Р В Р’В Р РЋРІР‚Сћ': 'o', 'Р В Р’В Р РЋРІР‚вЂќ': 'p', 'Р В Р Р‹Р В РІР‚С™': 'r',
+            'Р В Р Р‹Р В РЎвЂњ': 's', 'Р В Р Р‹Р Р†Р вЂљРЎв„ў': 't', 'Р В Р Р‹Р РЋРІР‚Сљ': 'u', 'Р В Р Р‹Р Р†Р вЂљРЎвЂє': 'f', 'Р В Р Р‹Р Р†Р вЂљР’В¦': 'h', 'Р В Р Р‹Р Р†Р вЂљР’В ': 'ts', 'Р В Р Р‹Р Р†Р вЂљР Р‹': 'ch', 'Р В Р Р‹Р Р†РІР‚С™Р’В¬': 'sh', 'Р В Р Р‹Р В РІР‚В°': '',
+            'Р В Р Р‹Р Р†Р вЂљРІвЂћвЂ“': 'i', 'Р В Р Р‹Р В Р вЂ°': '', 'Р В Р Р‹Р В Р Р‰': 'e', 'Р В Р Р‹Р В РІР‚в„–': 'yu', 'Р В Р Р‹Р В Р РЏ': 'ya', 'Р В Р Р‹Р РЋРІР‚С”': 'o', 'Р В РЎС›Р Р†Р вЂљРЎвЂќ': 'q', 'Р В РЎС›Р Р†Р вЂљРЎС™': 'g', 'Р В РЎС›Р РЋРІР‚вЂњ': 'h'
         };
 
         let result = '';
@@ -1583,7 +1583,7 @@ export default function Bookings() {
         result = result.replace(/x/g, 'h');
 
         // Maxsus belgilarni olib tashlaymiz (o', g' va h.k.)
-        result = result.replace(/['`Р Р†Р вЂљР’ВР Р†Р вЂљРІвЂћСћР С™Р’В»]/g, '');
+        result = result.replace(/['`Р В Р вЂ Р В РІР‚С™Р вЂ™Р’ВР В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›Р В РЎв„ўР вЂ™Р’В»]/g, '');
 
         return result;
     };
@@ -1719,7 +1719,7 @@ export default function Bookings() {
         return '';
     };
 
-    /** "HH:mm" yoki "H:mm" formatidagi slotni daqiqaga (0Р Р†Р вЂљРІР‚Сљ1439) aylantiradi */
+    /** "HH:mm" yoki "H:mm" formatidagi slotni daqiqaga (0Р В Р вЂ Р В РІР‚С™Р Р†Р вЂљРЎС™1439) aylantiradi */
     const slotToMinutes = (slot) => {
         if (!slot || typeof slot !== 'string') return null;
         const parts = slot.trim().split(':');
@@ -2067,21 +2067,21 @@ export default function Bookings() {
     const canonicalizeUzbek = (text) => {
         if (!text) return '';
         let str = text.toString().toLowerCase()
-            .replace(/[Р Р†Р вЂљРІвЂћСћ`Р С™Р’В»]/g, "'")
-            .replace(/Р Р†Р вЂљРІвЂћСћ/g, "'");
+            .replace(/[Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›`Р В РЎв„ўР вЂ™Р’В»]/g, "'")
+            .replace(/Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›/g, "'");
 
         // Common substitutions to unify scripts and phonetics
         const maps = [
             // Multi-char Latin to single char Cyrillic/Normalized
-            ["o'", 'Р вЂњР’В¶'], ["g'", 'Р вЂќРЎСџ'], ['sh', 'Р вЂўРЎСџ'], ['ch', 'Р вЂњР’В§'], ['ng', 'Р вЂњР’В±'],
-            ['ya', 'Р РЋР РЏ'], ['yo', 'Р РЋРІР‚В'], ['yu', 'Р РЋР вЂ№'], ['ye', 'Р В Р’Вµ'],
+            ["o'", 'Р В РІР‚СљР вЂ™Р’В¶'], ["g'", 'Р В РІР‚СњР РЋРЎСџ'], ['sh', 'Р В РІР‚СћР РЋРЎСџ'], ['ch', 'Р В РІР‚СљР вЂ™Р’В§'], ['ng', 'Р В РІР‚СљР вЂ™Р’В±'],
+            ['ya', 'Р В Р Р‹Р В Р РЏ'], ['yo', 'Р В Р Р‹Р Р†Р вЂљР’В'], ['yu', 'Р В Р Р‹Р В РІР‚в„–'], ['ye', 'Р В Р’В Р вЂ™Р’Вµ'],
 
             // Cyrillic to Normalized Latin/Simplified
-            ['Р РЋРЎвЂє', 'Р вЂњР’В¶'], ['Р СћРІР‚Сљ', 'Р вЂќРЎСџ'], ['Р РЋРІвЂљВ¬', 'Р вЂўРЎСџ'], ['Р РЋРІР‚РЋ', 'Р вЂњР’В§'], ['Р РЋР РЏ', 'Р РЋР РЏ'], ['Р РЋРІР‚В', 'Р РЋРІР‚В'], ['Р РЋР вЂ№', 'Р РЋР вЂ№'],
-            ['Р СћРЎвЂ“', 'h'], ['Р РЋРІР‚В¦', 'h'], ['Р РЋРІР‚в„–', 'i'], ['Р В Р’Вµ', 'e'], ['Р РЋР РЉ', 'e'], ['Р РЋРІР‚С›', 'f'], ['Р РЋРІР‚В ', 'ts'],
-            ['Р В Р’В°', 'a'], ['Р В Р’В±', 'b'], ['Р В РўвЂ', 'd'], ['Р В РЎвЂ“', 'g'], ['Р В РЎвЂ', 'i'], ['Р В Р’В¶', 'j'], ['Р В РЎвЂќ', 'k'],
-            ['Р В Р’В»', 'l'], ['Р В РЎВ', 'm'], ['Р В Р вЂ¦', 'n'], ['Р В РЎвЂў', 'o'], ['Р В РЎвЂ”', 'p'], ['Р РЋР вЂљ', 'r'], ['Р РЋР С“', 's'],
-            ['Р РЋРІР‚С™', 't'], ['Р РЋРЎвЂњ', 'u'], ['Р В Р вЂ ', 'v'], ['Р В РІвЂћвЂ“', 'y'], ['Р В Р’В·: ', 'z'], ['Р СћРІР‚С”', 'q'], ['Р РЋР вЂ°', ''], ['Р РЋР Р‰', ''],
+            ['Р В Р Р‹Р РЋРІР‚С”', 'Р В РІР‚СљР вЂ™Р’В¶'], ['Р В РЎС›Р Р†Р вЂљРЎС™', 'Р В РІР‚СњР РЋРЎСџ'], ['Р В Р Р‹Р Р†РІР‚С™Р’В¬', 'Р В РІР‚СћР РЋРЎСџ'], ['Р В Р Р‹Р Р†Р вЂљР Р‹', 'Р В РІР‚СљР вЂ™Р’В§'], ['Р В Р Р‹Р В Р РЏ', 'Р В Р Р‹Р В Р РЏ'], ['Р В Р Р‹Р Р†Р вЂљР’В', 'Р В Р Р‹Р Р†Р вЂљР’В'], ['Р В Р Р‹Р В РІР‚в„–', 'Р В Р Р‹Р В РІР‚в„–'],
+            ['Р В РЎС›Р РЋРІР‚вЂњ', 'h'], ['Р В Р Р‹Р Р†Р вЂљР’В¦', 'h'], ['Р В Р Р‹Р Р†Р вЂљРІвЂћвЂ“', 'i'], ['Р В Р’В Р вЂ™Р’Вµ', 'e'], ['Р В Р Р‹Р В Р Р‰', 'e'], ['Р В Р Р‹Р Р†Р вЂљРЎвЂє', 'f'], ['Р В Р Р‹Р Р†Р вЂљР’В ', 'ts'],
+            ['Р В Р’В Р вЂ™Р’В°', 'a'], ['Р В Р’В Р вЂ™Р’В±', 'b'], ['Р В Р’В Р СћРІР‚В', 'd'], ['Р В Р’В Р РЋРІР‚вЂњ', 'g'], ['Р В Р’В Р РЋРІР‚В', 'i'], ['Р В Р’В Р вЂ™Р’В¶', 'j'], ['Р В Р’В Р РЋРІР‚Сњ', 'k'],
+            ['Р В Р’В Р вЂ™Р’В»', 'l'], ['Р В Р’В Р РЋР’В', 'm'], ['Р В Р’В Р В РІР‚В¦', 'n'], ['Р В Р’В Р РЋРІР‚Сћ', 'o'], ['Р В Р’В Р РЋРІР‚вЂќ', 'p'], ['Р В Р Р‹Р В РІР‚С™', 'r'], ['Р В Р Р‹Р В РЎвЂњ', 's'],
+            ['Р В Р Р‹Р Р†Р вЂљРЎв„ў', 't'], ['Р В Р Р‹Р РЋРІР‚Сљ', 'u'], ['Р В Р’В Р В РІР‚В ', 'v'], ['Р В Р’В Р Р†РІР‚С›РІР‚вЂњ', 'y'], ['Р В Р’В Р вЂ™Р’В·: ', 'z'], ['Р В РЎС›Р Р†Р вЂљРЎвЂќ', 'q'], ['Р В Р Р‹Р В РІР‚В°', ''], ['Р В Р Р‹Р В Р вЂ°', ''],
 
             // Phonetic equivalencies
             ['x', 'h'], // Treat x and h as same
@@ -2092,7 +2092,7 @@ export default function Bookings() {
         });
 
         // Final cleanup: remove anything that's not a word character or a standard latin letter
-        return str.replace(/[^a-z0-9Р вЂњР’В¶Р вЂќРЎСџР вЂўРЎСџР вЂњР’В§Р вЂњР’В±Р РЋР РЏР РЋРІР‚ВР РЋР вЂ№Р В Р’Вµ]/g, '');
+        return str.replace(/[^a-z0-9Р В РІР‚СљР вЂ™Р’В¶Р В РІР‚СњР РЋРЎСџР В РІР‚СћР РЋРЎСџР В РІР‚СљР вЂ™Р’В§Р В РІР‚СљР вЂ™Р’В±Р В Р Р‹Р В Р РЏР В Р Р‹Р Р†Р вЂљР’ВР В Р Р‹Р В РІР‚в„–Р В Р’В Р вЂ™Р’Вµ]/g, '');
     };
 
     const matchesServiceSearch = (value, query) => {
@@ -2479,7 +2479,7 @@ export default function Bookings() {
         return parts.join(' ') || 'Noma\'lum';
     };
 
-    /** Check da shifokor: Familiya I.O. (masalan Р В Р’В®Р В Р’В»Р В РўвЂР В Р’В°Р РЋРІвЂљВ¬Р В Р’ВµР В Р вЂ Р В Р’В° Р В Р’В¤.Р В РЎС™.) */
+    /** Check da shifokor: Familiya I.O. (masalan Р В Р’В Р вЂ™Р’В®Р В Р’В Р вЂ™Р’В»Р В Р’В Р СћРІР‚ВР В Р’В Р вЂ™Р’В°Р В Р Р‹Р Р†РІР‚С™Р’В¬Р В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В Р В Р’В Р вЂ™Р’В° Р В Р’В Р вЂ™Р’В¤.Р В Р’В Р РЋРЎв„ў.) */
     const getDoctorShortNameForCheck = (doctorId) => {
         const doctor = doctors.find(d => d.id === doctorId);
         if (!doctor) return 'Noma\'lum';
@@ -2555,7 +2555,7 @@ export default function Bookings() {
     };
 
     const getPaymentTypeText = (paymentType, bookType) => {
-        // book_type=TG (Telegram) Р Р†Р вЂљРІР‚Сњ avtomatik Elektron
+        // book_type=TG (Telegram) Р В Р вЂ Р В РІР‚С™Р Р†Р вЂљРЎСљ avtomatik Elektron
         if (bookType && String(bookType).toUpperCase() === 'TG') {
             return t('payment_method_electronic');
         }
@@ -3549,7 +3549,7 @@ export default function Bookings() {
     };
 
     const handleCheckClick = async (booking, onOpened) => {
-        // 30 daqiqalik ogohlantirish vaqtincha oР Р†Р вЂљР’Вchirilgan: TG bronlar uchun doim tartib raqam chiqariladi
+        // 30 daqiqalik ogohlantirish vaqtincha oР В Р вЂ Р В РІР‚С™Р вЂ™Р’Вchirilgan: TG bronlar uchun doim tartib raqam chiqariladi
         // // Online bron (TG) va to'langan: qabul vaqtiga 30 daqiqadan kam qolgan bo'lsa navbat raqam berilmasin, ogohlantirish
         // const isPaidTg = (booking.statusPayment === 1 || booking.status_payment === 1) && String(booking.bookType || booking.book_type || '').toUpperCase() === 'TG';
         // if (isPaidTg) {
@@ -3823,7 +3823,7 @@ export default function Bookings() {
         const cols = [
             {
                 field: 'id',
-                headerName: 'Р Р†РІР‚С›РІР‚вЂњ',
+                headerName: 'Р В Р вЂ Р Р†Р вЂљРЎвЂєР Р†Р вЂљРІР‚Сљ',
                 width: 70,
                 flex: 0,
                 align: 'center',
@@ -3924,7 +3924,7 @@ export default function Bookings() {
             },
             {
                 field: 'visitDateTime',
-                headerName: t('booking_visit_time') || 'Р СћРЎв„ўР В Р’В°Р В Р’В±Р РЋРЎвЂњР В Р’В» Р В Р вЂ Р В Р’В°Р СћРІР‚С”Р РЋРІР‚С™Р В РЎвЂ',
+                headerName: t('booking_visit_time') || 'Р В РЎС›Р РЋРІвЂћСћР В Р’В Р вЂ™Р’В°Р В Р’В Р вЂ™Р’В±Р В Р Р‹Р РЋРІР‚СљР В Р’В Р вЂ™Р’В» Р В Р’В Р В РІР‚В Р В Р’В Р вЂ™Р’В°Р В РЎС›Р Р†Р вЂљРЎвЂќР В Р Р‹Р Р†Р вЂљРЎв„ўР В Р’В Р РЋРІР‚В',
                 flex: 1,
                 minWidth: 170,
                 renderCell: (params) => {
@@ -4166,7 +4166,7 @@ export default function Bookings() {
                                             bgcolor: 'rgba(102, 126, 234, 0.2)',
                                         },
                                     }}
-                                    title="Р В Р’В§Р В Р’ВµР В РЎвЂќ/Р В Р Р‹Р РЋРІР‚РЋР РЋРІР‚ВР РЋРІР‚С™"
+                                    title="Р В Р’В Р вЂ™Р’В§Р В Р’В Р вЂ™Р’ВµР В Р’В Р РЋРІР‚Сњ/Р В Р’В Р В Р вЂ№Р В Р Р‹Р Р†Р вЂљР Р‹Р В Р Р‹Р Р†Р вЂљР’ВР В Р Р‹Р Р†Р вЂљРЎв„ў"
                                 >
                                     {actionLoading.id === params.row.id && actionLoading.type === 'print'
                                         ? <CircularProgress size={16} thickness={5} color="inherit" />
@@ -4288,7 +4288,7 @@ export default function Bookings() {
 
             // Columns config
             worksheet.columns = [
-                { header: 'Р Р†РІР‚С›РІР‚вЂњ', key: 'number', width: 5 },
+                { header: 'Р В Р вЂ Р Р†Р вЂљРЎвЂєР Р†Р вЂљРІР‚Сљ', key: 'number', width: 5 },
                 { header: 'Book ID', key: 'bookId', width: 18 },
                 { header: t('booking_order') || 'Navbat', key: 'orderNumber', width: 10 },
                 { header: t('booking_patient') || 'Bemor', key: 'patient', width: 25 },
@@ -4724,7 +4724,7 @@ export default function Bookings() {
                                     whiteSpace: 'nowrap'
                                 }}>
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: isDark ? theme.colors.success : '#2e7d32' }}>
-                                        {t('stats_terminal_short') || 'РўРµСЂРјРёРЅР°Р»'}:
+                                        {t('stats_terminal_short') || 'Р СћР ВµРЎР‚Р СР С‘Р Р…Р В°Р В»'}:
                                     </Typography>
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? theme.colors.success : '#2e7d32' }}>
                                         {new Intl.NumberFormat('uz-UZ').format(statistics.card)} {t('currency_sum') || t('sum') || 'sum'}
@@ -4777,7 +4777,7 @@ export default function Bookings() {
                                     }
                                     label={
                                         <Typography color="error" fontWeight="600" sx={{ userSelect: 'none', fontSize: '0.875rem' }}>
-                                            {t('deleted_bookings') || (i18n.language === 'ru' ? "Р В Р в‚¬Р В РўвЂР В Р’В°Р В Р’В»Р В Р’ВµР В Р вЂ¦Р В Р вЂ¦Р РЋРІР‚в„–Р В Р’Вµ" : "O'chirilganlar")}
+                                            {t('deleted_bookings') || (i18n.language === 'ru' ? "Р В Р’В Р В РІвЂљВ¬Р В Р’В Р СћРІР‚ВР В Р’В Р вЂ™Р’В°Р В Р’В Р вЂ™Р’В»Р В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р’В Р В РІР‚В¦Р В Р Р‹Р Р†Р вЂљРІвЂћвЂ“Р В Р’В Р вЂ™Р’Вµ" : "O'chirilganlar")}
                                         </Typography>
                                     }
                                     sx={{
@@ -5478,7 +5478,7 @@ export default function Bookings() {
                                                                         size="small"
                                                                         sx={{ textTransform: 'none', minWidth: 120 }}
                                                                     >
-                                                                        {t('upload_file') || 'Р¤Р°Р№Р» СЋРєР»Р°С€'}
+                                                                        {t('upload_file') || 'Р В¤Р В°Р в„–Р В» РЎР‹Р С”Р В»Р В°РЎв‚¬'}
                                                                         <input
                                                                             hidden
                                                                             type="file"
@@ -6036,7 +6036,7 @@ export default function Bookings() {
                     >
                         <TableHead>
                             <TableRow>
-                                <TableCell sx={{ fontWeight: 600 }}>Р Р†РІР‚С›РІР‚вЂњ</TableCell>
+                                <TableCell sx={{ fontWeight: 600 }}>№</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>{t('queue_number')}</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>{t('service_type')}</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }}>{t('price_col')}</TableCell>
@@ -6300,7 +6300,7 @@ export default function Bookings() {
                             <DeleteIcon sx={{ fontSize: 28 }} />
                         </Box>
                         <Typography variant="h6" fontWeight="bold">
-                            {i18n.language === 'ru' ? 'Р В РЎСџР В РЎвЂўР В РўвЂР РЋРІР‚С™Р В Р вЂ Р В Р’ВµР РЋР вЂљР В Р’В¶Р В РўвЂР В Р’ВµР В Р вЂ¦Р В РЎвЂР В Р’Вµ Р РЋРЎвЂњР В РўвЂР В Р’В°Р В Р’В»Р В Р’ВµР В Р вЂ¦Р В РЎвЂР РЋР РЏ' : 'O\'chirishni tasdiqlash'}
+                            {i18n.language === 'ru' ? 'Р В Р’В Р РЋРЎСџР В Р’В Р РЋРІР‚СћР В Р’В Р СћРІР‚ВР В Р Р‹Р Р†Р вЂљРЎв„ўР В Р’В Р В РІР‚В Р В Р’В Р вЂ™Р’ВµР В Р Р‹Р В РІР‚С™Р В Р’В Р вЂ™Р’В¶Р В Р’В Р СћРІР‚ВР В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚ВР В Р’В Р вЂ™Р’Вµ Р В Р Р‹Р РЋРІР‚СљР В Р’В Р СћРІР‚ВР В Р’В Р вЂ™Р’В°Р В Р’В Р вЂ™Р’В»Р В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚ВР В Р Р‹Р В Р РЏ' : 'O\'chirishni tasdiqlash'}
                         </Typography>
                     </Box>
                 </DialogTitle>
@@ -6313,7 +6313,7 @@ export default function Bookings() {
                 }}>
                     <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
                         {i18n.language === 'ru'
-                            ? 'Р В РІР‚в„ўР РЋРІР‚в„– Р РЋРЎвЂњР В Р вЂ Р В Р’ВµР РЋР вЂљР В Р’ВµР В Р вЂ¦Р РЋРІР‚в„–, Р РЋРІР‚РЋР РЋРІР‚С™Р В РЎвЂў Р РЋРІР‚В¦Р В РЎвЂўР РЋРІР‚С™Р В РЎвЂР РЋРІР‚С™Р В Р’Вµ Р РЋРЎвЂњР В РўвЂР В Р’В°Р В Р’В»Р В РЎвЂР РЋРІР‚С™Р РЋР Р‰ Р В Р’В±Р РЋР вЂљР В РЎвЂўР В Р вЂ¦Р В РЎвЂР РЋР вЂљР В РЎвЂўР В Р вЂ Р В Р’В°Р В Р вЂ¦Р В РЎвЂР В Р’Вµ?'
+                            ? 'Р В Р’В Р Р†Р вЂљРІвЂћСћР В Р Р‹Р Р†Р вЂљРІвЂћвЂ“ Р В Р Р‹Р РЋРІР‚СљР В Р’В Р В РІР‚В Р В Р’В Р вЂ™Р’ВµР В Р Р‹Р В РІР‚С™Р В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р Р‹Р Р†Р вЂљРІвЂћвЂ“, Р В Р Р‹Р Р†Р вЂљР Р‹Р В Р Р‹Р Р†Р вЂљРЎв„ўР В Р’В Р РЋРІР‚Сћ Р В Р Р‹Р Р†Р вЂљР’В¦Р В Р’В Р РЋРІР‚СћР В Р Р‹Р Р†Р вЂљРЎв„ўР В Р’В Р РЋРІР‚ВР В Р Р‹Р Р†Р вЂљРЎв„ўР В Р’В Р вЂ™Р’Вµ Р В Р Р‹Р РЋРІР‚СљР В Р’В Р СћРІР‚ВР В Р’В Р вЂ™Р’В°Р В Р’В Р вЂ™Р’В»Р В Р’В Р РЋРІР‚ВР В Р Р‹Р Р†Р вЂљРЎв„ўР В Р Р‹Р В Р вЂ° Р В Р’В Р вЂ™Р’В±Р В Р Р‹Р В РІР‚С™Р В Р’В Р РЋРІР‚СћР В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚ВР В Р Р‹Р В РІР‚С™Р В Р’В Р РЋРІР‚СћР В Р’В Р В РІР‚В Р В Р’В Р вЂ™Р’В°Р В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚ВР В Р’В Р вЂ™Р’Вµ?'
                             : 'Bronni o\'chirishni xohlaysizmi?'
                         }
                     </Typography>
@@ -6543,7 +6543,7 @@ export default function Bookings() {
                             <QrCodeIcon sx={{ fontSize: 28 }} />
                         </Box>
                         <Typography variant="h6" fontWeight="bold">
-                            {i18n.language === 'ru' ? 'QR Р В РЎвЂќР В РЎвЂўР В РўвЂ Р В РўвЂР В Р’В»Р РЋР РЏ Р В РЎвЂўР В РЎвЂ”Р В Р’В»Р В Р’В°Р РЋРІР‚С™Р РЋРІР‚в„–' : 'To\'lov uchun QR kod'}
+                            {i18n.language === 'ru' ? 'QR Р В Р’В Р РЋРІР‚СњР В Р’В Р РЋРІР‚СћР В Р’В Р СћРІР‚В Р В Р’В Р СћРІР‚ВР В Р’В Р вЂ™Р’В»Р В Р Р‹Р В Р РЏ Р В Р’В Р РЋРІР‚СћР В Р’В Р РЋРІР‚вЂќР В Р’В Р вЂ™Р’В»Р В Р’В Р вЂ™Р’В°Р В Р Р‹Р Р†Р вЂљРЎв„ўР В Р Р‹Р Р†Р вЂљРІвЂћвЂ“' : 'To\'lov uchun QR kod'}
                         </Typography>
                     </Box>
                 </DialogTitle>
@@ -6566,7 +6566,7 @@ export default function Bookings() {
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 4 }}>
                             <CircularProgress size={60} />
                             <Typography variant="body1" sx={{ mt: 2, color: 'text.secondary' }}>
-                                {i18n.language === 'ru' ? 'QR Р В РЎвЂќР В РЎвЂўР В РўвЂ Р В РЎвЂ“Р В Р’ВµР В Р вЂ¦Р В Р’ВµР РЋР вЂљР В Р’В°Р РЋРІР‚В Р В РЎвЂР РЋР РЏР В Р’В»Р В Р’В°Р В Р вЂ¦Р В РЎвЂР В РЎВР В РЎвЂўР СћРІР‚С”Р В РўвЂР В Р’В°...' : 'QR kod yaratilmoqda...'}
+                                {i18n.language === 'ru' ? 'QR Р В Р’В Р РЋРІР‚СњР В Р’В Р РЋРІР‚СћР В Р’В Р СћРІР‚В Р В Р’В Р РЋРІР‚вЂњР В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р’В Р вЂ™Р’ВµР В Р Р‹Р В РІР‚С™Р В Р’В Р вЂ™Р’В°Р В Р Р‹Р Р†Р вЂљР’В Р В Р’В Р РЋРІР‚ВР В Р Р‹Р В Р РЏР В Р’В Р вЂ™Р’В»Р В Р’В Р вЂ™Р’В°Р В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚ВР В Р’В Р РЋР’ВР В Р’В Р РЋРІР‚СћР В РЎС›Р Р†Р вЂљРЎвЂќР В Р’В Р СћРІР‚ВР В Р’В Р вЂ™Р’В°...' : 'QR kod yaratilmoqda...'}
                             </Typography>
                         </Box>
                     ) : qrCodeUrl ? (
@@ -6611,10 +6611,10 @@ export default function Bookings() {
                                     startIcon={<ContentCopyIcon />}
                                     onClick={() => {
                                         navigator.clipboard.writeText(qrCodeUrl);
-                                        toast.success(i18n.language === 'ru' ? 'URL Р РЋР С“Р В РЎвЂќР В РЎвЂўР В РЎвЂ”Р В РЎвЂР РЋР вЂљР В РЎвЂўР В Р вЂ Р В Р’В°Р В Р вЂ¦' : 'URL nusxalandi');
+                                        toast.success(i18n.language === 'ru' ? 'URL Р В Р Р‹Р В РЎвЂњР В Р’В Р РЋРІР‚СњР В Р’В Р РЋРІР‚СћР В Р’В Р РЋРІР‚вЂќР В Р’В Р РЋРІР‚ВР В Р Р‹Р В РІР‚С™Р В Р’В Р РЋРІР‚СћР В Р’В Р В РІР‚В Р В Р’В Р вЂ™Р’В°Р В Р’В Р В РІР‚В¦' : 'URL nusxalandi');
                                     }}
                                 >
-                                    {i18n.language === 'ru' ? 'Р В Р Р‹Р В РЎвЂќР В РЎвЂўР В РЎвЂ”Р В РЎвЂР РЋР вЂљР В РЎвЂўР В Р вЂ Р В Р’В°Р РЋРІР‚С™Р РЋР Р‰ URL' : 'URL ni nusxalash'}
+                                    {i18n.language === 'ru' ? 'Р В Р’В Р В Р вЂ№Р В Р’В Р РЋРІР‚СњР В Р’В Р РЋРІР‚СћР В Р’В Р РЋРІР‚вЂќР В Р’В Р РЋРІР‚ВР В Р Р‹Р В РІР‚С™Р В Р’В Р РЋРІР‚СћР В Р’В Р В РІР‚В Р В Р’В Р вЂ™Р’В°Р В Р Р‹Р Р†Р вЂљРЎв„ўР В Р Р‹Р В Р вЂ° URL' : 'URL ni nusxalash'}
                                 </Button>
                                 <Button
                                     variant="outlined"
@@ -6623,13 +6623,13 @@ export default function Bookings() {
                                         window.open(qrCodeUrl, '_blank', 'noopener,noreferrer');
                                     }}
                                 >
-                                    {i18n.language === 'ru' ? 'Р В РЎвЂєР РЋРІР‚С™Р В РЎвЂќР РЋР вЂљР РЋРІР‚в„–Р РЋРІР‚С™Р РЋР Р‰ URL' : 'URL ni ochish'}
+                                    {i18n.language === 'ru' ? 'Р В Р’В Р РЋРІР‚С”Р В Р Р‹Р Р†Р вЂљРЎв„ўР В Р’В Р РЋРІР‚СњР В Р Р‹Р В РІР‚С™Р В Р Р‹Р Р†Р вЂљРІвЂћвЂ“Р В Р Р‹Р Р†Р вЂљРЎв„ўР В Р Р‹Р В Р вЂ° URL' : 'URL ni ochish'}
                                 </Button>
                             </Box>
                         </>
                     ) : (
                         <Typography variant="body1" color="text.secondary" sx={{ py: 4 }}>
-                            {i18n.language === 'ru' ? 'QR Р В РЎвЂќР В РЎвЂўР В РўвЂ Р В РЎВР В Р’В°Р В Р вЂ Р В Р’В¶Р РЋРЎвЂњР В РўвЂ Р РЋР РЉР В РЎВР В Р’В°Р РЋР С“' : 'QR kod mavjud emas'}
+                            {i18n.language === 'ru' ? 'QR Р В Р’В Р РЋРІР‚СњР В Р’В Р РЋРІР‚СћР В Р’В Р СћРІР‚В Р В Р’В Р РЋР’ВР В Р’В Р вЂ™Р’В°Р В Р’В Р В РІР‚В Р В Р’В Р вЂ™Р’В¶Р В Р Р‹Р РЋРІР‚СљР В Р’В Р СћРІР‚В Р В Р Р‹Р В Р Р‰Р В Р’В Р РЋР’ВР В Р’В Р вЂ™Р’В°Р В Р Р‹Р В РЎвЂњ' : 'QR kod mavjud emas'}
                         </Typography>
                     )}
                 </DialogContent>
@@ -7012,7 +7012,7 @@ export default function Bookings() {
                                                 >
                                                     <TableHead>
                                                         <TableRow>
-                                                            <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>Р Р†РІР‚С›РІР‚вЂњ</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>Р В Р вЂ Р Р†Р вЂљРЎвЂєР Р†Р вЂљРІР‚Сљ</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', p: 0.25, fontSize: '19px' }}>{t('check_service')}</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', width: 78, p: 0.25, textAlign: 'right', fontSize: '17px' }}>{t('check_price')}</TableCell>
                                                         </TableRow>
@@ -7154,7 +7154,7 @@ export default function Bookings() {
                                                 >
                                                     <TableHead>
                                                         <TableRow>
-                                                            <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>Р Р†РІР‚С›РІР‚вЂњ</TableCell>
+                                                            <TableCell sx={{ fontWeight: 'bold', width: 26, p: 0.25, fontSize: '19px' }}>Р В Р вЂ Р Р†Р вЂљРЎвЂєР Р†Р вЂљРІР‚Сљ</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', p: 0.25, fontSize: '19px' }}>{t('check_service')}</TableCell>
                                                             <TableCell sx={{ fontWeight: 'bold', width: 78, p: 0.25, textAlign: 'right', fontSize: '17px' }}>{t('check_price')}</TableCell>
                                                         </TableRow>
@@ -7354,7 +7354,7 @@ export default function Bookings() {
                         page-break-after: auto !important;
                         break-after: auto !important;
                     }
-                    /* Lab (TOP_CATEGORY_ID=2): bitta check, Xprinter XP-80T da har bir xizmat alohida sahifa boР Р†Р вЂљР’Вlib ketmasligi */
+                    /* Lab (TOP_CATEGORY_ID=2): bitta check, Xprinter XP-80T da har bir xizmat alohida sahifa boР В Р вЂ Р В РІР‚С™Р вЂ™Р’Вlib ketmasligi */
                     .check-content-lab,
                     .check-content.check-content-lab {
                         page-break-after: auto !important;
@@ -7441,6 +7441,9 @@ export default function Bookings() {
         </>
     );
 }
+
+
+
 
 
 
