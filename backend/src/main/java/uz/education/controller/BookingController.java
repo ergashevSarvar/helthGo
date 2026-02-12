@@ -243,8 +243,8 @@ public class BookingController {
         try {
             List<?> bookings;
 
-            // If dateFrom and dateTo are provided, use new filter method (filters by
-            // insTime)
+            // If dateFrom and dateTo are provided, use new filter method
+            // (filters by startTime in 03:00 -> next day 03:00 window)
             if (request != null && request.getDateFrom() != null && request.getDateTo() != null) {
                 bookings = bookingService.getAllBookingsWithFilters(
                         request.getDoctorId(),

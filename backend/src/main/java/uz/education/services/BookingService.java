@@ -37,7 +37,6 @@ import java.time.LocalDate;
 import java.util.Date;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.time.DayOfWeek;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -291,7 +290,8 @@ public class BookingService {
     /**
      * Get all bookings with multiple filters (doctorId, status, statusPayment,
      * dateFrom, dateTo, searchText)
-     * dateFrom and dateTo filter by insTime (created date)
+     * dateFrom and dateTo filter by startTime in operational-day window:
+     * [dateFrom 03:00, (dateTo + 1 day) 03:00)
      * Returns enhanced booking data with patient, doctor, categories, and partner
      * information
      */
@@ -379,18 +379,16 @@ public class BookingService {
                         }
                     }
 
-                    // Filter by created time (insTime) with custom day window:
+                    // Filter by booking start time with custom day window:
                     // from dateFrom 03:00 inclusive to (dateTo + 1 day) 03:00 exclusive
                     if (dateFrom != null && dateTo != null) {
-                        if (booking.getInsTime() == null) {
+                        if (booking.getStartTime() == null) {
                             return false;
                         }
-                        LocalDateTime createdAt = booking.getInsTime().toInstant()
-                                .atZone(ZoneId.systemDefault())
-                                .toLocalDateTime();
                         LocalDateTime startBoundary = dateFrom.atTime(3, 0);
                         LocalDateTime endBoundaryExclusive = dateTo.plusDays(1).atTime(3, 0);
-                        if (createdAt.isBefore(startBoundary) || !createdAt.isBefore(endBoundaryExclusive)) {
+                        LocalDateTime bookingStart = booking.getStartTime();
+                        if (bookingStart.isBefore(startBoundary) || !bookingStart.isBefore(endBoundaryExclusive)) {
                             return false;
                         }
                     }
