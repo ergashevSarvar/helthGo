@@ -3804,6 +3804,8 @@ export default function Bookings() {
                 toast.success('Navbat raqami yangilandi');
                 setEditOrderDialogOpen(false);
                 fetchBookings(); // Refresh data
+            } else if (response.data.resultCode === 68) {
+                toast.warning(response.data.resultNote || "Ushbu shifokor uchun bu tartib raqam allaqachon band qilingan");
             } else {
                 toast.error(response.data.resultNote || 'Xatolik yuz berdi');
             }

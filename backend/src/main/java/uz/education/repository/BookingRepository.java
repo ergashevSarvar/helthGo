@@ -188,6 +188,12 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
                      @Param("startOfDay") java.time.LocalDateTime startOfDay,
                      @Param("endOfDay") java.time.LocalDateTime endOfDay);
 
+       @Query("SELECT COUNT(b) > 0 FROM Booking b WHERE b.doctorId = :doctorId AND b.orderDate = :orderDate AND b.orderNumber = :orderNumber AND b.id <> :excludeId")
+       boolean existsByDoctorIdAndOrderDateAndOrderNumberAndIdNot(@Param("doctorId") String doctorId,
+                     @Param("orderDate") java.time.LocalDate orderDate,
+                     @Param("orderNumber") Integer orderNumber,
+                     @Param("excludeId") String excludeId);
+
        /** Shu doctor va sana oralig'idagi barcha bronlarda (o'chirilganlar ham) order_number va order_date ni null qiladi — assignOrderNumberForPrint da duplicate unique dan qochish uchun. */
        @org.springframework.data.jpa.repository.Modifying
        @Query("UPDATE Booking b SET b.orderNumber = null, b.orderDate = null WHERE b.doctorId = :doctorId AND b.startTime >= :startOfDay AND b.startTime < :endOfDay")

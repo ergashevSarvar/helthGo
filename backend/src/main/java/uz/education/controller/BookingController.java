@@ -47,6 +47,26 @@ public class BookingController {
         return false;
     }
 
+    private boolean isOrderNumberDuplicateError(Throwable error) {
+        Throwable current = error;
+        while (current != null) {
+            String msg = current.getMessage();
+            if (msg != null) {
+                String lower = msg.toLowerCase();
+                if (lower.contains("order_number_already_exists")
+                        || lower.contains("ukbd3wjryyq8dfo5vs2x6ppp5j3")
+                        || (lower.contains("duplicate key value")
+                                && lower.contains("doctor_id")
+                                && lower.contains("order_date")
+                                && lower.contains("order_number"))) {
+                    return true;
+                }
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
+
     @PostMapping("/save")
     public ResponseEntity<ApiResponse<Map<String, Object>>> saveBooking(@RequestBody Booking booking) {
         try {
@@ -165,7 +185,17 @@ public class BookingController {
                 return ResponseEntity.ok(ApiResponse.success(result, "Navbat raqami yangilandi"));
             }
             return ResponseEntity.ok(ApiResponse.error(62, "Bron topilmadi"));
+        } catch (IllegalStateException e) {
+            if (isOrderNumberDuplicateError(e)) {
+                return ResponseEntity.ok(
+                        ApiResponse.error(68, "Ushbu shifokor uchun bu tartib raqam allaqachon band qilingan"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(66, "Navbat raqami yangilashda xatolik: " + e.getMessage()));
         } catch (Exception e) {
+            if (isOrderNumberDuplicateError(e)) {
+                return ResponseEntity.ok(
+                        ApiResponse.error(68, "Ushbu shifokor uchun bu tartib raqam allaqachon band qilingan"));
+            }
             return ResponseEntity.ok(ApiResponse.error(66, "Navbat raqami yangilashda xatolik: " + e.getMessage()));
         }
     }

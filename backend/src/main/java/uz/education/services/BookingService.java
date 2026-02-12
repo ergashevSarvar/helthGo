@@ -707,6 +707,23 @@ public class BookingService {
         }
 
         Booking booking = bookingOpt.get();
+        LocalDate targetOrderDate = booking.getOrderDate();
+        if (targetOrderDate == null && booking.getStartTime() != null) {
+            OrderDayWindow orderDay = resolveOrderDayWindow(booking.getStartTime());
+            targetOrderDate = orderDay.orderDate;
+            booking.setOrderDate(targetOrderDate);
+        }
+
+        if (booking.getDoctorId() != null && targetOrderDate != null) {
+            boolean alreadyExists = bookingRepository.existsByDoctorIdAndOrderDateAndOrderNumberAndIdNot(
+                    booking.getDoctorId(),
+                    targetOrderDate,
+                    newOrderNumber,
+                    booking.getId());
+            if (alreadyExists) {
+                throw new IllegalStateException("ORDER_NUMBER_ALREADY_EXISTS");
+            }
+        }
         booking.setOrderNumber(newOrderNumber);
 
         Booking saved = bookingRepository.save(booking);
@@ -2388,6 +2405,25 @@ public class BookingService {
         return doctorDays.contains(dayKey);
     }
 
+    /**
+     * Returns true when at least one service item for this booking has the same
+     * start time as the main booking start time.
+     */
+    private boolean hasServiceItemAtBookingStart(List<BookingServiceItem> serviceItems, Booking booking) {
+        if (serviceItems == null || booking == null || booking.getId() == null || booking.getStartTime() == null) {
+            return false;
+        }
+        for (BookingServiceItem item : serviceItems) {
+            if (item == null || item.getBookingId() == null || item.getStartTime() == null) {
+                continue;
+            }
+            if (booking.getId().equals(item.getBookingId()) && booking.getStartTime().equals(item.getStartTime())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public List<String> getAvailableTimeSlots(String doctorId, LocalDate date, String time, Integer treatTime,
             Integer breakTime, Boolean isExtended) {
         List<String> availableSlots = new ArrayList<>();
@@ -2502,15 +2538,13 @@ public class BookingService {
         allBookings.removeIf(item -> item.getIsDeleted() == 1);
         mainBookings.removeIf(b -> b.getIsDeleted() == 1);
 
-        Set<String> bookingIdsWithItems = allBookings.stream()
-                .map(BookingServiceItem::getBookingId)
-                .collect(Collectors.toSet());
         Map<Long, Integer> durationByLowCategory = new HashMap<>();
 
         for (Booking b : mainBookings) {
-            if (b.getId() != null && !bookingIdsWithItems.contains(b.getId())) {
-                // This booking has no service items, but it's paid and has a start time.
-                // Create a virtual service item for the availability check.
+            // Add virtual item when there is no item exactly at booking.startTime.
+            // This prevents false "free slot" when item rows exist but their start_time is
+            // different/null while main booking start_time is occupied.
+            if (b.getId() != null && b.getStartTime() != null && !hasServiceItemAtBookingStart(allBookings, b)) {
                 BookingServiceItem virtualItem = new BookingServiceItem();
                 virtualItem.setBookingId(b.getId());
                 virtualItem.setDoctorId(b.getDoctorId());
@@ -3621,14 +3655,14 @@ public class BookingService {
                 mainBookings.removeIf(b -> b.getIsDeleted() == 1);
 
                 // Filter only paid and active bookings and merge if items are missing
-                Set<String> bookingIdsWithItems = allBookings.stream()
-                        .map(BookingServiceItem::getBookingId)
-                        .collect(Collectors.toSet());
                 Map<Long, Integer> durationByLowCategory = new HashMap<>();
 
                 for (Booking b : mainBookings) {
-                    if (b.getId() != null && !bookingIdsWithItems.contains(b.getId())
-                            && b.getStatusPayment() != null && b.getStatusPayment() == 1) {
+                    if (b.getId() != null
+                            && b.getStartTime() != null
+                            && b.getStatusPayment() != null
+                            && b.getStatusPayment() == 1
+                            && !hasServiceItemAtBookingStart(allBookings, b)) {
                         BookingServiceItem virtualItem = new BookingServiceItem();
                         virtualItem.setBookingId(b.getId());
                         virtualItem.setDoctorId(b.getDoctorId());
