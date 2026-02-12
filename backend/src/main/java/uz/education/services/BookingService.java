@@ -1372,6 +1372,46 @@ public class BookingService {
         booking.setOrderDate(orderDay.orderDate);
     }
 
+    /**
+     * Re-assign queue number when doctor is changed from edit modal.
+     * Rule: use CURRENT operational date for the target doctor and assign max+1.
+     * start_time is intentionally left unchanged by caller.
+     */
+    private synchronized void assignNextOrderNumberForDoctorCurrentDate(Booking booking) {
+        if (booking == null || booking.getDoctorId() == null || booking.getDoctorId().trim().isEmpty()) {
+            return;
+        }
+
+        String doctorId = booking.getDoctorId().trim();
+        OrderDayWindow orderDay = resolveOrderDayWindow(LocalDateTime.now());
+        int lockKey1 = doctorId.hashCode();
+        long lockKey2 = orderDay.orderDate.toEpochDay();
+
+        entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(CAST(:k1 AS int), CAST(:k2 AS int))")
+                .setParameter("k1", lockKey1)
+                .setParameter("k2", lockKey2)
+                .getSingleResult();
+
+        Integer maxOrder = bookingRepository.findMaxOrderNumberForDoctorAndOrderDateIncludingDeleted(
+                doctorId, orderDay.orderDate);
+        int nextOrder = (maxOrder == null ? 0 : maxOrder) + 1;
+        if (nextOrder == 999) {
+            nextOrder++;
+        }
+
+        String excludeId = booking.getId() != null ? booking.getId() : "";
+        while (bookingRepository.existsByDoctorIdAndOrderDateAndOrderNumberAndIdNot(
+                doctorId, orderDay.orderDate, nextOrder, excludeId)) {
+            nextOrder++;
+            if (nextOrder == 999) {
+                nextOrder++;
+            }
+        }
+
+        booking.setOrderDate(orderDay.orderDate);
+        booking.setOrderNumber(nextOrder);
+    }
+
     private void saveBookingServiceItems(Booking booking, List<BookingServiceItem> items) {
         if (items == null || items.isEmpty()) {
             // If no service items provided (e.g. online booking), create a default one
@@ -1833,6 +1873,11 @@ public class BookingService {
         Booking existingBooking = bookingRepository.findActiveById(id).orElse(null);
         if (existingBooking == null)
             return null;
+        String requestedDoctorId = bookingDetails.getDoctorId() != null ? bookingDetails.getDoctorId().trim() : null;
+        String currentDoctorId = existingBooking.getDoctorId() != null ? existingBooking.getDoctorId().trim() : null;
+        boolean doctorChanged = requestedDoctorId != null
+                && !requestedDoctorId.isEmpty()
+                && !requestedDoctorId.equals(currentDoctorId);
         boolean existingWasPaid = existingBooking.getStatusPayment() != null && existingBooking.getStatusPayment() == 1;
         boolean preservePaidTelegramStatus = existingBooking.getBookType() != null
                 && "TG".equalsIgnoreCase(existingBooking.getBookType().trim())
@@ -1884,6 +1929,24 @@ public class BookingService {
         // 2. Perform Update based on change type
         if (!serviceItemsChanged) {
             // IN-PLACE UPDATE for simple fields
+            if (doctorChanged) {
+                // Keep original accepted visit time unchanged; only doctor and queue are changed.
+                existingBooking.setDoctorId(requestedDoctorId);
+                assignNextOrderNumberForDoctorCurrentDate(existingBooking);
+
+                List<BookingServiceItem> existingServiceItems = bookingServiceItemRepository.findByBookingId(id);
+                for (BookingServiceItem item : existingServiceItems) {
+                    if (item.getIsDeleted() != null && item.getIsDeleted() == 1) {
+                        continue;
+                    }
+                    item.setDoctorId(requestedDoctorId);
+                    if (existingBooking.getStartTime() != null) {
+                        item.setStartTime(existingBooking.getStartTime());
+                    }
+                    bookingServiceItemRepository.save(item);
+                }
+            }
+
             existingBooking.setPaymentType(bookingDetails.getPaymentType() != null ? bookingDetails.getPaymentType()
                     : existingBooking.getPaymentType());
             existingBooking.setPaymmentType(bookingDetails.getPaymmentType() != null ? bookingDetails.getPaymmentType()
@@ -1957,13 +2020,22 @@ public class BookingService {
         newBooking.setNotes(bookingDetails.getNotes() != null ? bookingDetails.getNotes() : existingBooking.getNotes());
         newBooking.setPartnerId(
                 bookingDetails.getPartnerId() != null ? bookingDetails.getPartnerId() : existingBooking.getPartnerId());
-        newBooking.setStartTime(
-                bookingDetails.getStartTime() != null ? bookingDetails.getStartTime() : existingBooking.getStartTime());
+        if (doctorChanged && existingBooking.getStartTime() != null) {
+            newBooking.setStartTime(existingBooking.getStartTime());
+        } else {
+            newBooking.setStartTime(
+                    bookingDetails.getStartTime() != null ? bookingDetails.getStartTime() : existingBooking.getStartTime());
+        }
         newBooking.setFinishedTime(bookingDetails.getFinishedTime() != null ? bookingDetails.getFinishedTime()
                 : existingBooking.getFinishedTime());
 
-        // Preserve fields that shouldn't change
-        newBooking.setOrderNumber(existingBooking.getOrderNumber());
+        // Preserve fields that shouldn't change (except queue when doctor changes)
+        if (doctorChanged) {
+            assignNextOrderNumberForDoctorCurrentDate(newBooking);
+        } else {
+            newBooking.setOrderNumber(existingBooking.getOrderNumber());
+            newBooking.setOrderDate(existingBooking.getOrderDate());
+        }
         newBooking.setInsUser(existingBooking.getInsUser());
 
         // Update User
@@ -2005,7 +2077,10 @@ public class BookingService {
                 newItem.setLowCategoryId(itemDTO.getLowCategoryId());
                 newItem.setPrice(itemDTO.getPrice());
 
-                if (existingBooking.getStatusPayment() != null && existingBooking.getStatusPayment() == 1) {
+                if (doctorChanged && existingBooking.getStartTime() != null) {
+                    newItem.setStartTime(existingBooking.getStartTime());
+                    newItem.setFinishTime(existingBooking.getFinishedTime());
+                } else if (existingBooking.getStatusPayment() != null && existingBooking.getStatusPayment() == 1) {
                     newItem.setStartTime(existingBooking.getStartTime());
                     newItem.setFinishTime(existingBooking.getFinishedTime());
                 } else {

@@ -345,9 +345,9 @@ const PriceWithTooltip = ({ params, filters, t, i18n }) => {
                 ) : (
                     <Chip
                         label={
-                            paymeStatus === 'PAID' ? (i18n.language === 'ru' ? "Р В Р’В Р РЋРІР‚С”Р В Р’В Р РЋРІР‚вЂќР В Р’В Р вЂ™Р’В»Р В Р’В Р вЂ™Р’В°Р В Р Р‹Р Р†Р вЂљР Р‹Р В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚Сћ" : "To'langan") :
-                                paymeStatus === 'NOT_PAID' ? (i18n.language === 'ru' ? "Р В Р’В Р РЋРЎС™Р В Р’В Р вЂ™Р’Вµ Р В Р’В Р РЋРІР‚СћР В Р’В Р РЋРІР‚вЂќР В Р’В Р вЂ™Р’В»Р В Р’В Р вЂ™Р’В°Р В Р Р‹Р Р†Р вЂљР Р‹Р В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚Сћ" : "To'lanmagan") :
-                                    paymeStatus === 'NOT_APPLICABLE' ? (i18n.language === 'ru' ? "Р В Р’В Р РЋРЎС™Р В Р’В Р вЂ™Р’Вµ Р В Р’В Р В РІР‚В¦Р В Р’В Р вЂ™Р’В°Р В Р Р‹Р Р†Р вЂљР Р‹Р В Р’В Р РЋРІР‚ВР В Р Р‹Р В РЎвЂњР В Р’В Р вЂ™Р’В»Р В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚Сћ" : "Hisoblanmagan") :
+                            paymeStatus === 'PAID' ? (i18n.language === 'ru' ? '\u041e\u043f\u043b\u0430\u0447\u0435\u043d\u043e' : "To'langan") :
+                                paymeStatus === 'NOT_PAID' ? (i18n.language === 'ru' ? '\u041d\u0435 \u043e\u043f\u043b\u0430\u0447\u0435\u043d\u043e' : "To'lanmagan") :
+                                    paymeStatus === 'NOT_APPLICABLE' ? (i18n.language === 'ru' ? '\u041d\u0435 \u0440\u0430\u0441\u0441\u0447\u0438\u0442\u0430\u043d\u043e' : 'Hisoblanmagan') :
                                         paymeStatus === 'ERROR' ? "Error" : "-"
                         }
                         size="small"
