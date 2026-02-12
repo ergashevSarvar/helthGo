@@ -1936,7 +1936,7 @@ public class BookingService {
 
                 List<BookingServiceItem> existingServiceItems = bookingServiceItemRepository.findByBookingId(id);
                 for (BookingServiceItem item : existingServiceItems) {
-                    if (item.getIsDeleted() != null && item.getIsDeleted() == 1) {
+                    if (item.getIsDeleted() == 1) {
                         continue;
                     }
                     item.setDoctorId(requestedDoctorId);
