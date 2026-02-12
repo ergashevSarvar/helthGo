@@ -39,6 +39,7 @@ import {
     Category as CategoryIcon,
     Group as UsersIcon,
     AdminPanelSettings as AdminPanelSettingsIcon,
+    Feedback as FeedbackIcon,
 } from '@mui/icons-material';
 
 const SIDEBAR_WIDTH_EXPANDED = 240;
@@ -111,20 +112,13 @@ const getMenuItems = (user, t) => {
 
     // Special check for user 'Sarvar'
     if (user?.login === 'Sarvar') {
-        // Insert before exit or specific place? Let's add it before 'divider' leading to profile/exit if possible, or just append.
-        // Admin items has two dividers.
-        // Let's just add it as a new distinct item at the end of the main block (before profile/exit section) or at the very top?
-        // User requested "PgAdmin degan menu qilib ber".
-        // Let's add it to the top or logical place. Maybe after Dashboard?
-        // Or just append to the list.
-        // Let's prepend it for visibility or add after dashboard.
-        // Actually, let's look for 'dashboard' and insert after it.
-
         const dashboardIndex = items.findIndex(i => i.id === 'dashboard');
         if (dashboardIndex !== -1) {
             items.splice(dashboardIndex + 1, 0, { text: 'PgAdmin', icon: <AdminPanelSettingsIcon />, id: 'pg_admin', color: 'warning' });
+            items.splice(dashboardIndex + 2, 0, { text: "So'rovnomalar", icon: <FeedbackIcon />, id: 'survey_comments', color: 'primary' });
         } else {
             items.unshift({ text: 'PgAdmin', icon: <AdminPanelSettingsIcon />, id: 'pg_admin', color: 'warning' });
+            items.unshift({ text: "So'rovnomalar", icon: <FeedbackIcon />, id: 'survey_comments', color: 'primary' });
         }
     }
 
@@ -202,6 +196,9 @@ export default function ModernSidebar({ user, onMenuItemClick, activeItem }) {
                 break;
             case 'pg_admin':
                 navigate('/pg-admin');
+                break;
+            case 'survey_comments':
+                navigate('/survey-comments');
                 break;
             case 'exit':
                 handleExitClick();

@@ -32,6 +32,7 @@ import HolidayWorkingHoursReport from '../pages/reports/HolidayWorkingHoursRepor
 import TelegramRoutes from '../telegram/routes/TelegramRoutes';
 import PublicMedicalReport from '../pages/PublicMedicalReport';
 import PgAdmin from '../pages/PgAdmin';
+import SurveyComments from '../pages/SurveyComments';
 
 // Legacy Telegram entry that keeps old /telegram-login links working
 const TelegramLoginRedirect = () => {
@@ -188,6 +189,11 @@ export default function AppRoutes() {
             <Route path="/pg-admin" element={
                 <ProtectedRoute>
                     <PgAdmin />
+                </ProtectedRoute>
+            } />
+            <Route path="/survey-comments" element={
+                <ProtectedRoute>
+                    <SurveyComments />
                 </ProtectedRoute>
             } />
             <Route path="/telegram-login" element={<TelegramLoginRedirect />} />

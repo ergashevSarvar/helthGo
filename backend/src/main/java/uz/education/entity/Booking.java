@@ -128,6 +128,9 @@ public class Booking extends AbstractAuditingEntity {
     @Column(name = "alarm3", nullable = false)
     private Integer alarm3 = 0;
 
+    @Column(name = "survey_sent", nullable = false, columnDefinition = "int default 0")
+    private Integer surveySent = 0;
+
     @Column(name = "unicod", length = 20)
     private String unicod;
 
@@ -442,6 +445,14 @@ public class Booking extends AbstractAuditingEntity {
 
     public void setAlarm3(Integer alarm3) {
         this.alarm3 = alarm3 != null ? alarm3 : 0;
+    }
+
+    public Integer getSurveySent() {
+        return surveySent != null ? surveySent : 0;
+    }
+
+    public void setSurveySent(Integer surveySent) {
+        this.surveySent = surveySent != null ? surveySent : 0;
     }
 
     public String getUnicod() {

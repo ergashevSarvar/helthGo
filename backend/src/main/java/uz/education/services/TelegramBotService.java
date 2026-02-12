@@ -7,7 +7,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
+import uz.education.entity.Booking;
+import uz.education.entity.BookingSurvey;
 import uz.education.entity.User;
+import uz.education.repository.BookingRepository;
+import uz.education.repository.BookingSurveyRepository;
 import uz.education.repository.UserRepository;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
@@ -17,6 +21,7 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.*;
 import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @ConditionalOnProperty(name = "telegram.bot.enabled", havingValue = "true", matchIfMissing = true)
@@ -38,10 +43,17 @@ public class TelegramBotService extends TelegramLongPollingBot {
     private UserRepository userRepository;
 
     @Autowired
+    private BookingRepository bookingRepository;
+
+    @Autowired
+    private BookingSurveyRepository bookingSurveyRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     // Store selected language per chatId until phone is received
     private final Map<String, String> chatLanguageMap = new HashMap<>();
+    private final Map<String, String> pendingSurveyCommentByChatId = new ConcurrentHashMap<>();
 
     @PostConstruct
     public void init() {
@@ -76,8 +88,12 @@ public class TelegramBotService extends TelegramLongPollingBot {
                     System.out.println("Processing message from chatId: " + chatId);
 
                     if (msg.hasText()) {
-                        String text = msg.getText();
+                        String text = msg.getText().trim();
                         System.out.println("Message text: " + text);
+
+                        if (handleSurveyCommentIfExpected(chatId, msg, text)) {
+                            return;
+                        }
 
                         switch (text) {
                             case "/start" -> {
@@ -105,8 +121,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
 
                 } else if (update.hasCallbackQuery()) {
                     System.out.println("Processing callback query");
-                    AnswerCallbackQuery ack = new AnswerCallbackQuery(update.getCallbackQuery().getId());
-                    execute(ack);
+                    handleCallbackQuery(update.getCallbackQuery());
                 }
 
             } catch (Exception e) {
@@ -402,17 +417,159 @@ public class TelegramBotService extends TelegramLongPollingBot {
         safe(msg);
     }
 
+    private void handleCallbackQuery(CallbackQuery callbackQuery) {
+        try {
+            AnswerCallbackQuery ack = new AnswerCallbackQuery(callbackQuery.getId());
+            execute(ack);
+        } catch (Exception ackEx) {
+            System.err.println("Callback ack failed: " + ackEx.getMessage());
+        }
+
+        try {
+            String data = callbackQuery.getData();
+            if (data == null || data.isBlank()) {
+                return;
+            }
+            if (data.startsWith("survey_yes:")) {
+                processSurveyAnswer(callbackQuery, 1, data.substring("survey_yes:".length()));
+                return;
+            }
+            if (data.startsWith("survey_no:")) {
+                processSurveyAnswer(callbackQuery, 0, data.substring("survey_no:".length()));
+            }
+        } catch (Exception e) {
+            System.err.println("Error processing callback: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    private void processSurveyAnswer(CallbackQuery callbackQuery, int accepted, String bookingId) {
+        String chatId = callbackQuery.getFrom().getId().toString();
+        if (callbackQuery.getMessage() != null && callbackQuery.getMessage().getChatId() != null) {
+            chatId = callbackQuery.getMessage().getChatId().toString();
+        }
+
+        if (bookingId == null || bookingId.isBlank()) {
+            safe(new SendMessage(chatId, "Survey ma'lumotida xatolik bor."));
+            return;
+        }
+
+        Optional<Booking> bookingOpt = bookingRepository.findById(bookingId);
+        if (bookingOpt.isEmpty() || bookingOpt.get().getIsDeleted() == 1) {
+            safe(new SendMessage(chatId, "Bu navbat topilmadi yoki o'chirilgan."));
+            return;
+        }
+
+        Booking booking = bookingOpt.get();
+        Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
+        String telegramUserId = callbackQuery.getFrom().getId().toString();
+        if (patientOpt.isEmpty() || patientOpt.get().getTelegramId() == null
+                || !telegramUserId.equals(patientOpt.get().getTelegramId())) {
+            safe(new SendMessage(chatId, "Bu so'rov sizga tegishli emas."));
+            return;
+        }
+
+        if (accepted == 1) {
+            saveSurveyAnswer(booking, 1, "");
+            pendingSurveyCommentByChatId.put(chatId, bookingId);
+            safe(new SendMessage(chatId,
+                    "Rahmat. Iltimos, fikringizni matn ko'rinishida yozib yuboring."));
+            return;
+        }
+
+        saveSurveyAnswer(booking, 0, "");
+        pendingSurveyCommentByChatId.remove(chatId);
+        safe(new SendMessage(chatId, "Rahmat. Javobingiz qabul qilindi."));
+    }
+
+    private boolean handleSurveyCommentIfExpected(String chatId, Message msg, String text) {
+        String pendingBookingId = pendingSurveyCommentByChatId.get(chatId);
+        if (pendingBookingId == null) {
+            return false;
+        }
+
+        if (text == null || text.isBlank()) {
+            safe(new SendMessage(chatId, "Iltimos, fikringizni yozib yuboring."));
+            return true;
+        }
+
+        if (text.startsWith("/")) {
+            return false;
+        }
+
+        Optional<Booking> bookingOpt = bookingRepository.findById(pendingBookingId);
+        if (bookingOpt.isEmpty() || bookingOpt.get().getIsDeleted() == 1) {
+            pendingSurveyCommentByChatId.remove(chatId);
+            safe(new SendMessage(chatId, "Bu navbat topilmadi yoki o'chirilgan."));
+            return true;
+        }
+
+        Booking booking = bookingOpt.get();
+        Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
+        String telegramUserId = msg.getFrom() != null ? msg.getFrom().getId().toString() : "";
+        if (patientOpt.isEmpty() || patientOpt.get().getTelegramId() == null
+                || !telegramUserId.equals(patientOpt.get().getTelegramId())) {
+            pendingSurveyCommentByChatId.remove(chatId);
+            safe(new SendMessage(chatId, "Bu so'rov sizga tegishli emas."));
+            return true;
+        }
+
+        saveSurveyAnswer(booking, 1, text);
+        pendingSurveyCommentByChatId.remove(chatId);
+        safe(new SendMessage(chatId, "Rahmat. Izohingiz saqlandi."));
+        return true;
+    }
+
+    private void saveSurveyAnswer(Booking booking, int accepted, String description) {
+        BookingSurvey survey = bookingSurveyRepository.findByBookId(booking.getId())
+                .orElseGet(BookingSurvey::new);
+        survey.setBookId(booking.getId());
+        survey.setPatientId(booking.getPatientId());
+        survey.setAccepted(accepted);
+        survey.setDescription(description == null ? "" : description.trim());
+        bookingSurveyRepository.save(survey);
+    }
+
+    public boolean sendSurveyMessage(String chatId, String bookingId) {
+        try {
+            SendMessage msg = new SendMessage(chatId,
+                    "Hurmatli mijoz, oxirgi shifokor qabuliga kirgan taassurotingiz haqida qisqacha fikringizni bildiring. "
+                            +
+                            "Online band qilingan vaqtingizda shifokor qabuliga kira oldingizmi? "
+                            +
+                            "Qo'shimcha imkoniyatlardagi kamchilik va qulayliklar haqida fikr bildirasizmi?");
+
+            InlineKeyboardButton yesBtn = new InlineKeyboardButton("Xa");
+            yesBtn.setCallbackData("survey_yes:" + bookingId);
+
+            InlineKeyboardButton noBtn = new InlineKeyboardButton("Yo'q");
+            noBtn.setCallbackData("survey_no:" + bookingId);
+
+            InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
+            markup.setKeyboard(List.of(List.of(yesBtn, noBtn)));
+            msg.setReplyMarkup(markup);
+
+            return safe(msg);
+        } catch (Exception e) {
+            System.err.println("Error sending survey message to chatId " + chatId + ": " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
+    }
+
     // ------------------------------
     // Helper safe sender
     // ------------------------------
-    private void safe(SendMessage msg) {
+    private boolean safe(SendMessage msg) {
         try {
             System.out.println("Sending message to chatId: " + msg.getChatId());
             execute(msg);
             System.out.println("Message sent successfully");
+            return true;
         } catch (Exception e) {
             System.err.println("Error sending message: " + e.getMessage());
             e.printStackTrace();
+            return false;
         }
     }
 

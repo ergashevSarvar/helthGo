@@ -23,6 +23,7 @@ spring:
       schema-locations:
         - classpath:sql/20260211_add_booking_click_columns.sql
         - classpath:sql/20260211_add_company_bank_card_number.sql
+        - classpath:sql/20260212_add_booking_survey.sql
 
 # JWT Config
 jwt:
