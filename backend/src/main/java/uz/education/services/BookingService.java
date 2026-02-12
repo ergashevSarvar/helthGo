@@ -2457,9 +2457,13 @@ public class BookingService {
         }
 
         if (liveBookingMode) {
+            // Even in live/admin mode, if doctor's WH exists for the selected day,
+            // do not return slots before configured work start (or after work end).
             isWorkingDay = true;
-            startTime = LocalTime.MIN;
-            endTime = LocalTime.of(23, 59, 59);
+            if (startTime == null || endTime == null) {
+                startTime = LocalTime.MIN;
+                endTime = LocalTime.of(23, 59, 59);
+            }
         }
 
         if (!isWorkingDay || startTime == null || endTime == null) {
@@ -2764,9 +2768,13 @@ public class BookingService {
         }
 
         if (liveBookingMode) {
+            // Even in live/admin mode, if doctor's WH exists for the selected day,
+            // do not return slots before configured work start (or after work end).
             isWorkingDay = true;
-            startTime = LocalTime.MIN;
-            endTime = LocalTime.of(23, 59, 59);
+            if (startTime == null || endTime == null) {
+                startTime = LocalTime.MIN;
+                endTime = LocalTime.of(23, 59, 59);
+            }
         }
 
         if (!isWorkingDay || startTime == null || endTime == null) {

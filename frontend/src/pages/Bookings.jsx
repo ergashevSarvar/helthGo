@@ -3823,7 +3823,7 @@ export default function Bookings() {
         const cols = [
             {
                 field: 'id',
-                headerName: 'Р В Р вЂ Р Р†Р вЂљРЎвЂєР Р†Р вЂљРІР‚Сљ',
+                headerName: t('col_no'),
                 width: 70,
                 flex: 0,
                 align: 'center',
@@ -4288,7 +4288,7 @@ export default function Bookings() {
 
             // Columns config
             worksheet.columns = [
-                { header: 'Р В Р вЂ Р Р†Р вЂљРЎвЂєР Р†Р вЂљРІР‚Сљ', key: 'number', width: 5 },
+                { header: t('col_no') || '\u2116', key: 'number', width: 5 },
                 { header: 'Book ID', key: 'bookId', width: 18 },
                 { header: t('booking_order') || 'Navbat', key: 'orderNumber', width: 10 },
                 { header: t('booking_patient') || 'Bemor', key: 'patient', width: 25 },
