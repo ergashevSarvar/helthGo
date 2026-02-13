@@ -457,12 +457,12 @@ const PaymentStatusChip = ({ params, t, getPaymentStatusText, getPaymentStatusCo
     const statusValue = paid ? 1 : 0;
 
     return (
-            <Chip
-                label={getPaymentStatusText(statusValue)}
-                color={getPaymentStatusColor(statusValue)}
-                size="small"
-                sx={{ fontWeight: 'bold' }}
-            />
+        <Chip
+            label={getPaymentStatusText(statusValue)}
+            color={getPaymentStatusColor(statusValue)}
+            size="small"
+            sx={{ fontWeight: 'bold' }}
+        />
     );
 };
 
@@ -1109,6 +1109,8 @@ export default function Bookings() {
             if (isDoctor && user?.id) {
                 response = await api.post('/api/booking/getAllByDoctorId', {
                     doctorId: user.id,
+                    dateFrom: filters.dateFrom,
+                    dateTo: filters.dateTo,
                     isDeleted: isDeletedOverride, // Added isDeleted filter
                 });
             } else {
@@ -1123,12 +1125,8 @@ export default function Bookings() {
             if (response.data.resultCode === 0) {
                 let bookingsData = response.data.data || [];
 
-                // For doctors, also filter by date range if provided
-                if (isDoctor && filters.dateFrom && filters.dateTo) {
-                    bookingsData = bookingsData.filter((booking) =>
-                        isInCustomInsTimeRange(booking.insTime, filters.dateFrom, filters.dateTo)
-                    );
-                }
+                // Client-side filtering removed as backend now handles start_time filtering
+
 
                 setBookings(bookingsData);
             } else {
@@ -7022,25 +7020,25 @@ export default function Bookings() {
                                                     <TableBody>
                                                         {items.map((item, idx) => (
                                                             <TableRow key={item.id || idx}>
-                                                            <TableCell sx={{ p: 0.25, fontSize: '19px' }} className="check-service-index">{idx + 1}</TableCell>
-                                                            <TableCell>
-                                                                <Typography
-                                                                    variant="body2"
-                                                                    className="check-service-name"
-                                                                    sx={{
-                                                                        fontWeight: 700,
+                                                                <TableCell sx={{ p: 0.25, fontSize: '19px' }} className="check-service-index">{idx + 1}</TableCell>
+                                                                <TableCell>
+                                                                    <Typography
+                                                                        variant="body2"
+                                                                        className="check-service-name"
+                                                                        sx={{
+                                                                            fontWeight: 700,
                                                                             fontSize: '16px',
                                                                             '@media print': { fontSize: '16px !important' },
-                                                                    }}
-                                                                >
-                                                                    {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
-                                                                </Typography>
-                                                            </TableCell>
+                                                                        }}
+                                                                    >
+                                                                        {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
+                                                                    </Typography>
+                                                                </TableCell>
                                                                 <TableCell sx={{ textAlign: 'right', p: 0.25, fontSize: '16px' }}>
-                                                                <Box component="span" className="check-service-price">
-                                                                    {item.price != null ? item.price.toLocaleString() : '0'}
-                                                                </Box>
-                                                            </TableCell>
+                                                                    <Box component="span" className="check-service-price">
+                                                                        {item.price != null ? item.price.toLocaleString() : '0'}
+                                                                    </Box>
+                                                                </TableCell>
                                                             </TableRow>
                                                         ))}
                                                     </TableBody>
@@ -7164,25 +7162,25 @@ export default function Bookings() {
                                                     <TableBody>
                                                         {items.map((item, idx) => (
                                                             <TableRow key={item.id || idx}>
-                                                            <TableCell sx={{ p: 0.25, fontSize: '19px' }} className="check-service-index">{idx + 1}</TableCell>
-                                                            <TableCell>
-                                                                <Typography
-                                                                    variant="body2"
-                                                                    className="check-service-name"
-                                                                    sx={{
-                                                                        fontWeight: 700,
+                                                                <TableCell sx={{ p: 0.25, fontSize: '19px' }} className="check-service-index">{idx + 1}</TableCell>
+                                                                <TableCell>
+                                                                    <Typography
+                                                                        variant="body2"
+                                                                        className="check-service-name"
+                                                                        sx={{
+                                                                            fontWeight: 700,
                                                                             fontSize: '16px',
                                                                             '@media print': { fontSize: '16px !important' },
-                                                                    }}
-                                                                >
-                                                                    {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
-                                                                </Typography>
-                                                            </TableCell>
+                                                                        }}
+                                                                    >
+                                                                        {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
+                                                                    </Typography>
+                                                                </TableCell>
                                                                 <TableCell sx={{ textAlign: 'right', p: 0.25, fontSize: '16px' }}>
-                                                                <Box component="span" className="check-service-price">
-                                                                    {item.price ? item.price.toLocaleString() : '0'}
-                                                                </Box>
-                                                            </TableCell>
+                                                                    <Box component="span" className="check-service-price">
+                                                                        {item.price ? item.price.toLocaleString() : '0'}
+                                                                    </Box>
+                                                                </TableCell>
                                                             </TableRow>
                                                         ))}
                                                     </TableBody>

@@ -429,7 +429,7 @@ public class BookingService {
                 .collect(Collectors.toList());
     }
 
-    public List<Booking> getBookingsByDoctorId(String doctorId, Boolean isDeleted) {
+    public List<Booking> getBookingsByDoctorId(String doctorId, LocalDate dateFrom, LocalDate dateTo, Boolean isDeleted) {
         if (Boolean.TRUE.equals(isDeleted)) {
             // Since we don't have findAllDeletedByDoctorId, we filter in memory or add a
             // repo method
@@ -438,6 +438,15 @@ public class BookingService {
                     .filter(b -> doctorId.equals(b.getDoctorId()))
                     .collect(Collectors.toList());
         }
+
+        if (dateFrom != null && dateTo != null) {
+            // Filter by startTime (03:00 to next day 03:00)
+            LocalDateTime startBoundary = dateFrom.atTime(3, 0);
+            LocalDateTime endBoundaryExclusive = dateTo.plusDays(1).atTime(3, 0);
+            
+            return bookingRepository.findByDoctorIdAndStartTimeBetweenOrderByStartTimeDesc(doctorId, startBoundary, endBoundaryExclusive);
+        }
+
         return bookingRepository.findByDoctorIdOrderByStartTimeDesc(doctorId);
     }
 
