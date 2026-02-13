@@ -20,6 +20,7 @@
     "@yudiel/react-qr-scanner": "^2.4.1",
     "axios": "^1.13.0",
     "chart.js": "^4.5.1",
+    "date-fns": "^4.1.0",
     "dayjs": "^1.11.18",
     "dotenv": "^17.2.3",
     "exceljs": "^4.4.0",
