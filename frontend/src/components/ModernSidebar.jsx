@@ -104,21 +104,35 @@ const getMenuItems = (user, t) => {
             items = doctorItems;
             break;
         case 'user':
+
             items = userItems;
             break;
         default:
             items = commonItems;
     }
 
-    // Special check for user 'Sarvar'
+    // Special check for user 'Sarvar' (PgAdmin)
     if (user?.login === 'Sarvar') {
         const dashboardIndex = items.findIndex(i => i.id === 'dashboard');
         if (dashboardIndex !== -1) {
             items.splice(dashboardIndex + 1, 0, { text: 'PgAdmin', icon: <AdminPanelSettingsIcon />, id: 'pg_admin', color: 'warning' });
-            items.splice(dashboardIndex + 2, 0, { text: "So'rovnomalar", icon: <FeedbackIcon />, id: 'survey_comments', color: 'primary' });
         } else {
             items.unshift({ text: 'PgAdmin', icon: <AdminPanelSettingsIcon />, id: 'pg_admin', color: 'warning' });
-            items.unshift({ text: "So'rovnomalar", icon: <FeedbackIcon />, id: 'survey_comments', color: 'primary' });
+        }
+    }
+
+    // Special check for Survey Comments (Sarvar OR Superadmin)
+    if (user?.login === 'Sarvar' || userType?.toLowerCase() === 'superadmin') {
+        const pgAdminIndex = items.findIndex(i => i.id === 'pg_admin');
+        if (pgAdminIndex !== -1) {
+            items.splice(pgAdminIndex + 1, 0, { text: "So'rovnomalar", icon: <FeedbackIcon />, id: 'survey_comments', color: 'primary' });
+        } else {
+            const dashboardIndex = items.findIndex(i => i.id === 'dashboard');
+            if (dashboardIndex !== -1) {
+                items.splice(dashboardIndex + 1, 0, { text: "So'rovnomalar", icon: <FeedbackIcon />, id: 'survey_comments', color: 'primary' });
+            } else {
+                items.unshift({ text: "So'rovnomalar", icon: <FeedbackIcon />, id: 'survey_comments', color: 'primary' });
+            }
         }
     }
 
