@@ -244,10 +244,10 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
                      java.time.LocalDateTime start,
                      java.time.LocalDateTime end);
 
-       @Query("SELECT COUNT(b) FROM Booking b WHERE b.surveySent = 1 AND b.isDeleted = 0 " +
-                     "AND (:doctorId IS NULL OR b.doctorId = :doctorId) " +
-                     "AND (:startDate IS NULL OR b.insTime >= :startDate) " +
-                     "AND (:endDate IS NULL OR b.insTime <= :endDate)")
+       @Query(value = "SELECT COUNT(*) FROM booking b WHERE b.survey_sent = 1 AND b.isdeleted = 0 " +
+                     "AND (:doctorId IS NULL OR b.doctor_id = :doctorId) " +
+                     "AND (CAST(:startDate AS timestamp) IS NULL OR b.instime >= CAST(:startDate AS timestamp)) " +
+                     "AND (CAST(:endDate AS timestamp) IS NULL OR b.instime <= CAST(:endDate AS timestamp))", nativeQuery = true)
        long countSurveySent(
                      @Param("startDate") Date startDate,
                      @Param("endDate") Date endDate,
