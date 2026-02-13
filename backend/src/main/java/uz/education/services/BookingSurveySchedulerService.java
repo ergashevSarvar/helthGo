@@ -31,11 +31,14 @@ public class BookingSurveySchedulerService {
     public void sendSurveyMessages() {
         try {
             LocalDateTime now = LocalDateTime.now();
-            LocalDateTime threshold = now.minusHours(1);
-            Date insTo = new Date();
-            Date insFrom = new Date(insTo.getTime() - 24L * 60L * 60L * 1000L);
+            // Survey should be sent 1 hour after start_time
+            // We check bookings where start_time <= now - 1h
+            LocalDateTime startThreshold = now.minusHours(1);
 
-            List<Booking> bookings = bookingRepository.findSurveyBookings(threshold, insFrom, insTo);
+            // Look back 48 hours to catch any missed surveys (e.g. if system was down)
+            LocalDateTime startFrom = now.minusHours(48);
+
+            List<Booking> bookings = bookingRepository.findSurveyBookings(startFrom, startThreshold);
             if (bookings.isEmpty()) {
                 return;
             }

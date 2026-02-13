@@ -80,13 +80,20 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        List<Booking> findConflictingUnpaidBookings(String doctorId, java.time.LocalDateTime startTime,
                      String excludeBookingId);
 
-       /** Bir shifokor uchun berilgan start_time band yoki yo'q (boshqa aktiv bron bor-yo'q). excludeId bo'lsa shu bron chiqarib tashlanadi (update uchun). */
+       /**
+        * Bir shifokor uchun berilgan start_time band yoki yo'q (boshqa aktiv bron
+        * bor-yo'q). excludeId bo'lsa shu bron chiqarib tashlanadi (update uchun).
+        */
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = :doctorId AND b.startTime = :startTime AND b.isDeleted = 0 AND (:excludeId IS NULL OR b.id <> :excludeId)")
        long countByDoctorIdAndStartTimeAndIsDeleted0(@Param("doctorId") String doctorId,
                      @Param("startTime") java.time.LocalDateTime startTime,
                      @Param("excludeId") String excludeId);
 
-       /** Bir shifokor uchun start_time [startFrom, startTo] oralig'ida boshqa aktiv bron bormi (5 daqiqa bufer: yangi start_time mavjud start_time dan 5 d dan yaqin bo'lmasin). */
+       /**
+        * Bir shifokor uchun start_time [startFrom, startTo] oralig'ida boshqa aktiv
+        * bron bormi (5 daqiqa bufer: yangi start_time mavjud start_time dan 5 d dan
+        * yaqin bo'lmasin).
+        */
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = :doctorId AND b.startTime >= :startFrom AND b.startTime <= :startTo AND b.isDeleted = 0 AND (:excludeId IS NULL OR b.id <> :excludeId)")
        long countByDoctorIdAndStartTimeBetweenAndIsDeleted0(@Param("doctorId") String doctorId,
                      @Param("startFrom") java.time.LocalDateTime startFrom,
@@ -146,7 +153,7 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
        @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 AND b.statusPayment = 1 AND b.status IN :statuses AND b.startTime <= :threshold")
        List<Booking> findPaidBookingsWithStaleStatus(@Param("statuses") java.util.List<Integer> statuses,
-                                                     @Param("threshold") java.time.LocalDateTime threshold);
+                     @Param("threshold") java.time.LocalDateTime threshold);
 
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.doctorId = ?1 AND b.status != ?2 AND b.startTime >= ?3 AND b.startTime < ?4 AND b.isDeleted = 0")
        long countByDoctorIdAndStatusNotAndStartTimeBetween(String doctorId, Integer status,
@@ -158,13 +165,21 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
        boolean existsByUnicodAndInsTimeBetween(String unicod, Date startTime, Date endTime);
 
-       /** Shu doctor va kun bo'yicha berilgan eng katta order_number (o'chirilgan bronlar ham hisobga olinadi — raqam qayta ishlatilmasin). JPQL ba'zi sessiya/filter ta'sirida qolishi mumkin, shuning uchun native query ishlatamiz. */
+       /**
+        * Shu doctor va kun bo'yicha berilgan eng katta order_number (o'chirilgan
+        * bronlar ham hisobga olinadi — raqam qayta ishlatilmasin). JPQL ba'zi
+        * sessiya/filter ta'sirida qolishi mumkin, shuning uchun native query
+        * ishlatamiz.
+        */
        @Query("SELECT COALESCE(MAX(b.orderNumber), 0) FROM Booking b WHERE b.doctorId = :doctorId AND b.status != 2 AND b.startTime >= :startOfDay AND b.startTime < :endOfDay AND b.orderNumber < 999")
        Integer findMaxOrderNumberForDoctorAndDate(@Param("doctorId") String doctorId,
                      @Param("startOfDay") java.time.LocalDateTime startOfDay,
                      @Param("endOfDay") java.time.LocalDateTime endOfDay);
 
-       /** Xuddi shu logika, lekin native SQL — o'chirilgan (isdeleted=1) qatorlar ham max ga kiritiladi, tartib raqam hech qachon qayta ishlatilmaydi. */
+       /**
+        * Xuddi shu logika, lekin native SQL — o'chirilgan (isdeleted=1) qatorlar ham
+        * max ga kiritiladi, tartib raqam hech qachon qayta ishlatilmaydi.
+        */
        @Query(value = "SELECT COALESCE(MAX(order_number), 0) FROM booking WHERE doctor_id = :doctorId AND status != 2 AND start_time >= :startOfDay AND start_time < :endOfDay AND (order_number IS NULL OR order_number < 999)", nativeQuery = true)
        Integer findMaxOrderNumberForDoctorAndDateIncludingDeleted(@Param("doctorId") String doctorId,
                      @Param("startOfDay") java.time.LocalDateTime startOfDay,
@@ -198,7 +213,11 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
                      @Param("orderNumber") Integer orderNumber,
                      @Param("excludeId") String excludeId);
 
-       /** Shu doctor va sana oralig'idagi barcha bronlarda (o'chirilganlar ham) order_number va order_date ni null qiladi — assignOrderNumberForPrint da duplicate unique dan qochish uchun. */
+       /**
+        * Shu doctor va sana oralig'idagi barcha bronlarda (o'chirilganlar ham)
+        * order_number va order_date ni null qiladi — assignOrderNumberForPrint da
+        * duplicate unique dan qochish uchun.
+        */
        @org.springframework.data.jpa.repository.Modifying
        @Query("UPDATE Booking b SET b.orderNumber = null, b.orderDate = null WHERE b.doctorId = :doctorId AND b.startTime >= :startOfDay AND b.startTime < :endOfDay")
        int clearOrderNumberAndDateForDoctorAndDate(@Param("doctorId") String doctorId,
@@ -209,10 +228,9 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        List<Booking> findExpiredTelegramBookings(@Param("startOfDay") Date startOfDay,
                      @Param("threshold") Date threshold);
 
-       @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 AND b.bookType = 'TG' AND b.statusPayment = 1 AND b.status = 1 AND b.surveySent = 0 AND b.startTime IS NOT NULL AND b.startTime <= :startThreshold AND b.insTime >= :insFrom AND b.insTime <= :insTo")
-       List<Booking> findSurveyBookings(@Param("startThreshold") java.time.LocalDateTime startThreshold,
-                     @Param("insFrom") Date insFrom,
-                     @Param("insTo") Date insTo);
+       @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 AND b.bookType = 'TG' AND b.statusPayment = 1 AND b.status = 1 AND b.surveySent = 0 AND b.startTime >= :startFrom AND b.startTime <= :startThreshold")
+       List<Booking> findSurveyBookings(@Param("startFrom") java.time.LocalDateTime startFrom,
+                     @Param("startThreshold") java.time.LocalDateTime startThreshold);
 
        @Query("SELECT COUNT(b) FROM Booking b WHERE b.topCategoryId = ?1 AND b.isDeleted = 0 AND b.startTime >= ?2 AND b.startTime < ?3")
        long countByTopCategoryIdAndStartTimeBetween(Long topCategoryId, java.time.LocalDateTime startOfDay,
