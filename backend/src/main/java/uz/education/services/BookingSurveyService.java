@@ -44,27 +44,8 @@ public class BookingSurveyService {
         // 2. Get Stats
         long sentCount = bookingRepository.countSurveySent(startDate, endDate, doctorId);
 
-        Object[] statsRow = bookingSurveyRepository.getSurveyStatistics(startDate, endDate, doctorId);
-        // statsRow usually returns a single Object[] if it's a single row result, or
-        // List<Object[]>
-        // Since getSurveyStatistics returns Object[], but JPA native query might return
-        // Object (if 1 col) or Object[] (if multiple)
-        // or List<Object[]> if we didn't specify unique result.
-        // Actually, since it's an aggregate query without GROUP BY, it returns one row.
-        // But JpaRepository return type Object[] implies it expects one row? No,
-        // usually List<Object[]> or Object (if unique).
-        // Let's check repository definition. I defined it as Object[]. It might return
-        // List<Object[]> or Object[].
-        // To be safe, usually I define List<Object[]> and take first.
-
-        // Let's refine the repository method signature in next step if needed, or
-        // handle it here.
-        // Assuming it returns Object[] (single result projection) or throws if
-        // multiple?
-        // With aggregate functions it returns 1 row.
-        // HOWEVER, it is safer to declare List<Object[]> and take index 0.
-        // I'll stick to what I wrote in repository: Object[]. Spring Data JPA handles
-        // single result if return type is not List/Stream.
+        List<Object[]> statsList = bookingSurveyRepository.getSurveyStatistics(startDate, endDate, doctorId);
+        Object[] statsRow = (statsList != null && !statsList.isEmpty()) ? statsList.get(0) : null;
 
         long totalResponses = 0;
         long acceptedCount = 0;
