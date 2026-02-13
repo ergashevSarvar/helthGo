@@ -1178,6 +1178,29 @@ const resources = {
             "medical_services": "Медицинские услуги",
             "services": "Услуги",
 
+            // Survey Comments Page
+            "survey_comments_title": "Комментарии опроса",
+            "survey_total_sent": "Всего отправлено",
+            "survey_responses": "Ответы",
+            "survey_accepted": "Участвовали",
+            "survey_rejected": "Не участвовали",
+            "survey_filter_doctor": "Выберите врача",
+            "survey_filter_search": "Врач, пациент, комментарий...",
+            "survey_refresh": "Обновить",
+            "survey_date_start": "С",
+            "survey_date_end": "По",
+            "survey_no_comments": "Пока нет комментариев",
+            "survey_loading": "Загрузка...",
+            "survey_error_fetch": "Ошибка загрузки",
+            "survey_card_sent_desc": "Автоматически отправленные сообщения",
+            "survey_card_response_desc": "Пациенты с обратной связью",
+            "survey_card_accepted_desc": "Участвовали в опросе",
+            "survey_card_rejected_desc": "Не участвовали в опросе",
+
+            "booking_doctor": "Врач",
+            "booking_patient": "Пациент",
+            "booking_start_time": "Время начала",
+
             // Menu Items - General
             "teachers": "Преподаватели",
             "students": "Студенты",
