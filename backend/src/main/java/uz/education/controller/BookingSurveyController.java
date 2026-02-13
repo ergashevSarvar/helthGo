@@ -23,13 +23,24 @@ public class BookingSurveyController {
     private BookingSurveyService bookingSurveyService;
 
     @GetMapping("/getAcceptedComments")
-    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getAcceptedComments() {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getAcceptedComments(
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Long start,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Long end,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String doctorId) {
         try {
-            List<Map<String, Object>> data = bookingSurveyService.getAcceptedSurveyComments();
-            return ResponseEntity.ok(ApiResponse.success(data, "So'rovnoma izohlari muvaffaqiyatli olindi"));
+            java.util.Date startDate = (start != null) ? new java.util.Date(start) : null;
+            java.util.Date endDate = (end != null) ? new java.util.Date(end) : null;
+
+            // If doctorId is empty string, treat as null
+            if (doctorId != null && doctorId.trim().isEmpty()) {
+                doctorId = null;
+            }
+
+            Map<String, Object> data = bookingSurveyService.getSurveyPageData(startDate, endDate, doctorId);
+            return ResponseEntity.ok(ApiResponse.success(data, "So'rovnoma ma'lumotlari muvaffaqiyatli olindi"));
         } catch (Exception e) {
             return ResponseEntity.ok(
-                    ApiResponse.error(1, "So'rovnoma izohlarini olishda xatolik: " + e.getMessage()));
+                    ApiResponse.error(1, "So'rovnoma ma'lumotlarini olishda xatolik: " + e.getMessage()));
         }
     }
 }

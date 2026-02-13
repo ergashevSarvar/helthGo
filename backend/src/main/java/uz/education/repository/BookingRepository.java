@@ -243,4 +243,13 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
        List<Booking> findByDoctorIdAndStartTimeBetweenOrderByStartTimeDesc(String doctorId,
                      java.time.LocalDateTime start,
                      java.time.LocalDateTime end);
+
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.surveySent = 1 AND b.isDeleted = 0 " +
+                     "AND (:doctorId IS NULL OR b.doctorId = :doctorId) " +
+                     "AND (:startDate IS NULL OR b.insTime >= :startDate) " +
+                     "AND (:endDate IS NULL OR b.insTime <= :endDate)")
+       long countSurveySent(
+                     @Param("startDate") Date startDate,
+                     @Param("endDate") Date endDate,
+                     @Param("doctorId") String doctorId);
 }
