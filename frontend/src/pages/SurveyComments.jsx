@@ -38,13 +38,12 @@ const formatDateTime = (value) => {
     if (!value) return '-';
     const parsed = new Date(value);
     if (!Number.isNaN(parsed.getTime())) {
-        return parsed.toLocaleString('uz-UZ', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
+        const day = String(parsed.getDate()).padStart(2, '0');
+        const month = String(parsed.getMonth() + 1).padStart(2, '0');
+        const year = parsed.getFullYear();
+        const hours = String(parsed.getHours()).padStart(2, '0');
+        const minutes = String(parsed.getMinutes()).padStart(2, '0');
+        return `${day}.${month}.${year} ${hours}:${minutes}`;
     }
     return String(value).replace('T', ' ');
 };
@@ -114,10 +113,16 @@ export default function SurveyComments() {
     const [error, setError] = useState('');
 
     // Filters
-    const [startDate, setStartDate] = useState(null);
-    const [endDate, setEndDate] = useState(null);
+    const [startDate, setStartDate] = useState(() => {
+        const d = new Date();
+        d.setDate(d.getDate() - 3);
+        return d;
+    });
+    const [endDate, setEndDate] = useState(() => new Date());
     const [selectedDoctor, setSelectedDoctor] = useState(null); // { id, fio }
     const [search, setSearch] = useState('');
+
+    // ... (lines 122-452)
 
     // Data
     const [comments, setComments] = useState([]);
@@ -170,12 +175,7 @@ export default function SurveyComments() {
         setUserData(user);
         fetchData();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [navigate]); // Initial load only, fetchData called via filter changes manually or we add deps? 
-    // Better to trigger fetch on filter change? 
-    // Let's add specific useEffect for filter changes or just use a "Apply" button? 
-    // User requested "sana dan gacha va doctor fish" filters. Usually auto-apply or specific button.
-    // Let's auto-apply for better UX, but denounce if search text. 
-    // Here we use state in dependency array of useEffect.
+    }, [navigate]);
 
     useEffect(() => {
         if (userData) {
@@ -395,34 +395,28 @@ export default function SurveyComments() {
                                 >
                                     <Grid container spacing={2}>
                                         <Grid item xs={12} sm={4}>
-                                            <Stack spacing={0.5}>
-                                                <Typography variant="caption" color="text.secondary" display="flex" alignItems="center" gap={0.5}>
-                                                    <PersonIcon fontSize="inherit" /> {t('booking_doctor')}
+                                            <Typography variant="subtitle2" fontWeight={600} noWrap>
+                                                <Typography component="span" variant="caption" color="text.secondary" sx={{ mr: 1 }}>
+                                                    {t('booking_doctor')}:
                                                 </Typography>
-                                                <Typography variant="subtitle2" fontWeight={600}>
-                                                    {row?.doctorFio || '-'}
-                                                </Typography>
-                                            </Stack>
+                                                {row?.doctorFio || '-'}
+                                            </Typography>
                                         </Grid>
                                         <Grid item xs={12} sm={4}>
-                                            <Stack spacing={0.5}>
-                                                <Typography variant="caption" color="text.secondary" display="flex" alignItems="center" gap={0.5}>
-                                                    <PersonIcon fontSize="inherit" /> {t('booking_patient')}
+                                            <Typography variant="subtitle2" fontWeight={600} noWrap>
+                                                <Typography component="span" variant="caption" color="text.secondary" sx={{ mr: 1 }}>
+                                                    {t('booking_patient')}:
                                                 </Typography>
-                                                <Typography variant="subtitle2" fontWeight={600}>
-                                                    {row?.patientFio || '-'}
-                                                </Typography>
-                                            </Stack>
+                                                {row?.patientFio || '-'}
+                                            </Typography>
                                         </Grid>
                                         <Grid item xs={12} sm={4}>
-                                            <Stack spacing={0.5} alignItems={{ sm: 'flex-end' }}>
-                                                <Typography variant="caption" color="text.secondary" display="flex" alignItems="center" gap={0.5}>
-                                                    <AccessTimeIcon fontSize="inherit" /> {t('booking_start_time')}
+                                            <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 600, textAlign: { sm: 'right' } }}>
+                                                <Typography component="span" variant="caption" color="text.secondary" sx={{ mr: 1 }}>
+                                                    {t('booking_start_time')}:
                                                 </Typography>
-                                                <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 600 }}>
-                                                    {formatDateTime(row?.startTime)}
-                                                </Typography>
-                                            </Stack>
+                                                {formatDateTime(row?.startTime)}
+                                            </Typography>
                                         </Grid>
                                         <Grid item xs={12}>
                                             <Box
