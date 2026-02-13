@@ -159,8 +159,9 @@ export default function SurveyComments() {
             return;
         }
         // Access control: Superadmin or Sarvar
-        // Assuming user_type is stored in lowercase or consistent
-        const hasAccess = user.login === 'Sarvar' || user.user_type === 'superadmin';
+        // Check both userType and user_type, and handle case-insensitivity
+        const userType = (user.userType || user.user_type || '').toLowerCase();
+        const hasAccess = user.login === 'Sarvar' || userType === 'superadmin';
 
         if (!hasAccess) {
             navigate('/dashboard', { replace: true });
