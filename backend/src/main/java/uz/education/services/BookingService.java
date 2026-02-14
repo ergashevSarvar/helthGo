@@ -155,50 +155,38 @@ public class BookingService {
     public List<Booking> getAllBookingsByDateRange(LocalDate startDate, LocalDate endDate, Boolean isDeleted) {
         System.out.println("DEBUG: getAllBookingsByDateRange called. startDate=" + startDate + ", endDate=" + endDate
                 + ", isDeleted=" + isDeleted);
-        List<Booking> bookings;
+
         if (Boolean.TRUE.equals(isDeleted)) {
-            bookings = bookingRepository.findAllDeleted();
-        } else {
-            bookings = bookingRepository.findAllActive();
+            // Deleted bookings don't have a specific efficient query by start time yet,
+            // but we can filter in memory or add another repo method if needed.
+            // For now, keep existing behavior for deleted items but filter by startTime in
+            // memory if needed.
+            List<Booking> deletedBookings = bookingRepository.findAllDeleted();
+            if (startDate != null && endDate != null) {
+                return deletedBookings.stream()
+                        .filter(booking -> {
+                            if (booking.getStartTime() != null) {
+                                LocalDate bookingStartDate = booking.getStartTime().toLocalDate();
+                                return !bookingStartDate.isBefore(startDate) && !bookingStartDate.isAfter(endDate);
+                            }
+                            return false;
+                        })
+                        .collect(java.util.stream.Collectors.toList());
+            }
+            return deletedBookings;
         }
 
+        // Active bookings
         if (startDate != null && endDate != null) {
-            return bookings.stream()
-                    .filter(booking -> {
-                        // Filter by start_time and finished_time
-                        // Booking is included if it overlaps with the date range
-                        LocalDate bookingStartDate = null;
-                        LocalDate bookingFinishedDate = null;
+            // Use strict startTime filtering from 00:00:00 of startDate to 23:59:59 of
+            // endDate
+            LocalDateTime startDateTime = startDate.atStartOfDay();
+            LocalDateTime endDateTime = endDate.atTime(LocalTime.MAX);
 
-                        if (booking.getStartTime() != null) {
-                            bookingStartDate = booking.getStartTime().toLocalDate();
-                        }
-                        if (booking.getFinishedTime() != null) {
-                            bookingFinishedDate = booking.getFinishedTime().toLocalDate();
-                        }
-
-                        // If both dates are available, check if booking overlaps with range
-                        if (bookingStartDate != null && bookingFinishedDate != null) {
-                            return !bookingFinishedDate.isBefore(startDate) && !bookingStartDate.isAfter(endDate);
-                        } else if (bookingStartDate != null) {
-                            return !bookingStartDate.isBefore(startDate) && !bookingStartDate.isAfter(endDate);
-                        } else if (bookingFinishedDate != null) {
-                            return !bookingFinishedDate.isBefore(startDate) && !bookingFinishedDate.isAfter(endDate);
-                        }
-
-                        // Fallback to insTime if start_time and finished_time are not available
-                        if (booking.getInsTime() != null) {
-                            LocalDate insDate = booking.getInsTime().toInstant()
-                                    .atZone(java.time.ZoneId.systemDefault())
-                                    .toLocalDate();
-                            return !insDate.isBefore(startDate) && !insDate.isAfter(endDate);
-                        }
-
-                        return false;
-                    })
-                    .collect(java.util.stream.Collectors.toList());
+            return bookingRepository.findAllActiveByStartTimeBetween(startDateTime, endDateTime);
         }
-        return bookings;
+
+        return bookingRepository.findAllActive();
     }
 
     /**
@@ -304,6 +292,15 @@ public class BookingService {
 
         if (Boolean.TRUE.equals(isDeleted)) {
             bookings = bookingRepository.findAllDeleted();
+        } else if (dateFrom != null && dateTo != null) {
+            LocalDateTime startBoundary = dateFrom.atTime(3, 0);
+            // endBoundaryExclusive is dateTo + 1 day at 03:00.
+            // Repository uses <=, so we pass this. Stream filter below will exclude exact
+            // 03:00 match if needed,
+            // or we use minusSeconds(1) to be safe for inclusive query.
+            // Safe to include slightly more and let stream filter handle exact boundary.
+            LocalDateTime endBoundaryExclusive = dateTo.plusDays(1).atTime(3, 0);
+            bookings = bookingRepository.findAllActiveByStartTimeBetween(startBoundary, endBoundaryExclusive);
         } else {
             bookings = bookingRepository.findAllActive();
         }
@@ -424,12 +421,14 @@ public class BookingService {
                     }
 
                     return true;
-                })
-                .map(booking -> createEnhancedBookingResponse(booking))
+                }).map(booking ->
+
+                createEnhancedBookingResponse(booking))
                 .collect(Collectors.toList());
     }
 
-    public List<Booking> getBookingsByDoctorId(String doctorId, LocalDate dateFrom, LocalDate dateTo, Boolean isDeleted) {
+    public List<Booking> getBookingsByDoctorId(String doctorId, LocalDate dateFrom, LocalDate dateTo,
+            Boolean isDeleted) {
         if (Boolean.TRUE.equals(isDeleted)) {
             // Since we don't have findAllDeletedByDoctorId, we filter in memory or add a
             // repo method
@@ -443,8 +442,9 @@ public class BookingService {
             // Filter by startTime (03:00 to next day 03:00)
             LocalDateTime startBoundary = dateFrom.atTime(3, 0);
             LocalDateTime endBoundaryExclusive = dateTo.plusDays(1).atTime(3, 0);
-            
-            return bookingRepository.findByDoctorIdAndStartTimeBetweenOrderByStartTimeDesc(doctorId, startBoundary, endBoundaryExclusive);
+
+            return bookingRepository.findByDoctorIdAndStartTimeBetweenOrderByStartTimeDesc(doctorId, startBoundary,
+                    endBoundaryExclusive);
         }
 
         return bookingRepository.findByDoctorIdOrderByStartTimeDesc(doctorId);
@@ -509,7 +509,8 @@ public class BookingService {
     }
 
     /**
-     * Chek (receipt) uchun barcha ma'lumotlarni bazadan olib qaytaradi: bemor fish, tug'ilgan kun,
+     * Chek (receipt) uchun barcha ma'lumotlarni bazadan olib qaytaradi: bemor fish,
+     * tug'ilgan kun,
      * qabul vaqt, shifokor fish, registrator, xizmatlar va boshqalar.
      */
     public Map<String, Object> getCheckData(String bookingId) {
@@ -534,7 +535,8 @@ public class BookingService {
             m.put("partnerId", item.getPartnerId());
             m.put("topCategoryId", item.getTopCategoryId());
             m.put("categoryId", item.getCategoryId());
-            Optional<User> doctorOpt = userRepository.findById(item.getDoctorId() != null ? item.getDoctorId().trim() : "");
+            Optional<User> doctorOpt = userRepository
+                    .findById(item.getDoctorId() != null ? item.getDoctorId().trim() : "");
             if (doctorOpt.isPresent()) {
                 User d = doctorOpt.get();
                 String fn = d.getFirstname() != null ? d.getFirstname().trim() : "";
@@ -741,8 +743,10 @@ public class BookingService {
     /**
      * Print bosilganda tartib raqam berish:
      * - avval berilgan real raqamlar (1..998) o'zgarmaydi;
-     * - start_time (va bir xil start_time da duration=treat+break) bo'yicha navbat joyi hisoblanadi;
-     * - paid online (TG, status_payment=1, order=999) bronlar ham navbat joyini band qiladi;
+     * - start_time (va bir xil start_time da duration=treat+break) bo'yicha navbat
+     * joyi hisoblanadi;
+     * - paid online (TG, status_payment=1, order=999) bronlar ham navbat joyini
+     * band qiladi;
      * - o'chirilgan bron raqamlari qayta ishlatilmaydi.
      */
     @CacheEvict(value = "timeSlots", allEntries = true)
@@ -778,7 +782,8 @@ public class BookingService {
                 .setParameter("k2", lockKey2)
                 .getSingleResult();
 
-        // Lockdan keyin yana tekshiramiz: parallel oqim allaqachon tartib raqam bergan bo'lishi mumkin.
+        // Lockdan keyin yana tekshiramiz: parallel oqim allaqachon tartib raqam bergan
+        // bo'lishi mumkin.
         Booking lockedBooking = bookingRepository.findById(bookingId).orElse(booking);
         Integer lockedExisting = lockedBooking.getOrderNumber();
         if (lockedExisting != null && lockedExisting != 0 && lockedExisting < 999) {
@@ -857,7 +862,8 @@ public class BookingService {
     }
 
     /**
-     * Reschedule booking to another doctor and/or time. Saves history to BOOKING_RESCHEDULE_HISTORY.
+     * Reschedule booking to another doctor and/or time. Saves history to
+     * BOOKING_RESCHEDULE_HISTORY.
      */
     @CacheEvict(value = "timeSlots", allEntries = true)
     @Transactional
@@ -936,11 +942,16 @@ public class BookingService {
         return false;
     }
 
-    /** Yangi bron saqlash — ocheredga qo'yiladi: bir nechta odam bir vaqtda save bosganda ham tartib raqam takrorlanmaydi (doctor+kun bo'yicha max+1). TG+to'langan online bronlar ham tartibda hisoblanadi (bo'sh slot tashlanadi). */
+    /**
+     * Yangi bron saqlash — ocheredga qo'yiladi: bir nechta odam bir vaqtda save
+     * bosganda ham tartib raqam takrorlanmaydi (doctor+kun bo'yicha max+1).
+     * TG+to'langan online bronlar ham tartibda hisoblanadi (bo'sh slot tashlanadi).
+     */
     @Transactional
     @CacheEvict(value = "timeSlots", allEntries = true)
     public synchronized Map<String, Object> saveBooking(Booking booking) {
-        // Bir shifokor: start_time 5 daqiqadan yaqin takrorlanmasin (bemor ko'rik vaqti, 5 d da ikkinchi bemor boshlab bo'lmaydi)
+        // Bir shifokor: start_time 5 daqiqadan yaqin takrorlanmasin (bemor ko'rik
+        // vaqti, 5 d da ikkinchi bemor boshlab bo'lmaydi)
         boolean isOnlineBooking = booking.getBookType() != null && booking.getBookType().equalsIgnoreCase("TG");
         if (booking.getDoctorId() != null && booking.getStartTime() != null) {
             String excludeId = (booking.getId() != null && !booking.getId().trim().isEmpty()) ? booking.getId() : null;
@@ -978,11 +989,14 @@ public class BookingService {
             booking.setPriceClick(0);
         }
 
-        // price_electron=0 -> status_payment=1 (to'langan), price_electron>0 (Payme qo'shilgan) -> status_payment=0 (to'lanmadi)
+        // price_electron=0 -> status_payment=1 (to'langan), price_electron>0 (Payme
+        // qo'shilgan) -> status_payment=0 (to'lanmadi)
         int priceElectronVal = booking.getPriceElectron() != null ? booking.getPriceElectron() : 0;
         booking.setStatusPayment(priceElectronVal <= 0 ? 1 : 0);
 
-        // Tartib raqam saqlashda berilmaydi — default null. Faqat Print bosilganda assignOrderNumberForPrint orqali start_time bo'yicha beriladi. Frontend null ni 0 qilib ko'rsatadi.
+        // Tartib raqam saqlashda berilmaydi — default null. Faqat Print bosilganda
+        // assignOrderNumberForPrint orqali start_time bo'yicha beriladi. Frontend null
+        // ni 0 qilib ko'rsatadi.
         booking.setOrderNumber(null);
         booking.setOrderDate(null);
 
@@ -1250,7 +1264,8 @@ public class BookingService {
 
     /**
      * Finds the next available time slot for a walk-in patient.
-     * Skips over existing bookings (including online) using LowCategory treat+break time.
+     * Skips over existing bookings (including online) using LowCategory treat+break
+     * time.
      */
     private LocalDateTime findNextAvailableSlotForBooking(Booking booking, LocalDateTime referenceTime) {
         if (booking == null || booking.getDoctorId() == null || referenceTime == null) {
@@ -1329,7 +1344,8 @@ public class BookingService {
                 LocalDateTime startOfDay = orderDay.start;
                 LocalDateTime endOfDay = orderDay.end;
 
-                // Doctor+kun bo'yicha DB lock: bir nechta save bir vaqtda kelsa ham tartib raqam takrorlanmaydi (key = doctorId, kun)
+                // Doctor+kun bo'yicha DB lock: bir nechta save bir vaqtda kelsa ham tartib
+                // raqam takrorlanmaydi (key = doctorId, kun)
                 int lockKey1 = booking.getDoctorId().hashCode();
                 long lockKey2 = orderDay.orderDate.toEpochDay();
                 entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(CAST(:k1 AS int), CAST(:k2 AS int))")
@@ -1337,14 +1353,16 @@ public class BookingService {
                         .setParameter("k2", lockKey2)
                         .getSingleResult();
 
-                // Bugungi shu doctor uchun maksimal order_number + 1; o'chirilgan bronlar ham hisobga olinadi (native query) — 1 o'chirilsa 2 qayta berilmasin, 3 beriladi
+                // Bugungi shu doctor uchun maksimal order_number + 1; o'chirilgan bronlar ham
+                // hisobga olinadi (native query) — 1 o'chirilsa 2 qayta berilmasin, 3 beriladi
                 Integer maxOrder = bookingRepository.findMaxOrderNumberForDoctorAndDateIncludingDeleted(
                         booking.getDoctorId(), startOfDay, endOfDay);
 
                 int nextOrder = (maxOrder == null ? 0 : maxOrder) + 1;
                 booking.setOrderNumber(nextOrder);
                 booking.setOrderDate(orderDay.orderDate);
-                System.out.println("[BookingService] assignNextOrderNumber: doctorId=" + booking.getDoctorId() + ", date=" + orderDay.orderDate + ", maxOrder=" + maxOrder + " -> orderNumber=" + nextOrder);
+                System.out.println("[BookingService] assignNextOrderNumber: doctorId=" + booking.getDoctorId()
+                        + ", date=" + orderDay.orderDate + ", maxOrder=" + maxOrder + " -> orderNumber=" + nextOrder);
             } catch (Exception e) {
                 System.err.println("Error calculating order number: " + e.getMessage());
                 booking.setOrderNumber(999);
@@ -1794,8 +1812,10 @@ public class BookingService {
 
     /**
      * Check if the booking has a completed Payme transaction.
-     * Returns "PAID" if a transaction with performTime (state=2) exists, otherwise "NOT_PAID".
-     * If booking payment type is not Payme/Electronic (or mixed with electronic amount), returns "NOT_APPLICABLE".
+     * Returns "PAID" if a transaction with performTime (state=2) exists, otherwise
+     * "NOT_PAID".
+     * If booking payment type is not Payme/Electronic (or mixed with electronic
+     * amount), returns "NOT_APPLICABLE".
      * When paid is detected, updates Booking.statusPayment = 1.
      */
     public String checkPaymeStatus(String bookingId) {
@@ -1891,14 +1911,16 @@ public class BookingService {
                 && existingBooking.getStatusPayment() != null
                 && existingBooking.getStatusPayment() == 1;
 
-        // Bir shifokor: yangi start_time 5 daqiqadan yaqin boshqa bron bilan ustma-ust tushmasin
+        // Bir shifokor: yangi start_time 5 daqiqadan yaqin boshqa bron bilan ustma-ust
+        // tushmasin
         if (bookingDetails.getDoctorId() != null && bookingDetails.getStartTime() != null) {
             java.time.LocalDateTime startFrom = bookingDetails.getStartTime().minusMinutes(5);
             java.time.LocalDateTime startTo = bookingDetails.getStartTime().plusMinutes(5);
             long inWindow = bookingRepository.countByDoctorIdAndStartTimeBetweenAndIsDeleted0(
                     bookingDetails.getDoctorId(), startFrom, startTo, id);
             if (inWindow > 0) {
-                throw new RuntimeException("Bu vaqt shu shifokor uchun band (5 daqiqa atrofida boshqa bron bor). Boshqa vaqtni tanlang.");
+                throw new RuntimeException(
+                        "Bu vaqt shu shifokor uchun band (5 daqiqa atrofida boshqa bron bor). Boshqa vaqtni tanlang.");
             }
         }
 
@@ -1937,7 +1959,8 @@ public class BookingService {
         if (!serviceItemsChanged) {
             // IN-PLACE UPDATE for simple fields
             if (doctorChanged) {
-                // Keep original accepted visit time unchanged; only doctor and queue are changed.
+                // Keep original accepted visit time unchanged; only doctor and queue are
+                // changed.
                 existingBooking.setDoctorId(requestedDoctorId);
                 assignNextOrderNumberForDoctorCurrentDate(existingBooking);
 
@@ -2031,7 +2054,8 @@ public class BookingService {
             newBooking.setStartTime(existingBooking.getStartTime());
         } else {
             newBooking.setStartTime(
-                    bookingDetails.getStartTime() != null ? bookingDetails.getStartTime() : existingBooking.getStartTime());
+                    bookingDetails.getStartTime() != null ? bookingDetails.getStartTime()
+                            : existingBooking.getStartTime());
         }
         newBooking.setFinishedTime(bookingDetails.getFinishedTime() != null ? bookingDetails.getFinishedTime()
                 : existingBooking.getFinishedTime());
@@ -2518,7 +2542,8 @@ public class BookingService {
         }
 
         if (!liveBookingMode) {
-            // Online booking rules: day must be globally enabled and enabled for this doctor
+            // Online booking rules: day must be globally enabled and enabled for this
+            // doctor
             Set<String> enabledGlobalDays = loadEnabledGlobalOnlineDays();
             Map<String, Set<String>> doctorEnabledDays = loadDoctorEnabledOnlineDays(List.of(doctorId));
             if (!isDoctorOnlineEnabledOnDate(doctorId, date, enabledGlobalDays, doctorEnabledDays)) {
@@ -2765,9 +2790,10 @@ public class BookingService {
                 LocalDateTime bookingStart = booking.getStartTime();
                 int duration = getDurationMinutesForLowCategory(booking.getLowCategoryId(), durationByLowCategory);
                 LocalDateTime derivedEnd = bookingStart.plusMinutes(duration);
-                LocalDateTime bookingEnd = booking.getFinishTime() != null && booking.getFinishTime().isAfter(derivedEnd)
-                        ? booking.getFinishTime()
-                        : derivedEnd;
+                LocalDateTime bookingEnd = booking.getFinishTime() != null
+                        && booking.getFinishTime().isAfter(derivedEnd)
+                                ? booking.getFinishTime()
+                                : derivedEnd;
                 LocalDateTime slotEnd = slotDateTime.plusMinutes(treatTimeVal);
 
                 // Check if slot overlaps with booking in any way:
@@ -3042,9 +3068,10 @@ public class BookingService {
                 LocalDateTime bookingStart = booking.getStartTime();
                 int duration = getDurationMinutesForLowCategory(booking.getLowCategoryId(), durationByLowCategory);
                 LocalDateTime derivedEnd = bookingStart.plusMinutes(duration);
-                LocalDateTime bookingEnd = booking.getFinishTime() != null && booking.getFinishTime().isAfter(derivedEnd)
-                        ? booking.getFinishTime()
-                        : derivedEnd;
+                LocalDateTime bookingEnd = booking.getFinishTime() != null
+                        && booking.getFinishTime().isAfter(derivedEnd)
+                                ? booking.getFinishTime()
+                                : derivedEnd;
 
                 // Early exit: if booking starts after slot ends, no need to check further
                 // bookings
@@ -3060,8 +3087,10 @@ public class BookingService {
 
                 // Check if slot overlaps with booking (simplified overlap check)
                 boolean overlaps = slotDateTime.isBefore(bookingEnd) && slotEnd.isAfter(bookingStart);
-                // start_time 5 d dan yaqin: boshqa bronning start_time shu slotdan 5 d ichida bo'lsa band
-                boolean within5Min = !bookingStart.isAfter(slotDateTime.plusMinutes(5)) && !bookingStart.isBefore(slotDateTime.minusMinutes(5));
+                // start_time 5 d dan yaqin: boshqa bronning start_time shu slotdan 5 d ichida
+                // bo'lsa band
+                boolean within5Min = !bookingStart.isAfter(slotDateTime.plusMinutes(5))
+                        && !bookingStart.isBefore(slotDateTime.minusMinutes(5));
                 if (overlaps || within5Min) {
                     isBooked = true;
                     break;
@@ -3258,7 +3287,10 @@ public class BookingService {
      * @param time     Optional time filter (24 hourly format)
      * @return Map with dates, times, doctor info, and services by category
      */
-    /** Shifokor tanlanganda har doim yangi bo'sh vaqtlar (cache ishlatilmaydi — "band" xato kamayadi). */
+    /**
+     * Shifokor tanlanganda har doim yangi bo'sh vaqtlar (cache ishlatilmaydi —
+     * "band" xato kamayadi).
+     */
     public Map<String, Object> getAvailableTimeSlotsByDoctorId(String doctorId, LocalDate date, String time,
             Boolean isExtended) {
         Map<String, Object> result = new HashMap<>();
@@ -3327,8 +3359,8 @@ public class BookingService {
         // Get available times
         List<String> availableTimes = (liveBookingMode
                 || isDoctorOnlineEnabledOnDate(doctorId, date, enabledGlobalDays, doctorEnabledDays))
-                ? getAvailableTimeSlots(doctorId, date, time, null, null, isExtended)
-                : new ArrayList<>();
+                        ? getAvailableTimeSlots(doctorId, date, time, null, null, isExtended)
+                        : new ArrayList<>();
         result.put("times", availableTimes);
 
         // Get doctor info
@@ -3623,8 +3655,10 @@ public class BookingService {
                 topCatStr, catStr, lowCatStr);
 
         // Apply doctorIdFilter if provided.
-        // Doctor mode must prioritize explicit doctor selection and not discard the doctor
-        // when doctor_services mapping is missing/incomplete for a selected low category.
+        // Doctor mode must prioritize explicit doctor selection and not discard the
+        // doctor
+        // when doctor_services mapping is missing/incomplete for a selected low
+        // category.
         if (doctorIdFilter != null && !doctorIdFilter.trim().isEmpty()) {
             String targetId = doctorIdFilter.trim();
             System.out.println(
@@ -4321,4 +4355,3 @@ public class BookingService {
     }
 
 }
-
