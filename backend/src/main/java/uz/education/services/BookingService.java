@@ -293,14 +293,10 @@ public class BookingService {
         if (Boolean.TRUE.equals(isDeleted)) {
             bookings = bookingRepository.findAllDeleted();
         } else if (dateFrom != null && dateTo != null) {
-            LocalDateTime startBoundary = dateFrom.atTime(3, 0);
-            // endBoundaryExclusive is dateTo + 1 day at 03:00.
-            // Repository uses <=, so we pass this. Stream filter below will exclude exact
-            // 03:00 match if needed,
-            // or we use minusSeconds(1) to be safe for inclusive query.
-            // Safe to include slightly more and let stream filter handle exact boundary.
-            LocalDateTime endBoundaryExclusive = dateTo.plusDays(1).atTime(3, 0);
-            bookings = bookingRepository.findAllActiveByStartTimeBetween(startBoundary, endBoundaryExclusive);
+        } else if (dateFrom != null && dateTo != null) {
+            LocalDateTime startBoundary = dateFrom.atStartOfDay();
+            LocalDateTime endBoundaryInclusive = dateTo.atTime(LocalTime.MAX);
+            bookings = bookingRepository.findAllActiveByStartTimeBetween(startBoundary, endBoundaryInclusive);
         } else {
             bookings = bookingRepository.findAllActive();
         }
@@ -376,16 +372,16 @@ public class BookingService {
                         }
                     }
 
-                    // Filter by booking start time with custom day window:
-                    // from dateFrom 03:00 inclusive to (dateTo + 1 day) 03:00 exclusive
+                    // Filter by booking start time:
+                    // from dateFrom 00:00 inclusive to dateTo 23:59:59 inclusive
                     if (dateFrom != null && dateTo != null) {
                         if (booking.getStartTime() == null) {
                             return false;
                         }
-                        LocalDateTime startBoundary = dateFrom.atTime(3, 0);
-                        LocalDateTime endBoundaryExclusive = dateTo.plusDays(1).atTime(3, 0);
+                        LocalDateTime startBoundary = dateFrom.atStartOfDay();
+                        LocalDateTime endBoundaryInclusive = dateTo.atTime(LocalTime.MAX);
                         LocalDateTime bookingStart = booking.getStartTime();
-                        if (bookingStart.isBefore(startBoundary) || !bookingStart.isBefore(endBoundaryExclusive)) {
+                        if (bookingStart.isBefore(startBoundary) || bookingStart.isAfter(endBoundaryInclusive)) {
                             return false;
                         }
                     }
