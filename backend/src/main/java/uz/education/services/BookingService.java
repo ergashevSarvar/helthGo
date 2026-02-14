@@ -293,7 +293,6 @@ public class BookingService {
         if (Boolean.TRUE.equals(isDeleted)) {
             bookings = bookingRepository.findAllDeleted();
         } else if (dateFrom != null && dateTo != null) {
-        } else if (dateFrom != null && dateTo != null) {
             LocalDateTime startBoundary = dateFrom.atStartOfDay();
             LocalDateTime endBoundaryInclusive = dateTo.atTime(LocalTime.MAX);
             bookings = bookingRepository.findAllActiveByStartTimeBetween(startBoundary, endBoundaryInclusive);
