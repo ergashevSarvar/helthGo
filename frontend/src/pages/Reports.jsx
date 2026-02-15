@@ -347,6 +347,26 @@ export default function Reports() {
     const [summaryBookings, setSummaryBookings] = useState([]);
     const [loadingSummaryBookings, setLoadingSummaryBookings] = useState(false);
 
+    // Enforce current date for non-superadmins on mount or role change
+    useEffect(() => {
+        if (!isSuperAdmin) {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            const today = `${year}-${month}-${day}`;
+
+            setGeneralStatsDateFrom(today);
+            setGeneralStatsDateTo(today);
+            setDateFrom(today);
+            setDateTo(today);
+            setSummaryDateFrom(today);
+            setSummaryDateTo(today);
+            setStats2Year(d.getFullYear());
+            setStats2Month(d.getMonth() + 1);
+        }
+    }, [isSuperAdmin]);
+
     // Filters
     const [topCategoryFilter, setTopCategoryFilter] = useState(null); // AutoComplete uchun object
     const [categoryFilter, setCategoryFilter] = useState(null); // AutoComplete uchun object
@@ -845,8 +865,12 @@ export default function Reports() {
             }
         });
 
-        return Array.from(dayMap.values());
-    }, [stats2Bookings, stats2Range]);
+        const todayKey = toDateKey(new Date());
+        return Array.from(dayMap.values()).filter(item => {
+            if (isSuperAdmin) return true;
+            return item.key === todayKey;
+        });
+    }, [stats2Bookings, stats2Range, isSuperAdmin]);
 
     const renderStatsTooltip = ({ active, payload, label }) => {
         if (!active || !payload || payload.length === 0) return null;

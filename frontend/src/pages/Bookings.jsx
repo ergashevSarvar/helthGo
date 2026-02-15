@@ -1033,6 +1033,18 @@ export default function Bookings() {
         localStorage.setItem('bookingsFilters', JSON.stringify(filters));
     }, [filters]);
 
+    // Role-based date filter enforcement
+    useEffect(() => {
+        if (!isSuperAdmin) {
+            const today = getCurrentDate();
+            setFilters(prev => ({
+                ...prev,
+                dateFrom: today,
+                dateTo: today
+            }));
+        }
+    }, [isSuperAdmin]);
+
     useEffect(() => {
         showDeletedRef.current = showDeleted;
     }, [showDeleted]);
