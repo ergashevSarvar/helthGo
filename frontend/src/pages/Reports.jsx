@@ -834,12 +834,18 @@ export default function Reports() {
             cursor.setDate(cursor.getDate() + 1);
         }
 
+        const todayKey = toDateKey(new Date());
+
         stats2Bookings.forEach((booking) => {
             const rawDate = booking.insTime || booking.bookingTime || booking.startTime;
             if (!rawDate) return;
             const dateObj = new Date(rawDate);
             if (Number.isNaN(dateObj.getTime())) return;
             const key = toDateKey(dateObj);
+
+            // Special handling for non-superadmins: only show today's data in the charts
+            if (!isSuperAdmin && key !== todayKey) return;
+
             if (!dayMap.has(key)) return;
             const dayEntry = dayMap.get(key);
 
@@ -865,11 +871,8 @@ export default function Reports() {
             }
         });
 
-        const todayKey = toDateKey(new Date());
-        return Array.from(dayMap.values()).filter(item => {
-            if (isSuperAdmin) return true;
-            return item.key === todayKey;
-        });
+        // Return all days to maintain proper chart context and stick appearance
+        return Array.from(dayMap.values());
     }, [stats2Bookings, stats2Range, isSuperAdmin]);
 
     const renderStatsTooltip = ({ active, payload, label }) => {
