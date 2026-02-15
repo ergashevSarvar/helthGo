@@ -7,6 +7,7 @@ import org.springframework.web.multipart.MultipartFile;
 import uz.education.dto.ApiResponse;
 import uz.education.dto.BookingRequest;
 import uz.education.entity.Booking;
+import uz.education.entity.BookingHistory;
 import uz.education.services.BookingService;
 
 import uz.education.entity.User;
@@ -144,7 +145,6 @@ public class BookingController {
         }
     }
 
-
     @PostMapping("/activate")
     public ResponseEntity<ApiResponse<Map<String, Object>>> activateBooking(@RequestBody Map<String, String> request) {
         try {
@@ -200,9 +200,13 @@ public class BookingController {
         }
     }
 
-    /** Print bosilganda: start_time bo'yicha navbat joyi hisoblanib, joriy bookingga bo'sh tartib raqam beriladi. */
+    /**
+     * Print bosilganda: start_time bo'yicha navbat joyi hisoblanib, joriy bookingga
+     * bo'sh tartib raqam beriladi.
+     */
     @PostMapping("/assignOrderNumberForPrint")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> assignOrderNumberForPrint(@RequestBody Map<String, String> request) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> assignOrderNumberForPrint(
+            @RequestBody Map<String, String> request) {
         try {
             String bookingId = request != null ? request.get("id") : null;
             if (bookingId == null || bookingId.trim().isEmpty()) {
@@ -331,8 +335,9 @@ public class BookingController {
             if (request.getDoctorId() == null || request.getDoctorId().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(68, "Shifokor ID kiritilishi shart"));
             }
-            // System.out.println("DEBUG: getAllByDoctorId isDeleted=" + request.getIsDeleted() + " for doctor="
-            //         + request.getDoctorId());
+            // System.out.println("DEBUG: getAllByDoctorId isDeleted=" +
+            // request.getIsDeleted() + " for doctor="
+            // + request.getDoctorId());
             List<Booking> bookings = bookingService.getBookingsByDoctorId(request.getDoctorId(),
                     request.getDateFrom(), request.getDateTo(), request.getIsDeleted());
             return ResponseEntity.ok(ApiResponse.success(bookings, "Shifokor booking'lari muvaffaqiyatli olindi"));
@@ -391,7 +396,10 @@ public class BookingController {
         }
     }
 
-    /** Chek (qabul) uchun barcha ma'lumotlar: bemor fish, tug'ilgan kun, qabul vaqt, shifokor fish, registrator va boshqalar. */
+    /**
+     * Chek (qabul) uchun barcha ma'lumotlar: bemor fish, tug'ilgan kun, qabul vaqt,
+     * shifokor fish, registrator va boshqalar.
+     */
     @PostMapping("/getCheckData")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getCheckData(@RequestBody BookingRequest request) {
         try {
@@ -704,8 +712,10 @@ public class BookingController {
     }
 
     /**
-     * Reschedule booking to another doctor and time. Saves history to BOOKING_RESCHEDULE_HISTORY.
-     * Body: { "bookingId": "...", "newDoctorId": "...", "newStartTime": "2026-02-05T09:00" } (ISO local)
+     * Reschedule booking to another doctor and time. Saves history to
+     * BOOKING_RESCHEDULE_HISTORY.
+     * Body: { "bookingId": "...", "newDoctorId": "...", "newStartTime":
+     * "2026-02-05T09:00" } (ISO local)
      */
     @PostMapping("/reschedule")
     public ResponseEntity<ApiResponse<Map<String, Object>>> reschedule(@RequestBody Map<String, Object> request) {
@@ -742,5 +752,11 @@ public class BookingController {
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(95, "Bron ko'chirishda xatolik: " + e.getMessage()));
         }
+    }
+
+    @GetMapping("/history/{id}")
+    public ResponseEntity<ApiResponse<List<uz.education.dto.BookingHistoryDto>>> getHistory(@PathVariable String id) {
+        List<uz.education.dto.BookingHistoryDto> history = bookingService.getHistoryByBookingId(id);
+        return ResponseEntity.ok(ApiResponse.success(history, "History fetched successfully"));
     }
 }

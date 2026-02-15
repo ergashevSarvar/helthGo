@@ -214,7 +214,11 @@ public class StatisticsService {
      * Get general statistics for reports page
      * Can filter by date range if provided
      */
-    public GeneralStatistics getGeneralStatistics(Date startDate, Date endDate) {
+    /**
+     * Get general statistics for reports page
+     * Can filter by date range if provided
+     */
+    public GeneralStatistics getGeneralStatistics(LocalDateTime startDate, LocalDateTime endDate) {
         long totalRevenue;
         long cashRevenue;
         long cardRevenue;
@@ -225,15 +229,20 @@ public class StatisticsService {
         long totalMedicalReports;
 
         if (startDate != null && endDate != null) {
-            totalRevenue = bookingRepository.sumPaidPriceByDateRange(startDate, endDate);
-            cashRevenue = bookingRepository.sumPriceCashByDateRange(startDate, endDate);
-            cardRevenue = bookingRepository.sumPriceCardByDateRange(startDate, endDate);
-            electronicRevenue = bookingRepository.sumPriceElectronByDateRange(startDate, endDate);
+            totalRevenue = bookingRepository.sumPaidPriceByStartTimeRange(startDate, endDate);
+            cashRevenue = bookingRepository.sumPriceCashByStartTimeRange(startDate, endDate);
+            cardRevenue = bookingRepository.sumPriceCardByStartTimeRange(startDate, endDate);
+            electronicRevenue = bookingRepository.sumPriceElectronByStartTimeRange(startDate, endDate);
             // status 1=completed, 3=arrived
-            completedServices = bookingRepository.countByStatusInAndDateRange(Arrays.asList(1, 3), startDate, endDate);
-            cancelledBookings = bookingRepository.countByStatusAndDateRange(2, startDate, endDate);
-            totalBookings = bookingRepository.countAllActiveByDateRange(startDate, endDate);
-            totalMedicalReports = medicalReportRepository.countAllActiveByDateRange(startDate, endDate);
+            completedServices = bookingRepository.countByStatusInAndStartTimeRange(Arrays.asList(1, 3), startDate,
+                    endDate);
+            cancelledBookings = bookingRepository.countByStatusAndStartTimeRange(2, startDate, endDate);
+            totalBookings = bookingRepository.countAllActiveByStartTimeRange(startDate, endDate);
+
+            // Convert LocalDateTime to Date for MedicalReport repository (legacy support)
+            Date start = Date.from(startDate.atZone(ZoneId.systemDefault()).toInstant());
+            Date end = Date.from(endDate.atZone(ZoneId.systemDefault()).toInstant());
+            totalMedicalReports = medicalReportRepository.countAllActiveByDateRange(start, end);
         } else {
             totalRevenue = bookingRepository.sumPaidPrice();
             cashRevenue = bookingRepository.sumPriceCash();
