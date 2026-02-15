@@ -588,7 +588,7 @@ export default function Bookings() {
             const isRefSuperAdmin = [user?.userType, user?.user_type, user?.role].some(
                 (v) => {
                     const role = String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim();
-                    return role === 'superadmin' || role === 'admin';
+                    return role === 'superadmin';
                 }
             );
 
@@ -697,7 +697,7 @@ export default function Bookings() {
     const isSuperAdmin = [userData?.userType, userData?.user_type, userData?.role].some(
         (v) => {
             const role = String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim();
-            return role === 'superadmin' || role === 'admin';
+            return role === 'superadmin';
         }
     );
     // Debug: tekshirish uchun console da userData va isSuperAdmin ni ko'ring
@@ -4529,6 +4529,7 @@ export default function Bookings() {
                                     value={filters.dateFrom}
                                     onChange={handleFilterChange}
                                     disabled={!isSuperAdmin}
+                                    InputProps={{ readOnly: !isSuperAdmin }}
                                     InputLabelProps={{ shrink: true }}
                                     sx={{
                                         '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
@@ -4552,6 +4553,7 @@ export default function Bookings() {
                                     value={filters.dateTo}
                                     onChange={handleFilterChange}
                                     disabled={!isSuperAdmin}
+                                    InputProps={{ readOnly: !isSuperAdmin }}
                                     InputLabelProps={{ shrink: true }}
                                     sx={{
                                         '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },

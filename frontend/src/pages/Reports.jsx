@@ -282,7 +282,7 @@ export default function Reports() {
                 isAdmin = [u?.userType, u?.user_type, u?.role].some(
                     (v) => {
                         const role = String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim();
-                        return role === 'superadmin' || role === 'admin';
+                        return role === 'superadmin';
                     }
                 );
             }
@@ -1776,6 +1776,7 @@ export default function Reports() {
                                     value={generalStatsDateFrom}
                                     onChange={(e) => !isSuperAdmin ? null : setGeneralStatsDateFrom(e.target.value)}
                                     disabled={!isSuperAdmin}
+                                    InputProps={{ readOnly: !isSuperAdmin }}
                                     size="small"
                                     InputLabelProps={{ shrink: true }}
                                     sx={{ width: 150 }}
@@ -1786,6 +1787,7 @@ export default function Reports() {
                                     value={generalStatsDateTo}
                                     onChange={(e) => !isSuperAdmin ? null : setGeneralStatsDateTo(e.target.value)}
                                     disabled={!isSuperAdmin}
+                                    InputProps={{ readOnly: !isSuperAdmin }}
                                     size="small"
                                     InputLabelProps={{ shrink: true }}
                                     sx={{ width: 150 }}
@@ -2182,6 +2184,7 @@ export default function Reports() {
                                                 value={dateFrom}
                                                 onChange={(e) => !isSuperAdmin ? null : setDateFrom(e.target.value)}
                                                 disabled={!isSuperAdmin}
+                                                InputProps={{ readOnly: !isSuperAdmin }}
                                                 InputLabelProps={{ shrink: true }}
                                                 size="small"
                                                 sx={{ minWidth: 160 }}
@@ -2192,6 +2195,7 @@ export default function Reports() {
                                                 value={dateTo}
                                                 onChange={(e) => !isSuperAdmin ? null : setDateTo(e.target.value)}
                                                 disabled={!isSuperAdmin}
+                                                InputProps={{ readOnly: !isSuperAdmin }}
                                                 InputLabelProps={{ shrink: true }}
                                                 size="small"
                                                 sx={{ minWidth: 160 }}
@@ -3370,6 +3374,7 @@ export default function Reports() {
                                         value={summaryDateFrom}
                                         onChange={(e) => !isSuperAdmin ? null : setSummaryDateFrom(e.target.value)}
                                         disabled={!isSuperAdmin}
+                                        InputProps={{ readOnly: !isSuperAdmin }}
                                         InputLabelProps={{ shrink: true }}
                                         size="small"
                                         sx={{ minWidth: 160 }}
@@ -3380,6 +3385,7 @@ export default function Reports() {
                                         value={summaryDateTo}
                                         onChange={(e) => !isSuperAdmin ? null : setSummaryDateTo(e.target.value)}
                                         disabled={!isSuperAdmin}
+                                        InputProps={{ readOnly: !isSuperAdmin }}
                                         InputLabelProps={{ shrink: true }}
                                         size="small"
                                         sx={{ minWidth: 160 }}
@@ -3598,6 +3604,7 @@ export default function Reports() {
                                         value={summaryDateFrom}
                                         onChange={(e) => !isSuperAdmin ? null : setSummaryDateFrom(e.target.value)}
                                         disabled={!isSuperAdmin}
+                                        InputProps={{ readOnly: !isSuperAdmin }}
                                         InputLabelProps={{ shrink: true }}
                                         size="small"
                                         sx={{ minWidth: 160 }}
@@ -3608,6 +3615,7 @@ export default function Reports() {
                                         value={summaryDateTo}
                                         onChange={(e) => !isSuperAdmin ? null : setSummaryDateTo(e.target.value)}
                                         disabled={!isSuperAdmin}
+                                        InputProps={{ readOnly: !isSuperAdmin }}
                                         InputLabelProps={{ shrink: true }}
                                         size="small"
                                         sx={{ minWidth: 160 }}
