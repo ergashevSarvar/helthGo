@@ -4689,25 +4689,31 @@ public class BookingService {
 
         detectChanges(oldState, newBooking, changes, oldValues, newValues);
 
-        if (changes.isEmpty() && "UPDATE".equals(actionType)) {
+        if (changes.isEmpty()) {
+            if ("UPDATE".equals(actionType))
+                return;
+            // For other types (like DELETE), log the action itself
+            bookingHistoryRepository.save(BookingHistory.builder()
+                    .bookingId(newBooking.getId())
+                    .actionType(actionType)
+                    .description(actionType)
+                    .createdBy(modifiedBy)
+                    .partnerId(newBooking.getPartnerId())
+                    .build());
             return;
         }
 
-        BookingHistory.BookingHistoryBuilder historyBuilder = BookingHistory.builder()
-                .bookingId(newBooking.getId())
-                .actionType(actionType)
-                .createdBy(modifiedBy)
-                .partnerId(newBooking.getPartnerId()); // Ensure partnerId is set
-
-        if (!changes.isEmpty()) {
-            historyBuilder.description(String.join("; ", changes));
-            historyBuilder.oldValue(String.join("|", oldValues));
-            historyBuilder.newValue(String.join("|", newValues));
-        } else {
-            historyBuilder.description(actionType);
+        for (int i = 0; i < changes.size(); i++) {
+            bookingHistoryRepository.save(BookingHistory.builder()
+                    .bookingId(newBooking.getId())
+                    .actionType(actionType)
+                    .description(changes.get(i))
+                    .oldValue(oldValues.get(i))
+                    .newValue(newValues.get(i))
+                    .createdBy(modifiedBy)
+                    .partnerId(newBooking.getPartnerId())
+                    .build());
         }
-
-        bookingHistoryRepository.save(historyBuilder.build());
     }
 
     private void logHistoryForReissue(Map<String, Object> oldState, Booking newBooking, String oldBookingId,
@@ -4718,24 +4724,28 @@ public class BookingService {
 
         detectChanges(oldState, newBooking, changes, oldValues, newValues);
 
-        String desc = String.join("; ", changes);
-        if (desc.isEmpty()) {
-            desc = "Hech narsa o'zgarmadi";
+        if (changes.isEmpty()) {
+            bookingHistoryRepository.save(BookingHistory.builder()
+                    .bookingId(newBooking.getId())
+                    .actionType("REISSUE")
+                    .description("Qayta yaratildi (o'zgarishsiz)")
+                    .createdBy(modifiedBy)
+                    .partnerId(newBooking.getPartnerId())
+                    .build());
+            return;
         }
 
-        BookingHistory.BookingHistoryBuilder historyBuilder = BookingHistory.builder()
-                .bookingId(newBooking.getId())
-                .actionType("REISSUE")
-                .description(desc)
-                .createdBy(modifiedBy)
-                .partnerId(newBooking.getPartnerId()); // Ensure partnerId is set
-
-        if (!changes.isEmpty()) {
-            historyBuilder.oldValue(String.join("|", oldValues));
-            historyBuilder.newValue(String.join("|", newValues));
+        for (int i = 0; i < changes.size(); i++) {
+            bookingHistoryRepository.save(BookingHistory.builder()
+                    .bookingId(newBooking.getId())
+                    .actionType("REISSUE")
+                    .description(changes.get(i))
+                    .oldValue(oldValues.get(i))
+                    .newValue(newValues.get(i))
+                    .createdBy(modifiedBy)
+                    .partnerId(newBooking.getPartnerId())
+                    .build());
         }
-
-        bookingHistoryRepository.save(historyBuilder.build());
     }
 
 }
