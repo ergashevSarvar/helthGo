@@ -457,12 +457,12 @@ const PaymentStatusChip = ({ params, t, getPaymentStatusText, getPaymentStatusCo
     const statusValue = paid ? 1 : 0;
 
     return (
-            <Chip
-                label={getPaymentStatusText(statusValue)}
-                color={getPaymentStatusColor(statusValue)}
-                size="small"
-                sx={{ fontWeight: 'bold' }}
-            />
+        <Chip
+            label={getPaymentStatusText(statusValue)}
+            color={getPaymentStatusColor(statusValue)}
+            size="small"
+            sx={{ fontWeight: 'bold' }}
+        />
     );
 };
 
@@ -4179,10 +4179,13 @@ export default function Bookings() {
                                     onClick={() => handleEditClick(params.row)}
                                     disabled={
                                         (() => {
-                                            // Superadmin/Admin can edit everything
+                                            // Admin/Superadmin can ALWAYS edit (user_type=admin rule)
                                             if (isSuperAdmin) return false;
+
                                             // Non-admin: can edit only PC bookings that are unpaid
-                                            return params.row.bookType === 'TG' || params.row.statusPayment === 1;
+                                            const isTg = params.row.bookType === 'TG';
+                                            const isPaid = params.row.statusPayment === 1;
+                                            return isTg || isPaid;
                                         })()
                                     }
                                     sx={{
@@ -4214,20 +4217,27 @@ export default function Bookings() {
                                 </IconButton>
                                 {(() => {
                                     const priceElectronVal = params.row.priceElectron ?? params.row.price_electron ?? 0;
-                                    const noElectronAmount = (priceElectronVal <= 0 || !priceElectronVal);
-                                    const isQrDisabled = params.row.statusPayment === 1 || noElectronAmount;
+                                    const paymentType = (params.row.paymentType || '').toLowerCase();
+                                    // User requirement: QR active only if status_payment=0 AND payment_type=payme
+                                    const isPayme = paymentType === 'payme' || paymentType === 'electronic';
+                                    const isPaid = params.row.statusPayment === 1;
+
+                                    // QR logic: Active if (Not Paid) AND (Is Payme) AND (Has Amount)
+                                    // If price is 0, QR is useless anyway
+                                    const isQrActive = !isPaid && isPayme && priceElectronVal > 0;
+
                                     return (
                                         <IconButton
                                             size="small"
                                             onClick={() => {
-                                                if (!isQrDisabled) handleQrCodeClick(params.row);
+                                                if (isQrActive) handleQrCodeClick(params.row);
                                             }}
-                                            disabled={isQrDisabled}
+                                            disabled={!isQrActive}
                                             sx={{
-                                                color: isQrDisabled ? 'grey.500' : 'success.main',
-                                                bgcolor: isQrDisabled ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.1)',
+                                                color: !isQrActive ? 'grey.500' : 'success.main',
+                                                bgcolor: !isQrActive ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.1)',
                                                 '&:hover': {
-                                                    bgcolor: isQrDisabled ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.2)',
+                                                    bgcolor: !isQrActive ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.2)',
                                                 },
                                                 '&.Mui-disabled': {
                                                     color: 'grey.500',
@@ -4235,11 +4245,9 @@ export default function Bookings() {
                                                 },
                                             }}
                                             title={
-                                                params.row.statusPayment === 1
-                                                    ? 'To\'lov to\'langan, QR kod yaratib bo\'lmaydi'
-                                                    : noElectronAmount
-                                                        ? 'Elektron to\'lov summasi yo\'q (price_electron=0), QR kod ko\'rsatilmaydi'
-                                                        : 'QR kod yaratish'
+                                                isQrActive
+                                                    ? 'QR kod yaratish'
+                                                    : (isPaid ? 'To\'lov to\'langan' : (!isPayme ? 'To\'lov turi Payme emas' : 'Summa 0'))
                                             }
                                         >
                                             <QrCodeIcon fontSize="small" />
@@ -4264,7 +4272,7 @@ export default function Bookings() {
                                             bgcolor: 'rgba(158, 158, 158, 0.1)',
                                         },
                                     }}
-                                    title={!isSuperAdmin ? (t('delete_only_superadmin') || 'O\'chirish faqat Admin/Super Admin uchun') : (params.row.statusPayment === 1 ? 'Bronni ochirish (Barcha ruxsatlar)' : 'Bronni ochirish')}
+                                    title={!isSuperAdmin ? (t('delete_only_superadmin') || 'O\'chirish faqat Admin/Super Admin uchun') : 'Bronni ochirish'}
                                 >
                                     <DeleteIcon fontSize="small" />
                                 </IconButton>
@@ -7022,25 +7030,25 @@ export default function Bookings() {
                                                     <TableBody>
                                                         {items.map((item, idx) => (
                                                             <TableRow key={item.id || idx}>
-                                                            <TableCell sx={{ p: 0.25, fontSize: '19px' }} className="check-service-index">{idx + 1}</TableCell>
-                                                            <TableCell>
-                                                                <Typography
-                                                                    variant="body2"
-                                                                    className="check-service-name"
-                                                                    sx={{
-                                                                        fontWeight: 700,
+                                                                <TableCell sx={{ p: 0.25, fontSize: '19px' }} className="check-service-index">{idx + 1}</TableCell>
+                                                                <TableCell>
+                                                                    <Typography
+                                                                        variant="body2"
+                                                                        className="check-service-name"
+                                                                        sx={{
+                                                                            fontWeight: 700,
                                                                             fontSize: '16px',
                                                                             '@media print': { fontSize: '16px !important' },
-                                                                    }}
-                                                                >
-                                                                    {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
-                                                                </Typography>
-                                                            </TableCell>
+                                                                        }}
+                                                                    >
+                                                                        {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
+                                                                    </Typography>
+                                                                </TableCell>
                                                                 <TableCell sx={{ textAlign: 'right', p: 0.25, fontSize: '16px' }}>
-                                                                <Box component="span" className="check-service-price">
-                                                                    {item.price != null ? item.price.toLocaleString() : '0'}
-                                                                </Box>
-                                                            </TableCell>
+                                                                    <Box component="span" className="check-service-price">
+                                                                        {item.price != null ? item.price.toLocaleString() : '0'}
+                                                                    </Box>
+                                                                </TableCell>
                                                             </TableRow>
                                                         ))}
                                                     </TableBody>
@@ -7164,25 +7172,25 @@ export default function Bookings() {
                                                     <TableBody>
                                                         {items.map((item, idx) => (
                                                             <TableRow key={item.id || idx}>
-                                                            <TableCell sx={{ p: 0.25, fontSize: '19px' }} className="check-service-index">{idx + 1}</TableCell>
-                                                            <TableCell>
-                                                                <Typography
-                                                                    variant="body2"
-                                                                    className="check-service-name"
-                                                                    sx={{
-                                                                        fontWeight: 700,
+                                                                <TableCell sx={{ p: 0.25, fontSize: '19px' }} className="check-service-index">{idx + 1}</TableCell>
+                                                                <TableCell>
+                                                                    <Typography
+                                                                        variant="body2"
+                                                                        className="check-service-name"
+                                                                        sx={{
+                                                                            fontWeight: 700,
                                                                             fontSize: '16px',
                                                                             '@media print': { fontSize: '16px !important' },
-                                                                    }}
-                                                                >
-                                                                    {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
-                                                                </Typography>
-                                                            </TableCell>
+                                                                        }}
+                                                                    >
+                                                                        {getLowCategoryName(item.lowCategoryId) || t('check_unknown_service')}
+                                                                    </Typography>
+                                                                </TableCell>
                                                                 <TableCell sx={{ textAlign: 'right', p: 0.25, fontSize: '16px' }}>
-                                                                <Box component="span" className="check-service-price">
-                                                                    {item.price ? item.price.toLocaleString() : '0'}
-                                                                </Box>
-                                                            </TableCell>
+                                                                    <Box component="span" className="check-service-price">
+                                                                        {item.price ? item.price.toLocaleString() : '0'}
+                                                                    </Box>
+                                                                </TableCell>
                                                             </TableRow>
                                                         ))}
                                                     </TableBody>
