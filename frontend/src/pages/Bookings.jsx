@@ -78,6 +78,7 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import ModernLayout from '../components/ModernLayout';
 import DraggableFab from '../components/DraggableFab';
+import BookingHistoryModal from '../components/BookingHistoryModal';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI, roomAPI } from '../api/categories';
 import { partnerAPI } from '../api/partners';
@@ -481,6 +482,11 @@ export default function Bookings() {
     const [checkDataLoading, setCheckDataLoading] = useState(false);
     const [actionLoading, setActionLoading] = useState({ id: null, type: null });
     const [userData, setUserData] = useState(null);
+
+    // History Modal
+    const [historyModalOpen, setHistoryModalOpen] = useState(false);
+    const [historyBookingId, setHistoryBookingId] = useState(null);
+    const [historyPatientName, setHistoryPatientName] = useState('');
 
     // Reschedule modal: bemor vaqtida kelmasa navbatni boshqa kunga ko'chirish
     const [rescheduleModalOpen, setRescheduleModalOpen] = useState(false);
@@ -3827,6 +3833,13 @@ export default function Bookings() {
 
 
     // DataGrid columns definition
+    const handleHistoryClick = (row) => {
+        const patientName = [row.patientLastname, row.patientFirstname].filter(Boolean).join(' ');
+        setHistoryBookingId(row.id);
+        setHistoryPatientName(patientName);
+        setHistoryModalOpen(true);
+    };
+
     const columns = useMemo(() => {
         const cols = [
             {
@@ -4255,18 +4268,13 @@ export default function Bookings() {
                                 {isSuperAdmin && (
                                     <IconButton
                                         size="small"
-                                        onClick={() => {
-                                            // TODO: Implement history view
-                                            toast.info(t('history_feature_coming_soon') || 'Tez orada...');
-                                        }}
+                                        onClick={() => handleHistoryClick(params.row)}
                                         sx={{
-                                            color: 'info.main',
-                                            bgcolor: 'rgba(2, 136, 209, 0.1)',
-                                            '&:hover': {
-                                                bgcolor: 'rgba(2, 136, 209, 0.2)',
-                                            },
+                                            color: theme.colors.info,
+                                            bgcolor: isDark ? 'rgba(41, 182, 246, 0.1)' : '#E1F5FE',
+                                            '&:hover': { bgcolor: isDark ? 'rgba(41, 182, 246, 0.2)' : '#B3E5FC' }
                                         }}
-                                        title={t('booking_history') || 'Tarix'}
+                                        title={t('history') || "Tarix"}
                                     >
                                         <HistoryIcon fontSize="small" />
                                     </IconButton>
@@ -7467,6 +7475,13 @@ export default function Bookings() {
             </Dialog>
 
             <ToastContainer position="top-right" autoClose={3000} />
+            {/* History Modal */}
+            <BookingHistoryModal
+                open={historyModalOpen}
+                onClose={() => setHistoryModalOpen(false)}
+                bookingId={historyBookingId}
+                patientName={historyPatientName}
+            />
         </>
     );
 }
