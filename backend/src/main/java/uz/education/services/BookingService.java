@@ -4501,7 +4501,16 @@ public class BookingService {
             return new ArrayList<>();
         }
 
-        List<Long> lowCategoryIds = items.stream()
+        // Filter out deleted items
+        List<BookingServiceItem> activeItems = items.stream()
+                .filter(item -> item != null && (item.getIsDeleted() == null || item.getIsDeleted() == 0))
+                .collect(Collectors.toList());
+
+        if (activeItems.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<Long> lowCategoryIds = activeItems.stream()
                 .map(BookingServiceItem::getLowCategoryId)
                 .filter(id -> id != null)
                 .collect(Collectors.toList());
@@ -4515,7 +4524,7 @@ public class BookingService {
         }
 
         List<String> result = new ArrayList<>();
-        for (BookingServiceItem item : items) {
+        for (BookingServiceItem item : activeItems) {
             String name = categoryNames.getOrDefault(item.getLowCategoryId(), "Nomalum xizmat");
             Integer price = item.getPrice() != null ? item.getPrice() : 0;
             result.add(name + ", narxi: " + price);

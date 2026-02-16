@@ -4477,7 +4477,7 @@ export default function Bookings() {
                                     name="dateFrom"
                                     value={filters.dateFrom}
                                     onChange={handleFilterChange}
-                                    disabled={!isRealSuperAdmin}
+                                    disabled={!isSuperAdmin}
                                     InputLabelProps={{ shrink: true }}
                                     sx={{
                                         '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
@@ -4500,7 +4500,7 @@ export default function Bookings() {
                                     name="dateTo"
                                     value={filters.dateTo}
                                     onChange={handleFilterChange}
-                                    disabled={!isRealSuperAdmin}
+                                    disabled={!isSuperAdmin}
                                     InputLabelProps={{ shrink: true }}
                                     sx={{
                                         '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
