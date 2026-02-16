@@ -562,6 +562,10 @@ public class BookingService {
         List<BookingServiceItem> rawItems = bookingServiceItemRepository.findAllByBookingId(bookingId);
         List<Map<String, Object>> enrichedItems = new ArrayList<>();
         for (BookingServiceItem item : rawItems) {
+            // Filter out deleted items (inactive services)
+            if (item.getIsDeleted() == 1) {
+                continue;
+            }
             Map<String, Object> m = new HashMap<>();
             m.put("id", item.getId());
             m.put("bookingId", item.getBookingId());
