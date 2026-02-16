@@ -64,7 +64,7 @@ import {
     Visibility as VisibilityIcon,
     RestoreFromTrash as RestoreFromTrashIcon,
     DeleteOutline as DeleteOutlineIcon,
-    Dns as DnsIcon,
+    Dns as DnsIcon, // Use Dns or List icon for standard view if needed, or just outlined/filled logic
     History as HistoryIcon
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
@@ -78,13 +78,11 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import ModernLayout from '../components/ModernLayout';
 import DraggableFab from '../components/DraggableFab';
-import BookingHistoryModal from '../components/BookingHistoryModal';
 import api from '../api/axios';
 import { topCategoryAPI, categoryAPI, lowCategoryAPI, roomAPI } from '../api/categories';
 import { partnerAPI } from '../api/partners';
 import { setFavicon } from '../utils/favicon';
 import logoImage from '../assets/logo_main.png';
-import logoBlackImage from '../assets/logo_main_black.png';
 import { useTheme } from '../context/ThemeContext';
 import { useTheme as useMuiTheme } from '@mui/material';
 
@@ -532,7 +530,6 @@ export default function Bookings() {
     const [bookings, setBookings] = useState([]);
     const [filteredBookings, setFilteredBookings] = useState([]);
 
-
     // Derived patients list from enriched bookings to avoid loading all users
     // const patients = useMemo(() => {
     //     const list = [];
@@ -548,17 +545,6 @@ export default function Bookings() {
 
     const [allPatients, setAllPatients] = useState([]);
     const [loadingPatients, setLoadingPatients] = useState(false);
-
-    const [selectedHistoryBookingId, setSelectedHistoryBookingId] = useState(null);
-    const [selectedPatientName, setSelectedPatientName] = useState('');
-    const [historyModalOpen, setHistoryModalOpen] = useState(false);
-
-    const handleHistoryClick = (row) => {
-        setSelectedHistoryBookingId(row.id);
-        const name = `${row.patient?.lastname || ''} ${row.patient?.firstname || ''} ${row.patient?.middlename || ''}`.trim();
-        setSelectedPatientName(name);
-        setHistoryModalOpen(true);
-    };
 
     const fetchAllPatients = async () => {
         setLoadingPatients(true);
@@ -588,7 +574,7 @@ export default function Bookings() {
             const isRefSuperAdmin = [user?.userType, user?.user_type, user?.role].some(
                 (v) => {
                     const role = String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim();
-                    return role === 'superadmin';
+                    return role === 'superadmin' || role === 'admin';
                 }
             );
 
@@ -697,7 +683,7 @@ export default function Bookings() {
     const isSuperAdmin = [userData?.userType, userData?.user_type, userData?.role].some(
         (v) => {
             const role = String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim();
-            return role === 'superadmin';
+            return role === 'superadmin' || role === 'admin';
         }
     );
     // Debug: tekshirish uchun console da userData va isSuperAdmin ni ko'ring
@@ -826,36 +812,10 @@ export default function Bookings() {
             doctor: 'all',
             bookingType: 'all',
         };
-
-        // Determine effective superadmin status during initialization
-        // Note: userData might not be fully populated here if it comes from props or context,
-        // but we can try to read from localStorage as a fallback or rely on the fact that
-        // strict enforcement happens in useEffect and render.
-        // However, for better UX, we try to parse it here if possible.
-        let effectiveIsSuperAdmin = false;
-        try {
-            const storedUser = localStorage.getItem('userData');
-            if (storedUser) {
-                const u = JSON.parse(storedUser);
-                effectiveIsSuperAdmin = [u?.userType, u?.user_type, u?.role].some(
-                    (v) => {
-                        const role = String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim();
-                        return role === 'superadmin' || role === 'admin';
-                    }
-                );
-            }
-        } catch (e) {
-            // ignore
-        }
-
         if (savedFilters) {
             try {
                 const parsed = JSON.parse(savedFilters);
                 // Force dateTo to current local date on refresh
-                // If NOT superadmin, force BOTH dates to today
-                if (!effectiveIsSuperAdmin) {
-                    return { ...defaultFilters, ...parsed, dateFrom: today, dateTo: today };
-                }
                 return { ...defaultFilters, ...parsed, dateTo: today };
             } catch (e) {
                 console.error('Error parsing saved filters:', e);
@@ -1033,18 +993,6 @@ export default function Bookings() {
         localStorage.setItem('bookingsFilters', JSON.stringify(filters));
     }, [filters]);
 
-    // Role-based date filter enforcement
-    useEffect(() => {
-        if (!isSuperAdmin) {
-            const today = getCurrentDate();
-            setFilters(prev => ({
-                ...prev,
-                dateFrom: today,
-                dateTo: today
-            }));
-        }
-    }, [isSuperAdmin]);
-
     useEffect(() => {
         showDeletedRef.current = showDeleted;
     }, [showDeleted]);
@@ -1162,8 +1110,6 @@ export default function Bookings() {
             if (isDoctor && user?.id) {
                 response = await api.post('/api/booking/getAllByDoctorId', {
                     doctorId: user.id,
-                    dateFrom: filters.dateFrom,
-                    dateTo: filters.dateTo,
                     isDeleted: isDeletedOverride, // Added isDeleted filter
                 });
             } else {
@@ -1178,8 +1124,12 @@ export default function Bookings() {
             if (response.data.resultCode === 0) {
                 let bookingsData = response.data.data || [];
 
-                // Client-side filtering removed as backend now handles start_time filtering
-
+                // For doctors, also filter by date range if provided
+                if (isDoctor && filters.dateFrom && filters.dateTo) {
+                    bookingsData = bookingsData.filter((booking) =>
+                        isInCustomInsTimeRange(booking.insTime, filters.dateFrom, filters.dateTo)
+                    );
+                }
 
                 setBookings(bookingsData);
             } else {
@@ -2467,7 +2417,12 @@ export default function Bookings() {
             }
         }
 
-
+        // Filter by date range (based on insTime with 03:00-03:00 window)
+        if (filters.dateFrom && filters.dateTo) {
+            filtered = filtered.filter((booking) =>
+                isInCustomInsTimeRange(booking.insTime, filters.dateFrom, filters.dateTo)
+            );
+        }
 
         // Filter by search text
         if (searchText) {
@@ -3150,12 +3105,6 @@ export default function Bookings() {
 
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
-
-        // Security check: Non-superadmins cannot change date filters
-        if ((name === 'dateFrom' || name === 'dateTo') && !isSuperAdmin) {
-            return;
-        }
-
         setFilters(prev => ({
             ...prev,
             [name]: value
@@ -4185,22 +4134,6 @@ export default function Bookings() {
                                 >
                                     <VisibilityIcon fontSize="small" />
                                 </IconButton>
-                                {isSuperAdmin && (
-                                    <IconButton
-                                        size="small"
-                                        onClick={() => handleHistoryClick(params.row)}
-                                        sx={{
-                                            color: 'info.main',
-                                            bgcolor: 'rgba(2, 136, 209, 0.1)',
-                                            '&:hover': {
-                                                bgcolor: 'rgba(2, 136, 209, 0.2)',
-                                            },
-                                        }}
-                                        title={t('history') || 'Tarix'}
-                                    >
-                                        <HistoryIcon fontSize="small" />
-                                    </IconButton>
-                                )}
                                 <IconButton
                                     size="small"
                                     onClick={() => {
@@ -4225,22 +4158,6 @@ export default function Bookings() {
                             </>
                         ) : (
                             <>
-                                {isSuperAdmin && (
-                                    <IconButton
-                                        size="small"
-                                        onClick={() => handleHistoryClick(params.row)}
-                                        sx={{
-                                            color: 'info.main',
-                                            bgcolor: 'rgba(2, 136, 209, 0.1)',
-                                            '&:hover': {
-                                                bgcolor: 'rgba(2, 136, 209, 0.2)',
-                                            },
-                                        }}
-                                        title={t('history') || 'Tarix'}
-                                    >
-                                        <HistoryIcon fontSize="small" />
-                                    </IconButton>
-                                )}
                                 <IconButton
                                     size="small"
                                     onClick={() => handleCheckClickWithLoading(params.row)}
@@ -4252,7 +4169,7 @@ export default function Bookings() {
                                             bgcolor: 'rgba(102, 126, 234, 0.2)',
                                         },
                                     }}
-                                    title="Р В Р’В Р вЂ™Р’В§Р В Р’В Р вЂ™Р’ВµР В Р’В Р РЋРІР‚Сњ/Р В Р’В Р В Р вЂ№Р В Р Р‹Р Р†Р вЂљР Р‹Р В Р Р‹Р Р†Р вЂљР’ВР В Р Р‹Р Р†Р вЂљРЎв„ў"
+                                    title="Check/Navbat raqami"
                                 >
                                     {actionLoading.id === params.row.id && actionLoading.type === 'print'
                                         ? <CircularProgress size={16} thickness={5} color="inherit" />
@@ -4263,13 +4180,10 @@ export default function Bookings() {
                                     onClick={() => handleEditClick(params.row)}
                                     disabled={
                                         (() => {
-                                            // Admin/Superadmin can ALWAYS edit (user_type=admin rule)
+                                            // Superadmin/Admin can edit everything
                                             if (isSuperAdmin) return false;
-
                                             // Non-admin: can edit only PC bookings that are unpaid
-                                            const isTg = params.row.bookType === 'TG';
-                                            const isPaid = params.row.statusPayment === 1;
-                                            return isTg || isPaid;
+                                            return params.row.bookType === 'TG' || params.row.statusPayment === 1;
                                         })()
                                     }
                                     sx={{
@@ -4301,27 +4215,20 @@ export default function Bookings() {
                                 </IconButton>
                                 {(() => {
                                     const priceElectronVal = params.row.priceElectron ?? params.row.price_electron ?? 0;
-                                    const paymentType = (params.row.paymentType || '').toLowerCase();
-                                    // User requirement: QR active only if status_payment=0 AND payment_type=payme
-                                    const isPayme = paymentType === 'payme' || paymentType === 'electronic';
-                                    const isPaid = params.row.statusPayment === 1;
-
-                                    // QR logic: Active if (Not Paid) AND (Is Payme) AND (Has Amount)
-                                    // If price is 0, QR is useless anyway
-                                    const isQrActive = !isPaid && isPayme && priceElectronVal > 0;
-
+                                    const noElectronAmount = (priceElectronVal <= 0 || !priceElectronVal);
+                                    const isQrDisabled = params.row.statusPayment === 1 || noElectronAmount;
                                     return (
                                         <IconButton
                                             size="small"
                                             onClick={() => {
-                                                if (isQrActive) handleQrCodeClick(params.row);
+                                                if (!isQrDisabled) handleQrCodeClick(params.row);
                                             }}
-                                            disabled={!isQrActive}
+                                            disabled={isQrDisabled}
                                             sx={{
-                                                color: !isQrActive ? 'grey.500' : 'success.main',
-                                                bgcolor: !isQrActive ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.1)',
+                                                color: isQrDisabled ? 'grey.500' : 'success.main',
+                                                bgcolor: isQrDisabled ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.1)',
                                                 '&:hover': {
-                                                    bgcolor: !isQrActive ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.2)',
+                                                    bgcolor: isQrDisabled ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.2)',
                                                 },
                                                 '&.Mui-disabled': {
                                                     color: 'grey.500',
@@ -4329,15 +4236,36 @@ export default function Bookings() {
                                                 },
                                             }}
                                             title={
-                                                isQrActive
-                                                    ? 'QR kod yaratish'
-                                                    : (isPaid ? 'To\'lov to\'langan' : (!isPayme ? 'To\'lov turi Payme emas' : 'Summa 0'))
+                                                params.row.statusPayment === 1
+                                                    ? 'To\'lov to\'langan, QR kod yaratib bo\'lmaydi'
+                                                    : noElectronAmount
+                                                        ? 'Elektron to\'lov summasi yo\'q (price_electron=0), QR kod ko\'rsatilmaydi'
+                                                        : 'QR kod yaratish'
                                             }
                                         >
                                             <QrCodeIcon fontSize="small" />
                                         </IconButton>
                                     );
                                 })()}
+                                {isSuperAdmin && (
+                                    <IconButton
+                                        size="small"
+                                        onClick={() => {
+                                            // TODO: Implement history view
+                                            toast.info(t('history_feature_coming_soon') || 'Tez orada...');
+                                        }}
+                                        sx={{
+                                            color: 'info.main',
+                                            bgcolor: 'rgba(2, 136, 209, 0.1)',
+                                            '&:hover': {
+                                                bgcolor: 'rgba(2, 136, 209, 0.2)',
+                                            },
+                                        }}
+                                        title={t('booking_history') || 'Tarix'}
+                                    >
+                                        <HistoryIcon fontSize="small" />
+                                    </IconButton>
+                                )}
 
                                 <IconButton
                                     size="small"
@@ -4356,7 +4284,7 @@ export default function Bookings() {
                                             bgcolor: 'rgba(158, 158, 158, 0.1)',
                                         },
                                     }}
-                                    title={!isSuperAdmin ? (t('delete_only_superadmin') || 'O\'chirish faqat Admin/Super Admin uchun') : 'Bronni ochirish'}
+                                    title={!isSuperAdmin ? (t('delete_only_superadmin') || 'O\'chirish faqat Admin/Super Admin uchun') : (params.row.statusPayment === 1 ? 'Bronni ochirish (Barcha ruxsatlar)' : 'Bronni ochirish')}
                                 >
                                     <DeleteIcon fontSize="small" />
                                 </IconButton>
@@ -4536,8 +4464,6 @@ export default function Bookings() {
                                     name="dateFrom"
                                     value={filters.dateFrom}
                                     onChange={handleFilterChange}
-                                    disabled={!isSuperAdmin}
-                                    InputProps={{ readOnly: !isSuperAdmin }}
                                     InputLabelProps={{ shrink: true }}
                                     sx={{
                                         '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
@@ -4560,8 +4486,6 @@ export default function Bookings() {
                                     name="dateTo"
                                     value={filters.dateTo}
                                     onChange={handleFilterChange}
-                                    disabled={!isSuperAdmin}
-                                    InputProps={{ readOnly: !isSuperAdmin }}
                                     InputLabelProps={{ shrink: true }}
                                     sx={{
                                         '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
@@ -7066,7 +6990,7 @@ export default function Bookings() {
                                                 })()}
                                             </Box>
                                             <Box sx={{ textAlign: 'center', mb: 2 }}>
-                                                <Box component="img" src={logoBlackImage} alt="Hadicha Medical" sx={{ maxWidth: '120px', height: 'auto', '@media print': { maxWidth: '45mm !important', width: '45mm !important', height: 'auto !important' } }} />
+                                                <Box component="img" src={logoImage} alt="Hadicha Medical" sx={{ maxWidth: '120px', height: 'auto', '@media print': { maxWidth: '45mm !important', width: '45mm !important', height: 'auto !important' } }} />
                                             </Box>
                                             <Typography variant="h4" sx={{ textAlign: 'center', fontWeight: '900', mb: 1, mt: 1, fontSize: '24px', '@media print': { fontSize: '28px !important', fontWeight: '900 !important' } }}>
                                                 {t('booking_order')} - {checkBooking.orderNumber ?? 0}
@@ -7208,7 +7132,7 @@ export default function Bookings() {
                                                 })()}
                                             </Box>
                                             <Box sx={{ textAlign: 'center', mb: 2 }}>
-                                                <Box component="img" src={logoBlackImage} alt="Hadicha Medical" sx={{ maxWidth: '120px', height: 'auto', '@media print': { maxWidth: '45mm !important', width: '45mm !important', height: 'auto !important' } }} />
+                                                <Box component="img" src={logoImage} alt="Hadicha Medical" sx={{ maxWidth: '120px', height: 'auto', '@media print': { maxWidth: '45mm !important', width: '45mm !important', height: 'auto !important' } }} />
                                             </Box>
                                             <Typography variant="h4" sx={{ textAlign: 'center', fontWeight: '900', mb: 1, mt: 1, fontSize: '24px', '@media print': { fontSize: '28px !important', fontWeight: '900 !important' } }}>
                                                 {t('booking_order')} - {checkBooking.orderNumber ?? 0}
@@ -7534,13 +7458,6 @@ export default function Bookings() {
                     )}
                 </DialogContent>
             </Dialog>
-
-            <BookingHistoryModal
-                open={historyModalOpen}
-                onClose={() => setHistoryModalOpen(false)}
-                bookingId={selectedHistoryBookingId}
-                patientName={selectedPatientName}
-            />
 
             <ToastContainer position="top-right" autoClose={3000} />
         </>
