@@ -272,6 +272,26 @@ export default function Reports() {
     const [dummyData] = useState(generateDummyData());
     const [generalStatistics, setGeneralStatistics] = useState(null);
     const [loadingStatistics, setLoadingStatistics] = useState(true);
+    // Determine effective superadmin status during initialization
+    const isSuperAdmin = useMemo(() => {
+        let isAdmin = false;
+        try {
+            const storedUser = localStorage.getItem('userData');
+            if (storedUser) {
+                const u = JSON.parse(storedUser);
+                isAdmin = [u?.userType, u?.user_type, u?.role].some(
+                    (v) => {
+                        const role = String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim();
+                        return role === 'superadmin';
+                    }
+                );
+            }
+        } catch (e) {
+            // ignore
+        }
+        return isAdmin;
+    }, []);
+
     const [generalStatsDateFrom, setGeneralStatsDateFrom] = useState(() => {
         const d = new Date();
         const year = d.getFullYear();
@@ -326,6 +346,26 @@ export default function Reports() {
     const [summaryPartnerFilter, setSummaryPartnerFilter] = useState(null);
     const [summaryBookings, setSummaryBookings] = useState([]);
     const [loadingSummaryBookings, setLoadingSummaryBookings] = useState(false);
+
+    // Enforce current date for non-superadmins on mount or role change
+    useEffect(() => {
+        if (!isSuperAdmin) {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            const today = `${year}-${month}-${day}`;
+
+            setGeneralStatsDateFrom(today);
+            setGeneralStatsDateTo(today);
+            setDateFrom(today);
+            setDateTo(today);
+            setSummaryDateFrom(today);
+            setSummaryDateTo(today);
+            setStats2Year(d.getFullYear());
+            setStats2Month(d.getMonth() + 1);
+        }
+    }, [isSuperAdmin]);
 
     // Filters
     const [topCategoryFilter, setTopCategoryFilter] = useState(null); // AutoComplete uchun object
@@ -794,12 +834,18 @@ export default function Reports() {
             cursor.setDate(cursor.getDate() + 1);
         }
 
+        const todayKey = toDateKey(new Date());
+
         stats2Bookings.forEach((booking) => {
             const rawDate = booking.insTime || booking.bookingTime || booking.startTime;
             if (!rawDate) return;
             const dateObj = new Date(rawDate);
             if (Number.isNaN(dateObj.getTime())) return;
             const key = toDateKey(dateObj);
+
+            // Special handling for non-superadmins: only show today's data in the charts
+            if (!isSuperAdmin && key !== todayKey) return;
+
             if (!dayMap.has(key)) return;
             const dayEntry = dayMap.get(key);
 
@@ -825,8 +871,9 @@ export default function Reports() {
             }
         });
 
+        // Return all days to maintain proper chart context and stick appearance
         return Array.from(dayMap.values());
-    }, [stats2Bookings, stats2Range]);
+    }, [stats2Bookings, stats2Range, isSuperAdmin]);
 
     const renderStatsTooltip = ({ active, payload, label }) => {
         if (!active || !payload || payload.length === 0) return null;
@@ -1730,7 +1777,9 @@ export default function Reports() {
                                     label={t('from_date') || 'Dan'}
                                     type="date"
                                     value={generalStatsDateFrom}
-                                    onChange={(e) => setGeneralStatsDateFrom(e.target.value)}
+                                    onChange={(e) => !isSuperAdmin ? null : setGeneralStatsDateFrom(e.target.value)}
+                                    disabled={!isSuperAdmin}
+                                    InputProps={{ readOnly: !isSuperAdmin }}
                                     size="small"
                                     InputLabelProps={{ shrink: true }}
                                     sx={{ width: 150 }}
@@ -1739,7 +1788,9 @@ export default function Reports() {
                                     label={t('to_date') || 'Gacha'}
                                     type="date"
                                     value={generalStatsDateTo}
-                                    onChange={(e) => setGeneralStatsDateTo(e.target.value)}
+                                    onChange={(e) => !isSuperAdmin ? null : setGeneralStatsDateTo(e.target.value)}
+                                    disabled={!isSuperAdmin}
+                                    InputProps={{ readOnly: !isSuperAdmin }}
                                     size="small"
                                     InputLabelProps={{ shrink: true }}
                                     sx={{ width: 150 }}
@@ -1922,7 +1973,9 @@ export default function Reports() {
                                         <Select
                                             value={stats2Year}
                                             label={t('year') || 'Йил'}
-                                            onChange={(e) => setStats2Year(Number(e.target.value))}
+                                            onChange={(e) => !isSuperAdmin ? null : setStats2Year(Number(e.target.value))}
+                                            readOnly={!isSuperAdmin}
+                                            disabled={!isSuperAdmin}
                                         >
                                             {yearOptions.map((year) => (
                                                 <MenuItem key={year} value={year}>
@@ -1936,7 +1989,9 @@ export default function Reports() {
                                         <Select
                                             value={stats2Month}
                                             label={t('month') || 'Ой'}
-                                            onChange={(e) => setStats2Month(Number(e.target.value))}
+                                            onChange={(e) => !isSuperAdmin ? null : setStats2Month(Number(e.target.value))}
+                                            readOnly={!isSuperAdmin}
+                                            disabled={!isSuperAdmin}
                                         >
                                             {monthOptions.map((month) => (
                                                 <MenuItem key={month.value} value={month.value}>
@@ -2130,7 +2185,9 @@ export default function Reports() {
                                                 label={t('from_date') || 'Дан'}
                                                 type="date"
                                                 value={dateFrom}
-                                                onChange={(e) => setDateFrom(e.target.value)}
+                                                onChange={(e) => !isSuperAdmin ? null : setDateFrom(e.target.value)}
+                                                disabled={!isSuperAdmin}
+                                                InputProps={{ readOnly: !isSuperAdmin }}
                                                 InputLabelProps={{ shrink: true }}
                                                 size="small"
                                                 sx={{ minWidth: 160 }}
@@ -2139,7 +2196,9 @@ export default function Reports() {
                                                 label={t('to_date') || 'Гача'}
                                                 type="date"
                                                 value={dateTo}
-                                                onChange={(e) => setDateTo(e.target.value)}
+                                                onChange={(e) => !isSuperAdmin ? null : setDateTo(e.target.value)}
+                                                disabled={!isSuperAdmin}
+                                                InputProps={{ readOnly: !isSuperAdmin }}
                                                 InputLabelProps={{ shrink: true }}
                                                 size="small"
                                                 sx={{ minWidth: 160 }}
@@ -3316,7 +3375,9 @@ export default function Reports() {
                                         label={t('from_date') || 'Дан'}
                                         type="date"
                                         value={summaryDateFrom}
-                                        onChange={(e) => setSummaryDateFrom(e.target.value)}
+                                        onChange={(e) => !isSuperAdmin ? null : setSummaryDateFrom(e.target.value)}
+                                        disabled={!isSuperAdmin}
+                                        InputProps={{ readOnly: !isSuperAdmin }}
                                         InputLabelProps={{ shrink: true }}
                                         size="small"
                                         sx={{ minWidth: 160 }}
@@ -3325,7 +3386,9 @@ export default function Reports() {
                                         label={t('to_date') || 'Гача'}
                                         type="date"
                                         value={summaryDateTo}
-                                        onChange={(e) => setSummaryDateTo(e.target.value)}
+                                        onChange={(e) => !isSuperAdmin ? null : setSummaryDateTo(e.target.value)}
+                                        disabled={!isSuperAdmin}
+                                        InputProps={{ readOnly: !isSuperAdmin }}
                                         InputLabelProps={{ shrink: true }}
                                         size="small"
                                         sx={{ minWidth: 160 }}
@@ -3542,7 +3605,9 @@ export default function Reports() {
                                         label={t('from_date') || 'Дан'}
                                         type="date"
                                         value={summaryDateFrom}
-                                        onChange={(e) => setSummaryDateFrom(e.target.value)}
+                                        onChange={(e) => !isSuperAdmin ? null : setSummaryDateFrom(e.target.value)}
+                                        disabled={!isSuperAdmin}
+                                        InputProps={{ readOnly: !isSuperAdmin }}
                                         InputLabelProps={{ shrink: true }}
                                         size="small"
                                         sx={{ minWidth: 160 }}
@@ -3551,7 +3616,9 @@ export default function Reports() {
                                         label={t('to_date') || 'Гача'}
                                         type="date"
                                         value={summaryDateTo}
-                                        onChange={(e) => setSummaryDateTo(e.target.value)}
+                                        onChange={(e) => !isSuperAdmin ? null : setSummaryDateTo(e.target.value)}
+                                        disabled={!isSuperAdmin}
+                                        InputProps={{ readOnly: !isSuperAdmin }}
                                         InputLabelProps={{ shrink: true }}
                                         size="small"
                                         sx={{ minWidth: 160 }}

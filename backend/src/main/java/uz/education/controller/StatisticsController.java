@@ -32,23 +32,19 @@ public class StatisticsController {
             @RequestParam(required = false) String dateFrom,
             @RequestParam(required = false) String dateTo) {
         try {
-            java.util.Date start = null;
-            java.util.Date end = null;
+            java.time.LocalDateTime start = null;
+            java.time.LocalDateTime end = null;
 
             if (dateFrom != null && !dateFrom.isEmpty() && dateTo != null && !dateTo.isEmpty()) {
                 // Parse dates assuming yyyy-MM-dd format
-                java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd");
-                start = sdf.parse(dateFrom);
-                java.util.Date endDateRaw = sdf.parse(dateTo);
+                java.time.LocalDate fromDate = java.time.LocalDate.parse(dateFrom);
+                java.time.LocalDate toDate = java.time.LocalDate.parse(dateTo);
 
-                // Set end date to end of day
-                java.util.Calendar cal = java.util.Calendar.getInstance();
-                cal.setTime(endDateRaw);
-                cal.set(java.util.Calendar.HOUR_OF_DAY, 23);
-                cal.set(java.util.Calendar.MINUTE, 59);
-                cal.set(java.util.Calendar.SECOND, 59);
-                cal.set(java.util.Calendar.MILLISECOND, 999);
-                end = cal.getTime();
+                // Start from 03:00 on the fromDate
+                start = fromDate.atTime(3, 0);
+
+                // End at 03:00 on the day AFTER toDate
+                end = toDate.plusDays(1).atTime(3, 0);
             }
 
             StatisticsService.GeneralStatistics statistics = statisticsService.getGeneralStatistics(start, end);

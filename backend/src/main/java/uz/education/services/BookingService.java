@@ -2,8 +2,11 @@ package uz.education.services;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import uz.education.dto.BookingHistoryDto;
 import uz.education.dto.DoctorAvailableTimesResponse;
+import java.util.stream.Collectors;
 import uz.education.entity.Booking;
+import uz.education.entity.BookingHistory;
 import uz.education.entity.BookingRescheduleHistory;
 import uz.education.entity.BookingServiceItem;
 import uz.education.entity.DoctorsWH;
@@ -18,6 +21,7 @@ import uz.education.entity.Partner;
 import uz.education.entity.OnlineWorkingDay;
 import uz.education.entity.DoctorOnlineWorkingDay;
 import uz.education.repository.BookingRepository;
+import uz.education.repository.BookingHistoryRepository;
 import uz.education.repository.BookingRescheduleHistoryRepository;
 import uz.education.repository.BookingServiceItemRepository;
 import uz.education.repository.DoctorsWHRepository;
@@ -98,6 +102,9 @@ public class BookingService {
 
     @Autowired
     private BookingRepository bookingRepository;
+
+    @Autowired
+    private BookingHistoryRepository bookingHistoryRepository;
     @Autowired
     private BookingRescheduleHistoryRepository bookingRescheduleHistoryRepository;
     @Autowired
@@ -155,50 +162,44 @@ public class BookingService {
     public List<Booking> getAllBookingsByDateRange(LocalDate startDate, LocalDate endDate, Boolean isDeleted) {
         System.out.println("DEBUG: getAllBookingsByDateRange called. startDate=" + startDate + ", endDate=" + endDate
                 + ", isDeleted=" + isDeleted);
-        List<Booking> bookings;
+
         if (Boolean.TRUE.equals(isDeleted)) {
-            bookings = bookingRepository.findAllDeleted();
-        } else {
-            bookings = bookingRepository.findAllActive();
+            // Deleted bookings don't have a specific efficient query by start time yet,
+            // but we can filter in memory or add another repo method if needed.
+            // For now, keep existing behavior for deleted items but filter by startTime in
+            // memory if needed.
+            List<Booking> deletedBookings = bookingRepository.findAllDeleted();
+            if (startDate != null && endDate != null) {
+                return deletedBookings.stream()
+                        .filter(booking -> {
+                            if (booking.getStartTime() != null) {
+                                LocalDateTime bookingStart = booking.getStartTime();
+                                LocalDateTime startBound = startDate.atTime(3, 0);
+                                LocalDateTime endBound = endDate.plusDays(1).atTime(3, 0);
+                                return !bookingStart.isBefore(startBound) && !bookingStart.isAfter(endBound); // <=
+                                                                                                              // endBound
+                            }
+                            return false;
+                        })
+                        .collect(java.util.stream.Collectors.toList());
+            }
+            return deletedBookings;
         }
 
+        // Active bookings
         if (startDate != null && endDate != null) {
-            return bookings.stream()
-                    .filter(booking -> {
-                        // Filter by start_time and finished_time
-                        // Booking is included if it overlaps with the date range
-                        LocalDate bookingStartDate = null;
-                        LocalDate bookingFinishedDate = null;
+            // Use strict startTime filtering from 03:00 of startDate to 03:00 of endDate +
+            // 1 day
+            LocalDateTime startDateTime = startDate.atTime(3, 0);
+            LocalDateTime endDateTime = endDate.plusDays(1).atTime(3, 0); // exclusive in concept, inclusive in repo
+                                                                          // (<=)
+            // Repo uses <=, so this includes bookings exactly at 03:00 next day.
+            // Acceptable given user request for "03:00 gacha" (until 03:00).
 
-                        if (booking.getStartTime() != null) {
-                            bookingStartDate = booking.getStartTime().toLocalDate();
-                        }
-                        if (booking.getFinishedTime() != null) {
-                            bookingFinishedDate = booking.getFinishedTime().toLocalDate();
-                        }
-
-                        // If both dates are available, check if booking overlaps with range
-                        if (bookingStartDate != null && bookingFinishedDate != null) {
-                            return !bookingFinishedDate.isBefore(startDate) && !bookingStartDate.isAfter(endDate);
-                        } else if (bookingStartDate != null) {
-                            return !bookingStartDate.isBefore(startDate) && !bookingStartDate.isAfter(endDate);
-                        } else if (bookingFinishedDate != null) {
-                            return !bookingFinishedDate.isBefore(startDate) && !bookingFinishedDate.isAfter(endDate);
-                        }
-
-                        // Fallback to insTime if start_time and finished_time are not available
-                        if (booking.getInsTime() != null) {
-                            LocalDate insDate = booking.getInsTime().toInstant()
-                                    .atZone(java.time.ZoneId.systemDefault())
-                                    .toLocalDate();
-                            return !insDate.isBefore(startDate) && !insDate.isAfter(endDate);
-                        }
-
-                        return false;
-                    })
-                    .collect(java.util.stream.Collectors.toList());
+            return bookingRepository.findAllActiveByStartTimeBetween(startDateTime, endDateTime);
         }
-        return bookings;
+
+        return bookingRepository.findAllActive();
     }
 
     /**
@@ -305,131 +306,166 @@ public class BookingService {
         if (Boolean.TRUE.equals(isDeleted)) {
             bookings = bookingRepository.findAllDeleted();
         } else {
-            bookings = bookingRepository.findAllActive();
+            System.out.println("DEBUG: getAllBookingsWithFilters params: doctorId=" + doctorId +
+                    ", status=" + status + ", statuses=" + statuses +
+                    ", statusPayment=" + statusPayment + ", dateFrom=" + dateFrom +
+                    ", dateTo=" + dateTo + ", topCat=" + topCategoryId + ", cat=" + categoryId +
+                    ", lowCat=" + lowCategoryId + ", partner=" + partnerId + ", patient=" + patientId);
+
+            if (dateFrom != null && dateTo != null) {
+                // Filter by startTime in operational-day window: [dateFrom 03:00, (dateTo + 1
+                // day) 03:00)
+                LocalDateTime startBoundary = dateFrom.atTime(3, 0);
+                LocalDateTime endBoundaryExclusive = dateTo.plusDays(1).atTime(3, 0);
+
+                System.out.println(
+                        "DEBUG: getAllBookingsWithFilters DB Query. Start: " + startBoundary + ", End (Exclusive): "
+                                + endBoundaryExclusive);
+                bookings = bookingRepository.findAllActiveByStartTimeRange(startBoundary, endBoundaryExclusive);
+                System.out.println("DEBUG: DB Query returned " + bookings.size() + " bookings.");
+            } else {
+                bookings = bookingRepository.findAllActive();
+            }
         }
 
-        return bookings.stream()
-                .filter(booking -> {
-                    // Filter by doctorId
-                    if (doctorId != null && !doctorId.trim().isEmpty()) {
-                        String bookingDoctorId = booking.getDoctorId();
-                        if (bookingDoctorId == null || !bookingDoctorId.equals(doctorId)) {
-                            return false;
-                        }
+        List<Map<String, Object>> result = bookings.stream().filter(booking -> {
+            // Filter by doctorId
+            if (doctorId != null && !doctorId.trim().isEmpty()) {
+                String bookingDoctorId = booking.getDoctorId();
+                if (bookingDoctorId == null || !bookingDoctorId.equals(doctorId)) {
+                    System.out.println("DEBUG: Filter excluded booking " + booking.getId()
+                            + " - Doctor Mismatch: expected " + doctorId + ", got " + bookingDoctorId);
+                    return false;
+                }
+            }
+
+            // Filter by status (multiple statuses for reports: e.g. 1=completed, 3=arrived)
+            if (statuses != null && !statuses.isEmpty()) {
+                Integer bookingStatus = booking.getStatus();
+                if (bookingStatus == null || !statuses.contains(bookingStatus)) {
+                    System.out.println("DEBUG: Filter excluded booking " + booking.getId()
+                            + " - StatusES Mismatch: expected in " + statuses + ", got " + bookingStatus);
+                    return false;
+                }
+            }
+
+            // Filter by single status if "statuses" list is empty
+            if ((statuses == null || statuses.isEmpty()) && status != null) {
+                Integer bookingStatus = booking.getStatus();
+                if (bookingStatus == null || !bookingStatus.equals(status)) {
+                    System.out.println("DEBUG: Filter excluded booking " + booking.getId()
+                            + " - Status Mismatch: expected " + status + ", got " + bookingStatus);
+                    return false;
+                }
+            }
+
+            // Filter by payment status
+            if (statusPayment != null && statusPayment != -1) { // -1 usually means "all"
+                Integer bookingPaymentStatus = booking.getStatusPayment();
+                if (bookingPaymentStatus == null || !bookingPaymentStatus.equals(statusPayment)) {
+                    System.out.println("DEBUG: Filter excluded booking " + booking.getId()
+                            + " - PaymentStatus Mismatch: expected " + statusPayment + ", got " + bookingPaymentStatus);
+                    return false;
+                }
+            }
+
+            // Filter by topCategoryId (if provided)
+            if (topCategoryId != null) {
+                // We need to check service items or the main category if stored in booking
+                // Booking has topCategoryId field
+                Long bookingTopCat = booking.getTopCategoryId();
+                if (bookingTopCat == null || !bookingTopCat.equals(topCategoryId)) {
+                    // Check if ANY service item has this top category (if booking topCat is
+                    // null/different but maybe mixed?)
+                    // For now, assume booking.topCategoryId is the source of truth for the primary
+                    // category
+                    System.out.println("DEBUG: Filter excluded booking " + booking.getId()
+                            + " - TopCategory Mismatch: expected " + topCategoryId + ", got " + bookingTopCat);
+                    return false;
+                }
+            }
+
+            // Filter by categoryId
+            if (categoryId != null) {
+                Long bookingCat = booking.getCategoryId();
+                if (bookingCat == null || !bookingCat.equals(categoryId)) {
+                    System.out.println("DEBUG: Filter excluded booking " + booking.getId()
+                            + " - Category Mismatch: expected " + categoryId + ", got " + bookingCat);
+                    return false;
+                }
+            }
+
+            // Filter by lowCategoryId
+            if (lowCategoryId != null) {
+                Long bookingLowCat = booking.getLowCategoryId();
+                // If filtering by lowCategory, we must match it
+                if (bookingLowCat == null || !bookingLowCat.equals(lowCategoryId)) {
+                    // Check service items? Usually booking has the main lowCategory
+                    System.out.println("DEBUG: Filter excluded booking " + booking.getId()
+                            + " - LowCategory Mismatch: expected " + lowCategoryId + ", got " + bookingLowCat);
+                    return false;
+                }
+            }
+
+            // Filter by Partner
+            if (partnerId != null && !partnerId.trim().isEmpty()) {
+                String bookingPartner = booking.getPartnerId();
+                if (bookingPartner == null || !bookingPartner.equals(partnerId)) {
+                    System.out.println("DEBUG: Filter excluded booking " + booking.getId()
+                            + " - Partner Mismatch: expected " + partnerId + ", got " + bookingPartner);
+                    return false;
+                }
+            }
+
+            // Filter by Client (Patient)
+            if (patientId != null && !patientId.trim().isEmpty()) {
+                String bookingPatient = booking.getPatientId();
+                if (bookingPatient == null || !bookingPatient.equals(patientId)) {
+                    System.out.println("DEBUG: Filter excluded booking " + booking.getId()
+                            + " - Patient Mismatch: expected " + patientId + ", got " + bookingPatient);
+                    return false;
+                }
+            }
+
+            // Filter by searchText (patient name, phone, patientId)
+            if (searchText != null && !searchText.trim().isEmpty()) {
+                String searchLower = searchText.toLowerCase().trim();
+                boolean matches = false;
+
+                // Search in patient name
+                if (booking.getPatientId() != null) {
+                    Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
+                    if (patientOpt.isPresent()) {
+                        User patient = patientOpt.get();
+                        String patientName = (patient.getLastname() + " " +
+                                patient.getFirstname() + " " +
+                                (patient.getMiddlename() != null ? patient.getMiddlename() : ""))
+                                .toLowerCase();
+                        String patientPhone = (patient.getPhone() != null ? patient.getPhone()
+                                : (patient.getPhone1() != null ? patient.getPhone1() : ""))
+                                .toLowerCase();
+                        String bookingPatientIdLower = booking.getPatientId().toLowerCase();
+
+                        matches = patientName.contains(searchLower) ||
+                                patientPhone.contains(searchLower) ||
+                                bookingPatientIdLower.contains(searchLower);
                     }
+                }
 
-                    // Filter by status (multiple statuses for reports: e.g. 1=completed, 3=arrived)
-                    if (statuses != null && !statuses.isEmpty()) {
-                        Integer bookingStatus = booking.getStatus();
-                        if (bookingStatus == null || !statuses.contains(bookingStatus)) {
-                            return false;
-                        }
-                    } else if (status != null) {
-                        Integer bookingStatus = booking.getStatus();
-                        if (bookingStatus == null || !bookingStatus.equals(status)) {
-                            return false;
-                        }
-                    }
+                if (!matches) {
+                    return false;
+                }
+            }
 
-                    // Filter by statusPayment
-                    if (statusPayment != null) {
-                        Integer bookingStatusPayment = booking.getStatusPayment();
-                        if (bookingStatusPayment == null || !bookingStatusPayment.equals(statusPayment)) {
-                            return false;
-                        }
-                    }
+            return true;
+        }).map(this::createEnhancedBookingResponse).collect(Collectors.toList());
 
-                    // Filter by topCategoryId
-                    if (topCategoryId != null) {
-                        Long bookingTopCategoryId = booking.getTopCategoryId();
-                        if (bookingTopCategoryId == null || !bookingTopCategoryId.equals(topCategoryId)) {
-                            return false;
-                        }
-                    }
-
-                    // Filter by categoryId
-                    if (categoryId != null) {
-                        Long bookingCategoryId = booking.getCategoryId();
-                        if (bookingCategoryId == null || !bookingCategoryId.equals(categoryId)) {
-                            return false;
-                        }
-                    }
-
-                    // Filter by lowCategoryId
-                    if (lowCategoryId != null) {
-                        Long bookingLowCategoryId = booking.getLowCategoryId();
-                        if (bookingLowCategoryId == null || !bookingLowCategoryId.equals(lowCategoryId)) {
-                            return false;
-                        }
-                    }
-
-                    // Filter by partnerId
-                    if (partnerId != null && !partnerId.trim().isEmpty()) {
-                        String bookingPartnerId = booking.getPartnerId();
-                        if (bookingPartnerId == null || !bookingPartnerId.equals(partnerId)) {
-                            return false;
-                        }
-                    }
-
-                    // Filter by patientId
-                    if (patientId != null && !patientId.trim().isEmpty()) {
-                        String bookingPatientId = booking.getPatientId();
-                        if (bookingPatientId == null || !bookingPatientId.equals(patientId)) {
-                            return false;
-                        }
-                    }
-
-                    // Filter by booking start time with custom day window:
-                    // from dateFrom 03:00 inclusive to (dateTo + 1 day) 03:00 exclusive
-                    if (dateFrom != null && dateTo != null) {
-                        if (booking.getStartTime() == null) {
-                            return false;
-                        }
-                        LocalDateTime startBoundary = dateFrom.atTime(3, 0);
-                        LocalDateTime endBoundaryExclusive = dateTo.plusDays(1).atTime(3, 0);
-                        LocalDateTime bookingStart = booking.getStartTime();
-                        if (bookingStart.isBefore(startBoundary) || !bookingStart.isBefore(endBoundaryExclusive)) {
-                            return false;
-                        }
-                    }
-
-                    // Filter by searchText (patient name, phone, patientId)
-                    if (searchText != null && !searchText.trim().isEmpty()) {
-                        String searchLower = searchText.toLowerCase().trim();
-                        boolean matches = false;
-
-                        // Search in patient name
-                        if (booking.getPatientId() != null) {
-                            Optional<User> patientOpt = userRepository.findById(booking.getPatientId());
-                            if (patientOpt.isPresent()) {
-                                User patient = patientOpt.get();
-                                String patientName = (patient.getLastname() + " " +
-                                        patient.getFirstname() + " " +
-                                        (patient.getMiddlename() != null ? patient.getMiddlename() : ""))
-                                        .toLowerCase();
-                                String patientPhone = (patient.getPhone() != null ? patient.getPhone()
-                                        : (patient.getPhone1() != null ? patient.getPhone1() : ""))
-                                        .toLowerCase();
-                                String bookingPatientIdLower = booking.getPatientId().toLowerCase();
-
-                                matches = patientName.contains(searchLower) ||
-                                        patientPhone.contains(searchLower) ||
-                                        bookingPatientIdLower.contains(searchLower);
-                            }
-                        }
-
-                        if (!matches) {
-                            return false;
-                        }
-                    }
-
-                    return true;
-                })
-                .map(booking -> createEnhancedBookingResponse(booking))
-                .collect(Collectors.toList());
+        System.out.println("DEBUG: getAllBookingsWithFilters returning " + result.size() + " items.");
+        return result;
     }
 
-    public List<Booking> getBookingsByDoctorId(String doctorId, Boolean isDeleted) {
+    public List<Booking> getBookingsByDoctorId(String doctorId, LocalDate dateFrom, LocalDate dateTo,
+            Boolean isDeleted) {
         if (Boolean.TRUE.equals(isDeleted)) {
             // Since we don't have findAllDeletedByDoctorId, we filter in memory or add a
             // repo method
@@ -438,6 +474,16 @@ public class BookingService {
                     .filter(b -> doctorId.equals(b.getDoctorId()))
                     .collect(Collectors.toList());
         }
+
+        if (dateFrom != null && dateTo != null) {
+            // Filter by startTime (03:00 to next day 03:00)
+            LocalDateTime startBoundary = dateFrom.atTime(3, 0);
+            LocalDateTime endBoundaryExclusive = dateTo.plusDays(1).atTime(3, 0);
+
+            return bookingRepository.findByDoctorIdAndStartTimeBetweenOrderByStartTimeDesc(doctorId, startBoundary,
+                    endBoundaryExclusive);
+        }
+
         return bookingRepository.findByDoctorIdOrderByStartTimeDesc(doctorId);
     }
 
@@ -500,7 +546,8 @@ public class BookingService {
     }
 
     /**
-     * Chek (receipt) uchun barcha ma'lumotlarni bazadan olib qaytaradi: bemor fish, tug'ilgan kun,
+     * Chek (receipt) uchun barcha ma'lumotlarni bazadan olib qaytaradi: bemor fish,
+     * tug'ilgan kun,
      * qabul vaqt, shifokor fish, registrator, xizmatlar va boshqalar.
      */
     public Map<String, Object> getCheckData(String bookingId) {
@@ -525,7 +572,8 @@ public class BookingService {
             m.put("partnerId", item.getPartnerId());
             m.put("topCategoryId", item.getTopCategoryId());
             m.put("categoryId", item.getCategoryId());
-            Optional<User> doctorOpt = userRepository.findById(item.getDoctorId() != null ? item.getDoctorId().trim() : "");
+            Optional<User> doctorOpt = userRepository
+                    .findById(item.getDoctorId() != null ? item.getDoctorId().trim() : "");
             if (doctorOpt.isPresent()) {
                 User d = doctorOpt.get();
                 String fn = d.getFirstname() != null ? d.getFirstname().trim() : "";
@@ -732,8 +780,10 @@ public class BookingService {
     /**
      * Print bosilganda tartib raqam berish:
      * - avval berilgan real raqamlar (1..998) o'zgarmaydi;
-     * - start_time (va bir xil start_time da duration=treat+break) bo'yicha navbat joyi hisoblanadi;
-     * - paid online (TG, status_payment=1, order=999) bronlar ham navbat joyini band qiladi;
+     * - start_time (va bir xil start_time da duration=treat+break) bo'yicha navbat
+     * joyi hisoblanadi;
+     * - paid online (TG, status_payment=1, order=999) bronlar ham navbat joyini
+     * band qiladi;
      * - o'chirilgan bron raqamlari qayta ishlatilmaydi.
      */
     @CacheEvict(value = "timeSlots", allEntries = true)
@@ -769,7 +819,8 @@ public class BookingService {
                 .setParameter("k2", lockKey2)
                 .getSingleResult();
 
-        // Lockdan keyin yana tekshiramiz: parallel oqim allaqachon tartib raqam bergan bo'lishi mumkin.
+        // Lockdan keyin yana tekshiramiz: parallel oqim allaqachon tartib raqam bergan
+        // bo'lishi mumkin.
         Booking lockedBooking = bookingRepository.findById(bookingId).orElse(booking);
         Integer lockedExisting = lockedBooking.getOrderNumber();
         if (lockedExisting != null && lockedExisting != 0 && lockedExisting < 999) {
@@ -848,7 +899,8 @@ public class BookingService {
     }
 
     /**
-     * Reschedule booking to another doctor and/or time. Saves history to BOOKING_RESCHEDULE_HISTORY.
+     * Reschedule booking to another doctor and/or time. Saves history to
+     * BOOKING_RESCHEDULE_HISTORY.
      */
     @CacheEvict(value = "timeSlots", allEntries = true)
     @Transactional
@@ -927,11 +979,16 @@ public class BookingService {
         return false;
     }
 
-    /** Yangi bron saqlash — ocheredga qo'yiladi: bir nechta odam bir vaqtda save bosganda ham tartib raqam takrorlanmaydi (doctor+kun bo'yicha max+1). TG+to'langan online bronlar ham tartibda hisoblanadi (bo'sh slot tashlanadi). */
+    /**
+     * Yangi bron saqlash — ocheredga qo'yiladi: bir nechta odam bir vaqtda save
+     * bosganda ham tartib raqam takrorlanmaydi (doctor+kun bo'yicha max+1).
+     * TG+to'langan online bronlar ham tartibda hisoblanadi (bo'sh slot tashlanadi).
+     */
     @Transactional
     @CacheEvict(value = "timeSlots", allEntries = true)
     public synchronized Map<String, Object> saveBooking(Booking booking) {
-        // Bir shifokor: start_time 5 daqiqadan yaqin takrorlanmasin (bemor ko'rik vaqti, 5 d da ikkinchi bemor boshlab bo'lmaydi)
+        // Bir shifokor: start_time 5 daqiqadan yaqin takrorlanmasin (bemor ko'rik
+        // vaqti, 5 d da ikkinchi bemor boshlab bo'lmaydi)
         boolean isOnlineBooking = booking.getBookType() != null && booking.getBookType().equalsIgnoreCase("TG");
         if (booking.getDoctorId() != null && booking.getStartTime() != null) {
             String excludeId = (booking.getId() != null && !booking.getId().trim().isEmpty()) ? booking.getId() : null;
@@ -969,11 +1026,14 @@ public class BookingService {
             booking.setPriceClick(0);
         }
 
-        // price_electron=0 -> status_payment=1 (to'langan), price_electron>0 (Payme qo'shilgan) -> status_payment=0 (to'lanmadi)
+        // price_electron=0 -> status_payment=1 (to'langan), price_electron>0 (Payme
+        // qo'shilgan) -> status_payment=0 (to'lanmadi)
         int priceElectronVal = booking.getPriceElectron() != null ? booking.getPriceElectron() : 0;
         booking.setStatusPayment(priceElectronVal <= 0 ? 1 : 0);
 
-        // Tartib raqam saqlashda berilmaydi — default null. Faqat Print bosilganda assignOrderNumberForPrint orqali start_time bo'yicha beriladi. Frontend null ni 0 qilib ko'rsatadi.
+        // Tartib raqam saqlashda berilmaydi — default null. Faqat Print bosilganda
+        // assignOrderNumberForPrint orqali start_time bo'yicha beriladi. Frontend null
+        // ni 0 qilib ko'rsatadi.
         booking.setOrderNumber(null);
         booking.setOrderDate(null);
 
@@ -1241,7 +1301,8 @@ public class BookingService {
 
     /**
      * Finds the next available time slot for a walk-in patient.
-     * Skips over existing bookings (including online) using LowCategory treat+break time.
+     * Skips over existing bookings (including online) using LowCategory treat+break
+     * time.
      */
     private LocalDateTime findNextAvailableSlotForBooking(Booking booking, LocalDateTime referenceTime) {
         if (booking == null || booking.getDoctorId() == null || referenceTime == null) {
@@ -1320,7 +1381,8 @@ public class BookingService {
                 LocalDateTime startOfDay = orderDay.start;
                 LocalDateTime endOfDay = orderDay.end;
 
-                // Doctor+kun bo'yicha DB lock: bir nechta save bir vaqtda kelsa ham tartib raqam takrorlanmaydi (key = doctorId, kun)
+                // Doctor+kun bo'yicha DB lock: bir nechta save bir vaqtda kelsa ham tartib
+                // raqam takrorlanmaydi (key = doctorId, kun)
                 int lockKey1 = booking.getDoctorId().hashCode();
                 long lockKey2 = orderDay.orderDate.toEpochDay();
                 entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(CAST(:k1 AS int), CAST(:k2 AS int))")
@@ -1328,14 +1390,16 @@ public class BookingService {
                         .setParameter("k2", lockKey2)
                         .getSingleResult();
 
-                // Bugungi shu doctor uchun maksimal order_number + 1; o'chirilgan bronlar ham hisobga olinadi (native query) — 1 o'chirilsa 2 qayta berilmasin, 3 beriladi
+                // Bugungi shu doctor uchun maksimal order_number + 1; o'chirilgan bronlar ham
+                // hisobga olinadi (native query) — 1 o'chirilsa 2 qayta berilmasin, 3 beriladi
                 Integer maxOrder = bookingRepository.findMaxOrderNumberForDoctorAndDateIncludingDeleted(
                         booking.getDoctorId(), startOfDay, endOfDay);
 
                 int nextOrder = (maxOrder == null ? 0 : maxOrder) + 1;
                 booking.setOrderNumber(nextOrder);
                 booking.setOrderDate(orderDay.orderDate);
-                System.out.println("[BookingService] assignNextOrderNumber: doctorId=" + booking.getDoctorId() + ", date=" + orderDay.orderDate + ", maxOrder=" + maxOrder + " -> orderNumber=" + nextOrder);
+                System.out.println("[BookingService] assignNextOrderNumber: doctorId=" + booking.getDoctorId()
+                        + ", date=" + orderDay.orderDate + ", maxOrder=" + maxOrder + " -> orderNumber=" + nextOrder);
             } catch (Exception e) {
                 System.err.println("Error calculating order number: " + e.getMessage());
                 booking.setOrderNumber(999);
@@ -1785,8 +1849,10 @@ public class BookingService {
 
     /**
      * Check if the booking has a completed Payme transaction.
-     * Returns "PAID" if a transaction with performTime (state=2) exists, otherwise "NOT_PAID".
-     * If booking payment type is not Payme/Electronic (or mixed with electronic amount), returns "NOT_APPLICABLE".
+     * Returns "PAID" if a transaction with performTime (state=2) exists, otherwise
+     * "NOT_PAID".
+     * If booking payment type is not Payme/Electronic (or mixed with electronic
+     * amount), returns "NOT_APPLICABLE".
      * When paid is detected, updates Booking.statusPayment = 1.
      */
     public String checkPaymeStatus(String bookingId) {
@@ -1873,6 +1939,40 @@ public class BookingService {
             return null;
         String requestedDoctorId = bookingDetails.getDoctorId() != null ? bookingDetails.getDoctorId().trim() : null;
         String currentDoctorId = existingBooking.getDoctorId() != null ? existingBooking.getDoctorId().trim() : null;
+
+        // Capture old state for history
+        Map<String, Object> oldState = new HashMap<>();
+        oldState.put("doctorId", existingBooking.getDoctorId());
+        oldState.put("startTime", existingBooking.getStartTime());
+        oldState.put("status", existingBooking.getStatus());
+        oldState.put("statusPayment", existingBooking.getStatusPayment());
+        oldState.put("description", existingBooking.getDescription());
+        oldState.put("notes", existingBooking.getNotes());
+        oldState.put("partnerId", existingBooking.getPartnerId());
+        oldState.put("paymentType", existingBooking.getPaymentType());
+        oldState.put("price", existingBooking.getPrice());
+
+        // Capture old services
+        List<BookingServiceItem> existingItemsForHistory = bookingServiceItemRepository.findByBookingId(id);
+        oldState.put("serviceDescs", getServiceItemDescriptions(existingItemsForHistory));
+
+        // Capture old Patient state
+        User oldPatient = userRepository.findById(existingBooking.getPatientId()).orElse(null);
+        oldState.put("patientFirstname",
+                oldPatient != null ? (oldPatient.getFirstname() != null ? oldPatient.getFirstname() : "") : "");
+        oldState.put("patientLastname",
+                oldPatient != null ? (oldPatient.getLastname() != null ? oldPatient.getLastname() : "") : "");
+        oldState.put("patientMiddlename",
+                oldPatient != null ? (oldPatient.getMiddlename() != null ? oldPatient.getMiddlename() : "") : "");
+        oldState.put("patientPhone",
+                oldPatient != null ? (oldPatient.getPhone() != null ? oldPatient.getPhone() : "") : "");
+        oldState.put("patientBirthDate",
+                oldPatient != null ? (oldPatient.getBirthDate() != null ? oldPatient.getBirthDate() : "") : "");
+        oldState.put("patientGender",
+                oldPatient != null ? (oldPatient.getGender() != null ? oldPatient.getGender() : "") : "");
+
+        String oldDoctorId = existingBooking.getDoctorId(); // Keep for logic usage below
+
         boolean doctorChanged = requestedDoctorId != null
                 && !requestedDoctorId.isEmpty()
                 && !requestedDoctorId.equals(currentDoctorId);
@@ -1882,14 +1982,16 @@ public class BookingService {
                 && existingBooking.getStatusPayment() != null
                 && existingBooking.getStatusPayment() == 1;
 
-        // Bir shifokor: yangi start_time 5 daqiqadan yaqin boshqa bron bilan ustma-ust tushmasin
+        // Bir shifokor: yangi start_time 5 daqiqadan yaqin boshqa bron bilan ustma-ust
+        // tushmasin
         if (bookingDetails.getDoctorId() != null && bookingDetails.getStartTime() != null) {
             java.time.LocalDateTime startFrom = bookingDetails.getStartTime().minusMinutes(5);
             java.time.LocalDateTime startTo = bookingDetails.getStartTime().plusMinutes(5);
             long inWindow = bookingRepository.countByDoctorIdAndStartTimeBetweenAndIsDeleted0(
                     bookingDetails.getDoctorId(), startFrom, startTo, id);
             if (inWindow > 0) {
-                throw new RuntimeException("Bu vaqt shu shifokor uchun band (5 daqiqa atrofida boshqa bron bor). Boshqa vaqtni tanlang.");
+                throw new RuntimeException(
+                        "Bu vaqt shu shifokor uchun band (5 daqiqa atrofida boshqa bron bor). Boshqa vaqtni tanlang.");
             }
         }
 
@@ -1928,7 +2030,8 @@ public class BookingService {
         if (!serviceItemsChanged) {
             // IN-PLACE UPDATE for simple fields
             if (doctorChanged) {
-                // Keep original accepted visit time unchanged; only doctor and queue are changed.
+                // Keep original accepted visit time unchanged; only doctor and queue are
+                // changed.
                 existingBooking.setDoctorId(requestedDoctorId);
                 assignNextOrderNumberForDoctorCurrentDate(existingBooking);
 
@@ -1947,6 +2050,8 @@ public class BookingService {
 
             existingBooking.setPaymentType(bookingDetails.getPaymentType() != null ? bookingDetails.getPaymentType()
                     : existingBooking.getPaymentType());
+            existingBooking.setPartnerId(bookingDetails.getPartnerId() != null ? bookingDetails.getPartnerId()
+                    : existingBooking.getPartnerId());
             existingBooking.setPaymmentType(bookingDetails.getPaymmentType() != null ? bookingDetails.getPaymmentType()
                     : existingBooking.getPaymmentType());
             existingBooking.setDescription(bookingDetails.getDescription() != null ? bookingDetails.getDescription()
@@ -1979,16 +2084,24 @@ public class BookingService {
                 existingBooking.setStatusPayment(priceElectronValUpdate <= 0 ? 1 : 0);
             }
 
+            // Populate service items for history logging
+            existingBooking.setServiceItems(existingItems);
+
             Booking savedBooking = bookingRepository.save(existingBooking);
+
+            logHistory(oldState, savedBooking, "UPDATE", bookingDetails.getUpdUser());
+
             publishBookingChange("BOOKING_UPDATED", savedBooking.getId());
             return createEnhancedBookingResponse(savedBooking);
         }
 
         // CLONING LOGIC (Fallback if services changed)
         // 1. Soft Delete Existing Booking
+        Integer originalOrderNumber = existingBooking.getOrderNumber(); // Capture before nullifying
         existingBooking.setDeleted(1);
         existingBooking.setDescription("Xizmat turi o'zgargani munosabati bilan o'chirildi");
-        bookingRepository.save(existingBooking);
+        existingBooking.setOrderNumber(null); // Release unique constraint
+        bookingRepository.saveAndFlush(existingBooking);
 
         // Soft delete existing service items logic
         for (BookingServiceItem item : existingItems) {
@@ -2022,7 +2135,8 @@ public class BookingService {
             newBooking.setStartTime(existingBooking.getStartTime());
         } else {
             newBooking.setStartTime(
-                    bookingDetails.getStartTime() != null ? bookingDetails.getStartTime() : existingBooking.getStartTime());
+                    bookingDetails.getStartTime() != null ? bookingDetails.getStartTime()
+                            : existingBooking.getStartTime());
         }
         newBooking.setFinishedTime(bookingDetails.getFinishedTime() != null ? bookingDetails.getFinishedTime()
                 : existingBooking.getFinishedTime());
@@ -2031,7 +2145,7 @@ public class BookingService {
         if (doctorChanged) {
             assignNextOrderNumberForDoctorCurrentDate(newBooking);
         } else {
-            newBooking.setOrderNumber(existingBooking.getOrderNumber());
+            newBooking.setOrderNumber(originalOrderNumber);
             newBooking.setOrderDate(existingBooking.getOrderDate());
         }
         newBooking.setInsUser(existingBooking.getInsUser());
@@ -2191,6 +2305,8 @@ public class BookingService {
         // Publish events
         publishBookingChange("BOOKING_DELETED", existingBooking.getId());
         publishBookingChange("BOOKING_UPDATED", savedNewBooking.getId());
+
+        logHistoryForReissue(oldState, savedNewBooking, existingBooking.getId(), bookingDetails.getUpdUser());
 
         return createEnhancedBookingResponse(savedNewBooking);
     }
@@ -2509,7 +2625,8 @@ public class BookingService {
         }
 
         if (!liveBookingMode) {
-            // Online booking rules: day must be globally enabled and enabled for this doctor
+            // Online booking rules: day must be globally enabled and enabled for this
+            // doctor
             Set<String> enabledGlobalDays = loadEnabledGlobalOnlineDays();
             Map<String, Set<String>> doctorEnabledDays = loadDoctorEnabledOnlineDays(List.of(doctorId));
             if (!isDoctorOnlineEnabledOnDate(doctorId, date, enabledGlobalDays, doctorEnabledDays)) {
@@ -2756,9 +2873,10 @@ public class BookingService {
                 LocalDateTime bookingStart = booking.getStartTime();
                 int duration = getDurationMinutesForLowCategory(booking.getLowCategoryId(), durationByLowCategory);
                 LocalDateTime derivedEnd = bookingStart.plusMinutes(duration);
-                LocalDateTime bookingEnd = booking.getFinishTime() != null && booking.getFinishTime().isAfter(derivedEnd)
-                        ? booking.getFinishTime()
-                        : derivedEnd;
+                LocalDateTime bookingEnd = booking.getFinishTime() != null
+                        && booking.getFinishTime().isAfter(derivedEnd)
+                                ? booking.getFinishTime()
+                                : derivedEnd;
                 LocalDateTime slotEnd = slotDateTime.plusMinutes(treatTimeVal);
 
                 // Check if slot overlaps with booking in any way:
@@ -3033,9 +3151,10 @@ public class BookingService {
                 LocalDateTime bookingStart = booking.getStartTime();
                 int duration = getDurationMinutesForLowCategory(booking.getLowCategoryId(), durationByLowCategory);
                 LocalDateTime derivedEnd = bookingStart.plusMinutes(duration);
-                LocalDateTime bookingEnd = booking.getFinishTime() != null && booking.getFinishTime().isAfter(derivedEnd)
-                        ? booking.getFinishTime()
-                        : derivedEnd;
+                LocalDateTime bookingEnd = booking.getFinishTime() != null
+                        && booking.getFinishTime().isAfter(derivedEnd)
+                                ? booking.getFinishTime()
+                                : derivedEnd;
 
                 // Early exit: if booking starts after slot ends, no need to check further
                 // bookings
@@ -3051,8 +3170,10 @@ public class BookingService {
 
                 // Check if slot overlaps with booking (simplified overlap check)
                 boolean overlaps = slotDateTime.isBefore(bookingEnd) && slotEnd.isAfter(bookingStart);
-                // start_time 5 d dan yaqin: boshqa bronning start_time shu slotdan 5 d ichida bo'lsa band
-                boolean within5Min = !bookingStart.isAfter(slotDateTime.plusMinutes(5)) && !bookingStart.isBefore(slotDateTime.minusMinutes(5));
+                // start_time 5 d dan yaqin: boshqa bronning start_time shu slotdan 5 d ichida
+                // bo'lsa band
+                boolean within5Min = !bookingStart.isAfter(slotDateTime.plusMinutes(5))
+                        && !bookingStart.isBefore(slotDateTime.minusMinutes(5));
                 if (overlaps || within5Min) {
                     isBooked = true;
                     break;
@@ -3249,7 +3370,10 @@ public class BookingService {
      * @param time     Optional time filter (24 hourly format)
      * @return Map with dates, times, doctor info, and services by category
      */
-    /** Shifokor tanlanganda har doim yangi bo'sh vaqtlar (cache ishlatilmaydi — "band" xato kamayadi). */
+    /**
+     * Shifokor tanlanganda har doim yangi bo'sh vaqtlar (cache ishlatilmaydi —
+     * "band" xato kamayadi).
+     */
     public Map<String, Object> getAvailableTimeSlotsByDoctorId(String doctorId, LocalDate date, String time,
             Boolean isExtended) {
         Map<String, Object> result = new HashMap<>();
@@ -3318,8 +3442,8 @@ public class BookingService {
         // Get available times
         List<String> availableTimes = (liveBookingMode
                 || isDoctorOnlineEnabledOnDate(doctorId, date, enabledGlobalDays, doctorEnabledDays))
-                ? getAvailableTimeSlots(doctorId, date, time, null, null, isExtended)
-                : new ArrayList<>();
+                        ? getAvailableTimeSlots(doctorId, date, time, null, null, isExtended)
+                        : new ArrayList<>();
         result.put("times", availableTimes);
 
         // Get doctor info
@@ -3614,8 +3738,10 @@ public class BookingService {
                 topCatStr, catStr, lowCatStr);
 
         // Apply doctorIdFilter if provided.
-        // Doctor mode must prioritize explicit doctor selection and not discard the doctor
-        // when doctor_services mapping is missing/incomplete for a selected low category.
+        // Doctor mode must prioritize explicit doctor selection and not discard the
+        // doctor
+        // when doctor_services mapping is missing/incomplete for a selected low
+        // category.
         if (doctorIdFilter != null && !doctorIdFilter.trim().isEmpty()) {
             String targetId = doctorIdFilter.trim();
             System.out.println(
@@ -4311,5 +4437,315 @@ public class BookingService {
         });
     }
 
-}
+    public List<BookingHistoryDto> getHistoryByBookingId(String bookingId) {
+        List<BookingHistory> historyList = bookingHistoryRepository.findAllByBookingIdOrderByCreatedAtDesc(bookingId);
 
+        // Collect all user IDs
+        Set<String> userIds = historyList.stream()
+                .map(BookingHistory::getCreatedBy)
+                .filter(id -> id != null && !id.isEmpty())
+                .collect(Collectors.toSet());
+
+        // Fetch users
+        Map<String, String> userNames = new HashMap<>();
+        if (!userIds.isEmpty()) {
+            // First try to fetch by ID (assuming they are UUIDs)
+            List<User> usersById = userRepository.findAllById(userIds);
+            for (User user : usersById) {
+                String fullName = (user.getFirstname() != null ? user.getFirstname() : "") + " " +
+                        (user.getLastname() != null ? user.getLastname() : "");
+                userNames.put(user.getId(), fullName.trim());
+            }
+
+            // Identify which IDs were not found (potentially they are logins)
+            Set<String> notFoundIds = new HashSet<>(userIds);
+            notFoundIds.removeAll(userNames.keySet());
+
+            if (!notFoundIds.isEmpty()) {
+                List<User> usersByLogin = userRepository.findByLoginIn(notFoundIds);
+                for (User user : usersByLogin) {
+                    String fullName = (user.getFirstname() != null ? user.getFirstname() : "") + " " +
+                            (user.getLastname() != null ? user.getLastname() : "");
+                    // Map the login (which was the 'id' in history) to the full name
+                    userNames.put(user.getLogin(), fullName.trim());
+                }
+            }
+        }
+
+        // Map to DTO
+        return historyList.stream().map(h ->
+
+        {
+            String fullName = userNames.getOrDefault(h.getCreatedBy(), h.getCreatedBy());
+            return BookingHistoryDto.builder()
+                    .id(h.getId())
+                    .bookingId(h.getBookingId())
+                    .actionType(h.getActionType())
+                    .oldValue(h.getOldValue())
+                    .newValue(h.getNewValue())
+                    .description(h.getDescription())
+                    .createdAt(h.getCreatedAt())
+                    .createdBy(h.getCreatedBy())
+                    .userFullName(fullName)
+                    .partnerId(h.getPartnerId())
+                    .build();
+        }).collect(Collectors.toList());
+    }
+
+    private List<String> getServiceItemDescriptions(List<BookingServiceItem> items) {
+        if (items == null || items.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<Long> lowCategoryIds = items.stream()
+                .map(BookingServiceItem::getLowCategoryId)
+                .filter(id -> id != null)
+                .collect(Collectors.toList());
+
+        Map<Long, String> categoryNames = new HashMap<>();
+        if (!lowCategoryIds.isEmpty()) {
+            List<LowCategory> lowCategories = lowCategoryRepository.findAllById(lowCategoryIds);
+            for (LowCategory lc : lowCategories) {
+                categoryNames.put(lc.getId(), lc.getNameUz());
+            }
+        }
+
+        List<String> result = new ArrayList<>();
+        for (BookingServiceItem item : items) {
+            String name = categoryNames.getOrDefault(item.getLowCategoryId(), "Nomalum xizmat");
+            Integer price = item.getPrice() != null ? item.getPrice() : 0;
+            result.add(name + ", narxi: " + price);
+        }
+        return result;
+    }
+
+    private void detectChanges(Map<String, Object> oldState, Booking newBooking, List<String> changes,
+            List<String> oldValues, List<String> newValues) {
+        if (newBooking == null || oldState == null)
+            return;
+
+        // 0. Service Items (Check FIRST so we can skip "Narx" if they changed)
+        @SuppressWarnings("unchecked")
+        List<String> oldServiceDescs = (List<String>) oldState.get("serviceDescs");
+        List<String> newServiceDescs = getServiceItemDescriptions(newBooking.getServiceItems());
+        boolean servicesChanged = false;
+        if (oldServiceDescs == null)
+            oldServiceDescs = new ArrayList<>();
+
+        List<String> added = new ArrayList<>(newServiceDescs);
+        added.removeAll(oldServiceDescs);
+        List<String> removed = new ArrayList<>(oldServiceDescs);
+        removed.removeAll(newServiceDescs);
+
+        if (!added.isEmpty() || !removed.isEmpty()) {
+            servicesChanged = true;
+            changes.add("Xizmatlar");
+
+            // Old Value: Show full previous state for context
+            oldValues.add(!oldServiceDescs.isEmpty() ? String.join("; ", oldServiceDescs) : "yo'q");
+
+            // New Value: Show Delta (what changed)
+            List<String> delta = new ArrayList<>();
+            for (String r : removed)
+                delta.add("- " + r);
+            for (String a : added)
+                delta.add("+ " + a);
+            newValues.add(String.join("; ", delta));
+        }
+
+        // 1. Doctor
+        String oldDoctorId = (String) oldState.get("doctorId");
+        if (newBooking.getDoctorId() != null && !newBooking.getDoctorId().equals(oldDoctorId)) {
+            changes.add("Shifokor");
+            oldValues.add(oldDoctorId);
+            newValues.add(newBooking.getDoctorId());
+        }
+
+        // 2. Time
+        LocalDateTime oldStartTime = (LocalDateTime) oldState.get("startTime");
+        if (newBooking.getStartTime() != null && !newBooking.getStartTime().equals(oldStartTime)) {
+            changes.add("Vaqt");
+            oldValues.add(
+                    oldStartTime != null ? oldStartTime.format(DateTimeFormatter.ofPattern("dd.MM HH:mm")) : "yo'q");
+            newValues.add(newBooking.getStartTime().format(DateTimeFormatter.ofPattern("dd.MM HH:mm")));
+        }
+
+        // 3. Status
+        Integer oldStatus = (Integer) oldState.get("status");
+        if (newBooking.getStatus() != null && !newBooking.getStatus().equals(oldStatus)) {
+            changes.add("Status");
+            oldValues.add(String.valueOf(oldStatus));
+            newValues.add(String.valueOf(newBooking.getStatus()));
+        }
+
+        // 4. Payment Status
+        Integer oldStatusPayment = (Integer) oldState.get("statusPayment");
+        if (newBooking.getStatusPayment() != null && !newBooking.getStatusPayment().equals(oldStatusPayment)) {
+            changes.add("To'lov statusi");
+            oldValues.add(oldStatusPayment == 1 ? "To'langan" : "To'lanmagan");
+            newValues.add(newBooking.getStatusPayment() == 1 ? "To'langan" : "To'lanmagan");
+        }
+
+        // 5. Description
+        String oldDescription = (String) oldState.get("description");
+        boolean descChanged = (newBooking.getDescription() == null && oldDescription != null) ||
+                (newBooking.getDescription() != null && !newBooking.getDescription().equals(oldDescription));
+        if (descChanged) {
+            changes.add("Izoh");
+            oldValues.add(oldDescription);
+            newValues.add(newBooking.getDescription());
+        }
+
+        // 6. Notes
+        String oldNotes = (String) oldState.get("notes");
+        boolean notesChanged = (newBooking.getNotes() == null && oldNotes != null) ||
+                (newBooking.getNotes() != null && !newBooking.getNotes().equals(oldNotes));
+        if (notesChanged) {
+            changes.add("Xodim izohi");
+            oldValues.add(oldNotes);
+            newValues.add(newBooking.getNotes());
+        }
+
+        // 7. Partner
+        String oldPartnerId = (String) oldState.get("partnerId");
+        if (newBooking.getPartnerId() != null && !newBooking.getPartnerId().equals(oldPartnerId)) {
+            changes.add("Hamkor");
+            oldValues.add(oldPartnerId != null ? oldPartnerId : "yo'q");
+            newValues.add(newBooking.getPartnerId());
+        }
+
+        // 8. Payment Type / Details
+        String oldPaymentType = (String) oldState.get("paymentType");
+        String newPaymentType = newBooking.getPaymentType();
+        if (newPaymentType != null && !newPaymentType.equals(oldPaymentType)) {
+            changes.add("To'lov turi");
+            oldValues.add(oldPaymentType);
+            newValues.add(newPaymentType);
+        }
+
+        // Prices
+        if (!servicesChanged) {
+            Integer oldPrice = (Integer) oldState.get("price");
+            if (newBooking.getPrice() != null && !newBooking.getPrice().equals(oldPrice)) {
+                changes.add("Narx");
+                oldValues.add(String.valueOf(oldPrice));
+                newValues.add(String.valueOf(newBooking.getPrice()));
+            }
+        }
+
+        // 9. Patient Info (Name, Phone, Birth, Gender)
+        if (newBooking.getPatientId() != null) {
+            userRepository.findById(newBooking.getPatientId()).ifPresent(patient -> {
+                // Name
+                String oldFirstname = (String) oldState.get("patientFirstname");
+                String oldLastname = (String) oldState.get("patientLastname");
+                String oldMiddlename = (String) oldState.get("patientMiddlename");
+
+                String newFirstname = patient.getFirstname() != null ? patient.getFirstname() : "";
+                String newLastname = patient.getLastname() != null ? patient.getLastname() : "";
+                String newMiddlename = patient.getMiddlename() != null ? patient.getMiddlename() : "";
+
+                if (!newFirstname.equals(oldFirstname) || !newLastname.equals(oldLastname)
+                        || !newMiddlename.equals(oldMiddlename)) {
+                    changes.add("Bemor FIO");
+                    oldValues.add(oldLastname + " " + oldFirstname + " " + oldMiddlename);
+                    newValues.add(newLastname + " " + newFirstname + " " + newMiddlename);
+                }
+
+                // Phone
+                String oldPhone = (String) oldState.get("patientPhone");
+                String newPhone = patient.getPhone() != null ? patient.getPhone() : "";
+                if (!newPhone.equals(oldPhone)) {
+                    changes.add("Telefon");
+                    oldValues.add(oldPhone);
+                    newValues.add(newPhone);
+                }
+
+                // Birth Date
+                String oldBirth = (String) oldState.get("patientBirthDate");
+                String newBirth = patient.getBirthDate() != null ? patient.getBirthDate() : "";
+                if (!newBirth.equals(oldBirth)) {
+                    changes.add("Tug'ilgan sana");
+                    oldValues.add(oldBirth);
+                    newValues.add(newBirth);
+                }
+
+                // Gender
+                String oldGender = (String) oldState.get("patientGender");
+                String newGender = patient.getGender() != null ? patient.getGender() : "";
+                if (!newGender.equals(oldGender)) {
+                    changes.add("Jinsi");
+                    oldValues.add(oldGender);
+                    newValues.add(newGender);
+                }
+            });
+        }
+    }
+
+    private void logHistory(Map<String, Object> oldState, Booking newBooking, String actionType, String modifiedBy) {
+        List<String> changes = new ArrayList<>();
+        List<String> oldValues = new ArrayList<>();
+        List<String> newValues = new ArrayList<>();
+
+        detectChanges(oldState, newBooking, changes, oldValues, newValues);
+
+        if (changes.isEmpty()) {
+            if ("UPDATE".equals(actionType))
+                return;
+            // For other types (like DELETE), log the action itself
+            bookingHistoryRepository.save(BookingHistory.builder()
+                    .bookingId(newBooking.getId())
+                    .actionType(actionType)
+                    .description(actionType)
+                    .createdBy(modifiedBy)
+                    .partnerId(newBooking.getPartnerId())
+                    .build());
+            return;
+        }
+
+        for (int i = 0; i < changes.size(); i++) {
+            bookingHistoryRepository.save(BookingHistory.builder()
+                    .bookingId(newBooking.getId())
+                    .actionType(actionType)
+                    .description(changes.get(i))
+                    .oldValue(oldValues.get(i))
+                    .newValue(newValues.get(i))
+                    .createdBy(modifiedBy)
+                    .partnerId(newBooking.getPartnerId())
+                    .build());
+        }
+    }
+
+    private void logHistoryForReissue(Map<String, Object> oldState, Booking newBooking, String oldBookingId,
+            String modifiedBy) {
+        List<String> changes = new ArrayList<>();
+        List<String> oldValues = new ArrayList<>();
+        List<String> newValues = new ArrayList<>();
+
+        detectChanges(oldState, newBooking, changes, oldValues, newValues);
+
+        if (changes.isEmpty()) {
+            bookingHistoryRepository.save(BookingHistory.builder()
+                    .bookingId(newBooking.getId())
+                    .actionType("REISSUE")
+                    .description("Qayta yaratildi (o'zgarishsiz)")
+                    .createdBy(modifiedBy)
+                    .partnerId(newBooking.getPartnerId())
+                    .build());
+            return;
+        }
+
+        for (int i = 0; i < changes.size(); i++) {
+            bookingHistoryRepository.save(BookingHistory.builder()
+                    .bookingId(newBooking.getId())
+                    .actionType("REISSUE")
+                    .description(changes.get(i))
+                    .oldValue(oldValues.get(i))
+                    .newValue(newValues.get(i))
+                    .createdBy(modifiedBy)
+                    .partnerId(newBooking.getPartnerId())
+                    .build());
+        }
+    }
+
+}

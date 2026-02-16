@@ -47,6 +47,9 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
                      java.time.LocalDateTime startOfDay,
                      java.time.LocalDateTime startOfNextDay);
 
+       @Query("SELECT b FROM Booking b WHERE b.startTime >= ?1 AND b.startTime <= ?2 AND b.isDeleted = 0 ORDER BY b.startTime DESC")
+       List<Booking> findAllActiveByStartTimeBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
        @Query("SELECT b FROM Booking b WHERE b.doctorId = ?1 AND b.startTime = ?2 AND b.statusPayment = 1 AND b.isDeleted = 0 AND b.id != ?3")
        List<Booking> findConflictingPaidBookings(String doctorId, java.time.LocalDateTime startTime,
                      String excludeBookingId);
@@ -150,6 +153,33 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
        @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3)")
        long sumPriceElectron();
+
+       // Statistics queries by startTime (for improved reports)
+
+       @Query("SELECT COALESCE(SUM(b.price), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3) AND b.startTime >= ?1 AND b.startTime < ?2")
+       long sumPaidPriceByStartTimeRange(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+       @Query("SELECT COALESCE(SUM(b.priceCash), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3) AND b.startTime >= ?1 AND b.startTime < ?2")
+       long sumPriceCashByStartTimeRange(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+       @Query("SELECT COALESCE(SUM(b.priceCard), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3) AND b.startTime >= ?1 AND b.startTime < ?2")
+       long sumPriceCardByStartTimeRange(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+       @Query("SELECT COALESCE(SUM(b.priceElectron), 0) FROM Booking b WHERE b.statusPayment = 1 AND b.isDeleted = 0 AND b.status IN (1, 3) AND b.startTime >= ?1 AND b.startTime < ?2")
+       long sumPriceElectronByStartTimeRange(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.status IN ?1 AND b.startTime >= ?2 AND b.startTime < ?3")
+       long countByStatusInAndStartTimeRange(java.util.List<Integer> statuses, java.time.LocalDateTime start,
+                     java.time.LocalDateTime end);
+
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.status = ?1 AND b.startTime >= ?2 AND b.startTime < ?3")
+       long countByStatusAndStartTimeRange(Integer status, java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+       @Query("SELECT COUNT(b) FROM Booking b WHERE b.isDeleted = 0 AND b.startTime >= ?1 AND b.startTime < ?2")
+       long countAllActiveByStartTimeRange(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+       @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 AND b.startTime >= ?1 AND b.startTime < ?2 ORDER BY b.startTime DESC")
+       List<Booking> findAllActiveByStartTimeRange(java.time.LocalDateTime start, java.time.LocalDateTime end);
 
        @Query("SELECT b FROM Booking b WHERE b.isDeleted = 0 AND b.statusPayment = 1 AND b.status IN :statuses AND b.startTime <= :threshold")
        List<Booking> findPaidBookingsWithStaleStatus(@Param("statuses") java.util.List<Integer> statuses,

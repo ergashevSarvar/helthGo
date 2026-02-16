@@ -1151,10 +1151,37 @@ const resources = {
             "save_error": "Сақлашда хатолик юз берди",
             "load_error": "Маълумотларни юклашда хатолик юз берди",
 
+            // Booking History
+            action_create: "Яратилди",
+            action_update: "Таҳрирланди",
+            action_delete: "Ўчирилди",
+            action_restore: "Тикланди",
+            action_reissue: "Қайта яратилди",
+            booking_history: "Ўзгаришлар тарихи", // Updated from "Брон тарихи"
+            no_history: "Тарих мавжуд эмас",
+            history: "Тарих",
+            user: "Ўзгартириш киритган ходим",
+            action: "Ҳаракат",
+            field: "Майдон",
+            old_value: "Эски қиймат",
+            new_value: "Янги қиймат",
+
         }
     },
     ru: {
         translation: {
+            // Booking History
+            action_create: "Создано",
+            action_update: "Изменено",
+            action_delete: "Удалено",
+            action_restore: "Восстановлено",
+            action_reissue: "Перевыпущено",
+            old_value: "Эски қиймат",
+            new_value: "Янги қиймат",
+            booking_history: "История бронирования",
+            no_history: "История отсутствует",
+            history: "История",
+
             "pdf_loading": "Загрузка...",
             // Dashboard
             "dashboard": "Главная",
