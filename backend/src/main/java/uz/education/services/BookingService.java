@@ -4503,7 +4503,7 @@ public class BookingService {
 
         // Filter out deleted items
         List<BookingServiceItem> activeItems = items.stream()
-                .filter(item -> item != null && (item.getIsDeleted() == null || item.getIsDeleted() == 0))
+                .filter(item -> item != null && item.getIsDeleted() == 0)
                 .collect(Collectors.toList());
 
         if (activeItems.isEmpty()) {
