@@ -1948,16 +1948,18 @@ export default function Reports() {
                                         infoKey="total_reports_info"
                                     />
                                 </Box>
-                                <Box>
-                                    <StatCard
-                                        title={t('share_label') || 'Улуш'}
-                                        value={(generalStatistics?.totalRevenue || 0) * 0.005} // 0.5%
-                                        icon={PercentIcon}
-                                        color="#3f51b5"
-                                        isRevenue={true}
-                                        infoKey="share_info"
-                                    />
-                                </Box>
+                                {isSuperAdmin && (
+                                    <Box>
+                                        <StatCard
+                                            title={t('share_label') || 'Улуш'}
+                                            value={(generalStatistics?.totalRevenue || 0) * 0.005} // 0.5%
+                                            icon={PercentIcon}
+                                            color="#3f51b5"
+                                            isRevenue={true}
+                                            infoKey="share_info"
+                                        />
+                                    </Box>
+                                )}
                             </Box>
                         </Box>
                     </Fade>
