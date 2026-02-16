@@ -20,7 +20,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 
-const BookingHistoryModal = ({ open, onClose, bookingId, patientName }) => {
+const BookingHistoryModal = ({ open, onClose, bookingId, patientName, doctors = [] }) => {
     const { t } = useTranslation();
     const [history, setHistory] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -90,6 +90,14 @@ const BookingHistoryModal = ({ open, onClose, bookingId, patientName }) => {
             if (lowerVal === 'electron') return t('payment_method_electronic') || 'Payme';
             if (lowerVal === 'click') return t('payment_method_click') || 'Click';
             if (lowerVal === 'mixed') return t('payment_method_mixed') || 'Aralash';
+        }
+
+        // Check if field is related to Doctor
+        if (field === 'Shifokor' || field === 'Doctor' || field === 'doctorId' || field === 'doctor_id') {
+            const doctor = doctors.find(d => d.id === value || String(d.id) === String(value));
+            if (doctor) {
+                return [doctor.lastname, doctor.firstname, doctor.middlename].filter(Boolean).join(' ');
+            }
         }
 
         return value;

@@ -7479,6 +7479,7 @@ export default function Bookings() {
                 onClose={() => setHistoryModalOpen(false)}
                 bookingId={historyBookingId}
                 patientName={historyPatientName}
+                doctors={doctors}
             />
         </>
     );
