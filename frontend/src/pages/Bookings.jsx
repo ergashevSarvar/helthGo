@@ -688,6 +688,11 @@ export default function Bookings() {
     );
     // Debug: tekshirish uchun console da userData va isSuperAdmin ni ko'ring
     console.log('[Bookings] userData:', userData, 'isSuperAdmin:', isSuperAdmin, 'userType:', userData?.userType, 'user_type:', userData?.user_type, 'role:', userData?.role);
+
+    // New logic: Only actual SuperAdmin can change date filters
+    const isRealSuperAdmin = [userData?.userType, userData?.user_type, userData?.role].some(
+        (v) => String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim() === 'superadmin'
+    );
     const isViewMode = dialogMode === 'view';
     const checkLocale = i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ';
 
@@ -4464,6 +4469,7 @@ export default function Bookings() {
                                     name="dateFrom"
                                     value={filters.dateFrom}
                                     onChange={handleFilterChange}
+                                    disabled={!isRealSuperAdmin}
                                     InputLabelProps={{ shrink: true }}
                                     sx={{
                                         '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
@@ -4486,6 +4492,7 @@ export default function Bookings() {
                                     name="dateTo"
                                     value={filters.dateTo}
                                     onChange={handleFilterChange}
+                                    disabled={!isRealSuperAdmin}
                                     InputLabelProps={{ shrink: true }}
                                     sx={{
                                         '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
