@@ -30,6 +30,9 @@ const resources = {
             "total_courses": "Жами курслар",
             "medical_services": "Тиббий хизматлар",
             "services": "Хизматлар",
+            "total_doctors": "Жами шифокорлар",
+            "total_reports": "Жами ҳулосалар",
+            "share_label": "Улуш",
 
             // Menu Items - General
             "teachers": "Ўқитувчилар",

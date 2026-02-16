@@ -823,10 +823,29 @@ export default function Bookings() {
             doctor: 'all',
             bookingType: 'all',
         };
+
+        // Check user role from localStorage immediately to enforce restrictions on initial load
+        let isSuper = false;
+        try {
+            const storedUserData = localStorage.getItem('userData');
+            if (storedUserData) {
+                const u = JSON.parse(storedUserData);
+                isSuper = [u.userType, u.user_type, u.role].some(
+                    v => String(v || '').toLowerCase().replace(/^role[_-]?/, '').trim() === 'superadmin'
+                );
+            }
+        } catch (e) {
+            console.error('Error parsing userData for filter initialization:', e);
+        }
+
         if (savedFilters) {
             try {
                 const parsed = JSON.parse(savedFilters);
-                // Force dateTo to current local date on refresh
+                // If not superadmin, force dates to today
+                if (!isSuper) {
+                    return { ...defaultFilters, ...parsed, dateFrom: today, dateTo: today };
+                }
+                // Force dateTo to current local date on refresh for everyone else (optional, kept from previous logic)
                 return { ...defaultFilters, ...parsed, dateTo: today };
             } catch (e) {
                 console.error('Error parsing saved filters:', e);
@@ -1122,6 +1141,8 @@ export default function Bookings() {
                 response = await api.post('/api/booking/getAllByDoctorId', {
                     doctorId: user.id,
                     isDeleted: isDeletedOverride, // Added isDeleted filter
+                    dateFrom: filters.dateFrom,
+                    dateTo: filters.dateTo,
                 });
             } else {
                 // For admin/superadmin, fetch all bookings with date filter
@@ -1136,11 +1157,12 @@ export default function Bookings() {
                 let bookingsData = response.data.data || [];
 
                 // For doctors, also filter by date range if provided
-                if (isDoctor && filters.dateFrom && filters.dateTo) {
-                    bookingsData = bookingsData.filter((booking) =>
-                        isInCustomInsTimeRange(booking.insTime, filters.dateFrom, filters.dateTo)
-                    );
-                }
+                // Client-side filtering removed: getAllByDoctorId now filters by startTime if dates provided
+                //                 if (isDoctor && filters.dateFrom && filters.dateTo) {
+                //                     bookingsData = bookingsData.filter((booking) =>
+                //                         isInCustomInsTimeRange(booking.insTime, filters.dateFrom, filters.dateTo)
+                //                     );
+                //                 }
 
                 setBookings(bookingsData);
             } else {
@@ -2428,12 +2450,12 @@ export default function Bookings() {
             }
         }
 
-        // Filter by date range (based on insTime with 03:00-03:00 window)
-        if (filters.dateFrom && filters.dateTo) {
-            filtered = filtered.filter((booking) =>
-                isInCustomInsTimeRange(booking.insTime, filters.dateFrom, filters.dateTo)
-            );
-        }
+        // Date range filtering is now handled server-side by fetchBookings
+        // if (filters.dateFrom && filters.dateTo) {
+        //     filtered = filtered.filter((booking) =>
+        //         isInCustomInsTimeRange(booking.insTime, filters.dateFrom, filters.dateTo)
+        //     );
+        // }
 
         // Filter by search text
         if (searchText) {
@@ -4478,6 +4500,7 @@ export default function Bookings() {
                                     value={filters.dateFrom}
                                     onChange={handleFilterChange}
                                     InputLabelProps={{ shrink: true }}
+                                    disabled={!isRealSuperAdmin}
                                     sx={{
                                         '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
                                         '& .MuiOutlinedInput-root': {
@@ -4500,6 +4523,7 @@ export default function Bookings() {
                                     value={filters.dateTo}
                                     onChange={handleFilterChange}
                                     InputLabelProps={{ shrink: true }}
+                                    disabled={!isRealSuperAdmin}
                                     sx={{
                                         '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
                                         '& .MuiOutlinedInput-root': {

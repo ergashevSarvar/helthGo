@@ -65,6 +65,7 @@ import {
     Info as InfoIcon,
     NavigateBefore as NavigateBeforeIcon,
     NavigateNext as NavigateNextIcon,
+    Percent as PercentIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import ModernLayout from '../components/ModernLayout';
@@ -1939,12 +1940,22 @@ export default function Reports() {
                                 </Box>
                                 <Box>
                                     <StatCard
-                                        title={t('total_reports') || 'Умумий хулосалар'}
+                                        title={t('total_reports') || 'Жами ҳулосалар'}
                                         value={generalStatistics?.totalMedicalReports || 0}
                                         icon={ReportIcon}
                                         color="#009688"
                                         isRevenue={false}
                                         infoKey="total_reports_info"
+                                    />
+                                </Box>
+                                <Box>
+                                    <StatCard
+                                        title={t('share_label') || 'Улуш'}
+                                        value={(generalStatistics?.totalRevenue || 0) * 0.005} // 0.5%
+                                        icon={PercentIcon}
+                                        color="#3f51b5"
+                                        isRevenue={true}
+                                        infoKey="share_info"
                                     />
                                 </Box>
                             </Box>
