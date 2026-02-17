@@ -50,6 +50,9 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
     const muiTheme = useTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const [searchTerm, setSearchTerm] = useState('');
+    const [bookingCounts, setBookingCounts] = useState({});
+    const [expandedBookings, setExpandedBookings] = useState(new Set());
+
     const toggleBookingExpansion = (e, bookingId) => {
         e.stopPropagation();
         setExpandedBookings(prev => {
