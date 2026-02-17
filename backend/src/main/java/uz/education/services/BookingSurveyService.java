@@ -77,6 +77,7 @@ public class BookingSurveyService {
             item.put("patientFio", row[6] == null ? "" : row[6].toString().trim());
             item.put("surveyTime", toLocalDateTime(row[7]));
             item.put("response", row[8] == null ? "" : row[8].toString());
+            item.put("patientPhone", row[9] == null ? "" : row[9].toString());
             comments.add(item);
         }
         result.put("comments", comments);

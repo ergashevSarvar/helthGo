@@ -416,6 +416,11 @@ export default function SurveyComments() {
                                                     {t('booking_patient')}:
                                                 </Typography>
                                                 {row?.patientFio || '-'}
+                                                {row?.patientPhone && (
+                                                    <Typography component="span" variant="caption" color="primary" sx={{ ml: 1, fontWeight: 500 }}>
+                                                        {row.patientPhone}
+                                                    </Typography>
+                                                )}
                                             </Typography>
                                         </Grid>
                                         <Grid item xs={12} sm={4}>
