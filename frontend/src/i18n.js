@@ -603,7 +603,7 @@ const resources = {
             "wh_start_time": "Бошланиш вақти",
             "wh_end_time": "Тугаш вақти",
             "wh_confirm_delete_wh": "Иш вақтларини ўчиришни тасдиқлайсизми?",
-            
+
             // Survey Reply
             "reply": "Жавоб бериш",
             "reply_placeholder": "Жавобингизни ёзинг...",
@@ -611,7 +611,7 @@ const resources = {
             "reply_error": "Жавоб юборишда хатолик",
             "send_reply": "Юбориш",
             "cancel_reply": "Бекор қилиш",
-            "admin_response": "Маъмурият жавоби",
+            "admin_response": "Ёзилган жавоб",
 
             "wh_no_rows": "Ҳозирча иш вақтлари рўйхати бўш",
             "wh_footer_total_rows": "Жами қаторлар:",
