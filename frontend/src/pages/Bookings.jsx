@@ -1230,6 +1230,8 @@ export default function Bookings() {
         };
     }, []);
 
+
+
     // fetchDoctors replaced by useQuery
 
     const fetchPartners = async () => {

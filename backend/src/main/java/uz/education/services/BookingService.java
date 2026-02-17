@@ -81,6 +81,18 @@ public class BookingService {
         }
     }
 
+    public Map<String, Long> getFutureBookingCounts() {
+        LocalDateTime now = LocalDateTime.now();
+        List<Object[]> counts = bookingRepository.countFutureBookingsGroupedByDoctor(now);
+        Map<String, Long> result = new HashMap<>();
+        for (Object[] row : counts) {
+            String doctorId = (String) row[0];
+            Long count = (Long) row[1];
+            result.put(doctorId, count);
+        }
+        return result;
+    }
+
     /**
      * Operational day for order numbers: from 03:00 to next day 03:00.
      */

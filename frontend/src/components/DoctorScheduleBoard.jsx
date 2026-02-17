@@ -46,6 +46,26 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
     const muiTheme = useTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const [searchTerm, setSearchTerm] = useState('');
+    const [bookingCounts, setBookingCounts] = useState({});
+
+    const fetchBookingCounts = async () => {
+        try {
+            const response = await api.get('/api/booking/getFutureCounts');
+            if (response.data.resultCode === 0) {
+                setBookingCounts(response.data.data);
+            }
+        } catch (error) {
+            console.error('Error fetching booking counts:', error);
+        }
+    };
+
+    useEffect(() => {
+        if (open) {
+            fetchBookingCounts();
+            const interval = setInterval(fetchBookingCounts, 60000);
+            return () => clearInterval(interval);
+        }
+    }, [open]);
 
     // Fetch doctor types on mount to map speciality IDs
     useEffect(() => {
@@ -337,6 +357,24 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
                                                 {getDoctorTypeName(doc.speciality)}
                                             </Typography>
                                         </Box>
+                                        {bookingCounts[doc.id] > 0 && (
+                                            <Box sx={{
+                                                bgcolor: 'error.main',
+                                                color: 'white',
+                                                borderRadius: '50%',
+                                                width: 24,
+                                                height: 24,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                fontSize: '0.75rem',
+                                                fontWeight: 'bold',
+                                                boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+                                                ml: 1
+                                            }}>
+                                                {bookingCounts[doc.id]}
+                                            </Box>
+                                        )}
                                     </Paper>
                                 ))}
                             </Box>

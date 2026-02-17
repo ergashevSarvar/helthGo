@@ -759,4 +759,14 @@ public class BookingController {
         List<uz.education.dto.BookingHistoryDto> history = bookingService.getHistoryByBookingId(id);
         return ResponseEntity.ok(ApiResponse.success(history, "History fetched successfully"));
     }
+
+    @GetMapping("/getFutureCounts")
+    public ResponseEntity<ApiResponse<Map<String, Long>>> getFutureCounts() {
+        try {
+            Map<String, Long> counts = bookingService.getFutureBookingCounts();
+            return ResponseEntity.ok(ApiResponse.success(counts, "Booking counts fetched successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(73, "Error fetching booking counts: " + e.getMessage()));
+        }
+    }
 }

@@ -137,6 +137,52 @@ export default function SurveyComments() {
     const [stats, setStats] = useState({ sent: 0, responses: 0, accepted: 0, rejected: 0 });
     const [doctorsList, setDoctorsList] = useState([]);
 
+    const handleReplyClick = (bookingId, currentResponse) => {
+        setReplyingTo(bookingId);
+        setReplyText(currentResponse || '');
+    };
+
+    const handleCancelReply = () => {
+        setReplyingTo(null);
+        setReplyText('');
+    };
+
+    const handleSendReply = async (bookingId) => {
+        if (!replyText.trim()) {
+            toast.warn(t('reply_placeholder'));
+            return;
+        }
+
+        setSendingReply(true);
+        try {
+            const res = await api.post('/api/booking-survey/reply', {
+                bookingId,
+                text: replyText
+            });
+
+            if (res.data.success) {
+                toast.success(t('reply_success'));
+                setReplyingTo(null);
+                setReplyText('');
+
+                // Update local state to show response immediately
+                setComments(prev => prev.map(c => {
+                    if (c.bookingId === bookingId) {
+                        return { ...c, response: replyText };
+                    }
+                    return c;
+                }));
+            } else {
+                toast.error(res.data.message || t('reply_error'));
+            }
+        } catch (err) {
+            console.error(err);
+            toast.error(t('reply_error'));
+        } finally {
+            setSendingReply(false);
+        }
+    };
+
     const fetchData = useCallback(async (silent = false) => {
         try {
             if (silent) setRefreshing(true);
