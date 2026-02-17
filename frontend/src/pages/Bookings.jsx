@@ -4496,7 +4496,6 @@ export default function Bookings() {
                                     value={filters.dateFrom}
                                     onChange={handleFilterChange}
                                     InputLabelProps={{ shrink: true }}
-                                    disabled={!isRealSuperAdmin}
                                     inputProps={!isRealSuperAdmin ? {
                                         min: (() => {
                                             const d = new Date();
