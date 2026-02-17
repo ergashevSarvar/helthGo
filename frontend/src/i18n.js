@@ -106,6 +106,11 @@ const resources = {
             // New Role-based Menu Items
             "doctors": "Шифокорлар",
             "doctor_schedules": "Иш вақтлари",
+            "doctor_schedule_btn": "Шифокор жадвали",
+            "doctor_schedule_board_title": "Шифокор иш жадвали",
+            "search_doctor_placeholder": "Шифокор қидириш...",
+            "experience_years_short": "{{years}} йил",
+            "experience_na": "Тажриба: Йўқ",
             "doctor": "Шифокор",
             "doctor_type_label": "Шифокор тури",
             "select_doctor": "Шифокорни танланг",
@@ -159,7 +164,7 @@ const resources = {
             "middlename_label": "Отасининг исми",
             "email_label": "Email",
             "phone_label": "Телефон",
-            "gender_label": "Жинс",
+            "gender_label": "Жинси",
             "passport_label": "Паспорт рақами",
             "pinfl_label": "PINFL",
             "password_label": "Парол",
@@ -453,6 +458,8 @@ const resources = {
             "tg_booking_server_error": "Server xatosi!",
             "tg_booking_months": ["Январ", "Феврал", "Март", "Апрел", "Май", "Июн", "Июл", "Август", "Сентябр", "Октябр", "Ноябр", "Декабр"],
             "tg_booking_days": ["Як", "Ду", "Се", "Чо", "Пай", "Жу", "Ша"],
+            "months": ["Январ", "Феврал", "Март", "Апрел", "Май", "Июн", "Июл", "Август", "Сентябр", "Октябр", "Ноябр", "Декабр"],
+            "days": ["Якшанба", "Душанба", "Сешанба", "Чоршанба", "Пайшанба", "жума", "Шанба"],
 
             // Actions
             "logout": "Чиқиш",
@@ -596,6 +603,16 @@ const resources = {
             "wh_start_time": "Бошланиш вақти",
             "wh_end_time": "Тугаш вақти",
             "wh_confirm_delete_wh": "Иш вақтларини ўчиришни тасдиқлайсизми?",
+            
+            // Survey Reply
+            "reply": "Жавоб бериш",
+            "reply_placeholder": "Жавобингизни ёзинг...",
+            "reply_success": "Жавоб муваффақиятли юборилди",
+            "reply_error": "Жавоб юборишда хатолик",
+            "send_reply": "Юбориш",
+            "cancel_reply": "Бекор қилиш",
+            "admin_response": "Маъмурият жавоби",
+
             "wh_no_rows": "Ҳозирча иш вақтлари рўйхати бўш",
             "wh_footer_total_rows": "Жами қаторлар:",
             "wh_footer_rows_selected": "{{count}} та танланган",
@@ -766,7 +783,7 @@ const resources = {
             "phone_helper_existing": "Телефон рақами автоматик тўлдирилди",
             "phone_helper_new": "Янги бемор учун телефон рақами (логин сифатида ишлатилади)",
             "phone_validation_error": "Телефон рақами +998XXXXXXXXX форматида бўлиши керак (12 та рақам)",
-            "gender_label": "Бемор жинси *",
+            "patient_gender_label": "Бемор жинси *",
             "gender_male": "Эркак",
             "gender_female": "Аёл",
             "birth_date_label": "Туғилган куни *",
@@ -1277,6 +1294,11 @@ const resources = {
             // New Role-based Menu Items
             "doctors": "Врачи",
             "doctor_schedules": "Расписание врачей",
+            "doctor_schedule_btn": "График врача",
+            "doctor_schedule_board_title": "Расписание врачей",
+            "search_doctor_placeholder": "Поиск врача...",
+            "experience_years_short": "{{years}} лет",
+            "experience_na": "Опыт: Нет",
             "doctor": "Врач",
             "doctor_type_label": "Тип врача",
             "select_doctor": "Выберите врача",
@@ -1733,6 +1755,8 @@ const resources = {
             "tg_booking_server_error": "Ошибка сервера!",
             "tg_booking_months": ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"],
             "tg_booking_days": ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
+            "months": ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"],
+            "days": ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"],
             "sum": "сум",
             "ta": "шт",
             "description": "Описание",
@@ -1783,6 +1807,16 @@ const resources = {
             "wh_start_time": "Время начала",
             "wh_end_time": "Время окончания",
             "wh_confirm_delete_wh": "Вы уверены, что хотите удалить рабочие часы?",
+
+            // Survey Reply
+            "reply": "Ответить",
+            "reply_placeholder": "Напишите ваш ответ...",
+            "reply_success": "Ответ успешно отправлен",
+            "reply_error": "Ошибка при отправке ответа",
+            "send_reply": "Отправить",
+            "cancel_reply": "Отмена",
+            "admin_response": "Ответ администрации",
+
             "wh_no_rows": "Список рабочих часов пуст",
             "wh_footer_total_rows": "Всего строк:",
             "wh_footer_rows_selected": "Выбрано строк: {{count}}",

@@ -13,8 +13,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = "BOOKING", indexes = { @Index(columnList = "id", unique = true) },
-    uniqueConstraints = @UniqueConstraint(columnNames = { "DOCTOR_ID", "ORDER_DATE", "ORDER_NUMBER" }))
+@Table(name = "BOOKING", indexes = {
+        @Index(columnList = "id", unique = true) }, uniqueConstraints = @UniqueConstraint(columnNames = { "DOCTOR_ID",
+                "ORDER_DATE", "ORDER_NUMBER" }))
 @NoArgsConstructor
 @AllArgsConstructor
 public class Booking extends AbstractAuditingEntity {
@@ -137,7 +138,10 @@ public class Booking extends AbstractAuditingEntity {
     @Column(name = "order_number")
     private Integer orderNumber;
 
-    /** Kun (sana) — tartib raqam bir kunda bir doctorga takrorlanmasligi uchun (DB unique: doctor_id + order_date + order_number). */
+    /**
+     * Kun (sana) — tartib raqam bir kunda bir doctorga takrorlanmasligi uchun (DB
+     * unique: doctor_id + order_date + order_number).
+     */
     @Column(name = "ORDER_DATE", columnDefinition = "DATE")
     private LocalDate orderDate;
 
@@ -155,6 +159,12 @@ public class Booking extends AbstractAuditingEntity {
 
     @Transient
     private String patientGender;
+
+    @Transient
+    private String serviceNameUz;
+
+    @Transient
+    private String serviceNameRu;
 
     @Column(name = "deleted_user", length = 50)
     private String deletedUser;
@@ -431,6 +441,22 @@ public class Booking extends AbstractAuditingEntity {
         this.patientGender = patientGender;
     }
 
+    public String getServiceNameUz() {
+        return serviceNameUz;
+    }
+
+    public void setServiceNameUz(String serviceNameUz) {
+        this.serviceNameUz = serviceNameUz;
+    }
+
+    public String getServiceNameRu() {
+        return serviceNameRu;
+    }
+
+    public void setServiceNameRu(String serviceNameRu) {
+        this.serviceNameRu = serviceNameRu;
+    }
+
     public Integer getAlarm1() {
         return alarm1 != null ? alarm1 : 0;
     }
@@ -468,7 +494,8 @@ public class Booking extends AbstractAuditingEntity {
     }
 
     public void setOrderNumber(Integer orderNumber) {
-        System.out.println("[Booking] setOrderNumber: id=" + id + ", doctorId=" + doctorId + ", orderNumber=" + orderNumber + ", orderDate=" + orderDate);
+        System.out.println("[Booking] setOrderNumber: id=" + id + ", doctorId=" + doctorId + ", orderNumber="
+                + orderNumber + ", orderDate=" + orderDate);
         this.orderNumber = orderNumber;
     }
 
@@ -477,7 +504,8 @@ public class Booking extends AbstractAuditingEntity {
     }
 
     public void setOrderDate(LocalDate orderDate) {
-        System.out.println("[Booking] setOrderDate: id=" + id + ", doctorId=" + doctorId + ", orderNumber=" + orderNumber + ", orderDate=" + orderDate);
+        System.out.println("[Booking] setOrderDate: id=" + id + ", doctorId=" + doctorId + ", orderNumber="
+                + orderNumber + ", orderDate=" + orderDate);
         this.orderDate = orderDate;
     }
 

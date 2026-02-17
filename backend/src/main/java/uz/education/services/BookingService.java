@@ -466,25 +466,64 @@ public class BookingService {
 
     public List<Booking> getBookingsByDoctorId(String doctorId, LocalDate dateFrom, LocalDate dateTo,
             Boolean isDeleted) {
+        List<Booking> bookings;
         if (Boolean.TRUE.equals(isDeleted)) {
             // Since we don't have findAllDeletedByDoctorId, we filter in memory or add a
             // repo method
             // For now, let's add filtering here to be safe and quick
-            return bookingRepository.findAllDeleted().stream()
+            bookings = bookingRepository.findAllDeleted().stream()
                     .filter(b -> doctorId.equals(b.getDoctorId()))
                     .collect(Collectors.toList());
-        }
-
-        if (dateFrom != null && dateTo != null) {
+        } else if (dateFrom != null && dateTo != null) {
             // Filter by startTime (03:00 to next day 03:00)
             LocalDateTime startBoundary = dateFrom.atTime(3, 0);
             LocalDateTime endBoundaryExclusive = dateTo.plusDays(1).atTime(3, 0);
 
-            return bookingRepository.findByDoctorIdAndStartTimeBetweenOrderByStartTimeDesc(doctorId, startBoundary,
+            bookings = bookingRepository.findByDoctorIdAndStartTimeBetweenOrderByStartTimeDesc(doctorId, startBoundary,
                     endBoundaryExclusive);
+        } else {
+            bookings = bookingRepository.findByDoctorIdOrderByStartTimeDesc(doctorId);
         }
 
-        return bookingRepository.findByDoctorIdOrderByStartTimeDesc(doctorId);
+        // Collect LowCategory IDs
+        Set<Long> lowCategoryIds = bookings.stream()
+                .map(Booking::getLowCategoryId)
+                .filter(id -> id != null)
+                .collect(Collectors.toSet());
+
+        // Fetch LowCategories
+        Map<Long, LowCategory> lowCategoryMap = new HashMap<>();
+        if (!lowCategoryIds.isEmpty()) {
+            List<LowCategory> categories = lowCategoryRepository.findAllById(lowCategoryIds);
+            for (LowCategory cat : categories) {
+                lowCategoryMap.put(cat.getId(), cat);
+            }
+        }
+
+        // Populate transient fields for patient and service
+        for (Booking booking : bookings) {
+            if (booking.getPatient() != null) {
+                User patient = booking.getPatient();
+                String fullName = patient.getLastname() + " " + patient.getFirstname() + " " + patient.getMiddlename();
+                booking.setPatientName(fullName.trim());
+                booking.setPatientPhone(patient.getPhone());
+                if (patient.getBirthDate() != null) {
+                    booking.setPatientBirthDate(patient.getBirthDate().toString());
+                }
+                booking.setPatientGender(patient.getGender());
+            }
+
+            // Populate service info
+            if (booking.getLowCategoryId() != null) {
+                LowCategory cat = lowCategoryMap.get(booking.getLowCategoryId());
+                if (cat != null) {
+                    booking.setServiceNameUz(cat.getNameUz());
+                    booking.setServiceNameRu(cat.getNameRu());
+                }
+            }
+        }
+
+        return bookings;
     }
 
     public List<Booking> getBookingsByPatientId(String patientId) {

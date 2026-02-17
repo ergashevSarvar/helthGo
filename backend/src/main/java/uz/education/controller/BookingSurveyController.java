@@ -22,6 +22,21 @@ public class BookingSurveyController {
     @Autowired
     private BookingSurveyService bookingSurveyService;
 
+    @org.springframework.web.bind.annotation.PostMapping("/reply")
+    public ResponseEntity<ApiResponse<String>> replyToSurvey(
+            @org.springframework.web.bind.annotation.RequestBody java.util.Map<String, String> payload) {
+        try {
+            String bookingId = payload.get("bookingId");
+            String text = payload.get("text");
+
+            bookingSurveyService.sendReplyToPatient(bookingId, text);
+
+            return ResponseEntity.ok(ApiResponse.success("Javob muvaffaqiyatli yuborildi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(1, "Xatolik: " + e.getMessage()));
+        }
+    }
+
     @GetMapping("/getAcceptedComments")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getAcceptedComments(
             @org.springframework.web.bind.annotation.RequestParam(required = false) Long start,

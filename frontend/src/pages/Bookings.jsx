@@ -64,10 +64,12 @@ import {
     Visibility as VisibilityIcon,
     RestoreFromTrash as RestoreFromTrashIcon,
     DeleteOutline as DeleteOutlineIcon,
-    Dns as DnsIcon, // Use Dns or List icon for standard view if needed, or just outlined/filled logic
-    History as HistoryIcon
+    Dns as DnsIcon,
+    History as HistoryIcon,
+    CalendarMonth as CalendarMonthIcon
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
+import DoctorScheduleBoard from '../components/DoctorScheduleBoard';
 import { useTranslation } from 'react-i18next';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
@@ -469,6 +471,7 @@ const PaymentStatusChip = ({ params, t, getPaymentStatusText, getPaymentStatusCo
 };
 
 export default function Bookings() {
+    const [scheduleBoardOpen, setScheduleBoardOpen] = useState(false);
     const [activeItem, setActiveItem] = useState('bookings');
     const [loading, setLoading] = useState(true);
     const [tableLoading, setTableLoading] = useState(false);
@@ -4545,7 +4548,7 @@ export default function Bookings() {
                             </Grid>
 
                             {/* Booking Type (Bron turi) */}
-                            <Grid item xs={6} sm={4} md={1.5}>
+                            <Grid item xs={6} sm={4} md={1.25}>
                                 <FormControl fullWidth size="small">
                                     <InputLabel>{t('booking_type_label')}</InputLabel>
                                     <Select
@@ -4596,7 +4599,7 @@ export default function Bookings() {
                             </Grid>
 
                             {/* Status */}
-                            <Grid item xs={6} sm={4} md={1.5}>
+                            <Grid item xs={6} sm={4} md={1.25}>
                                 <FormControl fullWidth size="small">
                                     <InputLabel>{t('booking_filter_status')}</InputLabel>
                                     <Select
@@ -4622,7 +4625,7 @@ export default function Bookings() {
                             </Grid>
 
                             {/* Payment Status */}
-                            <Grid item xs={6} sm={4} md={1.5}>
+                            <Grid item xs={6} sm={4} md={1.25}>
                                 <FormControl fullWidth size="small">
                                     <InputLabel>{t('booking_filter_payment')}</InputLabel>
                                     <Select
@@ -4646,7 +4649,7 @@ export default function Bookings() {
                             </Grid>
 
                             {/* Payment Type */}
-                            <Grid item xs={6} sm={4} md={1.5}>
+                            <Grid item xs={6} sm={4} md={1.25}>
                                 <FormControl fullWidth size="small">
                                     <InputLabel>{t('booking_payment_method')}</InputLabel>
                                     <Select
@@ -4695,27 +4698,51 @@ export default function Bookings() {
                                 </IconButton>
                             </Grid>
 
-                            {/* Excel Export Button */}
-                            <Grid item xs={6} sm={4} md={1} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                <IconButton
-                                    onClick={handleExportExcel}
-                                    sx={{
-                                        backgroundColor: '#10b981', // Emerald green for Excel
-                                        color: '#fff',
-                                        width: 40,
-                                        height: 40,
-                                        borderRadius: '12px',
-                                        '&:hover': {
-                                            backgroundColor: '#059669',
-                                            transform: 'scale(1.05)',
-                                        },
-                                        transition: 'all 0.2s',
-                                        boxShadow: `0 4px 10px rgba(16, 185, 129, 0.4)`
-                                    }}
-                                    title="Export Excel"
-                                >
-                                    <FileDownloadRoundedIcon />
-                                </IconButton>
+                            {/* Action Buttons: Schedule & Export */}
+                            <Grid item xs={6} sm={4} md={1.5} sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, ml: 'auto' }}>
+                                <Tooltip title={t('doctor_schedule_btn')}>
+                                    <IconButton
+                                        onClick={() => setScheduleBoardOpen(true)}
+                                        sx={{
+                                            bgcolor: theme.colors.primary,
+                                            color: '#fff',
+                                            borderRadius: '12px',
+                                            padding: '8px',
+                                            transition: 'all 0.2s',
+                                            border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : '#BBDEFB'}`,
+                                            width: 40,
+                                            height: 40,
+                                            '&:hover': {
+                                                bgcolor: theme.colors.primaryDark,
+                                                transform: 'translateY(-2px)',
+                                                boxShadow: `0 4px 8px ${hexToRgba(theme.colors.primary, 0.4)}`
+                                            }
+                                        }}
+                                    >
+                                        <CalendarMonthIcon />
+                                    </IconButton>
+                                </Tooltip>
+
+                                <Tooltip title="Export Excel">
+                                    <IconButton
+                                        onClick={handleExportExcel}
+                                        sx={{
+                                            backgroundColor: '#10b981', // Emerald green for Excel
+                                            color: '#fff',
+                                            width: 40,
+                                            height: 40,
+                                            borderRadius: '12px',
+                                            '&:hover': {
+                                                backgroundColor: '#059669',
+                                                transform: 'scale(1.05)',
+                                            },
+                                            transition: 'all 0.2s',
+                                            boxShadow: `0 4px 10px rgba(16, 185, 129, 0.4)`
+                                        }}
+                                    >
+                                        <FileDownloadRoundedIcon />
+                                    </IconButton>
+                                </Tooltip>
                             </Grid>
                         </Grid>
                     </Paper>
@@ -5345,13 +5372,13 @@ export default function Bookings() {
                                                         },
                                                     }}
                                                 >
-                                                    <InputLabel>{t('gender_label')}</InputLabel>
+                                                    <InputLabel>{t('patient_gender_label')}</InputLabel>
                                                     <Select
                                                         name="patientGender"
                                                         value={formData.patientGender}
                                                         onChange={handleInputChange}
                                                         disabled={dialogMode === 'view'}
-                                                        label={t('gender_label')}
+                                                        label={t('patient_gender_label')}
                                                         sx={{
                                                             '& .MuiSelect-select': {
                                                                 textAlign: 'center',
@@ -7512,6 +7539,12 @@ export default function Bookings() {
                 bookingId={historyBookingId}
                 patientName={historyPatientName}
                 doctors={doctors}
+            />
+            <DoctorScheduleBoard
+                open={scheduleBoardOpen}
+                onClose={() => setScheduleBoardOpen(false)}
+                doctors={doctors}
+                loading={loading}
             />
         </>
     );

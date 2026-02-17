@@ -16,7 +16,7 @@ import org.hibernate.annotations.UuidGenerator;
         @Index(columnList = "patient_id"),
         @Index(columnList = "book_id")
 }, uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"book_id"})
+        @UniqueConstraint(columnNames = { "book_id" })
 })
 @NoArgsConstructor
 @AllArgsConstructor
@@ -38,6 +38,9 @@ public class BookingSurvey extends AbstractAuditingEntity {
 
     @Column(name = "description", columnDefinition = "TEXT")
     private String description = "";
+
+    @Column(name = "response", columnDefinition = "TEXT")
+    private String response;
 
     public String getId() {
         return id;
@@ -77,5 +80,13 @@ public class BookingSurvey extends AbstractAuditingEntity {
 
     public void setDescription(String description) {
         this.description = description != null ? description : "";
+    }
+
+    public String getResponse() {
+        return response;
+    }
+
+    public void setResponse(String response) {
+        this.response = response;
     }
 }

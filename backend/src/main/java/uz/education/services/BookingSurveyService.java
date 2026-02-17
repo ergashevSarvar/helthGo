@@ -21,6 +21,45 @@ public class BookingSurveyService {
     @Autowired
     private uz.education.repository.BookingRepository bookingRepository;
 
+    @Autowired
+    private uz.education.repository.UserRepository userRepository;
+
+    @Autowired
+    private TelegramBotService telegramBotService;
+
+    public void sendReplyToPatient(String bookingId, String replyText) throws Exception {
+        if (bookingId == null || replyText == null || replyText.trim().isEmpty()) {
+            throw new Exception("Ma'lumotlar to'liq emas");
+        }
+
+        uz.education.entity.Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new Exception("Booking topilmadi"));
+
+        uz.education.entity.User patient = userRepository.findById(booking.getPatientId())
+                .orElseThrow(() -> new Exception("Bemor topilmadi"));
+
+        if (patient.getTelegramId() == null || patient.getTelegramId().isEmpty()) {
+            throw new Exception("Bemorning Telegram IDsi yo'q");
+        }
+
+        uz.education.entity.BookingSurvey survey = bookingSurveyRepository.findByBookId(bookingId)
+                .orElse(null);
+        String patientComment = (survey != null && survey.getDescription() != null) ? survey.getDescription()
+                : "(Izoh yo'q)";
+
+        String message = "📝 <b>Sizning izohingiz:</b>\n" +
+                "<i>\"" + patientComment + "\"</i>\n\n" +
+                "👨‍⚕️ <b>Ma'muriyat javobi:</b>\n" +
+                replyText;
+
+        if (survey != null) {
+            survey.setResponse(replyText);
+            bookingSurveyRepository.save(survey);
+        }
+
+        telegramBotService.sendReminderMessage(patient.getTelegramId(), message);
+    }
+
     public Map<String, Object> getSurveyPageData(Date startDate, Date endDate, String doctorId) {
         Map<String, Object> result = new HashMap<>();
 
@@ -37,6 +76,7 @@ public class BookingSurveyService {
             item.put("doctorFio", row[5] == null ? "" : row[5].toString().trim());
             item.put("patientFio", row[6] == null ? "" : row[6].toString().trim());
             item.put("surveyTime", toLocalDateTime(row[7]));
+            item.put("response", row[8] == null ? "" : row[8].toString());
             comments.add(item);
         }
         result.put("comments", comments);

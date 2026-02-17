@@ -14,6 +14,8 @@ import {
     Stack,
     TextField,
     Typography,
+    Button,
+    Divider,
     useTheme as useMuiTheme,
 } from '@mui/material';
 import {
@@ -26,13 +28,16 @@ import {
     Send as SendIcon,
     Message as MessageIcon,
     DateRange as DateRangeIcon,
-    Person as PersonIcon
+    Person as PersonIcon,
+    Reply as ReplyIcon,
+    Close as CloseIcon
 } from '@mui/icons-material';
 import ModernLayout from '../components/ModernLayout';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/axios';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 
 const formatDateTime = (value) => {
     if (!value) return '-';
@@ -122,7 +127,10 @@ export default function SurveyComments() {
     const [selectedDoctor, setSelectedDoctor] = useState(null); // { id, fio }
     const [search, setSearch] = useState('');
 
-    // ... (lines 122-452)
+    // Reply state
+    const [replyingTo, setReplyingTo] = useState(null);
+    const [replyText, setReplyText] = useState('');
+    const [sendingReply, setSendingReply] = useState(false);
 
     // Data
     const [comments, setComments] = useState([]);
@@ -425,13 +433,30 @@ export default function SurveyComments() {
                                                     p: 1.5,
                                                     borderRadius: '12px',
                                                     background: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(241,245,249,0.8)',
-                                                    borderLeft: `4px solid ${theme.colors.primary}`
+                                                    borderLeft: `4px solid ${theme.colors.primary}`,
+                                                    position: 'relative'
                                                 }}
                                             >
-                                                <Typography variant="body2" sx={{ fontStyle: 'italic', lineHeight: 1.6 }}>
+                                                <IconButton
+                                                    size="small"
+                                                    onClick={() => handleReplyClick(row.bookingId, row.response)}
+                                                    sx={{
+                                                        position: 'absolute',
+                                                        top: 4,
+                                                        right: 4,
+                                                        opacity: 0.6,
+                                                        '&:hover': { opacity: 1, background: 'rgba(0,0,0,0.05)' }
+                                                    }}
+                                                    title={t('reply')}
+                                                >
+                                                    <ReplyIcon fontSize="small" />
+                                                </IconButton>
+
+                                                <Typography variant="body2" sx={{ fontStyle: 'italic', lineHeight: 1.6, pr: 4 }}>
                                                     "{row?.description || '-'}"
                                                 </Typography>
                                             </Box>
+
                                             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
                                                 <Chip
                                                     label={`ID: ${row?.bookingId}`}
@@ -443,6 +468,60 @@ export default function SurveyComments() {
                                                     {formatDateTime(row?.surveyTime)}
                                                 </Typography>
                                             </Stack>
+
+                                            {row.response && (
+                                                <Box
+                                                    sx={{
+                                                        mt: 2,
+                                                        p: 2,
+                                                        borderRadius: '12px',
+                                                        background: isDark ? 'rgba(76, 175, 80, 0.1)' : '#f0fdf4',
+                                                        border: `1px solid ${isDark ? 'rgba(76, 175, 80, 0.3)' : '#bbf7d0'}`,
+                                                    }}
+                                                >
+                                                    <Typography variant="caption" color="success.main" fontWeight={600} sx={{ display: 'block', mb: 0.5 }}>
+                                                        {t('admin_response')}:
+                                                    </Typography>
+                                                    <Typography variant="body2" sx={{ lineHeight: 1.6 }}>
+                                                        {row.response}
+                                                    </Typography>
+                                                </Box>
+                                            )}
+
+                                            {replyingTo === row.bookingId && (
+                                                <Box sx={{ mt: 2, p: 2, background: isDark ? 'rgba(0,0,0,0.2)' : '#f8fafc', borderRadius: '12px', border: '1px dashed rgba(148,163,184,0.4)' }}>
+                                                    <TextField
+                                                        fullWidth
+                                                        multiline
+                                                        rows={3}
+                                                        placeholder={t('reply_placeholder')}
+                                                        value={replyText}
+                                                        onChange={(e) => setReplyText(e.target.value)}
+                                                        sx={{ mb: 2 }}
+                                                        disabled={sendingReply}
+                                                        defaultValue={row.response || ''}
+                                                    />
+                                                    <Stack direction="row" spacing={1} justifyContent="flex-end">
+                                                        <Button
+                                                            size="small"
+                                                            onClick={handleCancelReply}
+                                                            disabled={sendingReply}
+                                                            color="inherit"
+                                                        >
+                                                            {t('cancel_reply')}
+                                                        </Button>
+                                                        <Button
+                                                            variant="contained"
+                                                            size="small"
+                                                            onClick={() => handleSendReply(row.bookingId)}
+                                                            disabled={sendingReply}
+                                                            startIcon={sendingReply ? <CircularProgress size={16} color="inherit" /> : <SendIcon />}
+                                                        >
+                                                            {t('send_reply')}
+                                                        </Button>
+                                                    </Stack>
+                                                </Box>
+                                            )}
                                         </Grid>
                                     </Grid>
                                 </Paper>
