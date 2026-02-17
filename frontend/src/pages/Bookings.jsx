@@ -841,10 +841,6 @@ export default function Bookings() {
         if (savedFilters) {
             try {
                 const parsed = JSON.parse(savedFilters);
-                // If not superadmin, force dates to today
-                if (!isSuper) {
-                    return { ...defaultFilters, ...parsed, dateFrom: today, dateTo: today };
-                }
                 // Force dateTo to current local date on refresh for everyone else (optional, kept from previous logic)
                 return { ...defaultFilters, ...parsed, dateTo: today };
             } catch (e) {
@@ -4501,6 +4497,13 @@ export default function Bookings() {
                                     onChange={handleFilterChange}
                                     InputLabelProps={{ shrink: true }}
                                     disabled={!isRealSuperAdmin}
+                                    inputProps={!isRealSuperAdmin ? {
+                                        min: (() => {
+                                            const d = new Date();
+                                            d.setDate(d.getDate() - 5);
+                                            return safeDateToISOString(d, 'date');
+                                        })()
+                                    } : {}}
                                     sx={{
                                         '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
                                         '& .MuiOutlinedInput-root': {
@@ -4523,7 +4526,13 @@ export default function Bookings() {
                                     value={filters.dateTo}
                                     onChange={handleFilterChange}
                                     InputLabelProps={{ shrink: true }}
-                                    disabled={!isRealSuperAdmin}
+                                    inputProps={!isRealSuperAdmin ? {
+                                        min: (() => {
+                                            const d = new Date();
+                                            d.setDate(d.getDate() - 5);
+                                            return safeDateToISOString(d, 'date');
+                                        })()
+                                    } : {}}
                                     sx={{
                                         '& .MuiInputBase-input': { py: 1, fontSize: '0.875rem' },
                                         '& .MuiOutlinedInput-root': {
