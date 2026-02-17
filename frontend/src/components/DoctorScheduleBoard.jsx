@@ -21,7 +21,11 @@ import {
     Event as EventIcon,
     WorkOutline as WorkIcon,
     LocalHospital as HospitalIcon,
-    AccessTime as AccessTimeIcon
+    AccessTime as AccessTimeIcon,
+    Telegram as TelegramIcon,
+    DesktopWindows as DesktopIcon,
+    ExpandMore as ExpandMoreIcon,
+    ExpandLess as ExpandLessIcon
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
@@ -46,7 +50,18 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
     const muiTheme = useTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const [searchTerm, setSearchTerm] = useState('');
-    const [bookingCounts, setBookingCounts] = useState({});
+    const toggleBookingExpansion = (e, bookingId) => {
+        e.stopPropagation();
+        setExpandedBookings(prev => {
+            const next = new Set(prev);
+            if (next.has(bookingId)) {
+                next.delete(bookingId);
+            } else {
+                next.add(bookingId);
+            }
+            return next;
+        });
+    };
 
     const fetchBookingCounts = async () => {
         try {
@@ -88,9 +103,9 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
             const response = await api.post('/api/doctor/all', {});
             if (response.data.resultCode === 0) {
                 const docs = response.data.data;
-                // Filter only doctors and nurses
+                // Filter only doctors (exclude nurses as requested)
                 const filteredDocs = docs.filter(doc =>
-                    doc.userType === 'doctor' || doc.userType === 'nurse'
+                    doc.userType === 'doctor'
                 );
                 setDoctors(filteredDocs);
 
@@ -427,36 +442,83 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
                                                 <CircularProgress size={24} />
                                             </Box>
                                         ) : (
-                                            dayBookings.map(booking => (
-                                                <Paper
-                                                    key={booking.id}
-                                                    elevation={0}
-                                                    sx={{
-                                                        p: 1.5,
-                                                        borderRadius: '12px',
-                                                        bgcolor: getRandomPastelColor(booking.id),
-                                                        cursor: 'pointer',
-                                                        transition: 'transform 0.2s',
-                                                        '&:hover': {
-                                                            transform: 'scale(1.02)',
-                                                            filter: 'brightness(0.95)'
-                                                        }
-                                                    }}
-                                                >
-                                                    <Typography variant="subtitle2" fontWeight="bold" sx={{ color: '#000', lineHeight: 1.2 }}>
-                                                        {booking.patientName || booking.patient?.firstname || t('patient')}
-                                                    </Typography>
-                                                    <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: '0.7rem', mb: 0.5 }}>
-                                                        {i18n.language === 'ru' ? (booking.serviceNameRu || t('service')) : (booking.serviceNameUz || t('service'))}
-                                                    </Typography>
-                                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                                                        <AccessTimeIcon sx={{ fontSize: 14, color: '#444' }} />
-                                                        <Typography variant="caption" sx={{ color: '#444', fontWeight: 600 }}>
-                                                            {new Date(booking.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                                        </Typography>
-                                                    </Box>
-                                                </Paper>
-                                            ))
+                                            dayBookings.map(booking => {
+                                                const isPast = new Date(booking.startTime) < new Date();
+                                                const isExpanded = expandedBookings.has(booking.id);
+                                                const showCollapsed = isPast && !isExpanded;
+
+                                                return (
+                                                    <Paper
+                                                        key={booking.id}
+                                                        elevation={0}
+                                                        sx={{
+                                                            p: showCollapsed ? 1 : 1.5,
+                                                            borderRadius: '12px',
+                                                            bgcolor: getRandomPastelColor(booking.id),
+                                                            cursor: 'pointer',
+                                                            transition: 'all 0.2s ease',
+                                                            border: '1px solid transparent',
+                                                            '&:hover': {
+                                                                transform: 'scale(1.02)',
+                                                                filter: 'brightness(0.95)',
+                                                                borderColor: 'rgba(0,0,0,0.1)'
+                                                            }
+                                                        }}
+                                                        onClick={() => {
+                                                            if (isPast) {
+                                                                toggleBookingExpansion({ stopPropagation: () => { } }, booking.id);
+                                                            }
+                                                        }}
+                                                    >
+                                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: showCollapsed ? 0 : 0.5 }}>
+                                                            <Typography
+                                                                variant={showCollapsed ? "caption" : "subtitle2"}
+                                                                fontWeight="bold"
+                                                                sx={{ color: '#000', lineHeight: 1.2, flex: 1, pr: 1 }}
+                                                            >
+                                                                {booking.patientName || booking.patient?.firstname || t('patient')}
+                                                            </Typography>
+
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                                                {/* Online/Offline Icon based on bookType */}
+                                                                {booking.bookType === 'TG' ? (
+                                                                    <TelegramIcon sx={{ fontSize: 16, color: '#0088cc' }} titleAccess="Online (Telegram)" />
+                                                                ) : (
+                                                                    <DesktopIcon sx={{ fontSize: 16, color: '#555' }} titleAccess="Offline (PC)" />
+                                                                )}
+
+                                                                {/* Collapse/Expand Icon for past bookings */}
+                                                                {isPast && (
+                                                                    <IconButton
+                                                                        size="small"
+                                                                        onClick={(e) => toggleBookingExpansion(e, booking.id)}
+                                                                        sx={{ p: 0, ml: 0.5 }}
+                                                                    >
+                                                                        {isExpanded ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
+                                                                    </IconButton>
+                                                                )}
+                                                            </Box>
+                                                        </Box>
+
+                                                        {!showCollapsed && (
+                                                            <>
+                                                                <Typography
+                                                                    variant="caption"
+                                                                    sx={{ display: 'block', color: 'text.secondary', fontSize: '0.7rem', mb: 0.5 }}
+                                                                >
+                                                                    {i18n.language === 'ru' ? (booking.serviceNameRu || t('service')) : (booking.serviceNameUz || t('service'))}
+                                                                </Typography>
+                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
+                                                                    <AccessTimeIcon sx={{ fontSize: 14, color: '#444' }} />
+                                                                    <Typography variant="caption" sx={{ color: '#444', fontWeight: 600 }}>
+                                                                        {new Date(booking.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                                    </Typography>
+                                                                </Box>
+                                                            </>
+                                                        )}
+                                                    </Paper>
+                                                );
+                                            })
                                         )}
 
                                         {/* Add Visit Button Placeholder - optional */}
