@@ -110,6 +110,19 @@ const safeDateToISOString = (dateValue, format = 'full') => {
     return `${year}-${month}-${day}T${hour}:${minute}`;
 };
 
+// dd.mm.yyyy hour:minute for patient history modal
+const formatDateDdMmYyyyHhMm = (dateValue) => {
+    if (!dateValue) return '';
+    const date = new Date(dateValue);
+    if (!(date instanceof Date) || isNaN(date)) return '';
+    const dd = String(date.getDate()).padStart(2, '0');
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const yyyy = date.getFullYear();
+    const hh = String(date.getHours()).padStart(2, '0');
+    const min = String(date.getMinutes()).padStart(2, '0');
+    return `${dd}.${mm}.${yyyy} ${hh}:${min}`;
+};
+
 const isInCustomInsTimeRange = (insTime, dateFrom, dateTo) => {
     if (!insTime || !dateFrom || !dateTo) return false;
     const createdAt = new Date(insTime);
@@ -935,6 +948,7 @@ export default function Bookings() {
         fetchBookings(user);
         // fetchDoctors(user); // Replaced by useQuery
         // fetchPatients(); // Replaced by useQuery
+        fetchAllPatients();
         fetchPartners();
         fetchRooms();
         fetchCategories();
@@ -1704,12 +1718,14 @@ export default function Bookings() {
         }
 
         if (!patientId) return '--';
-        // Note: patients array might be empty for doctors
-        // const patient = patients.find((p) => String(p.id) === String(patientId));
-        // if (!patient) return '--';
-        // return [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ') || '--';
-
-        return t('wh_unknown_doctor'); // Fallback if not found in embedded data or list
+        // Fallback: Try to find patient in allPatients list
+        if (allPatients && allPatients.length > 0) {
+            const patient = allPatients.find((p) => String(p.id) === String(patientId));
+            if (patient) {
+                return [patient.lastname, patient.firstname, patient.middlename].filter(Boolean).join(' ') || patient.fullName || '--';
+            }
+        }
+        return '--';
     };
 
     const getDoctorDisplayName = (doctorId, row = null) => {
@@ -2531,7 +2547,13 @@ export default function Bookings() {
         if (row && row.patient) {
             return row.patient.fullName || `${row.patient.firstname || ''} ${row.patient.lastname || ''}`.trim() || 'Noma\'lum';
         }
-        // Fallback: we don't have global patients list anymore, so if not in row, return Noma'lum
+        // Fallback: Try to find patient in allPatients list
+        if (patientId && allPatients && allPatients.length > 0) {
+            const patient = allPatients.find(p => String(p.id) === String(patientId));
+            if (patient) {
+                return patient.fullName || `${patient.firstname || ''} ${patient.lastname || ''}`.trim() || 'Noma\'lum';
+            }
+        }
         return 'Noma\'lum';
     };
 
@@ -6463,7 +6485,7 @@ export default function Bookings() {
                             <DeleteIcon sx={{ fontSize: 28 }} />
                         </Box>
                         <Typography variant="h6" fontWeight="bold">
-                            {i18n.language === 'ru' ? 'Р В Р’В Р РЋРЎСџР В Р’В Р РЋРІР‚СћР В Р’В Р СћРІР‚ВР В Р Р‹Р Р†Р вЂљРЎв„ўР В Р’В Р В РІР‚В Р В Р’В Р вЂ™Р’ВµР В Р Р‹Р В РІР‚С™Р В Р’В Р вЂ™Р’В¶Р В Р’В Р СћРІР‚ВР В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚ВР В Р’В Р вЂ™Р’Вµ Р В Р Р‹Р РЋРІР‚СљР В Р’В Р СћРІР‚ВР В Р’В Р вЂ™Р’В°Р В Р’В Р вЂ™Р’В»Р В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚ВР В Р Р‹Р В Р РЏ' : 'O\'chirishni tasdiqlash'}
+                            {t('booking_delete_confirm_title')}
                         </Typography>
                     </Box>
                 </DialogTitle>
@@ -6475,10 +6497,7 @@ export default function Bookings() {
                     color: 'text.primary',
                 }}>
                     <Typography variant="body1" sx={{ mb: 2, color: 'text.primary' }}>
-                        {i18n.language === 'ru'
-                            ? 'Р В Р’В Р Р†Р вЂљРІвЂћСћР В Р Р‹Р Р†Р вЂљРІвЂћвЂ“ Р В Р Р‹Р РЋРІР‚СљР В Р’В Р В РІР‚В Р В Р’В Р вЂ™Р’ВµР В Р Р‹Р В РІР‚С™Р В Р’В Р вЂ™Р’ВµР В Р’В Р В РІР‚В¦Р В Р Р‹Р Р†Р вЂљРІвЂћвЂ“, Р В Р Р‹Р Р†Р вЂљР Р‹Р В Р Р‹Р Р†Р вЂљРЎв„ўР В Р’В Р РЋРІР‚Сћ Р В Р Р‹Р Р†Р вЂљР’В¦Р В Р’В Р РЋРІР‚СћР В Р Р‹Р Р†Р вЂљРЎв„ўР В Р’В Р РЋРІР‚ВР В Р Р‹Р Р†Р вЂљРЎв„ўР В Р’В Р вЂ™Р’Вµ Р В Р Р‹Р РЋРІР‚СљР В Р’В Р СћРІР‚ВР В Р’В Р вЂ™Р’В°Р В Р’В Р вЂ™Р’В»Р В Р’В Р РЋРІР‚ВР В Р Р‹Р Р†Р вЂљРЎв„ўР В Р Р‹Р В Р вЂ° Р В Р’В Р вЂ™Р’В±Р В Р Р‹Р В РІР‚С™Р В Р’В Р РЋРІР‚СћР В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚ВР В Р Р‹Р В РІР‚С™Р В Р’В Р РЋРІР‚СћР В Р’В Р В РІР‚В Р В Р’В Р вЂ™Р’В°Р В Р’В Р В РІР‚В¦Р В Р’В Р РЋРІР‚ВР В Р’В Р вЂ™Р’Вµ?'
-                            : 'Bronni o\'chirishni xohlaysizmi?'
-                        }
+                        {t('booking_delete_confirm_message')}
                     </Typography>
                     {bookingToDelete && (
                         <Box sx={{
@@ -7447,8 +7466,8 @@ export default function Bookings() {
                                         <TableRow key={`${row.rowNum}-${row.startTime}-${row.serviceNameUz || row.serviceNameRu}`}>
                                             <TableCell>{row.rowNum}</TableCell>
                                             <TableCell>{row.doctorFio || '—'}</TableCell>
-                                            <TableCell>{row.createdAt ? new Date(row.createdAt).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '—'}</TableCell>
-                                            <TableCell>{row.startTime ? new Date(row.startTime).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</TableCell>
+                                            <TableCell>{row.createdAt ? formatDateDdMmYyyyHhMm(row.createdAt) : '—'}</TableCell>
+                                            <TableCell>{row.startTime ? formatDateDdMmYyyyHhMm(row.startTime) : '—'}</TableCell>
                                             <TableCell>{i18n.language === 'ru' ? (row.serviceNameRu || row.serviceNameUz || '—') : (row.serviceNameUz || row.serviceNameRu || '—')}</TableCell>
                                             <TableCell align="right">{(row.servicePrice != null ? row.servicePrice : 0).toLocaleString()}</TableCell>
                                             <TableCell>{row.bookType === 'TG' ? (t('booking_type_online') || 'Online') : (t('booking_type_live') || 'Jonli')}</TableCell>

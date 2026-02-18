@@ -725,8 +725,7 @@ public class BookingService {
             String startTimeStr = b.getStartTime() != null ? b.getStartTime().toString() : "";
             String bookType = b.getBookType() != null ? b.getBookType() : "";
             for (BookingServiceItem item : items) {
-                Integer isDeleted = item.getIsDeleted();
-                if (isDeleted != null && isDeleted.intValue() == 1) continue;
+                if (item.getIsDeleted() == 1) continue;
                 Map<String, Object> row = new HashMap<>();
                 row.put("rowNum", rowNum++);
                 row.put("doctorFio", doctorFio);
