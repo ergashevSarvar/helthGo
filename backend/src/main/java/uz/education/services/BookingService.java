@@ -660,6 +660,91 @@ public class BookingService {
     }
 
     /**
+     * Bemor tarixi: status=1, status_payment=1, start_time &lt; now bo'lgan bronlar va ularning xizmatlari.
+     * Har bir xizmat uchun bitta qator: №, Doctor FIO, yaratilgan vaqt, qabul vaqti, xizmat nomi, narx, book_type.
+     */
+    public Map<String, Object> getPatientHistory(String patientId) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("patientName", "");
+        result.put("rows", new ArrayList<Map<String, Object>>());
+        if (patientId == null || patientId.trim().isEmpty()) {
+            return result;
+        }
+        patientId = patientId.trim();
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        List<Booking> bookings = bookingRepository.findCompletedPaidPastByPatientId(patientId, now);
+        if (bookings.isEmpty()) {
+            return result;
+        }
+        Optional<User> patientOpt = userRepository.findById(patientId);
+        if (patientOpt.isPresent()) {
+            User p = patientOpt.get();
+            String fn = (p.getFirstname() != null ? p.getFirstname().trim() : "");
+            String ln = (p.getLastname() != null ? p.getLastname().trim() : "");
+            String mn = (p.getMiddlename() != null ? p.getMiddlename().trim() : "");
+            result.put("patientName", (ln + " " + fn + " " + mn).trim());
+        }
+        Set<String> doctorIds = new HashSet<>();
+        Set<Long> lowCategoryIds = new HashSet<>();
+        for (Booking b : bookings) {
+            if (b.getDoctorId() != null) doctorIds.add(b.getDoctorId());
+        }
+        List<BookingServiceItem> allItems = new ArrayList<>();
+        for (Booking b : bookings) {
+            List<BookingServiceItem> items = bookingServiceItemRepository.findAllByBookingId(b.getId());
+            for (BookingServiceItem item : items) {
+                if (item.getLowCategoryId() != null) lowCategoryIds.add(item.getLowCategoryId());
+            }
+            allItems.addAll(items);
+        }
+        Map<String, String> doctorFioMap = new HashMap<>();
+        for (String did : doctorIds) {
+            userRepository.findById(did).ifPresent(d -> {
+                String ln = d.getLastname() != null ? d.getLastname().trim() : "";
+                String fn = d.getFirstname() != null ? d.getFirstname().trim() : "";
+                String mn = d.getMiddlename() != null ? d.getMiddlename().trim() : "";
+                doctorFioMap.put(did, (ln + " " + fn + " " + mn).trim());
+            });
+        }
+        Map<Long, LowCategory> lowCatMap = new HashMap<>();
+        if (!lowCategoryIds.isEmpty()) {
+            for (LowCategory lc : lowCategoryRepository.findAllById(lowCategoryIds)) {
+                lowCatMap.put(lc.getId(), lc);
+            }
+        }
+        Map<String, Booking> bookingById = new HashMap<>();
+        for (Booking b : bookings) {
+            bookingById.put(b.getId(), b);
+        }
+        List<Map<String, Object>> rows = new ArrayList<>();
+        int rowNum = 1;
+        for (Booking b : bookings) {
+            List<BookingServiceItem> items = bookingServiceItemRepository.findAllByBookingId(b.getId());
+            String doctorFio = doctorFioMap.getOrDefault(b.getDoctorId(), "");
+            String createdAt = b.getInsTime() != null ? b.getInsTime().toString() : "";
+            String startTimeStr = b.getStartTime() != null ? b.getStartTime().toString() : "";
+            String bookType = b.getBookType() != null ? b.getBookType() : "";
+            for (BookingServiceItem item : items) {
+                Integer isDeleted = item.getIsDeleted();
+                if (isDeleted != null && isDeleted.intValue() == 1) continue;
+                Map<String, Object> row = new HashMap<>();
+                row.put("rowNum", rowNum++);
+                row.put("doctorFio", doctorFio);
+                row.put("createdAt", createdAt);
+                row.put("startTime", startTimeStr);
+                LowCategory lc = item.getLowCategoryId() != null ? lowCatMap.get(item.getLowCategoryId()) : null;
+                row.put("serviceNameUz", lc != null ? (lc.getNameUz() != null ? lc.getNameUz() : "") : "");
+                row.put("serviceNameRu", lc != null ? (lc.getNameRu() != null ? lc.getNameRu() : "") : "");
+                row.put("servicePrice", item.getPrice() != null ? item.getPrice() : 0);
+                row.put("bookType", bookType);
+                rows.add(row);
+            }
+        }
+        result.put("rows", rows);
+        return result;
+    }
+
+    /**
      * Mark booking as used (status = 3) and return enhanced booking data
      * 
      * @param bookingId The booking ID

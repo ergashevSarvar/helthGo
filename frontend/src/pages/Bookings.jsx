@@ -26,6 +26,7 @@ import {
     TableContainer,
     TableHead,
     TableRow,
+    TablePagination,
     CircularProgress,
     Popover,
     Grid,
@@ -66,7 +67,8 @@ import {
     DeleteOutline as DeleteOutlineIcon,
     Dns as DnsIcon,
     History as HistoryIcon,
-    CalendarMonth as CalendarMonthIcon
+    CalendarMonth as CalendarMonthIcon,
+    InfoOutlined as InfoOutlinedIcon
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import DoctorScheduleBoard from '../components/DoctorScheduleBoard';
@@ -501,6 +503,13 @@ export default function Bookings() {
     const [rescheduleDays, setRescheduleDays] = useState([]);
     const [rescheduleTimeSlots, setRescheduleTimeSlots] = useState([]);
     const [rescheduleSlotsLoading, setRescheduleSlotsLoading] = useState(false);
+
+    // Bemor tarixi (offcanvas): yakunlangan/to'langan qabullar, info icon va modal
+    const [patientHistoryData, setPatientHistoryData] = useState({ patientName: '', rows: [] });
+    const [patientHistoryLoading, setPatientHistoryLoading] = useState(false);
+    const [patientHistoryModalOpen, setPatientHistoryModalOpen] = useState(false);
+    const [patientHistoryPage, setPatientHistoryPage] = useState(0);
+    const [patientHistoryRowsPerPage, setPatientHistoryRowsPerPage] = useState(10);
     const [rescheduleSaveLoading, setRescheduleSaveLoading] = useState(false);
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
@@ -1636,6 +1645,39 @@ export default function Bookings() {
         // If we are in 'edit' mode, 'formData' is usually populated from 'selectedBooking'.
 
     }, [formData.patientId]);
+
+    const fetchPatientHistory = useCallback(async (pid) => {
+        if (!pid || !pid.trim()) {
+            setPatientHistoryData({ patientName: '', rows: [] });
+            return;
+        }
+        setPatientHistoryLoading(true);
+        try {
+            const res = await api.get('/api/booking/patientHistory', { params: { patientId: pid.trim() } });
+            if (res.data?.resultCode === 0 && res.data?.data) {
+                const d = res.data.data;
+                setPatientHistoryData({
+                    patientName: d.patientName || '',
+                    rows: Array.isArray(d.rows) ? d.rows : [],
+                });
+            } else {
+                setPatientHistoryData({ patientName: '', rows: [] });
+            }
+        } catch (err) {
+            console.error('Patient history fetch error:', err);
+            setPatientHistoryData({ patientName: '', rows: [] });
+        } finally {
+            setPatientHistoryLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (formData.patientId && formData.patientId.trim()) {
+            fetchPatientHistory(formData.patientId);
+        } else {
+            setPatientHistoryData({ patientName: '', rows: [] });
+        }
+    }, [formData.patientId, fetchPatientHistory]);
 
     const getLowCategoryDisplayName = (lowCat) => {
         if (!lowCat) return '';
@@ -5088,10 +5130,12 @@ export default function Bookings() {
                                         <Grid container spacing={2}>
                                             {/* Row 1: Bemor FISH, Telefon, Bemor jinsi, Tug'ilgan kun */}
                                             <Grid item xs={12} sm={3}>
-                                                <Autocomplete
+                                                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
+                                                    <Autocomplete
                                                     freeSolo
                                                     options={allPatients}
                                                     loading={loadingPatients}
+                                                    sx={{ flex: 1 }}
                                                     getOptionLabel={(option) => {
                                                         if (typeof option === 'string') return option;
                                                         const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
@@ -5265,6 +5309,29 @@ export default function Bookings() {
                                                         );
                                                     }}
                                                 />
+                                                    {formData.patientId && (
+                                                        <Tooltip title={t('patient_history_tooltip') || 'Bemor tarixi'}>
+                                                            <span>
+                                                                <IconButton
+                                                                    size="small"
+                                                                    onClick={() => {
+                                                                        if (patientHistoryData.rows?.length > 0) {
+                                                                            setPatientHistoryPage(0);
+                                                                            setPatientHistoryModalOpen(true);
+                                                                        }
+                                                                    }}
+                                                                    disabled={patientHistoryLoading || !(patientHistoryData.rows?.length > 0)}
+                                                                    sx={{
+                                                                        mt: 1,
+                                                                        color: patientHistoryData.rows?.length > 0 ? (isDark ? 'primary.light' : 'primary.main') : 'grey.500',
+                                                                    }}
+                                                                >
+                                                                    {patientHistoryLoading ? <CircularProgress size={20} /> : <InfoOutlinedIcon />}
+                                                                </IconButton>
+                                                            </span>
+                                                        </Tooltip>
+                                                    )}
+                                                </Box>
                                             </Grid>
                                             <Grid item xs={12} sm={3}>
                                                 <TextField
@@ -7330,6 +7397,119 @@ export default function Bookings() {
                         }}
                     >
                         {t('check_print')}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Bemor tarixi modal (yakunlangan/to'langan qabullar) */}
+            <Dialog
+                open={patientHistoryModalOpen}
+                onClose={() => setPatientHistoryModalOpen(false)}
+                maxWidth="md"
+                fullWidth
+                PaperProps={{
+                    sx: {
+                        borderRadius: '16px',
+                        boxShadow: isDark ? '0px 8px 32px rgba(0, 0, 0, 0.5)' : `0px 8px 32px ${hexToRgba(theme.colors.primary, 0.15)}`,
+                        backgroundColor: isDark ? theme.colors.surface : '#ffffff',
+                        maxWidth: 1050,
+                    }
+                }}
+            >
+                <DialogTitle sx={{
+                    background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
+                    color: 'white',
+                    borderRadius: '16px 16px 0 0',
+                }}>
+                    {patientHistoryData.patientName} – {t('patient_history_services_shown')}
+                </DialogTitle>
+                <DialogContent sx={{ pt: 2, pb: 1 }}>
+                    <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: '12px', mt: 2 }}>
+                        <Table size="small" sx={{ borderCollapse: 'collapse', '& td, & th': { border: '1px solid', borderColor: 'divider' } }}>
+                            <TableHead>
+                                <TableRow>
+                                    <TableCell sx={{ fontWeight: 700 }}>{t('patient_history_col_no')}</TableCell>
+                                    <TableCell sx={{ fontWeight: 700 }}>{t('patient_history_col_doctor')}</TableCell>
+                                    <TableCell sx={{ fontWeight: 700 }}>{t('patient_history_col_created')}</TableCell>
+                                    <TableCell sx={{ fontWeight: 700 }}>{t('patient_history_col_visit_time')}</TableCell>
+                                    <TableCell sx={{ fontWeight: 700 }}>{t('patient_history_col_service')}</TableCell>
+                                    <TableCell sx={{ fontWeight: 700 }} align="right">{t('patient_history_col_price')}</TableCell>
+                                    <TableCell sx={{ fontWeight: 700 }}>{t('patient_history_col_book_type')}</TableCell>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {(() => {
+                                    const allRows = patientHistoryData.rows || [];
+                                    const from = patientHistoryPage * patientHistoryRowsPerPage;
+                                    const to = from + patientHistoryRowsPerPage;
+                                    const paginatedRows = allRows.slice(from, to);
+                                    return paginatedRows.map((row) => (
+                                        <TableRow key={`${row.rowNum}-${row.startTime}-${row.serviceNameUz || row.serviceNameRu}`}>
+                                            <TableCell>{row.rowNum}</TableCell>
+                                            <TableCell>{row.doctorFio || '—'}</TableCell>
+                                            <TableCell>{row.createdAt ? new Date(row.createdAt).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ') : '—'}</TableCell>
+                                            <TableCell>{row.startTime ? new Date(row.startTime).toLocaleString(i18n.language === 'ru' ? 'ru-RU' : 'uz-UZ', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</TableCell>
+                                            <TableCell>{i18n.language === 'ru' ? (row.serviceNameRu || row.serviceNameUz || '—') : (row.serviceNameUz || row.serviceNameRu || '—')}</TableCell>
+                                            <TableCell align="right">{(row.servicePrice != null ? row.servicePrice : 0).toLocaleString()}</TableCell>
+                                            <TableCell>{row.bookType === 'TG' ? (t('booking_type_online') || 'Online') : (t('booking_type_live') || 'Jonli')}</TableCell>
+                                        </TableRow>
+                                    ));
+                                })()}
+                            </TableBody>
+                        </Table>
+                        <TablePagination
+                            component="div"
+                            count={patientHistoryData.rows?.length || 0}
+                            page={patientHistoryPage}
+                            onPageChange={(_, newPage) => setPatientHistoryPage(newPage)}
+                            rowsPerPage={patientHistoryRowsPerPage}
+                            onRowsPerPageChange={(e) => {
+                                setPatientHistoryRowsPerPage(parseInt(e.target.value, 10));
+                                setPatientHistoryPage(0);
+                            }}
+                            rowsPerPageOptions={[5, 10, 25, 50, 100]}
+                            labelRowsPerPage={t('rows_per_page') || 'Rows per page'}
+                            labelDisplayedRows={({ count }) => `${t('total') || 'Итого'}: ${count !== -1 ? count : '…'}`}
+                            sx={{
+                                borderTop: '1px solid',
+                                borderColor: 'divider',
+                                backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'grey.100',
+                                borderRadius: '0 0 12px 12px',
+                                minHeight: 48,
+                                '& .MuiTablePagination-toolbar': {
+                                    minHeight: 48,
+                                    paddingLeft: 2,
+                                    paddingRight: 2,
+                                },
+                                '& .MuiTablePagination-selectLabel': {
+                                    color: 'text.secondary',
+                                    fontWeight: 500,
+                                },
+                                '& .MuiTablePagination-displayedRows': {
+                                    color: 'text.secondary',
+                                    fontWeight: 500,
+                                },
+                                '& .MuiTablePagination-select': {
+                                    borderRadius: '8px',
+                                    backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'grey.200',
+                                    paddingTop: 0.75,
+                                    paddingBottom: 0.75,
+                                },
+                                '& .MuiIconButton-root': {
+                                    borderRadius: '8px',
+                                    '&.Mui-selected': {
+                                        backgroundColor: theme.colors.primary,
+                                        color: 'white',
+                                        '&:hover': { backgroundColor: theme.colors.primaryDark },
+                                    },
+                                },
+                            }}
+                        />
+                    </TableContainer>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setPatientHistoryModalOpen(false)} variant="outlined">
+                        {t('close')}
                     </Button>
                 </DialogActions>
             </Dialog>

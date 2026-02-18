@@ -417,6 +417,19 @@ public class BookingController {
         }
     }
 
+    @GetMapping("/patientHistory")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getPatientHistory(@RequestParam String patientId) {
+        try {
+            if (patientId == null || patientId.trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(80, "Bemor ID kiritilishi shart"));
+            }
+            Map<String, Object> data = bookingService.getPatientHistory(patientId.trim());
+            return ResponseEntity.ok(ApiResponse.success(data, "Bemor tarixi olindi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(81, "Bemor tarixini olishda xatolik: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/markAsUsed")
     public ResponseEntity<ApiResponse<Map<String, Object>>> markAsUsed(@RequestBody BookingRequest request) {
         try {

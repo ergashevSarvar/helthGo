@@ -285,4 +285,8 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
        @Query("SELECT b.doctorId, COUNT(b) FROM Booking b WHERE b.startTime > :now AND b.isDeleted = 0 GROUP BY b.doctorId")
        List<Object[]> countFutureBookingsGroupedByDoctor(@Param("now") java.time.LocalDateTime now);
+
+       /** Bemorning yakunlangan, to'langan va o'tgan qabullari (tarix: status=1, status_payment=1, start_time < now) */
+       @Query("SELECT b FROM Booking b WHERE b.patientId = :patientId AND b.isDeleted = 0 AND b.status = 1 AND b.statusPayment = 1 AND b.startTime < :now ORDER BY b.startTime DESC")
+       List<Booking> findCompletedPaidPastByPatientId(@Param("patientId") String patientId, @Param("now") java.time.LocalDateTime now);
 }
