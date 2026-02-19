@@ -121,8 +121,9 @@ const getMenuItems = (user, t) => {
         }
     }
 
-    // Special check for Survey Comments (Sarvar OR Superadmin)
-    if (user?.login === 'Sarvar' || userType?.toLowerCase() === 'superadmin') {
+    // So'rovnomalar: superadmin va admin (user_type) uchun
+    const canSeeSurveys = user?.login === 'Sarvar' || (userType && ['superadmin', 'admin'].includes(userType.toLowerCase()));
+    if (canSeeSurveys) {
         const pgAdminIndex = items.findIndex(i => i.id === 'pg_admin');
         if (pgAdminIndex !== -1) {
             items.splice(pgAdminIndex + 1, 0, { text: "So'rovnomalar", icon: <FeedbackIcon />, id: 'survey_comments', color: 'primary' });
