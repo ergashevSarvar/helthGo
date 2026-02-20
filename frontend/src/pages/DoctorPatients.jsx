@@ -63,6 +63,7 @@ import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import ModernLayout from '../components/ModernLayout';
 import ActivePatientBox from '../components/ActivePatientBox';
+import OnlyOfficeEditor from '../components/OnlyOfficeEditor';
 import api from '../api/axios';
 import { companyDetailsAPI } from '../api/companyDetails';
 import { setFavicon } from '../utils/favicon';
@@ -82,6 +83,8 @@ const hexToRgba = (hex, alpha) => {
     const b = parseInt(cleanHex.slice(5, 7), 16);
     return `rgba(${r}, ${g}, ${b}, ${alpha || 1})`;
 };
+
+const ONLYOFFICE_DOCS_SERVER_URL = (process.env.REACT_APP_ONLYOFFICE_DOCS_URL || '').replace(/\/+$/, '');
 
 // Custom Pagination Component for a more modern look
 const CustomPagination = () => {
@@ -121,7 +124,7 @@ const CustomPagination = () => {
             {/* Rows per page selector */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                    {t('rows_per_page') || 'Кўрсатиш:'}
+                    {t('rows_per_page') || 'Р С™РЎС›РЎР‚РЎРѓР В°РЎвЂљР С‘РЎв‚¬:'}
                 </Typography>
                 <Select
                     value={pageSize}
@@ -152,7 +155,7 @@ const CustomPagination = () => {
                     ))}
                 </Select>
                 <Typography variant="body2" sx={{ color: 'text.secondary', ml: 1, fontWeight: 500 }}>
-                    {t('total') || 'Жами'}: <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>{totalRows}</Box>
+                    {t('total') || 'Р вЂ“Р В°Р СР С‘'}: <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>{totalRows}</Box>
                 </Typography>
             </Box>
 
@@ -235,9 +238,9 @@ const PriceTooltip = ({ row, children }) => {
 
     const isPaymePaid = status === 'PAID';
     // If status is not fetched yet (loading or initial), don't show text. Or show 'tekshirilmoqda...'
-    // But requirement says: "show word inside like Электрон (Payme - Тўланган/Тўланмаган)"
+    // But requirement says: "show word inside like Р В­Р В»Р ВµР С”РЎвЂљРЎР‚Р С•Р Р… (Payme - Р СћРЎС›Р В»Р В°Р Р…Р С–Р В°Р Р…/Р СћРЎС›Р В»Р В°Р Р…Р СР В°Р С–Р В°Р Р…)"
     // We only show status text if we have it
-    const paymeStatusText = status ? (isPaymePaid ? "Тўланган" : "Тўланмаган") : "";
+    const paymeStatusText = status ? (isPaymePaid ? "Р СћРЎС›Р В»Р В°Р Р…Р С–Р В°Р Р…" : "Р СћРЎС›Р В»Р В°Р Р…Р СР В°Р С–Р В°Р Р…") : "";
     const paymeStatusColor = isPaymePaid ? "#4caf50" : "#f44336";
 
     // Format numbers
@@ -246,11 +249,11 @@ const PriceTooltip = ({ row, children }) => {
     const title = (
         <Box sx={{ p: 1, minWidth: 200 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                <Typography variant="body2" sx={{ color: 'inherit' }}>Нақд:</Typography>
+                <Typography variant="body2" sx={{ color: 'inherit' }}>Р СњР В°РўвЂєР Т‘:</Typography>
                 <Typography variant="body2" sx={{ fontWeight: 'bold' }}>{fmt(row.priceCash)}</Typography>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                <Typography variant="body2" sx={{ color: 'inherit' }}>{t('dp_terminal') || t('price_card') || 'Терминал'}:</Typography>
+                <Typography variant="body2" sx={{ color: 'inherit' }}>{t('dp_terminal') || t('price_card') || 'Р СћР ВµРЎР‚Р СР С‘Р Р…Р В°Р В»'}:</Typography>
                 <Typography variant="body2" sx={{ fontWeight: 'bold' }}>{fmt(row.priceCard)}</Typography>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
@@ -266,7 +269,7 @@ const PriceTooltip = ({ row, children }) => {
             </Box>
             <Divider sx={{ my: 1, borderColor: 'rgba(255,255,255,0.2)' }} />
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>{t('total') || 'Жами'}:</Typography>
+                <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>{t('total') || 'Р вЂ“Р В°Р СР С‘'}:</Typography>
                 <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>{fmt(row.price)}</Typography>
             </Box>
         </Box>
@@ -334,6 +337,13 @@ export default function DoctorPatients() {
     const [savingReport, setSavingReport] = useState(false);
     const [isReadOnly, setIsReadOnly] = useState(false); // Admin va superadmin uchun faqat ko'rish rejimi
     const [reportContent, setReportContent] = useState('');
+    const [leftEditorMode, setLeftEditorMode] = useState(
+        ONLYOFFICE_DOCS_SERVER_URL ? 'onlyoffice' : 'jodit'
+    );
+    const [onlyOfficeDoc, setOnlyOfficeDoc] = useState(null);
+    const [onlyOfficeUploading, setOnlyOfficeUploading] = useState(false);
+    const [onlyOfficeSyncing, setOnlyOfficeSyncing] = useState(false);
+    const [onlyOfficeDirty, setOnlyOfficeDirty] = useState(false);
     const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
     const [templateName, setTemplateName] = useState('');
     const [savingTemplate, setSavingTemplate] = useState(false);
@@ -604,13 +614,13 @@ export default function DoctorPatients() {
 
     const getPatientFullName = (booking) => {
         const patient = booking.patient;
-        if (!patient) return (t('dp_unknown') || t('unknown') || 'Номаълум');
+        if (!patient) return (t('dp_unknown') || t('unknown') || 'Р СњР С•Р СР В°РЎР‰Р В»РЎС“Р С');
         const parts = [
             patient.lastname || '',
             patient.firstname || '',
             patient.middlename || ''
         ].filter(Boolean);
-        return parts.join(' ') || (t('dp_unknown') || t('unknown') || 'Номаълум');
+        return parts.join(' ') || (t('dp_unknown') || t('unknown') || 'Р СњР С•Р СР В°РЎР‰Р В»РЎС“Р С');
     };
 
     const getStatusText = (status) => {
@@ -619,8 +629,8 @@ export default function DoctorPatients() {
             case 1: return t('booking_status_completed');
             case 2: return t('booking_status_cancelled');
             case 3: return t('booking_status_arrived');
-            case 4: return 'Клиникада';
-            default: return (t('dp_unknown') || t('unknown') || 'Номаълум');
+            case 4: return 'Р С™Р В»Р С‘Р Р…Р С‘Р С”Р В°Р Т‘Р В°';
+            default: return (t('dp_unknown') || t('unknown') || 'Р СњР С•Р СР В°РЎР‰Р В»РЎС“Р С');
         }
     };
 
@@ -639,7 +649,7 @@ export default function DoctorPatients() {
         switch (statusPayment) {
             case 0: return t('booking_payment_pending');
             case 1: return t('booking_payment_paid');
-            default: return (t('dp_unknown') || t('unknown') || 'Номаълум');
+            default: return (t('dp_unknown') || t('unknown') || 'Р СњР С•Р СР В°РЎР‰Р В»РЎС“Р С');
         }
     };
 
@@ -648,7 +658,7 @@ export default function DoctorPatients() {
     };
 
     const getLowCategoryName = (booking) => {
-        const consultationLabel = t('dp_consultation') || 'Консультация';
+        const consultationLabel = t('dp_consultation') || 'Р С™Р С•Р Р…РЎРѓРЎС“Р В»РЎРЉРЎвЂљР В°РЎвЂ Р С‘РЎРЏ';
         if (!booking) return consultationLabel;
         const lowCategory = booking.categories?.lowCategory;
         if (!lowCategory) return consultationLabel;
@@ -659,19 +669,19 @@ export default function DoctorPatients() {
     const getDoctorTypeName = (specialityId) => {
         // Simple mapping for common specialities
         const specialityMap = {
-            '1': 'РЈСЂРѕР»РѕРі-РђРЅРґСЂРѕР»РѕРі',
-            '2': 'РўРµСЂР°РїРµРІС‚',
-            '3': 'РљР°СЂРґРёРѕР»РѕРі',
-            '4': 'РќРµРІСЂРѕР»РѕРі',
-            '5': 'РџРµРґРёР°С‚СЂ',
-            '6': 'Р“РёРЅРµРєРѕР»РѕРі',
-            '7': 'РЎС‚РѕРјР°С‚РѕР»РѕРі',
-            '8': 'РҐРёСЂСѓСЂРі',
-            '9': 'РћС„С‚Р°Р»СЊРјРѕР»РѕРі',
-            '10': 'Р”РµСЂРјР°С‚РѕР»РѕРі'
+            '1': 'Р В Р в‚¬Р РЋР вЂљР В РЎвЂўР В Р’В»Р В РЎвЂўР В РЎвЂ“-Р В РЎвЂ™Р В Р вЂ¦Р В РўвЂР РЋР вЂљР В РЎвЂўР В Р’В»Р В РЎвЂўР В РЎвЂ“',
+            '2': 'Р В РЎС›Р В Р’ВµР РЋР вЂљР В Р’В°Р В РЎвЂ”Р В Р’ВµР В Р вЂ Р РЋРІР‚С™',
+            '3': 'Р В РЎв„ўР В Р’В°Р РЋР вЂљР В РўвЂР В РЎвЂР В РЎвЂўР В Р’В»Р В РЎвЂўР В РЎвЂ“',
+            '4': 'Р В РЎСљР В Р’ВµР В Р вЂ Р РЋР вЂљР В РЎвЂўР В Р’В»Р В РЎвЂўР В РЎвЂ“',
+            '5': 'Р В РЎСџР В Р’ВµР В РўвЂР В РЎвЂР В Р’В°Р РЋРІР‚С™Р РЋР вЂљ',
+            '6': 'Р В РІР‚СљР В РЎвЂР В Р вЂ¦Р В Р’ВµР В РЎвЂќР В РЎвЂўР В Р’В»Р В РЎвЂўР В РЎвЂ“',
+            '7': 'Р В Р Р‹Р РЋРІР‚С™Р В РЎвЂўР В РЎВР В Р’В°Р РЋРІР‚С™Р В РЎвЂўР В Р’В»Р В РЎвЂўР В РЎвЂ“',
+            '8': 'Р В РўС’Р В РЎвЂР РЋР вЂљР РЋРЎвЂњР РЋР вЂљР В РЎвЂ“',
+            '9': 'Р В РЎвЂєР РЋРІР‚С›Р РЋРІР‚С™Р В Р’В°Р В Р’В»Р РЋР Р‰Р В РЎВР В РЎвЂўР В Р’В»Р В РЎвЂўР В РЎвЂ“',
+            '10': 'Р В РІР‚СњР В Р’ВµР РЋР вЂљР В РЎВР В Р’В°Р РЋРІР‚С™Р В РЎвЂўР В Р’В»Р В РЎвЂўР В РЎвЂ“'
         };
 
-        const doctorLabel = t('doctor') || 'Шифокор';
+        const doctorLabel = t('doctor') || 'Р РЃР С‘РЎвЂћР С•Р С”Р С•РЎР‚';
         if (!specialityId) return doctorLabel;
         const id = String(specialityId);
         return specialityMap[id] || doctorLabel;
@@ -707,7 +717,7 @@ export default function DoctorPatients() {
     };
 
     const getDoctorName = (doctorId) => {
-        const unknownLabel = t('dp_unknown') || t('unknown') || 'Номаълум';
+        const unknownLabel = t('dp_unknown') || t('unknown') || 'Р СњР С•Р СР В°РЎР‰Р В»РЎС“Р С';
         if (!doctorId) return unknownLabel;
         const doctor = doctors.find(d => d.id === doctorId);
         if (doctor) {
@@ -719,7 +729,7 @@ export default function DoctorPatients() {
     const columns = [
         {
             field: 'patientName',
-            headerName: t('patient') || 'Бемор',
+            headerName: t('patient') || 'Р вЂР ВµР СР С•РЎР‚',
             width: 180,
             minWidth: 150,
             flex: 1,
@@ -733,7 +743,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'patientPhone',
-            headerName: t('phone') || 'Телефон',
+            headerName: t('phone') || 'Р СћР ВµР В»Р ВµРЎвЂћР С•Р Р…',
             width: 120,
             minWidth: 100,
             flex: 0.8,
@@ -748,7 +758,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'doctorName',
-            headerName: t('doctor') || 'Шифокор',
+            headerName: t('doctor') || 'Р РЃР С‘РЎвЂћР С•Р С”Р С•РЎР‚',
             width: 160,
             minWidth: 140,
             flex: 1,
@@ -772,7 +782,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'service',
-            headerName: t('service') || 'Хизмат',
+            headerName: t('service') || 'Р ТђР С‘Р В·Р СР В°РЎвЂљ',
             width: 150,
             minWidth: 120,
             flex: 1,
@@ -786,7 +796,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'startTime',
-            headerName: t('visit_date') || 'Ташриф санаси',
+            headerName: t('visit_date') || 'Р СћР В°РЎв‚¬РЎР‚Р С‘РЎвЂћ РЎРѓР В°Р Р…Р В°РЎРѓР С‘',
             width: 120,
             minWidth: 110,
             flex: 0.8,
@@ -800,7 +810,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'startTimeFull',
-            headerName: t('visit_time') || 'Ташриф вақти',
+            headerName: t('visit_time') || 'Р СћР В°РЎв‚¬РЎР‚Р С‘РЎвЂћ Р Р†Р В°РўвЂєРЎвЂљР С‘',
             width: 100,
             minWidth: 90,
             flex: 0.7,
@@ -819,7 +829,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'statusPayment',
-            headerName: t('payment_status') || 'Тўлов ҳолати',
+            headerName: t('payment_status') || 'Р СћРЎС›Р В»Р С•Р Р† РўС–Р С•Р В»Р В°РЎвЂљР С‘',
             width: 130,
             minWidth: 120,
             flex: 0.9,
@@ -836,7 +846,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'status',
-            headerName: t('status') || 'Ҳолат',
+            headerName: t('status') || 'РўР†Р С•Р В»Р В°РЎвЂљ',
             width: 130,
             minWidth: 120,
             flex: 0.9,
@@ -853,7 +863,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'actions',
-            headerName: t('actions') || 'Амаллар',
+            headerName: t('actions') || 'Р С’Р СР В°Р В»Р В»Р В°РЎР‚',
             width: 110,
             minWidth: 100,
             flex: 0.8,
@@ -925,7 +935,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'price',
-            headerName: t('price') || 'Нарх',
+            headerName: t('price') || 'Р СњР В°РЎР‚РЎвЂ¦',
             width: 120,
             minWidth: 100,
             flex: 0.9,
@@ -933,7 +943,7 @@ export default function DoctorPatients() {
                 return (
                     <PriceTooltip row={params.row}>
                         <Typography variant="body2" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>
-                            {params.row.price ? params.row.price.toLocaleString() : '0'} {t('sum') || t('currency_sum') || 'сўм'}
+                            {params.row.price ? params.row.price.toLocaleString() : '0'} {t('sum') || t('currency_sum') || 'РЎРѓРЎС›Р С'}
                         </Typography>
                     </PriceTooltip>
                 );
@@ -941,7 +951,7 @@ export default function DoctorPatients() {
         },
         {
             field: 'insTime',
-            headerName: t('created_date') || 'Яратилган сана',
+            headerName: t('created_date') || 'Р Р‡РЎР‚Р В°РЎвЂљР С‘Р В»Р С–Р В°Р Р… РЎРѓР В°Р Р…Р В°',
             width: 120,
             minWidth: 110,
             flex: 0.8,
@@ -999,19 +1009,19 @@ export default function DoctorPatients() {
                 // Refresh bookings list
                 await fetchBookings();
 
-                toast.success(t('treatment_finished_success') || 'Қабул якунланди', {
+                toast.success(t('treatment_finished_success') || 'РўС™Р В°Р В±РЎС“Р В» РЎРЏР С”РЎС“Р Р…Р В»Р В°Р Р…Р Т‘Р С‘', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
             } else {
-                toast.error(response.data.resultNote || t('error_occurred') || 'Хатолик юз берди', {
+                toast.error(response.data.resultNote || t('error_occurred') || 'Р ТђР В°РЎвЂљР С•Р В»Р С‘Р С” РЎР‹Р В· Р В±Р ВµРЎР‚Р Т‘Р С‘', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
             }
         } catch (error) {
             console.error('Error finishing treatment:', error);
-            const errorMessage = error.response?.data?.resultNote || error.message || t('error_occurred') || 'Хатолик юз берди';
+            const errorMessage = error.response?.data?.resultNote || error.message || t('error_occurred') || 'Р ТђР В°РЎвЂљР С•Р В»Р С‘Р С” РЎР‹Р В· Р В±Р ВµРЎР‚Р Т‘Р С‘';
             toast.error(errorMessage, {
                 position: 'top-right',
                 autoClose: 3000,
@@ -1033,20 +1043,20 @@ export default function DoctorPatients() {
                 await fetchBookings();
 
                 if (showSuccessMessage) {
-                    toast.success(t('patient_arrival_confirmed') || 'Бемор етиб келганлиги тасдиқланди', {
+                    toast.success(t('patient_arrival_confirmed') || 'Р вЂР ВµР СР С•РЎР‚ Р ВµРЎвЂљР С‘Р В± Р С”Р ВµР В»Р С–Р В°Р Р…Р В»Р С‘Р С–Р С‘ РЎвЂљР В°РЎРѓР Т‘Р С‘РўвЂєР В»Р В°Р Р…Р Т‘Р С‘', {
                         position: 'top-right',
                         autoClose: 3000,
                     });
                 }
             } else {
-                toast.error(response.data.resultNote || t('error_occurred') || 'Хатолик юз берди', {
+                toast.error(response.data.resultNote || t('error_occurred') || 'Р ТђР В°РЎвЂљР С•Р В»Р С‘Р С” РЎР‹Р В· Р В±Р ВµРЎР‚Р Т‘Р С‘', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
             }
         } catch (error) {
             console.error('Error toggling arrival status:', error);
-            const errorMessage = error.response?.data?.resultNote || error.message || t('error_occurred') || 'Хатолик юз берди';
+            const errorMessage = error.response?.data?.resultNote || error.message || t('error_occurred') || 'Р ТђР В°РЎвЂљР С•Р В»Р С‘Р С” РЎР‹Р В· Р В±Р ВµРЎР‚Р Т‘Р С‘';
             toast.error(errorMessage, {
                 position: 'top-right',
                 autoClose: 3000,
@@ -1058,13 +1068,13 @@ export default function DoctorPatients() {
 
     const getPatientFullNameForDialog = (booking) => {
         const patient = booking?.patient;
-        if (!patient) return (t('dp_unknown') || t('unknown') || 'Номаълум');
+        if (!patient) return (t('dp_unknown') || t('unknown') || 'Р СњР С•Р СР В°РЎР‰Р В»РЎС“Р С');
         const parts = [
             patient.lastname || '',
             patient.firstname || '',
             patient.middlename || ''
         ].filter(Boolean);
-        return parts.join(' ') || (t('dp_unknown') || t('unknown') || 'Номаълум');
+        return parts.join(' ') || (t('dp_unknown') || t('unknown') || 'Р СњР С•Р СР В°РЎР‰Р В»РЎС“Р С');
     };
 
     // Date validation function
@@ -1079,7 +1089,7 @@ export default function DoctorPatients() {
         // Check if dates are valid
         if (isNaN(from.getTime()) || isNaN(to.getTime())) {
             if (showError) {
-                toast.error(t('date_validation_error') || 'Сана хато киритилди', {
+                toast.error(t('date_validation_error') || 'Р РЋР В°Р Р…Р В° РЎвЂ¦Р В°РЎвЂљР С• Р С”Р С‘РЎР‚Р С‘РЎвЂљР С‘Р В»Р Т‘Р С‘', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
@@ -1090,7 +1100,7 @@ export default function DoctorPatients() {
         // Check if "to" date is greater than or equal to "from" date
         if (to < from) {
             if (showError) {
-                toast.error(t('date_range_validation_error') || '"Гача" санаси "Дан" санасидан кичик бўлмаслиги керак', {
+                toast.error(t('date_range_validation_error') || '"Р вЂњР В°РЎвЂЎР В°" РЎРѓР В°Р Р…Р В°РЎРѓР С‘ "Р вЂќР В°Р Р…" РЎРѓР В°Р Р…Р В°РЎРѓР С‘Р Т‘Р В°Р Р… Р С”Р С‘РЎвЂЎР С‘Р С” Р В±РЎС›Р В»Р СР В°РЎРѓР В»Р С‘Р С–Р С‘ Р С”Р ВµРЎР‚Р В°Р С”', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
@@ -1175,7 +1185,7 @@ export default function DoctorPatients() {
 
             // 500 error bo'lsa, foydalanuvchiga xabar berish
             if (error.response?.status === 500) {
-                toast.error(t('server_error_retry') || 'Сервер хатоси. Илтимос қайтадан уриниб кўринг.', {
+                toast.error(t('server_error_retry') || 'Р РЋР ВµРЎР‚Р Р†Р ВµРЎР‚ РЎвЂ¦Р В°РЎвЂљР С•РЎРѓР С‘. Р ВР В»РЎвЂљР С‘Р СР С•РЎРѓ РўвЂєР В°Р в„–РЎвЂљР В°Р Т‘Р В°Р Р… РЎС“РЎР‚Р С‘Р Р…Р С‘Р В± Р С”РЎС›РЎР‚Р С‘Р Р…Р С–.', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
@@ -1194,6 +1204,11 @@ export default function DoctorPatients() {
         setReportBooking(null);
         setMedicalReportId(null);
         setReportContent('');
+        setOnlyOfficeDoc(null);
+        setOnlyOfficeDirty(false);
+        setOnlyOfficeUploading(false);
+        setOnlyOfficeSyncing(false);
+        setLeftEditorMode(ONLYOFFICE_DOCS_SERVER_URL ? 'onlyoffice' : 'jodit');
         setTemplateDialogOpen(false);
         setTemplateName('');
         setTemplateNameError('');
@@ -1261,12 +1276,12 @@ export default function DoctorPatients() {
     const handleSaveTemplate = async () => {
         const name = (templateName || '').trim();
         if (!name) {
-            setTemplateNameError(t('template_name_required') || 'Шаблон номини киритинг');
+            setTemplateNameError(t('template_name_required') || 'Р РЃР В°Р В±Р В»Р С•Р Р… Р Р…Р С•Р СР С‘Р Р…Р С‘ Р С”Р С‘РЎР‚Р С‘РЎвЂљР С‘Р Р…Р С–');
             return;
         }
         const doctorId = reportBooking?.doctorId || reportBooking?.doctor?.id || userData?.id;
         if (!doctorId) {
-            toast.error(t('doctor_not_found') || 'Шифокор топилмади', {
+            toast.error(t('doctor_not_found') || 'Р РЃР С‘РЎвЂћР С•Р С”Р С•РЎР‚ РЎвЂљР С•Р С—Р С‘Р В»Р СР В°Р Т‘Р С‘', {
                 position: 'top-center',
                 autoClose: 2000,
             });
@@ -1280,7 +1295,7 @@ export default function DoctorPatients() {
                 content: reportContent || '',
             });
             if (response.data?.resultCode === 0) {
-                toast.success(t('template_saved') || 'Шаблон сақланди', {
+                toast.success(t('template_saved') || 'Р РЃР В°Р В±Р В»Р С•Р Р… РЎРѓР В°РўвЂєР В»Р В°Р Р…Р Т‘Р С‘', {
                     position: 'top-center',
                     autoClose: 2000,
                 });
@@ -1297,7 +1312,7 @@ export default function DoctorPatients() {
             }
         } catch (error) {
             console.error('Error saving template:', error);
-            toast.error(t('template_save_error') || 'Шаблон сақлашда хатолик', {
+            toast.error(t('template_save_error') || 'Р РЃР В°Р В±Р В»Р С•Р Р… РЎРѓР В°РўвЂєР В»Р В°РЎв‚¬Р Т‘Р В° РЎвЂ¦Р В°РЎвЂљР С•Р В»Р С‘Р С”', {
                 position: 'top-center',
                 autoClose: 2000,
             });
@@ -1312,7 +1327,7 @@ export default function DoctorPatients() {
             setDeletingTemplate(true);
             const response = await api.delete(`/api/medical-report-template/${templateToDelete.id}`);
             if (response.data?.resultCode === 0) {
-                toast.success(t('template_deleted_success') || 'Шаблон ўчирилди', {
+                toast.success(t('template_deleted_success') || 'Р РЃР В°Р В±Р В»Р С•Р Р… РЎС›РЎвЂЎР С‘РЎР‚Р С‘Р В»Р Т‘Р С‘', {
                     position: 'top-center',
                     autoClose: 2000,
                 });
@@ -1332,7 +1347,7 @@ export default function DoctorPatients() {
             }
         } catch (error) {
             console.error('Error deleting template:', error);
-            toast.error(t('error_occurred') || 'Хатолик юз берди');
+            toast.error(t('error_occurred') || 'Р ТђР В°РЎвЂљР С•Р В»Р С‘Р С” РЎР‹Р В· Р В±Р ВµРЎР‚Р Т‘Р С‘');
         } finally {
             setDeletingTemplate(false);
         }
@@ -1393,15 +1408,23 @@ export default function DoctorPatients() {
     };
 
     // A4 sahifaga sig'adigan hajm: paragraf chegarasida bo'linadi, matn kesilmasin (Word kabi)
-    // Footer dan 30вЂ“40px qolganda keyingi sahifa вЂ” maxBlocks/maxChars shunga mos (footerga yopishmasin)
+    // Footer dan 30Р Р†Р вЂљРІР‚Сљ40px qolganda keyingi sahifa Р Р†Р вЂљРІР‚Сњ maxBlocks/maxChars shunga mos (footerga yopishmasin)
 
 
     const handleSaveReport = async () => {
         if (!reportBooking) return;
         if (isReadOnly) {
-            toast.info(t('read_only') || 'Faqat koвЂrish rejimi');
+            toast.info(t('read_only') || 'Faqat korish rejimi');
             return;
         }
+        if (leftEditorMode === 'onlyoffice' && onlyOfficeDirty) {
+            toast.warning('Avval ONLYOFFICE dan yangilash ni bosing', {
+                position: 'top-right',
+                autoClose: 2500,
+            });
+            return;
+        }
+
         setSavingReport(true);
         try {
             const requestData = {
@@ -1419,19 +1442,19 @@ export default function DoctorPatients() {
                 if (savedData?.id) {
                     setMedicalReportId(savedData.id);
                 }
-                toast.success(t('saved') || t('save_success') || 'Маълумотлар сақланди', {
+                toast.success(t('saved') || t('save_success') || 'Malumotlar saqlandi', {
                     position: 'top-right',
                     autoClose: 2000,
                 });
             } else {
-                toast.error(response.data.resultNote || t('error_occurred') || 'Хатолик юз берди', {
+                toast.error(response.data.resultNote || t('error_occurred') || 'Xatolik yuz berdi', {
                     position: 'top-right',
                     autoClose: 3000,
                 });
             }
         } catch (error) {
             console.error('Error saving medical report:', error);
-            toast.error(t('error_occurred') || 'Хулоса сақлашда хатолик', {
+            toast.error(t('error_occurred') || 'Xulosa saqlashda xatolik', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1447,29 +1470,95 @@ export default function DoctorPatients() {
         }
     };
 
+    const uploadToOnlyOffice = useCallback(async (file) => {
+        if (!ONLYOFFICE_DOCS_SERVER_URL) return null;
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const response = await api.post('/api/onlyoffice/upload', formData);
+        if (response?.data?.resultCode !== 0) {
+            throw new Error(response?.data?.resultNote || 'ONLYOFFICE upload error');
+        }
+
+        return response.data?.data || null;
+    }, []);
+
+    const syncOnlyOfficeToPreview = useCallback(async () => {
+        if (!onlyOfficeDoc?.docId) {
+            toast.info('Avval .docx fayl yuklang', {
+                position: 'top-right',
+                autoClose: 2000,
+            });
+            return;
+        }
+
+        setOnlyOfficeSyncing(true);
+        try {
+            const response = await api.get(`/api/onlyoffice/file/${onlyOfficeDoc.docId}`, {
+                responseType: 'arraybuffer',
+            });
+            const result = await mammoth.convertToHtml({ arrayBuffer: response.data });
+            setReportContent(result?.value || '');
+            setSelectedTemplate(null);
+            setOnlyOfficeDirty(false);
+            toast.success('ONLYOFFICE matni previewga yangilandi', {
+                position: 'top-right',
+                autoClose: 2000,
+            });
+        } catch (error) {
+            console.error('Error syncing ONLYOFFICE content:', error);
+            toast.error('ONLYOFFICE dan matn olishda xatolik', {
+                position: 'top-right',
+                autoClose: 3000,
+            });
+        } finally {
+            setOnlyOfficeSyncing(false);
+        }
+    }, [onlyOfficeDoc?.docId]);
+
     const handleWordFileChange = async (event) => {
         const file = event.target.files?.[0];
         if (!file) return;
         if (!file.name.toLowerCase().endsWith('.docx')) {
-            toast.error('Faqat .docx fayllar qoвЂllab-quvvatlanadi', {
+            toast.error('Faqat .docx fayllar qoР Р†Р вЂљР’Вllab-quvvatlanadi', {
                 position: 'top-right',
                 autoClose: 3000,
             });
             return;
         }
         try {
+            if (ONLYOFFICE_DOCS_SERVER_URL) {
+                setOnlyOfficeUploading(true);
+                try {
+                    const onlyOfficeData = await uploadToOnlyOffice(file);
+                    if (onlyOfficeData) {
+                        setOnlyOfficeDoc(onlyOfficeData);
+                        setOnlyOfficeDirty(false);
+                        setLeftEditorMode('onlyoffice');
+                    }
+                } catch (uploadError) {
+                    console.error('Error uploading file to ONLYOFFICE:', uploadError);
+                    toast.error('ONLYOFFICE serverga yuklashda xatolik', {
+                        position: 'top-right',
+                        autoClose: 3000,
+                    });
+                } finally {
+                    setOnlyOfficeUploading(false);
+                }
+            }
+
             const arrayBuffer = await file.arrayBuffer();
             const result = await mammoth.convertToHtml({ arrayBuffer });
             const htmlContent = result.value || '';
             setReportContent(htmlContent);
             setSelectedTemplate(null);
-            toast.success(t('word_text_loaded') || 'Word матни юкланди', {
+            toast.success(t('word_text_loaded') || 'Word Р СР В°РЎвЂљР Р…Р С‘ РЎР‹Р С”Р В»Р В°Р Р…Р Т‘Р С‘', {
                 position: 'top-right',
                 autoClose: 2000,
             });
         } catch (error) {
             console.error('Error importing word file:', error);
-            toast.error(t('word_file_load_error') || 'Word файлини юклашда хатолик', {
+            toast.error(t('word_file_load_error') || 'Word РЎвЂћР В°Р в„–Р В»Р С‘Р Р…Р С‘ РЎР‹Р С”Р В»Р В°РЎв‚¬Р Т‘Р В° РЎвЂ¦Р В°РЎвЂљР С•Р В»Р С‘Р С”', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1597,18 +1686,18 @@ export default function DoctorPatients() {
     const handleExportExcel = async () => {
         try {
             const workbook = new ExcelJS.Workbook();
-            const worksheet = workbook.addWorksheet(t('patients') || 'Беморлар');
+            const worksheet = workbook.addWorksheet(t('patients') || 'Р вЂР ВµР СР С•РЎР‚Р В»Р В°РЎР‚');
 
             // Columns definition
             worksheet.columns = [
-                { header: t('patient') || 'Бемор', key: 'patientName', width: 30 },
-                { header: t('phone') || 'Телефон', key: 'patientPhone', width: 20 },
-                { header: t('doctor') || 'Шифокор', key: 'doctorName', width: 30 },
-                { header: t('service') || 'Хизмат', key: 'service', width: 25 },
-                { header: t('visit_date') || 'Ташриф санаси', key: 'visitDate', width: 15 },
-                { header: t('visit_time') || 'Ташриф вақти', key: 'visitTime', width: 15 },
-                { header: t('payment_status') || 'Тўлов ҳолати', key: 'paymentStatus', width: 20 },
-                { header: t('status') || 'Ҳолат', key: 'status', width: 20 },
+                { header: t('patient') || 'Р вЂР ВµР СР С•РЎР‚', key: 'patientName', width: 30 },
+                { header: t('phone') || 'Р СћР ВµР В»Р ВµРЎвЂћР С•Р Р…', key: 'patientPhone', width: 20 },
+                { header: t('doctor') || 'Р РЃР С‘РЎвЂћР С•Р С”Р С•РЎР‚', key: 'doctorName', width: 30 },
+                { header: t('service') || 'Р ТђР С‘Р В·Р СР В°РЎвЂљ', key: 'service', width: 25 },
+                { header: t('visit_date') || 'Р СћР В°РЎв‚¬РЎР‚Р С‘РЎвЂћ РЎРѓР В°Р Р…Р В°РЎРѓР С‘', key: 'visitDate', width: 15 },
+                { header: t('visit_time') || 'Р СћР В°РЎв‚¬РЎР‚Р С‘РЎвЂћ Р Р†Р В°РўвЂєРЎвЂљР С‘', key: 'visitTime', width: 15 },
+                { header: t('payment_status') || 'Р СћРЎС›Р В»Р С•Р Р† РўС–Р С•Р В»Р В°РЎвЂљР С‘', key: 'paymentStatus', width: 20 },
+                { header: t('status') || 'РўР†Р С•Р В»Р В°РЎвЂљ', key: 'status', width: 20 },
             ];
 
             // Style header
@@ -1655,14 +1744,14 @@ export default function DoctorPatients() {
             const url = window.URL.createObjectURL(blob);
             const anchor = document.createElement('a');
             anchor.href = url;
-            anchor.download = `${t('patients') || 'Беморлар'}_${t('booking_list') || 'рўйхати'}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+            anchor.download = `${t('patients') || 'Р вЂР ВµР СР С•РЎР‚Р В»Р В°РЎР‚'}_${t('booking_list') || 'РЎР‚РЎС›Р в„–РЎвЂ¦Р В°РЎвЂљР С‘'}_${new Date().toISOString().slice(0, 10)}.xlsx`;
             anchor.click();
             window.URL.revokeObjectURL(url);
 
-            toast.success(t('excel_file_success') || 'Excel файл муваффақиятли юкланди');
+            toast.success(t('excel_file_success') || 'Excel РЎвЂћР В°Р в„–Р В» Р СРЎС“Р Р†Р В°РЎвЂћРЎвЂћР В°РўвЂєР С‘РЎРЏРЎвЂљР В»Р С‘ РЎР‹Р С”Р В»Р В°Р Р…Р Т‘Р С‘');
         } catch (error) {
             console.error('Excel export error:', error);
-            toast.error(t('excel_file_error') || 'Excel файл юклашда хатолик юз берди');
+            toast.error(t('excel_file_error') || 'Excel РЎвЂћР В°Р в„–Р В» РЎР‹Р С”Р В»Р В°РЎв‚¬Р Т‘Р В° РЎвЂ¦Р В°РЎвЂљР С•Р В»Р С‘Р С” РЎР‹Р В· Р В±Р ВµРЎР‚Р Т‘Р С‘');
         }
     };
 
@@ -1670,7 +1759,7 @@ export default function DoctorPatients() {
         setIsPdfLoading(true);
         const pageCount = previewPages.length;
         if (pageCount === 0) {
-            toast.error(t('pdf_page_not_found') || 'PDF тайёрлаш учун саҳифа топилмади', {
+            toast.error(t('pdf_page_not_found') || 'PDF РЎвЂљР В°Р в„–РЎвЂРЎР‚Р В»Р В°РЎв‚¬ РЎС“РЎвЂЎРЎС“Р Р… РЎРѓР В°РўС–Р С‘РЎвЂћР В° РЎвЂљР С•Р С—Р С‘Р В»Р СР В°Р Т‘Р С‘', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1685,13 +1774,13 @@ export default function DoctorPatients() {
             const initials = [];
             if (firstName) initials.push(firstName[0].toUpperCase());
             if (middleName) initials.push(middleName[0].toUpperCase());
-            let fileBase = lastName ? lastName.replace(/\s+/g, '_') : (t('dp_report_default_name') || 'Хулоса');
+            let fileBase = lastName ? lastName.replace(/\s+/g, '_') : (t('dp_report_default_name') || 'Р ТђРЎС“Р В»Р С•РЎРѓР В°');
             if (initials.length) {
                 fileBase = `${fileBase}_${initials.join('_')}`;
             }
             const safeFileBase = fileBase.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_');
 
-            // Ko'rinadigan vaqtinchalik konteyner вЂ” previewdagidek alignment va yuqori sifat
+            // Ko'rinadigan vaqtinchalik konteyner Р Р†Р вЂљРІР‚Сњ previewdagidek alignment va yuqori sifat
             const tempContainer = document.createElement('div');
             tempContainer.id = 'pdf-export-temp';
             tempContainer.style.cssText = 'position:absolute;left:-9999px;top:0;z-index:99999;background:#fff;visibility:visible;width:210mm;pointer-events:none;';
@@ -1739,7 +1828,7 @@ export default function DoctorPatients() {
                 compress: true
             });
 
-            // 4 bet ~7вЂ“8 MB: scale 2 + JPEG 0.92 вЂ” yaxshi sifat, maqbul hajm
+            // 4 bet ~7Р Р†Р вЂљРІР‚Сљ8 MB: scale 2 + JPEG 0.92 Р Р†Р вЂљРІР‚Сњ yaxshi sifat, maqbul hajm
             const scale = 2;
             const jpegQuality = 0.92;
             let pageIndex = 0;
@@ -1774,7 +1863,7 @@ export default function DoctorPatients() {
             pdf.save(`${safeFileBase}.pdf`);
         } catch (error) {
             console.error('Error exporting PDF:', error);
-            toast.error(t('pdf_generation_error') || 'PDF яратишда хатолик', {
+            toast.error(t('pdf_generation_error') || 'PDF РЎРЏРЎР‚Р В°РЎвЂљР С‘РЎв‚¬Р Т‘Р В° РЎвЂ¦Р В°РЎвЂљР С•Р В»Р С‘Р С”', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1786,7 +1875,7 @@ export default function DoctorPatients() {
     const handlePrint = async () => {
         const pageCount = previewPages.length;
         if (pageCount === 0) {
-            toast.error(t('print_page_not_found') || 'Чоп этиш учун саҳифа топилмади', {
+            toast.error(t('print_page_not_found') || 'Р В§Р С•Р С— РЎРЊРЎвЂљР С‘РЎв‚¬ РЎС“РЎвЂЎРЎС“Р Р… РЎРѓР В°РўС–Р С‘РЎвЂћР В° РЎвЂљР С•Р С—Р С‘Р В»Р СР В°Р Т‘Р С‘', {
                 position: 'top-right',
                 autoClose: 3000,
             });
@@ -1802,7 +1891,7 @@ export default function DoctorPatients() {
             printContainer.style.width = '210mm';
             printContainer.style.visibility = 'hidden';
 
-            // Barcha sahifalarni ref yoki fallback orqali qo'shish вЂ” previewdagi barcha sahifalar chop etiladi
+            // Barcha sahifalarni ref yoki fallback orqali qo'shish Р Р†Р вЂљРІР‚Сњ previewdagi barcha sahifalar chop etiladi
             for (let i = 0; i < pageCount; i += 1) {
                 const pageEl = previewPageRefs.current[i];
                 let pageNode;
@@ -1893,7 +1982,7 @@ export default function DoctorPatients() {
             user={userData}
             activeItem={activeItem}
             onMenuItemClick={handleMenuItemClick}
-            title={t('patients') || 'Беморлар'}
+            title={t('patients') || 'Р вЂР ВµР СР С•РЎР‚Р В»Р В°РЎР‚'}
         >
             <Paper
                 elevation={0}
@@ -1928,8 +2017,8 @@ export default function DoctorPatients() {
                     userData?.user_type?.toLowerCase() === 'admin' || userData?.user_type?.toLowerCase() === 'superadmin') && (
                         <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
                             <Tabs value={activeTab} onChange={(e, val) => setActiveTab(val)} aria-label="patient tabs">
-                                <Tab label={t('all') || 'Барчаси'} />
-                                <Tab label={t('dp_tab_services_in_progress') || 'Хизмат кўрсатилаётганлар'} />
+                                <Tab label={t('all') || 'Р вЂР В°РЎР‚РЎвЂЎР В°РЎРѓР С‘'} />
+                                <Tab label={t('dp_tab_services_in_progress') || 'Р ТђР С‘Р В·Р СР В°РЎвЂљ Р С”РЎС›РЎР‚РЎРѓР В°РЎвЂљР С‘Р В»Р В°РЎвЂРЎвЂљР С–Р В°Р Р…Р В»Р В°РЎР‚'} />
                             </Tabs>
                         </Box>
                     )}
@@ -1941,7 +2030,7 @@ export default function DoctorPatients() {
                         {/* Date Filters - Visible to all */}
                         <TextField
                             type="date"
-                            label={t('from_date') || 'Дан'}
+                            label={t('from_date') || 'Р вЂќР В°Р Р…'}
                             size="small"
                             value={dateFrom}
                             onChange={handleDateFromChange}
@@ -1975,7 +2064,7 @@ export default function DoctorPatients() {
                         />
                         <TextField
                             type="date"
-                            label={t('to_date') || 'Гача'}
+                            label={t('to_date') || 'Р вЂњР В°РЎвЂЎР В°'}
                             size="small"
                             value={dateTo}
                             onChange={handleDateToChange}
@@ -2013,11 +2102,11 @@ export default function DoctorPatients() {
 
                         <FormControl size="small" sx={{ minWidth: 150, flexShrink: 0 }}>
                             <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
-                                {t('status') || 'Ҳолат'}
+                                {t('status') || 'РўР†Р С•Р В»Р В°РЎвЂљ'}
                             </InputLabel>
                             <Select
                                 value={statusFilter}
-                                label={t('status') || 'Ҳолат'}
+                                label={t('status') || 'РўР†Р С•Р В»Р В°РЎвЂљ'}
                                 onChange={(e) => setStatusFilter(e.target.value)}
                                 sx={{
                                     backgroundColor: isDark
@@ -2046,7 +2135,7 @@ export default function DoctorPatients() {
                                     },
                                 }}
                             >
-                                <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
+                                <MenuItem value="all">{t('all') || 'Р вЂР В°РЎР‚РЎвЂЎР В°РЎРѓР С‘'}</MenuItem>
                                 <MenuItem value="0">{t('booking_status_created')}</MenuItem>
                                 <MenuItem value="1">{t('booking_status_completed')}</MenuItem>
                                 <MenuItem value="2">{t('booking_status_cancelled')}</MenuItem>
@@ -2055,11 +2144,11 @@ export default function DoctorPatients() {
                         </FormControl>
                         <FormControl size="small" sx={{ minWidth: 180, flexShrink: 0 }}>
                             <InputLabel sx={{ color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)' }}>
-                                {t('payment_status') || 'Тўлов ҳолати'}
+                                {t('payment_status') || 'Р СћРЎС›Р В»Р С•Р Р† РўС–Р С•Р В»Р В°РЎвЂљР С‘'}
                             </InputLabel>
                             <Select
                                 value={paymentFilter}
-                                label={t('payment_status') || 'Тўлов ҳолати'}
+                                label={t('payment_status') || 'Р СћРЎС›Р В»Р С•Р Р† РўС–Р С•Р В»Р В°РЎвЂљР С‘'}
                                 onChange={(e) => setPaymentFilter(e.target.value)}
                                 sx={{
                                     backgroundColor: isDark
@@ -2088,7 +2177,7 @@ export default function DoctorPatients() {
                                     },
                                 }}
                             >
-                                <MenuItem value="all">{t('all') || 'Барчаси'}</MenuItem>
+                                <MenuItem value="all">{t('all') || 'Р вЂР В°РЎР‚РЎвЂЎР В°РЎРѓР С‘'}</MenuItem>
                                 <MenuItem value="0">{t('booking_payment_pending')}</MenuItem>
                                 <MenuItem value="1">{t('booking_payment_paid')}</MenuItem>
                             </Select>
@@ -2101,7 +2190,7 @@ export default function DoctorPatients() {
                                     options={doctors}
                                     getOptionLabel={(option) => {
                                         const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ');
-                                        return name || (t('dp_unknown') || t('unknown') || 'Номаълум');
+                                        return name || (t('dp_unknown') || t('unknown') || 'Р СњР С•Р СР В°РЎР‰Р В»РЎС“Р С');
                                     }}
                                     value={doctorFilter}
                                     onChange={(event, newValue) => {
@@ -2135,19 +2224,19 @@ export default function DoctorPatients() {
                                     renderInput={(params) => (
                                         <TextField
                                             {...params}
-                                            label={t('doctor') || 'Шифокор'}
-                                            placeholder={t('select_doctor') || 'Шифокорни танланг'}
+                                            label={t('doctor') || 'Р РЃР С‘РЎвЂћР С•Р С”Р С•РЎР‚'}
+                                            placeholder={t('select_doctor') || 'Р РЃР С‘РЎвЂћР С•Р С”Р С•РЎР‚Р Р…Р С‘ РЎвЂљР В°Р Р…Р В»Р В°Р Р…Р С–'}
                                         />
                                     )}
                                     renderOption={(props, option) => (
                                         <Box component="li" {...props}>
                                             <Typography variant="body2">
-                                                {[option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || (t('dp_unknown') || t('unknown') || 'Номаълум')}
+                                                {[option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || (t('dp_unknown') || t('unknown') || 'Р СњР С•Р СР В°РЎР‰Р В»РЎС“Р С')}
                                             </Typography>
                                         </Box>
                                     )}
                                     isOptionEqualToValue={(option, value) => option.id === value?.id}
-                                    noOptionsText={t('no_doctors_found') || 'Шифокорлар топилмади'}
+                                    noOptionsText={t('no_doctors_found') || 'Р РЃР С‘РЎвЂћР С•Р С”Р С•РЎР‚Р В»Р В°РЎР‚ РЎвЂљР С•Р С—Р С‘Р В»Р СР В°Р Т‘Р С‘'}
                                 />
                             )}
                     </Box>
@@ -2177,7 +2266,7 @@ export default function DoctorPatients() {
                             {t('export_excel') || 'Excel'}
                         </Button>
                         <TextField
-                            placeholder={t('search') || 'Қидириш...'}
+                            placeholder={t('search') || 'РўС™Р С‘Р Т‘Р С‘РЎР‚Р С‘РЎв‚¬...'}
                             variant="outlined"
                             size="small"
                             value={searchText}
@@ -2227,7 +2316,7 @@ export default function DoctorPatients() {
                                 color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
                             }}
                         >
-                            {t('booking_no_data') || 'Маълумот топилмади'}
+                            {t('booking_no_data') || 'Р СљР В°РЎР‰Р В»РЎС“Р СР С•РЎвЂљ РЎвЂљР С•Р С—Р С‘Р В»Р СР В°Р Т‘Р С‘'}
                         </Typography>
                     </Box>
                 ) : (
@@ -2331,7 +2420,7 @@ export default function DoctorPatients() {
                     fontWeight: 700,
                     color: isDark ? '#ffffff' : '#1a1a1a',
                 }}>
-                    {t('confirm_arrival') || 'Тасдиқлаш'}
+                    {t('confirm_arrival') || 'Р СћР В°РЎРѓР Т‘Р С‘РўвЂєР В»Р В°РЎв‚¬'}
                 </DialogTitle>
                 <DialogContent>
                     <DialogContentText sx={{
@@ -2339,7 +2428,7 @@ export default function DoctorPatients() {
                     }}>
                         {selectedBooking && (
                             <>
-                                <strong>{getPatientFullNameForDialog(selectedBooking)}</strong> {t('patient_arrival_confirm_text') || 'бемор етиб келганлиги тасдиқлайсизми?'}
+                                <strong>{getPatientFullNameForDialog(selectedBooking)}</strong> {t('patient_arrival_confirm_text') || 'Р В±Р ВµР СР С•РЎР‚ Р ВµРЎвЂљР С‘Р В± Р С”Р ВµР В»Р С–Р В°Р Р…Р В»Р С‘Р С–Р С‘ РЎвЂљР В°РЎРѓР Т‘Р С‘РўвЂєР В»Р В°Р в„–РЎРѓР С‘Р В·Р СР С‘?'}
                             </>
                         )}
                     </DialogContentText>
@@ -2363,7 +2452,7 @@ export default function DoctorPatients() {
                             },
                         }}
                     >
-                        {t('cancel') || 'Бекор қилиш'}
+                        {t('cancel') || 'Р вЂР ВµР С”Р С•РЎР‚ РўвЂєР С‘Р В»Р С‘РЎв‚¬'}
                     </Button>
                     <Button
                         onClick={handleConfirmArrival}
@@ -2380,7 +2469,7 @@ export default function DoctorPatients() {
                             },
                         }}
                     >
-                        {t('yes') || 'Ҳа'}
+                        {t('yes') || 'РўР†Р В°'}
                     </Button>
                 </DialogActions>
             </Dialog>
@@ -2424,7 +2513,7 @@ export default function DoctorPatients() {
                             fontWeight={700}
                             sx={{ color: isDark ? '#ffffff' : '#1a1a1a' }}
                         >
-                            {reportBooking ? getPatientFullNameForDialog(reportBooking) : t('patient') || 'Бемор'}
+                            {reportBooking ? getPatientFullNameForDialog(reportBooking) : t('patient') || 'Р вЂР ВµР СР С•РЎР‚'}
                         </Typography>
                         <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
                             {((userData?.userType || userData?.user_type)?.toLowerCase() === 'doctor') && (
@@ -2507,7 +2596,7 @@ export default function DoctorPatients() {
                                                                             dangerouslySetInnerHTML={{
                                                                                 __html: templatePreviewCache[option.id]
                                                                                     || option.content
-                                                                                    || (t('template_no_content') || 'Matn yoвЂq'),
+                                                                                    || (t('template_no_content') || 'Matn yoР Р†Р вЂљР’Вq'),
                                                                             }}
                                                                         />
                                                                     )}
@@ -2562,8 +2651,8 @@ export default function DoctorPatients() {
                                         renderInput={(params) => (
                                             <TextField
                                                 {...params}
-                                                label={t('template_examples') || 'Намуналар'}
-                                                placeholder={t('template_examples_placeholder') || 'Намуналар рўйхати'}
+                                                label={t('template_examples') || 'Р СњР В°Р СРЎС“Р Р…Р В°Р В»Р В°РЎР‚'}
+                                                placeholder={t('template_examples_placeholder') || 'Р СњР В°Р СРЎС“Р Р…Р В°Р В»Р В°РЎР‚ РЎР‚РЎС›Р в„–РЎвЂ¦Р В°РЎвЂљР С‘'}
                                                 size="small"
                                             />
                                         )}
@@ -2579,7 +2668,7 @@ export default function DoctorPatients() {
                                             px: 2,
                                         }}
                                     >
-                                        {t('save_as_template') || 'Шаблон сифатида сақлаш'}
+                                        {t('save_as_template') || 'Р РЃР В°Р В±Р В»Р С•Р Р… РЎРѓР С‘РЎвЂћР В°РЎвЂљР С‘Р Т‘Р В° РЎРѓР В°РўвЂєР В»Р В°РЎв‚¬'}
                                     </Button>
                                     <Button
                                         variant="contained"
@@ -2598,7 +2687,7 @@ export default function DoctorPatients() {
                                             },
                                         }}
                                     >
-                                        {savingReport ? '...' : (t('save') || 'Сақлаш')}
+                                        {savingReport ? '...' : (t('save') || 'Р РЋР В°РўвЂєР В»Р В°РЎв‚¬')}
                                     </Button>
                                 </>
                             )}
@@ -2614,7 +2703,7 @@ export default function DoctorPatients() {
                                     px: 2,
                                 }}
                             >
-                                {isPdfLoading ? (t('pdf_loading') || t('loading_data') || 'Юкланмоқда...') : (t('report_pdf_download') || 'PDF юклаб олиш')}
+                                {isPdfLoading ? (t('pdf_loading') || t('loading_data') || 'Р В®Р С”Р В»Р В°Р Р…Р СР С•РўвЂєР Т‘Р В°...') : (t('report_pdf_download') || 'PDF РЎР‹Р С”Р В»Р В°Р В± Р С•Р В»Р С‘РЎв‚¬')}
                             </Button>
                             <Button
                                 variant="outlined"
@@ -2654,24 +2743,50 @@ export default function DoctorPatients() {
                             overflow: 'hidden',
                         }}
                     >
-                        {/* Left - Rich Text Editor */}
+                        {/* Left - Editor */}
                         <Box sx={{ flex: '0 0 45%', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                                 <input
                                     ref={wordInputRef}
-                                    type="file"
-                                    accept=".docx"
+                                    type='file'
+                                    accept='.docx'
                                     style={{ display: 'none' }}
                                     onChange={handleWordFileChange}
                                 />
                                 <Button
-                                    variant="outlined"
+                                    variant='outlined'
                                     onClick={handleWordUploadClick}
-                                    disabled={isReadOnly}
+                                    disabled={isReadOnly || onlyOfficeUploading}
                                     sx={{ textTransform: 'none', borderRadius: 2 }}
                                 >
-                                    {t('report_word_upload') || 'Word юклаш (.docx)'}
+                                    {onlyOfficeUploading ? 'Yuklanmoqda...' : (t('report_word_upload') || 'Word yuklash (.docx)')}
                                 </Button>
+                                {!!ONLYOFFICE_DOCS_SERVER_URL && (
+                                    <>
+                                        <Button
+                                            variant={leftEditorMode === 'onlyoffice' ? 'contained' : 'outlined'}
+                                            onClick={() => setLeftEditorMode('onlyoffice')}
+                                            sx={{ textTransform: 'none', borderRadius: 2 }}
+                                        >
+                                            ONLYOFFICE
+                                        </Button>
+                                        <Button
+                                            variant={leftEditorMode === 'jodit' ? 'contained' : 'outlined'}
+                                            onClick={() => setLeftEditorMode('jodit')}
+                                            sx={{ textTransform: 'none', borderRadius: 2 }}
+                                        >
+                                            Classic
+                                        </Button>
+                                        <Button
+                                            variant='outlined'
+                                            onClick={syncOnlyOfficeToPreview}
+                                            disabled={!onlyOfficeDoc?.docId || onlyOfficeSyncing}
+                                            sx={{ textTransform: 'none', borderRadius: 2 }}
+                                        >
+                                            {onlyOfficeSyncing ? 'Yangilanmoqda...' : 'ONLYOFFICE dan yangilash'}
+                                        </Button>
+                                    </>
+                                )}
                             </Box>
                             <Paper
                                 sx={{
@@ -2720,37 +2835,55 @@ export default function DoctorPatients() {
                                     handleWordFileChange({ target: { files: [file] } });
                                 }}
                             >
-                                <JoditEditor
-                                    ref={editorRef}
-                                    value={reportContent || ''}
-                                    config={joditConfig}
-                                    tabIndex={1}
-                                    onBlur={newContent => {
-                                        if (newContent !== reportContent) {
-                                            setReportContent(newContent);
-                                            setSelectedTemplate(null);
-                                        }
-                                    }}
-                                    onChange={newContent => {
-                                        // Real-time update for preview
-                                        if (newContent !== reportContent) {
-                                            setReportContent(newContent);
-                                            // Only clear template if content effectively changed? 
-                                            // Actually better to keep logic consistent.
-                                            // But clearing template on every keypress might be annoying if it has side effects.
-                                            // The active template state is mostly for UI selection.
-                                            // We can keep it or clear it. The original code cleared it on blur.
-                                            if (selectedTemplate) {
+                                {leftEditorMode === 'onlyoffice' && ONLYOFFICE_DOCS_SERVER_URL ? (
+                                    onlyOfficeDoc?.docId ? (
+                                        <OnlyOfficeEditor
+                                            documentServerUrl={ONLYOFFICE_DOCS_SERVER_URL}
+                                            documentUrl={onlyOfficeDoc.documentUrl}
+                                            callbackUrl={onlyOfficeDoc.callbackUrl}
+                                            documentKey={onlyOfficeDoc.key}
+                                            documentTitle={onlyOfficeDoc.title}
+                                            fileType={onlyOfficeDoc.fileType || 'docx'}
+                                            readOnly={isReadOnly}
+                                            language={i18n.language}
+                                            onDocumentStateChange={(hasChanges) => setOnlyOfficeDirty(Boolean(hasChanges))}
+                                            onError={(error) => {
+                                                console.error('ONLYOFFICE editor error:', error);
+                                                toast.error('ONLYOFFICE da xatolik yuz berdi');
+                                            }}
+                                        />
+                                    ) : (
+                                        <Box sx={{ p: 2, color: 'text.secondary', fontSize: 14 }}>
+                                            ONLYOFFICE uchun avval .docx fayl yuklang.
+                                        </Box>
+                                    )
+                                ) : (
+                                    <JoditEditor
+                                        ref={editorRef}
+                                        value={reportContent || ''}
+                                        config={joditConfig}
+                                        tabIndex={1}
+                                        onBlur={newContent => {
+                                            if (newContent !== reportContent) {
+                                                setReportContent(newContent);
                                                 setSelectedTemplate(null);
                                             }
-                                        }
-                                    }}
-                                    style={{ height: '100%' }}
-                                />
+                                        }}
+                                        onChange={newContent => {
+                                            if (newContent !== reportContent) {
+                                                setReportContent(newContent);
+                                                if (selectedTemplate) {
+                                                    setSelectedTemplate(null);
+                                                }
+                                            }
+                                        }}
+                                        style={{ height: '100%' }}
+                                    />
+                                )}
                             </Paper>
                         </Box>
 
-                        {/* Right вЂ” uzun uzluksiz preview (A4 bloklarga ajratilmaydi, mctac.uz/xulosa koвЂrinishi) */}
+                        {/* Right Р Р†Р вЂљРІР‚Сњ uzun uzluksiz preview (A4 bloklarga ajratilmaydi, mctac.uz/xulosa koР Р†Р вЂљР’Вrinishi) */}
                         <Box sx={{ flex: '1 1 55%', overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', pb: 2 }}>
                             <Paper
                                 elevation={0}
@@ -2818,7 +2951,7 @@ export default function DoctorPatients() {
                                 </Box>
                             </Paper>
 
-                            {/* PDF va Print uchun A4 sahifalar вЂ” yashirin, ref orqali clone qilinadi */}
+                            {/* PDF va Print uchun A4 sahifalar Р Р†Р вЂљРІР‚Сњ yashirin, ref orqali clone qilinadi */}
                             <Box aria-hidden="true" sx={{ position: 'absolute', left: '-9999px', top: 0, visibility: 'hidden', pointerEvents: 'none', width: '210mm' }}>
                                 {previewPages.map((pageContent, index) => (
                                     <Paper
@@ -2880,14 +3013,14 @@ export default function DoctorPatients() {
                 fullWidth
             >
                 <DialogTitle>
-                    {t('save_as_template') || 'Шаблон сифатида сақлаш'}
+                    {t('save_as_template') || 'Р РЃР В°Р В±Р В»Р С•Р Р… РЎРѓР С‘РЎвЂћР В°РЎвЂљР С‘Р Т‘Р В° РЎРѓР В°РўвЂєР В»Р В°РЎв‚¬'}
                 </DialogTitle>
                 <DialogContent>
                     <TextField
                         autoFocus
                         fullWidth
-                        label={t('template_name') || 'Шаблон номи'}
-                        placeholder={t('template_name_placeholder') || 'Масалан: Стандарт хулоса'}
+                        label={t('template_name') || 'Р РЃР В°Р В±Р В»Р С•Р Р… Р Р…Р С•Р СР С‘'}
+                        placeholder={t('template_name_placeholder') || 'Р СљР В°РЎРѓР В°Р В»Р В°Р Р…: Р РЋРЎвЂљР В°Р Р…Р Т‘Р В°РЎР‚РЎвЂљ РЎвЂ¦РЎС“Р В»Р С•РЎРѓР В°'}
                         value={templateName}
                         onChange={(e) => {
                             setTemplateName(e.target.value);
@@ -2902,14 +3035,14 @@ export default function DoctorPatients() {
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={handleCloseTemplateDialog} disabled={savingTemplate}>
-                        {t('cancel') || 'Бекор қилиш'}
+                        {t('cancel') || 'Р вЂР ВµР С”Р С•РЎР‚ РўвЂєР С‘Р В»Р С‘РЎв‚¬'}
                     </Button>
                     <Button
                         onClick={handleSaveTemplate}
                         variant="contained"
                         disabled={savingTemplate}
                     >
-                        {savingTemplate ? '...' : (t('save') || 'Сақлаш')}
+                        {savingTemplate ? '...' : (t('save') || 'Р РЋР В°РўвЂєР В»Р В°РЎв‚¬')}
                     </Button>
                 </DialogActions>
             </Dialog>
@@ -2922,11 +3055,11 @@ export default function DoctorPatients() {
                 fullWidth
             >
                 <DialogTitle>
-                    {t('confirm_delete_template') || 'Шаблонни ўчириш'}
+                    {t('confirm_delete_template') || 'Р РЃР В°Р В±Р В»Р С•Р Р…Р Р…Р С‘ РЎС›РЎвЂЎР С‘РЎР‚Р С‘РЎв‚¬'}
                 </DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        {t('delete_template_confirm_text') || 'Ҳақиқатан ҳам ушбу шаблонни ўчиришни хоҳлайсизми?'}
+                        {t('delete_template_confirm_text') || 'РўР†Р В°РўвЂєР С‘РўвЂєР В°РЎвЂљР В°Р Р… РўС–Р В°Р С РЎС“РЎв‚¬Р В±РЎС“ РЎв‚¬Р В°Р В±Р В»Р С•Р Р…Р Р…Р С‘ РЎС›РЎвЂЎР С‘РЎР‚Р С‘РЎв‚¬Р Р…Р С‘ РЎвЂ¦Р С•РўС–Р В»Р В°Р в„–РЎРѓР С‘Р В·Р СР С‘?'}
                         {templateToDelete && (
                             <Typography variant="subtitle2" sx={{ mt: 1, fontWeight: 700 }}>
                                 "{templateToDelete.templateName}"
@@ -2944,7 +3077,7 @@ export default function DoctorPatients() {
                         color="error"
                         disabled={deletingTemplate}
                     >
-                        {deletingTemplate ? '...' : (t('delete') || 'Ўчириш')}
+                        {deletingTemplate ? '...' : (t('delete') || 'Р Р‹РЎвЂЎР С‘РЎР‚Р С‘РЎв‚¬')}
                     </Button>
                 </DialogActions>
             </Dialog>

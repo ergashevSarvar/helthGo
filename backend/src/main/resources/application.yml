@@ -56,3 +56,7 @@ logging:
     root: INFO
     org.springframework: INFO
     uz.education: DEBUG
+
+onlyoffice:
+  storage-dir: ${ONLYOFFICE_STORAGE_DIR:}
+  public-base-url: ${ONLYOFFICE_PUBLIC_BASE_URL:}
