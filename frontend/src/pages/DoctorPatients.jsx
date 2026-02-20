@@ -2771,9 +2771,9 @@ export default function DoctorPatients() {
                             >
                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
                                     <Box sx={{ flex: 1 }}>
-                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>{companyDetails?.address || 'РўРѕС€РєРµРЅС‚ С€Р°С…ri'}</Typography>
+                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>{companyDetails?.address || 'Toshkent shahri'}</Typography>
                                         {(companyDetails?.phone1 || companyDetails?.phone2) && (
-                                            <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>С‚РµР»: {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}</Typography>
+                                            <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>Tel: {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}</Typography>
                                         )}
                                     </Box>
                                     <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
@@ -2787,12 +2787,12 @@ export default function DoctorPatients() {
                                 </Box>
                                 <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', gap: 4, maxWidth: '520px', mx: 'auto' }}>
                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_patient') || 'Р‘РµРјРѕСЂ'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : 'вЂ”'}</Typography>
-                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_service') || 'РҐРёР·РјР°С‚'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : 'вЂ”'}</Typography>
+                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_patient') || 'Bemor'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '-'}</Typography>
+                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_service') || 'Xizmat'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '-'}</Typography>
                                     </Box>
                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_phone') || 'РўРµР»РµС„РѕРЅ'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || 'вЂ”'}</Typography>
-                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_birth_date') || 'РўСѓТ“РёР»РіР°РЅ СЃР°РЅР°'}:</strong> {(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) ? formatDate(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) : 'вЂ”'}</Typography>
+                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_phone') || 'Telefon'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '-'}</Typography>
+                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_birth_date') || 'Tugilgan sana'}:</strong> {(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) ? formatDate(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) : '-'}</Typography>
                                     </Box>
                                 </Box>
                                 <Divider sx={{ mb: 2 }} />
@@ -2813,8 +2813,8 @@ export default function DoctorPatients() {
                                     dangerouslySetInnerHTML={{ __html: reportContent || '' }}
                                 />
                                 <Box sx={{ mt: 3, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0', minHeight: '44px' }}>
-                                    <Typography sx={{ fontSize: '12px' }}><strong>{t('report_time') || 'Р’Р°Т›С‚'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}</Typography>
-                                    <Typography sx={{ fontSize: '12px' }}><strong>{t('report_doctor') || 'Р”РѕРєС‚РѕСЂ'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : 'вЂ”')}</Typography>
+                                    <Typography sx={{ fontSize: '12px' }}><strong>{t('report_time') || 'Vaqt'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}</Typography>
+                                    <Typography sx={{ fontSize: '12px' }}><strong>{t('report_doctor') || 'Doktor'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '-')}</Typography>
                                 </Box>
                             </Paper>
 
@@ -2831,9 +2831,9 @@ export default function DoctorPatients() {
                                             <>
                                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #e0e0e0' }}>
                                                     <Box sx={{ flex: 1 }}>
-                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>{companyDetails?.address || 'РўРѕС€РєРµРЅС‚ С€Р°С…ri'}</Typography>
+                                                        <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6 }}>{companyDetails?.address || 'Toshkent shahri'}</Typography>
                                                         {(companyDetails?.phone1 || companyDetails?.phone2) && (
-                                                            <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>С‚РµР»: {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}</Typography>
+                                                            <Typography sx={{ fontSize: '13px', color: '#195569', fontWeight: 700, lineHeight: 1.6, mt: 0.5 }}>Tel: {[companyDetails.phone1, companyDetails.phone2].filter(Boolean).join(', ')}</Typography>
                                                         )}
                                                     </Box>
                                                     <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
@@ -2847,12 +2847,12 @@ export default function DoctorPatients() {
                                                 </Box>
                                                 <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', gap: 4, maxWidth: '520px', mx: 'auto' }}>
                                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_patient') || 'Р‘РµРјРѕСЂ'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : 'вЂ”'}</Typography>
-                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_service') || 'РҐРёР·РјР°С‚'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : 'вЂ”'}</Typography>
+                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_patient') || 'Bemor'}:</strong> {reportBooking ? getPatientFullNameForDialog(reportBooking) : '-'}</Typography>
+                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_service') || 'Xizmat'}:</strong> {reportBooking ? getLowCategoryName(reportBooking) : '-'}</Typography>
                                                     </Box>
                                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_phone') || 'РўРµР»РµС„РѕРЅ'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || 'вЂ”'}</Typography>
-                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_birth_date') || 'РўСѓТ“РёР»РіР°РЅ СЃР°РЅР°'}:</strong> {(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) ? formatDate(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) : 'вЂ”'}</Typography>
+                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_phone') || 'Telefon'}:</strong> {reportBooking?.patient?.phone || reportBooking?.patient?.phone1 || '-'}</Typography>
+                                                        <Typography sx={{ fontSize: '12px' }}><strong>{t('report_birth_date') || 'Tugilgan sana'}:</strong> {(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) ? formatDate(reportBooking?.patient?.birthDate || reportBooking?.patient?.birth_date || reportBooking?.patient?.birthdate) : '-'}</Typography>
                                                     </Box>
                                                 </Box>
                                                 <Divider sx={{ mb: 2 }} />
@@ -2861,8 +2861,8 @@ export default function DoctorPatients() {
                                         <Box data-content-block sx={{ fontSize: '12px', lineHeight: 1.5, minHeight: index === 0 ? '145mm' : '190mm', paddingBottom: '40px', textAlign: 'justify', '& .ql-align-center': { textAlign: 'center' }, '& .ql-align-right': { textAlign: 'right' }, '& .ql-align-justify': { textAlign: 'justify' }, '& p': { margin: '0 0 1.5mm 0' }, '& p + p': { marginTop: 0 } }} dangerouslySetInnerHTML={{ __html: pageContent }} />
                                         {index === previewPages.length - 1 && (
                                             <Box sx={{ mt: 0, pt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px solid #e0e0e0', minHeight: '44px' }}>
-                                                <Typography sx={{ fontSize: '12px' }}><strong>{t('report_time') || 'Р’Р°Т›С‚'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}</Typography>
-                                                <Typography sx={{ fontSize: '12px' }}><strong>{t('report_doctor') || 'Р”РѕРєС‚РѕСЂ'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : 'вЂ”')}</Typography>
+                                                <Typography sx={{ fontSize: '12px' }}><strong>{t('report_time') || 'Vaqt'}:</strong> {reportBooking?.startTime ? new Date(reportBooking.startTime).toLocaleString('uz-UZ') : new Date().toLocaleString('uz-UZ')}</Typography>
+                                                <Typography sx={{ fontSize: '12px' }}><strong>{t('report_doctor') || 'Doktor'}:</strong> {reportBooking?.doctor ? [reportBooking.doctor.lastname, reportBooking.doctor.firstname, reportBooking.doctor.middlename].filter(Boolean).join(' ') : (reportBooking?.doctorId ? getDoctorName(reportBooking.doctorId) : '-')}</Typography>
                                             </Box>
                                         )}
                                     </Paper>
