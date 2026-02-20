@@ -59,6 +59,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
     const [activeItem, setActiveItem] = useState('low_categories');
     const [userData, setUserData] = useState(null);
     const isSuperAdmin = (userData?.userType || userData?.user_type)?.toLowerCase() === 'superadmin';
+    const canSeeHierarchyIcon = String(userData?.login || '').trim() === 'Sarvar';
     const muiTheme = useMuiTheme();
     const isDark = muiTheme.palette.mode === 'dark';
     const { theme } = useTheme();
@@ -787,15 +788,17 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                             borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                                         }}>
                                             <Stack direction="row" spacing={1}>
-                                                <Tooltip title="Ierarxiya">
-                                                    <IconButton
-                                                        size="small"
-                                                        color="info"
-                                                        onClick={() => handleOpenHierarchyDialog(category)}
-                                                    >
-                                                        <HierarchyIcon />
-                                                    </IconButton>
-                                                </Tooltip>
+                                                {canSeeHierarchyIcon && (
+                                                    <Tooltip title="Ierarxiya">
+                                                        <IconButton
+                                                            size="small"
+                                                            color="info"
+                                                            onClick={() => handleOpenHierarchyDialog(category)}
+                                                        >
+                                                            <HierarchyIcon />
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                )}
                                                 <IconButton
                                                     size="small"
                                                     color="primary"
