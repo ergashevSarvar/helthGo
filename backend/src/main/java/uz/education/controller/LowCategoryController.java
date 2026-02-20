@@ -4,7 +4,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import uz.education.dto.ApiResponse;
+import uz.education.dto.LowCategoryHierarchyGetRequest;
+import uz.education.dto.LowCategoryHierarchyResponse;
+import uz.education.dto.LowCategoryHierarchySaveRequest;
 import uz.education.entity.LowCategory;
+import uz.education.services.LowCategoryHierarchyService;
 import uz.education.services.LowCategoryService;
 
 import java.util.List;
@@ -16,6 +20,9 @@ public class LowCategoryController {
 
     @Autowired
     private LowCategoryService lowCategoryService;
+
+    @Autowired
+    private LowCategoryHierarchyService lowCategoryHierarchyService;
 
     @PostMapping("/all")
     public ResponseEntity<ApiResponse<List<LowCategory>>> getAllLowCategories() {
@@ -74,6 +81,38 @@ public class LowCategoryController {
             return ResponseEntity.ok(ApiResponse.error(31, "Quyi kategoriya topilmadi"));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(32, "Quyi kategoriya o'chirishda xatolik yuz berdi"));
+        }
+    }
+
+    @PostMapping("/hierarchy/get")
+    public ResponseEntity<ApiResponse<LowCategoryHierarchyResponse>> getHierarchy(
+            @RequestBody LowCategoryHierarchyGetRequest request
+    ) {
+        try {
+            if (request == null || request.getRootLowCategoryId() == null) {
+                return ResponseEntity.ok(ApiResponse.error(33, "Asosiy xizmat ID kiritilishi shart"));
+            }
+            LowCategoryHierarchyResponse data =
+                    lowCategoryHierarchyService.getHierarchy(request.getRootLowCategoryId());
+            return ResponseEntity.ok(ApiResponse.success(data, "Xizmat ierarxiyasi olindi"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.ok(ApiResponse.error(34, e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(35, "Xizmat ierarxiyasini olishda xatolik yuz berdi"));
+        }
+    }
+
+    @PostMapping("/hierarchy/save")
+    public ResponseEntity<ApiResponse<LowCategoryHierarchyResponse>> saveHierarchy(
+            @RequestBody LowCategoryHierarchySaveRequest request
+    ) {
+        try {
+            LowCategoryHierarchyResponse data = lowCategoryHierarchyService.saveHierarchy(request);
+            return ResponseEntity.ok(ApiResponse.success(data, "Xizmat ierarxiyasi saqlandi"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.ok(ApiResponse.error(36, e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(37, "Xizmat ierarxiyasini saqlashda xatolik yuz berdi"));
         }
     }
 }

@@ -22,7 +22,9 @@ export const lowCategoryAPI = {
     getAll: () => api.post('/api/lowcat/all'),
     create: (data) => api.post('/api/lowcat/create', data),
     update: (data) => api.post('/api/lowcat/update', data),
-    delete: (id) => api.post('/api/lowcat/delete', { id })
+    delete: (id) => api.post('/api/lowcat/delete', { id }),
+    getHierarchy: (rootLowCategoryId) => api.post('/api/lowcat/hierarchy/get', { rootLowCategoryId }),
+    saveHierarchy: (data) => api.post('/api/lowcat/hierarchy/save', data)
 };
 
 // Holiday API calls

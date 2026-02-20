@@ -29,12 +29,14 @@ import {
     Radio,
     RadioGroup,
     Autocomplete,
+    Tooltip,
 } from '@mui/material';
 import {
     Add as AddIcon,
     Edit as EditIcon,
     Delete as DeleteIcon,
     SubdirectoryArrowRight as LowCategoryIcon,
+    AccountTree as HierarchyIcon,
     Visibility as VisibilityIcon,
     VisibilityOff as VisibilityOffIcon,
     Search as SearchIcon,
@@ -50,6 +52,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useTheme as useMuiTheme } from '@mui/material';
 import { useTopCategories, useCategories, useLowCategories } from '../hooks/useClassifierData';
 import { useQueryClient } from '@tanstack/react-query';
+import ServiceHierarchyDialog from '../components/ServiceHierarchyDialog';
 
 const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
     const { t, i18n } = useTranslation();
@@ -79,6 +82,8 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
     const [searchText, setSearchText] = useState('');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [hierarchyDialogOpen, setHierarchyDialogOpen] = useState(false);
+    const [hierarchyRootService, setHierarchyRootService] = useState(null);
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [actionLoading, setActionLoading] = useState(false);
     const [formData, setFormData] = useState({
@@ -346,6 +351,16 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
     const handleOpenDeleteDialog = (category) => {
         setSelectedCategory(category);
         setDeleteDialogOpen(true);
+    };
+
+    const handleOpenHierarchyDialog = (category) => {
+        setHierarchyRootService(category);
+        setHierarchyDialogOpen(true);
+    };
+
+    const handleCloseHierarchyDialog = () => {
+        setHierarchyDialogOpen(false);
+        setHierarchyRootService(null);
     };
 
     // Expose openDialog method to parent via ref
@@ -772,6 +787,15 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                             borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgba(theme.colors.primary, 0.08)}`,
                                         }}>
                                             <Stack direction="row" spacing={1}>
+                                                <Tooltip title="Ierarxiya">
+                                                    <IconButton
+                                                        size="small"
+                                                        color="info"
+                                                        onClick={() => handleOpenHierarchyDialog(category)}
+                                                    >
+                                                        <HierarchyIcon />
+                                                    </IconButton>
+                                                </Tooltip>
                                                 <IconButton
                                                     size="small"
                                                     color="primary"
@@ -1305,6 +1329,15 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                     </Button>
                 </DialogActions>
             </Dialog>
+
+            <ServiceHierarchyDialog
+                open={hierarchyDialogOpen}
+                onClose={handleCloseHierarchyDialog}
+                currentService={hierarchyRootService}
+                allServices={lowCategories}
+                language={i18n.language}
+                isDark={isDark}
+            />
 
             <ToastContainer position="top-right" autoClose={3000} />
         </>
