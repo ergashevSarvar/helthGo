@@ -17,17 +17,25 @@ public class NameFormatter {
         map.put("sh", "ш");
         map.put("yu", "ю");
         map.put("ya", "я");
+
+        // Handle all apostrophe variants for "o'"
         map.put("o'", "ў");
         map.put("o‘", "ў");
+        map.put("o’", "ў");
         map.put("o`", "ў");
+        map.put("oʼ", "ў"); // modifier letter apostrophe
+
+        // Handle all apostrophe variants for "g'"
         map.put("g'", "ғ");
         map.put("g‘", "ғ");
+        map.put("g’", "ғ");
         map.put("g`", "ғ");
+        map.put("gʼ", "ғ"); // modifier letter apostrophe
 
         map.put("a", "а");
         map.put("b", "б");
         map.put("d", "д");
-        map.put("e", "э"); // 'e' or 'E' defaults to 'э' per user request, 'ye' is used for 'е'
+        // "e" and "E" logic is handled dynamically in transliterate() based on position
         map.put("f", "ф");
         map.put("g", "г");
         map.put("h", "ҳ");
@@ -108,7 +116,20 @@ public class NameFormatter {
 
             if (!matched) {
                 String oneChar = text.substring(i, i + 1);
-                if (LATIN_TO_CYRILLIC.containsKey(oneChar)) {
+
+                // Special case for 'e' or 'E'
+                if (oneChar.equalsIgnoreCase("e")) {
+                    // If it's the first character (i == 0) or the previous character was a
+                    // space/apostrophe
+                    boolean isFirstInWord = (i == 0) || (text.charAt(i - 1) == ' ') || text.charAt(i - 1) == '\''
+                            || text.charAt(i - 1) == '`' || text.charAt(i - 1) == '‘' || text.charAt(i - 1) == '’';
+
+                    if (isFirstInWord) {
+                        result.append(oneChar.equals("E") ? "Э" : "э");
+                    } else {
+                        result.append(oneChar.equals("E") ? "Е" : "е");
+                    }
+                } else if (LATIN_TO_CYRILLIC.containsKey(oneChar)) {
                     result.append(LATIN_TO_CYRILLIC.get(oneChar));
                 } else if (LATIN_TO_CYRILLIC_UPPER.containsKey(oneChar)) {
                     result.append(LATIN_TO_CYRILLIC_UPPER.get(oneChar));
