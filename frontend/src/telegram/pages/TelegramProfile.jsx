@@ -132,11 +132,13 @@ export default function TelegramProfile() {
         if (storedUserData) {
             const user = JSON.parse(storedUserData);
 
+            const nameRegex = /^[a-zA-Zа-яА-ЯёЁ\s'`‘’]+$/;
+
             // If profile is fully complete, skip to dashboard
             const hasLogin = user.login && user.login.trim();
-            const hasFullName = user.firstname && user.firstname.trim() &&
-                user.lastname && user.lastname.trim() &&
-                user.middlename && user.middlename.trim();
+            const hasFullName = user.firstname && user.firstname.trim() && nameRegex.test(user.firstname) &&
+                user.lastname && user.lastname.trim() && nameRegex.test(user.lastname) &&
+                user.middlename && user.middlename.trim() && nameRegex.test(user.middlename);
             const hasBirthDate = user.birthDate || user.birth_date;
 
             if (hasLogin && hasFullName && hasBirthDate) {
@@ -157,6 +159,16 @@ export default function TelegramProfile() {
                 birthDate: user.birthDate || user.birth_date || '',
                 phone1: user.phone1 || '',
             });
+
+            // Initial validation check to show warnings for bad characters loaded from DB
+            const initialErrors = {};
+            const formatErrorMsg = t('tg_profile_validation_name_format', "Faqat harf va tutuq belgisiga (') ruxsat berilgan");
+            if (user.lastname && !nameRegex.test(user.lastname)) initialErrors.lastname = formatErrorMsg;
+            if (user.firstname && !nameRegex.test(user.firstname)) initialErrors.firstname = formatErrorMsg;
+            if (user.middlename && !nameRegex.test(user.middlename)) initialErrors.middlename = formatErrorMsg;
+            if (Object.keys(initialErrors).length > 0) {
+                setErrors(prev => ({ ...prev, ...initialErrors }));
+            }
         } else if (state.phone && state.telegramId) {
             const phoneNorm = (state.phone || '').replace(/\D/g, '');
             const phoneDisplay = phoneNorm.startsWith('998') ? '+' + phoneNorm : (phoneNorm ? '+998' + phoneNorm : state.phone || '');
@@ -179,7 +191,11 @@ export default function TelegramProfile() {
 
         if (['firstname', 'lastname', 'middlename'].includes(name)) {
             // Faqat lotin/kiril harflari, bo'sh joy va ' ` ‘ ’ belgilariga ruxsat beriladi
-            if (value.length > 0 && !/^[a-zA-Zа-яА-ЯёЁ\s'`‘’]*$/.test(value)) return;
+            const isValid = value.length === 0 || /^[a-zA-Zа-яА-ЯёЁ\s'`‘’]*$/.test(value);
+            if (!isValid) {
+                setErrors(prev => ({ ...prev, [name]: t('tg_profile_validation_name_format', "Faqat harf va tutuq belgisiga (') ruxsat berilgan") }));
+                return; // Prevent writing the invalid character
+            }
             const formatted = value.length > 0 ? value.charAt(0).toUpperCase() + value.slice(1) : value;
             setFormData(prev => ({ ...prev, [name]: formatted }));
             return;
@@ -199,9 +215,20 @@ export default function TelegramProfile() {
 
     const validate = () => {
         const newErrors = {};
-        if (!formData.lastname.trim()) newErrors.lastname = t('tg_profile_validation_required');
-        if (!formData.firstname.trim()) newErrors.firstname = t('tg_profile_validation_required');
-        if (!formData.middlename.trim()) newErrors.middlename = t('tg_profile_validation_required');
+        const nameRegex = /^[a-zA-Zа-яА-ЯёЁ\s'`‘’]+$/;
+        const formatErrorMsg = t('tg_profile_validation_name_format', "Faqat harf va tutuq belgisiga (') ruxsat berilgan");
+
+        const validateName = (field) => {
+            if (!formData[field].trim()) {
+                newErrors[field] = t('tg_profile_validation_required');
+            } else if (!nameRegex.test(formData[field])) {
+                newErrors[field] = formatErrorMsg;
+            }
+        };
+
+        validateName('lastname');
+        validateName('firstname');
+        validateName('middlename');
         if (!formData.gender) newErrors.gender = t('tg_profile_validation_required');
         if (!formData.birthDate) newErrors.birthDate = t('tg_profile_validation_required');
 

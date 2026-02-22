@@ -451,7 +451,7 @@ public class User extends AbstractAuditingEntity implements UserDetails {
 
     @PrePersist
     @PreUpdate
-    private void normalizeBirthDate() {
+    private void prePersistOrUpdate() {
         if (this.birthDate != null && !this.birthDate.isEmpty()) {
             // Check if format is yyyy-MM-dd (e.g. 1997-04-29) and convert to dd.mm.yyyy
             if (this.birthDate.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
@@ -467,6 +467,17 @@ public class User extends AbstractAuditingEntity implements UserDetails {
                 String[] parts = this.birthDate.split("\\.");
                 this.birthDate = parts[2] + "." + parts[1] + "." + parts[0];
             }
+        }
+
+        // Format names: remove invalid characters and convert Latin to Cyrillic
+        if (this.firstname != null) {
+            this.firstname = uz.education.util.NameFormatter.formatName(this.firstname);
+        }
+        if (this.lastname != null) {
+            this.lastname = uz.education.util.NameFormatter.formatName(this.lastname);
+        }
+        if (this.middlename != null) {
+            this.middlename = uz.education.util.NameFormatter.formatName(this.middlename);
         }
     }
 }
