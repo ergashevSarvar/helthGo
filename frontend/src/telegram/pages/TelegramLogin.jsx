@@ -109,6 +109,12 @@ export default function TelegramLogin() {
                 // User was deleted (isDeleted=1) — redirect to profile to complete/reactivate, no token
                 if (res.data.profileRequired === true) {
                     setStatusKey(StatusKeys.PROFILE_INCOMPLETE);
+                    // Clear any stale local storage so TelegramProfile treats it as a new profile completion
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    localStorage.removeItem('userData');
+                    localStorage.removeItem('telegramUser');
+
                     toast.info(t('tg_fill_profile'));
                     setTimeout(() => {
                         navigate('/telegram/profile', {
