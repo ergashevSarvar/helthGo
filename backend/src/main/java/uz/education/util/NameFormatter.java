@@ -27,7 +27,7 @@ public class NameFormatter {
         map.put("a", "а");
         map.put("b", "б");
         map.put("d", "д");
-        map.put("e", "е");
+        map.put("e", "э"); // 'e' or 'E' defaults to 'э' per user request, 'ye' is used for 'е'
         map.put("f", "ф");
         map.put("g", "г");
         map.put("h", "ҳ");
@@ -128,8 +128,15 @@ public class NameFormatter {
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < words.length; i++) {
             if (!words[i].isEmpty()) {
-                result.append(words[i].substring(0, 1).toUpperCase());
-                result.append(words[i].substring(1).toLowerCase());
+                String word = words[i].toLowerCase();
+                // Special exact matches that should remain strictly lowercase
+                if (word.equals("ўғли") || word.equals("қизи")) {
+                    result.append(word);
+                } else {
+                    result.append(word.substring(0, 1).toUpperCase());
+                    result.append(word.substring(1));
+                }
+
                 if (i < words.length - 1) {
                     result.append(" ");
                 }
