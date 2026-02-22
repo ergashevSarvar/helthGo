@@ -3,19 +3,24 @@ package uz.education.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
 import uz.education.dto.ApiResponse;
 import uz.education.dto.LowCategoryHierarchyGetRequest;
 import uz.education.dto.LowCategoryHierarchyResponse;
 import uz.education.dto.LowCategoryHierarchySaveRequest;
+import uz.education.dto.LowCategoryPageRequest;
 import uz.education.entity.LowCategory;
 import uz.education.services.LowCategoryHierarchyService;
 import uz.education.services.LowCategoryService;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/lowcat")
-@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000", "https://mermaid.uz", "https://www.mermaid.uz", "https://mctac.uz", "https://www.mctac.uz", "http://www.mctac.uz"})
+@CrossOrigin(origins = { "http://localhost:3000", "http://127.0.0.1:3000", "https://mermaid.uz",
+        "https://www.mermaid.uz", "https://mctac.uz", "https://www.mctac.uz", "http://www.mctac.uz" })
 public class LowCategoryController {
 
     @Autowired
@@ -34,15 +39,35 @@ public class LowCategoryController {
         }
     }
 
+    @PostMapping("/page")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getLowCategoriesPage(
+            @RequestBody LowCategoryPageRequest request) {
+        try {
+            Page<LowCategory> pageData = lowCategoryService.getLowCategoriesPage(request);
+            Map<String, Object> response = new HashMap<>();
+            response.put("data", pageData.getContent());
+            response.put("totalRows", pageData.getTotalElements());
+            response.put("totalPages", pageData.getTotalPages());
+            response.put("currentPage", pageData.getNumber());
+
+            return ResponseEntity.ok(ApiResponse.success(response, "Quyi kategoriyalar muvaffaqiyatli olindi"));
+        } catch (Exception e) {
+            return ResponseEntity
+                    .ok(ApiResponse.error(21, "Quyi kategoriyalarni olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/create")
     public ResponseEntity<ApiResponse<LowCategory>> createLowCategory(@RequestBody LowCategory lowCategory) {
         try {
             if (lowCategory.getNameUz() == null || lowCategory.getNameUz().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(22, "Quyi kategoriya nomi kiritilishi shart"));
             }
-            // categoryId va topCategoryId endi ixtiyoriy - faqat quyi kategoriya kiritilishi shart
+            // categoryId va topCategoryId endi ixtiyoriy - faqat quyi kategoriya
+            // kiritilishi shart
             LowCategory createdLowCategory = lowCategoryService.createLowCategory(lowCategory);
-            return ResponseEntity.ok(ApiResponse.success(createdLowCategory, "Quyi kategoriya muvaffaqiyatli yaratildi"));
+            return ResponseEntity
+                    .ok(ApiResponse.success(createdLowCategory, "Quyi kategoriya muvaffaqiyatli yaratildi"));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(24, "Quyi kategoriya yaratishda xatolik yuz berdi"));
         }
@@ -57,10 +82,12 @@ public class LowCategoryController {
             if (lowCategory.getNameUz() == null || lowCategory.getNameUz().trim().isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(26, "Quyi kategoriya nomi kiritilishi shart"));
             }
-            // categoryId va topCategoryId endi ixtiyoriy - faqat quyi kategoriya nomi kiritilishi shart
+            // categoryId va topCategoryId endi ixtiyoriy - faqat quyi kategoriya nomi
+            // kiritilishi shart
             LowCategory updatedLowCategory = lowCategoryService.updateLowCategory(lowCategory.getId(), lowCategory);
             if (updatedLowCategory != null) {
-                return ResponseEntity.ok(ApiResponse.success(updatedLowCategory, "Quyi kategoriya muvaffaqiyatli yangilandi"));
+                return ResponseEntity
+                        .ok(ApiResponse.success(updatedLowCategory, "Quyi kategoriya muvaffaqiyatli yangilandi"));
             }
             return ResponseEntity.ok(ApiResponse.error(28, "Quyi kategoriya topilmadi"));
         } catch (Exception e) {
@@ -76,7 +103,8 @@ public class LowCategoryController {
             }
             boolean deleted = lowCategoryService.deleteLowCategory(lowCategory.getId());
             if (deleted) {
-                return ResponseEntity.ok(ApiResponse.success("Quyi kategoriya muvaffaqiyatli o'chirildi", "Quyi kategoriya muvaffaqiyatli o'chirildi"));
+                return ResponseEntity.ok(ApiResponse.success("Quyi kategoriya muvaffaqiyatli o'chirildi",
+                        "Quyi kategoriya muvaffaqiyatli o'chirildi"));
             }
             return ResponseEntity.ok(ApiResponse.error(31, "Quyi kategoriya topilmadi"));
         } catch (Exception e) {
@@ -86,14 +114,13 @@ public class LowCategoryController {
 
     @PostMapping("/hierarchy/get")
     public ResponseEntity<ApiResponse<LowCategoryHierarchyResponse>> getHierarchy(
-            @RequestBody LowCategoryHierarchyGetRequest request
-    ) {
+            @RequestBody LowCategoryHierarchyGetRequest request) {
         try {
             if (request == null || request.getRootLowCategoryId() == null) {
                 return ResponseEntity.ok(ApiResponse.error(33, "Asosiy xizmat ID kiritilishi shart"));
             }
-            LowCategoryHierarchyResponse data =
-                    lowCategoryHierarchyService.getHierarchy(request.getRootLowCategoryId());
+            LowCategoryHierarchyResponse data = lowCategoryHierarchyService
+                    .getHierarchy(request.getRootLowCategoryId());
             return ResponseEntity.ok(ApiResponse.success(data, "Xizmat ierarxiyasi olindi"));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.ok(ApiResponse.error(34, e.getMessage()));
@@ -104,8 +131,7 @@ public class LowCategoryController {
 
     @PostMapping("/hierarchy/save")
     public ResponseEntity<ApiResponse<LowCategoryHierarchyResponse>> saveHierarchy(
-            @RequestBody LowCategoryHierarchySaveRequest request
-    ) {
+            @RequestBody LowCategoryHierarchySaveRequest request) {
         try {
             LowCategoryHierarchyResponse data = lowCategoryHierarchyService.saveHierarchy(request);
             return ResponseEntity.ok(ApiResponse.success(data, "Xizmat ierarxiyasi saqlandi"));

@@ -336,7 +336,7 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
                                         elevation={0}
                                         sx={{
                                             p: 2,
-                                            mb: 2,
+                                            mb: 1, // Reduced margin between boxes from 2 to 1
                                             display: 'flex',
                                             alignItems: 'center',
                                             gap: 2,
@@ -405,22 +405,54 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
                     {/* Calendar Header Days */}
                     <Box sx={{ display: 'flex', borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
                         {/* Removed Time Icon Column */}
-                        {weekDays.map((day, index) => (
-                            <Box
-                                key={index}
-                                sx={{
-                                    flex: 1,
-                                    p: 2,
-                                    textAlign: 'center',
-                                    borderRight: index !== weekDays.length - 1 ? 1 : 0,
-                                    borderColor: 'divider',
-                                    bgcolor: index === 0 ? (isDark ? 'rgba(33, 150, 243, 0.1)' : '#E3F2FD') : 'transparent' // Highlight today
-                                }}
-                            >
-                                <Typography variant="subtitle2" color="text.secondary" fontWeight="bold">{day.day}</Typography>
-                                <Typography variant="h6" fontWeight="bold">{day.date}</Typography>
-                            </Box>
-                        ))}
+                        {/* Removed Time Icon Column */}
+                        {weekDays.map((dayObj, index) => {
+                            const dayBookings = bookings.filter(b => {
+                                if (!b.startTime) return false;
+                                const d = new Date(b.startTime);
+                                return d.getDate() === dayObj.fullDate.getDate() &&
+                                    d.getMonth() === dayObj.fullDate.getMonth() &&
+                                    d.getFullYear() === dayObj.fullDate.getFullYear();
+                            });
+
+                            return (
+                                <Box
+                                    key={index}
+                                    sx={{
+                                        flex: 1,
+                                        p: 2,
+                                        textAlign: 'center',
+                                        borderRight: index !== weekDays.length - 1 ? 1 : 0,
+                                        borderColor: 'divider',
+                                        bgcolor: index === 0 ? (isDark ? 'rgba(33, 150, 243, 0.1)' : '#E3F2FD') : 'transparent' // Highlight today
+                                    }}
+                                >
+                                    <Typography variant="subtitle2" color="text.secondary" fontWeight="bold">{dayObj.day}</Typography>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+                                        <Typography variant="h6" fontWeight="bold">{dayObj.date}</Typography>
+                                        {dayBookings.length > 0 && (
+                                            <Box
+                                                sx={{
+                                                    backgroundColor: 'primary.main',
+                                                    color: 'white',
+                                                    borderRadius: '50%',
+                                                    width: 24,
+                                                    height: 24,
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    fontSize: '0.75rem',
+                                                    fontWeight: 'bold',
+                                                    boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+                                                }}
+                                            >
+                                                {dayBookings.length}
+                                            </Box>
+                                        )}
+                                    </Box>
+                                </Box>
+                            );
+                        })}
                     </Box>
 
                     {/* Time Slots Grid (No time column) */}
@@ -439,7 +471,7 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
                             return (
                                 <Box key={index} sx={{ flex: 1, borderRight: index !== weekDays.length - 1 ? 1 : 0, borderColor: 'divider', position: 'relative', minWidth: 150 }}>
 
-                                    <Box sx={{ p: 1, height: '100%', minHeight: 500, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                    <Box sx={{ p: 1, height: '100%', minHeight: 500, display: 'flex', flexDirection: 'column', gap: 1, pt: 2 }}>
                                         {bookingLoading ? (
                                             <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
                                                 <CircularProgress size={24} />

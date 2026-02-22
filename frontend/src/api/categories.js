@@ -20,6 +20,7 @@ export const categoryAPI = {
 // LowCategory API calls
 export const lowCategoryAPI = {
     getAll: () => api.post('/api/lowcat/all'),
+    getPage: (data) => api.post('/api/lowcat/page', data),
     create: (data) => api.post('/api/lowcat/create', data),
     update: (data) => api.post('/api/lowcat/update', data),
     delete: (id) => api.post('/api/lowcat/delete', { id }),

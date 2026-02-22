@@ -30,6 +30,8 @@ import {
     RadioGroup,
     Autocomplete,
     Tooltip,
+    Pagination,
+    PaginationItem,
 } from '@mui/material';
 import {
     Add as AddIcon,
@@ -40,6 +42,8 @@ import {
     Visibility as VisibilityIcon,
     VisibilityOff as VisibilityOffIcon,
     Search as SearchIcon,
+    NavigateBefore as NavigateBeforeIcon,
+    NavigateNext as NavigateNextIcon,
 } from '@mui/icons-material';
 import DraggableFab from '../components/DraggableFab';
 import { useTranslation } from 'react-i18next';
@@ -51,8 +55,79 @@ import { setFavicon } from '../utils/favicon';
 import { useTheme } from '../context/ThemeContext';
 import { useTheme as useMuiTheme } from '@mui/material';
 import { useTopCategories, useCategories, useLowCategories } from '../hooks/useClassifierData';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
 import ServiceHierarchyDialog from '../components/ServiceHierarchyDialog';
+
+const CustomPagination = ({ page, pageCount, pageSize, totalRows, onPageChange, onPageSizeChange }) => {
+    const { theme } = useTheme();
+    const muiTheme = useMuiTheme();
+    const isDark = muiTheme.palette.mode === 'dark';
+    const { t } = useTranslation();
+
+    const hexToRgbaLocal = (hex, alpha) => {
+        if (!hex || typeof hex !== 'string') return `rgba(102, 126, 234, ${alpha || 1})`;
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+
+    return (
+        <Box sx={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            width: '100%', p: 1.5, gap: 2, flexWrap: 'wrap',
+            borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : `1px solid ${hexToRgbaLocal(theme.colors.primary, 0.1)}`,
+        }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                    {t('rows_per_page') || 'Ko\'rsatish:'}
+                </Typography>
+                <Select
+                    value={pageSize}
+                    onChange={(e) => onPageSizeChange(Number(e.target.value))}
+                    size="small" variant="outlined"
+                    MenuProps={{ anchorOrigin: { vertical: 'top', horizontal: 'left' }, transformOrigin: { vertical: 'bottom', horizontal: 'left' } }}
+                    sx={{
+                        borderRadius: '10px', height: '34px', minWidth: '75px', fontSize: '0.875rem', fontWeight: 600,
+                        backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.02)',
+                        '& .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.1)' },
+                        '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: theme.colors.primary },
+                    }}
+                >
+                    {[10, 25, 50, 100].map((size) => (
+                        <MenuItem key={size} value={size} sx={{ fontWeight: 500 }}>{size}</MenuItem>
+                    ))}
+                </Select>
+                <Typography variant="body2" sx={{ color: 'text.secondary', ml: 1, fontWeight: 500 }}>
+                    {t('total') || 'Jami'}: <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>{totalRows}</Box>
+                </Typography>
+            </Box>
+
+            <Pagination
+                color="primary" shape="rounded" variant="outlined"
+                page={page + 1} count={pageCount}
+                onChange={(event, value) => onPageChange(value - 1)}
+                renderItem={(item) => (
+                    <PaginationItem
+                        slots={{ previous: NavigateBeforeIcon, next: NavigateNextIcon }}
+                        {...item}
+                        sx={{
+                            borderRadius: '10px', fontWeight: 700, minWidth: '36px', height: '36px', fontSize: '0.875rem',
+                            border: '1px solid', borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.08)',
+                            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                            '&.Mui-selected': {
+                                background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%) !important`,
+                                color: 'white', border: 'none', boxShadow: `0 4px 12px ${hexToRgbaLocal(theme.colors.primary, 0.4)}`,
+                                '&:hover': { transform: 'translateY(-1px) scale(1.05)', boxShadow: `0 6px 16px ${hexToRgbaLocal(theme.colors.primary, 0.5)}` }
+                            },
+                            '&:hover': { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.04)', transform: 'translateY(-1px)', borderColor: theme.colors.primary }
+                        }}
+                    />
+                )}
+            />
+        </Box>
+    );
+};
 
 const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
     const { t, i18n } = useTranslation();
@@ -109,10 +184,41 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
         breakTime: ''
     });
 
+    const [page, setPage] = useState(0);
+    const [pageSize, setPageSize] = useState(10);
+
+    // When filters or search changes, reset to page 0
+    useEffect(() => {
+        setPage(0);
+    }, [topCategoryFilter, categoryFilter, searchText]);
+
     const queryClient = useQueryClient();
     const { data: topCategories = [] } = useTopCategories();
     const { data: categories = [] } = useCategories();
-    const { data: lowCategories = [], isLoading: loading, error } = useLowCategories();
+    const { data: lowCategories = [] } = useLowCategories();
+
+    // Server-side paginated request
+    const { data: paginationData, isLoading: loading, error } = useQuery({
+        queryKey: ['lowCategoriesPage', page, pageSize, topCategoryFilter?.id, categoryFilter?.id, searchText],
+        queryFn: async () => {
+            const res = await lowCategoryAPI.getPage({
+                page,
+                size: pageSize,
+                searchText: searchText || null,
+                topCategoryId: topCategoryFilter?.id || null,
+                categoryId: categoryFilter?.id || null
+            });
+            if (res.data.resultCode === 0) {
+                return res.data.data;
+            }
+            throw new Error(res.data.resultNote || 'Error fetching low categories');
+        },
+        keepPreviousData: true
+    });
+
+    const filteredLowCategories = paginationData?.data || [];
+    const totalRows = paginationData?.totalRows || 0;
+    const totalPages = paginationData?.totalPages || 0;
 
     useEffect(() => {
         // Set favicon
@@ -135,7 +241,11 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
         }
     }, [error]);
 
-    const loadLowCategories = () => queryClient.invalidateQueries({ queryKey: ['lowCategories'] });
+    const loadLowCategories = () => {
+        // useLowCategories qolgan joylar bo'lsa yangilasin, o'zimiznikini invalid qilamiz:
+        queryClient.invalidateQueries({ queryKey: ['lowCategoriesPage'] });
+        queryClient.invalidateQueries({ queryKey: ['lowCategories'] });
+    }
 
     const handleMenuItemClick = (itemId) => {
         setActiveItem(itemId);
@@ -304,7 +414,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
             if (response.data.resultCode === 0) {
                 toast.success(response.data.resultNote);
                 handleCloseDialog();
-                queryClient.invalidateQueries({ queryKey: ['lowCategories'] });
+                queryClient.invalidateQueries({ queryKey: ['lowCategoriesPage'] });
                 // Errors'ni tozalash
                 setErrors({
                     nameUz: '',
@@ -337,7 +447,7 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                 toast.success(response.data.resultNote);
                 setDeleteDialogOpen(false);
                 setSelectedCategory(null);
-                queryClient.invalidateQueries({ queryKey: ['lowCategories'] });
+                queryClient.invalidateQueries({ queryKey: ['lowCategoriesPage'] });
             } else {
                 toast.error(response.data.resultNote || 'Xatolik yuz berdi');
             }
@@ -460,33 +570,9 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
         return { filterOptions, matches };
     };
 
-    const latinCyrillicFilter = createLatinCyrillicFilter();
-
-    const filteredLowCategories = useMemo(() => {
-        let filtered = [...lowCategories];
-
-        if (topCategoryFilter?.id) {
-            filtered = filtered.filter((item) => String(item.topCategoryId) === String(topCategoryFilter.id));
-        }
-        if (categoryFilter?.id) {
-            filtered = filtered.filter((item) => String(item.categoryId) === String(categoryFilter.id));
-        }
-        if (searchText) {
-            filtered = filtered.filter((item) => {
-                const topName = getTopCategoryNameById(item.topCategoryId);
-                const categoryName = getCategoryName(item.categoryId);
-                const searchable = [
-                    item.nameUz,
-                    item.nameRu,
-                    topName,
-                    categoryName,
-                    item.id,
-                ].filter(Boolean).join(' ');
-                return latinCyrillicFilter.matches(searchable, searchText);
-            });
-        }
-        return filtered;
-    }, [lowCategories, topCategoryFilter, categoryFilter, searchText, topCategories, categories, i18n.language]);
+    // Frontend filter-qidiruvlari o'chirildi, chunki endi API orqali backend'dan qidiramiz
+    // const latinCyrillicFilter = createLatinCyrillicFilter();
+    // filteredLowCategories qismi useQuery orqali olinadi.
 
     const content = (
         <>
@@ -526,7 +612,13 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                     if (!option || typeof option === 'string') return '';
                                     return option.nameUz || option.nameRu || `ID: ${option.id}`;
                                 }}
-                                filterOptions={latinCyrillicFilter.filterOptions}
+                                filterOptions={(options, params) => {
+                                    const { inputValue } = params;
+                                    return options.filter(option =>
+                                        (option.nameUz && option.nameUz.toLowerCase().includes(inputValue.toLowerCase())) ||
+                                        (option.nameRu && option.nameRu.toLowerCase().includes(inputValue.toLowerCase()))
+                                    );
+                                }}
                                 renderInput={(params) => (
                                     <TextField
                                         {...params}
@@ -546,7 +638,13 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                                     if (!option || typeof option === 'string') return '';
                                     return option.nameUz || option.nameRu || `ID: ${option.id}`;
                                 }}
-                                filterOptions={latinCyrillicFilter.filterOptions}
+                                filterOptions={(options, params) => {
+                                    const { inputValue } = params;
+                                    return options.filter(option =>
+                                        (option.nameUz && option.nameUz.toLowerCase().includes(inputValue.toLowerCase())) ||
+                                        (option.nameRu && option.nameRu.toLowerCase().includes(inputValue.toLowerCase()))
+                                    );
+                                }}
                                 renderInput={(params) => (
                                     <TextField
                                         {...params}
@@ -838,6 +936,19 @@ const LowCategories = forwardRef(({ hideLayout = false }, ref) => {
                             </TableBody>
                         </Table>
                     </TableContainer>
+                    {totalPages > 0 && (
+                        <CustomPagination
+                            page={page}
+                            pageCount={totalPages}
+                            pageSize={pageSize}
+                            totalRows={totalRows}
+                            onPageChange={setPage}
+                            onPageSizeChange={(newSize) => {
+                                setPageSize(newSize);
+                                setPage(0);
+                            }}
+                        />
+                    )}
                 </Paper>
             </Box>
 

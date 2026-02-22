@@ -5,6 +5,12 @@ import org.springframework.stereotype.Service;
 import uz.education.entity.LowCategory;
 import uz.education.repository.LowCategoryRepository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import uz.education.dto.LowCategoryPageRequest;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -16,6 +22,21 @@ public class LowCategoryService {
 
     public List<LowCategory> getAllLowCategories() {
         return lowCategoryRepository.findAllActive();
+    }
+
+    public Page<LowCategory> getLowCategoriesPage(LowCategoryPageRequest request) {
+        Pageable pageable = PageRequest.of(request.getPage(), request.getSize(), Sort.by(Sort.Direction.DESC, "id"));
+
+        String searchText = request.getSearchText();
+        if (searchText != null) {
+            searchText = searchText.trim();
+        }
+
+        return lowCategoryRepository.findActiveWithFilters(
+                request.getTopCategoryId(),
+                request.getCategoryId(),
+                searchText,
+                pageable);
     }
 
     public Optional<LowCategory> getLowCategoryById(Long id) {
