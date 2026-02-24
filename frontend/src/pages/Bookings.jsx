@@ -491,6 +491,7 @@ export default function Bookings() {
     const [loading, setLoading] = useState(true);
     const [tableLoading, setTableLoading] = useState(false);
     const [dialogLoading, setDialogLoading] = useState(false);
+    const [saveLoading, setSaveLoading] = useState(false);
 
     // Filters
     const [showDeleted, setShowDeleted] = useState(false);
@@ -3265,6 +3266,8 @@ export default function Bookings() {
     };
 
     const handleSave = async () => {
+        if (saveLoading) return;
+        setSaveLoading(true);
         try {
             if (!validateForm()) {
                 toast.error(t('booking_validation_error'));
@@ -3644,6 +3647,8 @@ export default function Bookings() {
                 }
             }
             toast.error(errorMessage);
+        } finally {
+            setSaveLoading(false);
         }
     };
 
@@ -5154,183 +5159,183 @@ export default function Bookings() {
                                             <Grid item xs={12} sm={3}>
                                                 <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
                                                     <Autocomplete
-                                                    freeSolo
-                                                    options={allPatients}
-                                                    loading={loadingPatients}
-                                                    sx={{ flex: 1 }}
-                                                    getOptionLabel={(option) => {
-                                                        if (typeof option === 'string') return option;
-                                                        const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
-                                                        return name;
-                                                    }}
-                                                    filterOptions={(options, params) => {
-                                                        const { inputValue } = params;
-                                                        const searchTerm = (inputValue || '').toLowerCase().trim();
+                                                        freeSolo
+                                                        options={allPatients}
+                                                        loading={loadingPatients}
+                                                        sx={{ flex: 1 }}
+                                                        getOptionLabel={(option) => {
+                                                            if (typeof option === 'string') return option;
+                                                            const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
+                                                            return name;
+                                                        }}
+                                                        filterOptions={(options, params) => {
+                                                            const { inputValue } = params;
+                                                            const searchTerm = (inputValue || '').toLowerCase().trim();
 
-                                                        // If no search term, return all options
-                                                        if (!searchTerm) {
-                                                            return options;
-                                                        }
-
-                                                        // Filter options based on search term
-                                                        return options.filter(option => {
-                                                            const phone = (option.phone || option.phone1 || option.login || '').toLowerCase();
-                                                            const fullName = [option.lastname, option.firstname, option.middlename]
-                                                                .filter(Boolean)
-                                                                .join(' ')
-                                                                .toLowerCase();
-
-                                                            const normSearch = normalizeForSearch(searchTerm);
-                                                            const normFullName = normalizeForSearch(fullName);
-                                                            const normLastname = normalizeForSearch(option.lastname || '');
-                                                            const normFirstname = normalizeForSearch(option.firstname || '');
-                                                            const normMiddlename = normalizeForSearch(option.middlename || '');
-
-                                                            // Search in phone, full name, or individual name parts (all normalized)
-                                                            return phone.includes(searchTerm) ||
-                                                                normFullName.includes(normSearch) ||
-                                                                normLastname.includes(normSearch) ||
-                                                                normFirstname.includes(normSearch) ||
-                                                                normMiddlename.includes(normSearch);
-                                                        });
-                                                    }}
-
-                                                    value={formData.patientId ? allPatients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) : patientSearchValue}
-                                                    inputValue={patientSearchValue}
-                                                    onInputChange={(event, newInputValue, reason) => {
-                                                        const capitalized = capitalizeEachWord(newInputValue);
-                                                        setPatientSearchValue(capitalized);
-                                                        // Always update patient name when user types, unless selecting from list
-                                                        if (reason !== 'reset') {
-                                                            if (newInputValue && newInputValue.trim()) {
-                                                                setFormData(prev => ({
-                                                                    ...prev,
-                                                                    // Only clear patientId if we are NOT in edit mode and user is typing something new
-                                                                    // In edit mode, we assume user is editing the existing patient's details
-                                                                    patientId: dialogMode === 'edit' ? prev.patientId : '',
-                                                                    patientName: capitalized.trim()
-                                                                }));
-                                                            } else {
-                                                                // If user clears the input, reset patient data
-                                                                setFormData(prev => ({ ...prev, patientId: '', patientName: '', patientPhone: '' }));
+                                                            // If no search term, return all options
+                                                            if (!searchTerm) {
+                                                                return options;
                                                             }
-                                                        }
-                                                    }}
-                                                    onChange={(event, newValue, reason) => {
-                                                        if (newValue && typeof newValue === 'object' && newValue.id) {
-                                                            // Patient selected from list - fill phone, gender, and birthDate automatically
-                                                            let patientPhone = newValue.phone || newValue.phone1 || newValue.login || '';
-                                                            // Agar + belgisi bo'lmasa, qo'shish
-                                                            if (patientPhone && !patientPhone.startsWith('+')) {
-                                                                patientPhone = '+' + patientPhone;
-                                                            }
-                                                            const patientName = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
-                                                            const patientGender = normalizeGenderValue(newValue.gender || '');
-                                                            const patientBirthDate = normalizeBirthDate(newValue.birthDate || newValue.birth_date || '');
 
-                                                            setFormData(prev => ({
-                                                                ...prev,
-                                                                patientId: newValue.id,
-                                                                patientName: patientName,
-                                                                patientPhone: patientPhone,
-                                                                patientGender: patientGender,
-                                                                patientBirthDate: patientBirthDate
-                                                            }));
-                                                            setPatientSearchValue(patientName || '');
+                                                            // Filter options based on search term
+                                                            return options.filter(option => {
+                                                                const phone = (option.phone || option.phone1 || option.login || '').toLowerCase();
+                                                                const fullName = [option.lastname, option.firstname, option.middlename]
+                                                                    .filter(Boolean)
+                                                                    .join(' ')
+                                                                    .toLowerCase();
 
-                                                            // Fetch full details from backend to ensure accuracy
-                                                            fetchPatientDetails(newValue.id).then(fullPatient => {
-                                                                if (fullPatient) {
-                                                                    const fullPhone = fullPatient.phone || fullPatient.phone1 || fullPatient.login || '';
-                                                                    const fullGender = normalizeGenderValue(fullPatient.gender || '');
-                                                                    const fullBirthDate = normalizeBirthDate(fullPatient.birthDate || fullPatient.birth_date || '');
+                                                                const normSearch = normalizeForSearch(searchTerm);
+                                                                const normFullName = normalizeForSearch(fullName);
+                                                                const normLastname = normalizeForSearch(option.lastname || '');
+                                                                const normFirstname = normalizeForSearch(option.firstname || '');
+                                                                const normMiddlename = normalizeForSearch(option.middlename || '');
 
+                                                                // Search in phone, full name, or individual name parts (all normalized)
+                                                                return phone.includes(searchTerm) ||
+                                                                    normFullName.includes(normSearch) ||
+                                                                    normLastname.includes(normSearch) ||
+                                                                    normFirstname.includes(normSearch) ||
+                                                                    normMiddlename.includes(normSearch);
+                                                            });
+                                                        }}
+
+                                                        value={formData.patientId ? allPatients.find(p => p.id === formData.patientId || String(p.id) === String(formData.patientId)) : patientSearchValue}
+                                                        inputValue={patientSearchValue}
+                                                        onInputChange={(event, newInputValue, reason) => {
+                                                            const capitalized = capitalizeEachWord(newInputValue);
+                                                            setPatientSearchValue(capitalized);
+                                                            // Always update patient name when user types, unless selecting from list
+                                                            if (reason !== 'reset') {
+                                                                if (newInputValue && newInputValue.trim()) {
                                                                     setFormData(prev => ({
                                                                         ...prev,
-                                                                        patientPhone: fullPhone && !fullPhone.startsWith('+') ? '+' + fullPhone : fullPhone,
-                                                                        patientGender: fullGender,
-                                                                        patientBirthDate: fullBirthDate
+                                                                        // Only clear patientId if we are NOT in edit mode and user is typing something new
+                                                                        // In edit mode, we assume user is editing the existing patient's details
+                                                                        patientId: dialogMode === 'edit' ? prev.patientId : '',
+                                                                        patientName: capitalized.trim()
                                                                     }));
+                                                                } else {
+                                                                    // If user clears the input, reset patient data
+                                                                    setFormData(prev => ({ ...prev, patientId: '', patientName: '', patientPhone: '' }));
                                                                 }
-                                                            });
-                                                        } else if (typeof newValue === 'string') {
-                                                            const capitalized = capitalizeEachWord(newValue);
-                                                            // User typed a new name - keep it for creating new patient
-                                                            setFormData(prev => ({
-                                                                ...prev,
-                                                                patientId: '',
-                                                                patientName: capitalized,
-                                                                // Keep phone if already entered, otherwise leave empty
-                                                                patientPhone: prev.patientPhone || '',
-                                                                // Clear gender and birthDate for new patient
-                                                                patientGender: 'Ayol',
-                                                                patientBirthDate: ''
-                                                            }));
-                                                            setPatientSearchValue(capitalized);
-                                                        } else {
-                                                            // User cleared selection
-                                                            setFormData(prev => ({
-                                                                ...prev,
-                                                                patientId: '',
-                                                                patientName: '',
-                                                                patientPhone: '',
-                                                                patientGender: 'Ayol',
-                                                                patientBirthDate: ''
-                                                            }));
-                                                            setPatientSearchValue('');
-                                                        }
-                                                    }}
-                                                    disabled={dialogMode === 'view'}
-                                                    renderInput={(params) => (
-                                                        <TextField
-                                                            {...params}
-                                                            label={t('patient_fullname')}
-                                                            error={!!validationErrors.patientId}
-                                                            helperText={validationErrors.patientId || t('patient_fullname_helper')}
-                                                            placeholder={t('patient_fullname_placeholder')}
-                                                            // Removed size="small" to make it larger
-                                                            sx={{
-                                                                '& .MuiOutlinedInput-root': {
-                                                                    backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
-                                                                    borderRadius: '10px',
-                                                                    transition: 'all 0.3s ease',
-                                                                    '&:hover': {
-                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
-                                                                        '& .MuiOutlinedInput-notchedOutline': {
-                                                                            borderColor: theme.colors.primary,
+                                                            }
+                                                        }}
+                                                        onChange={(event, newValue, reason) => {
+                                                            if (newValue && typeof newValue === 'object' && newValue.id) {
+                                                                // Patient selected from list - fill phone, gender, and birthDate automatically
+                                                                let patientPhone = newValue.phone || newValue.phone1 || newValue.login || '';
+                                                                // Agar + belgisi bo'lmasa, qo'shish
+                                                                if (patientPhone && !patientPhone.startsWith('+')) {
+                                                                    patientPhone = '+' + patientPhone;
+                                                                }
+                                                                const patientName = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
+                                                                const patientGender = normalizeGenderValue(newValue.gender || '');
+                                                                const patientBirthDate = normalizeBirthDate(newValue.birthDate || newValue.birth_date || '');
+
+                                                                setFormData(prev => ({
+                                                                    ...prev,
+                                                                    patientId: newValue.id,
+                                                                    patientName: patientName,
+                                                                    patientPhone: patientPhone,
+                                                                    patientGender: patientGender,
+                                                                    patientBirthDate: patientBirthDate
+                                                                }));
+                                                                setPatientSearchValue(patientName || '');
+
+                                                                // Fetch full details from backend to ensure accuracy
+                                                                fetchPatientDetails(newValue.id).then(fullPatient => {
+                                                                    if (fullPatient) {
+                                                                        const fullPhone = fullPatient.phone || fullPatient.phone1 || fullPatient.login || '';
+                                                                        const fullGender = normalizeGenderValue(fullPatient.gender || '');
+                                                                        const fullBirthDate = normalizeBirthDate(fullPatient.birthDate || fullPatient.birth_date || '');
+
+                                                                        setFormData(prev => ({
+                                                                            ...prev,
+                                                                            patientPhone: fullPhone && !fullPhone.startsWith('+') ? '+' + fullPhone : fullPhone,
+                                                                            patientGender: fullGender,
+                                                                            patientBirthDate: fullBirthDate
+                                                                        }));
+                                                                    }
+                                                                });
+                                                            } else if (typeof newValue === 'string') {
+                                                                const capitalized = capitalizeEachWord(newValue);
+                                                                // User typed a new name - keep it for creating new patient
+                                                                setFormData(prev => ({
+                                                                    ...prev,
+                                                                    patientId: '',
+                                                                    patientName: capitalized,
+                                                                    // Keep phone if already entered, otherwise leave empty
+                                                                    patientPhone: prev.patientPhone || '',
+                                                                    // Clear gender and birthDate for new patient
+                                                                    patientGender: 'Ayol',
+                                                                    patientBirthDate: ''
+                                                                }));
+                                                                setPatientSearchValue(capitalized);
+                                                            } else {
+                                                                // User cleared selection
+                                                                setFormData(prev => ({
+                                                                    ...prev,
+                                                                    patientId: '',
+                                                                    patientName: '',
+                                                                    patientPhone: '',
+                                                                    patientGender: 'Ayol',
+                                                                    patientBirthDate: ''
+                                                                }));
+                                                                setPatientSearchValue('');
+                                                            }
+                                                        }}
+                                                        disabled={dialogMode === 'view'}
+                                                        renderInput={(params) => (
+                                                            <TextField
+                                                                {...params}
+                                                                label={t('patient_fullname')}
+                                                                error={!!validationErrors.patientId}
+                                                                helperText={validationErrors.patientId || t('patient_fullname_helper')}
+                                                                placeholder={t('patient_fullname_placeholder')}
+                                                                // Removed size="small" to make it larger
+                                                                sx={{
+                                                                    '& .MuiOutlinedInput-root': {
+                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.08) : hexToRgba(theme.colors.primary, 0.03),
+                                                                        borderRadius: '10px',
+                                                                        transition: 'all 0.3s ease',
+                                                                        '&:hover': {
+                                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.12) : hexToRgba(theme.colors.primary, 0.08),
+                                                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                                                borderColor: theme.colors.primary,
+                                                                            },
+                                                                        },
+                                                                        '&.Mui-focused': {
+                                                                            backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
+                                                                            '& .MuiOutlinedInput-notchedOutline': {
+                                                                                borderColor: theme.colors.primary,
+                                                                                borderWidth: '2px',
+                                                                            },
                                                                         },
                                                                     },
-                                                                    '&.Mui-focused': {
-                                                                        backgroundColor: isDark ? hexToRgba(theme.colors.primary, 0.15) : '#ffffff',
-                                                                        '& .MuiOutlinedInput-notchedOutline': {
-                                                                            borderColor: theme.colors.primary,
-                                                                            borderWidth: '2px',
+                                                                    '& .MuiInputLabel-root': {
+                                                                        '&.Mui-focused': {
+                                                                            color: theme.colors.primary,
                                                                         },
                                                                     },
-                                                                },
-                                                                '& .MuiInputLabel-root': {
-                                                                    '&.Mui-focused': {
-                                                                        color: theme.colors.primary,
-                                                                    },
-                                                                },
-                                                            }}
-                                                        />
-                                                    )}
-                                                    renderOption={(props, option) => {
-                                                        const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
-                                                        const phone = option.phone || option.phone1 || option.login || '';
-                                                        return (
-                                                            <li {...props} key={option.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', padding: '8px 16px' }}>
-                                                                <Typography variant="body1" sx={{ fontWeight: 600 }}>{name}</Typography>
-                                                                {phone && (
-                                                                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-                                                                        {phone}
-                                                                    </Typography>
-                                                                )}
-                                                            </li>
-                                                        );
-                                                    }}
-                                                />
+                                                                }}
+                                                            />
+                                                        )}
+                                                        renderOption={(props, option) => {
+                                                            const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
+                                                            const phone = option.phone || option.phone1 || option.login || '';
+                                                            return (
+                                                                <li {...props} key={option.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', padding: '8px 16px' }}>
+                                                                    <Typography variant="body1" sx={{ fontWeight: 600 }}>{name}</Typography>
+                                                                    {phone && (
+                                                                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
+                                                                            {phone}
+                                                                        </Typography>
+                                                                    )}
+                                                                </li>
+                                                            );
+                                                        }}
+                                                    />
                                                     {formData.patientId && (
                                                         <Tooltip title={t('patient_history_tooltip') || 'Bemor tarixi'}>
                                                             <span>
@@ -6135,6 +6140,7 @@ export default function Bookings() {
                             <Button
                                 variant="contained"
                                 onClick={handleSave}
+                                disabled={saveLoading}
                                 sx={{
                                     background: `linear-gradient(135deg, ${theme.colors.primary} 0%, ${theme.colors.primaryDark} 100%)`,
                                     '&:hover': {
@@ -6142,6 +6148,7 @@ export default function Bookings() {
                                     },
                                 }}
                             >
+                                {saveLoading ? <CircularProgress size={20} color="inherit" sx={{ mr: 1 }} /> : null}
                                 {t('save')}
                             </Button>
                         )}
