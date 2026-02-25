@@ -59,6 +59,10 @@ import java.security.MessageDigest;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.transaction.annotation.Transactional;
+import uz.education.dto.ChangeBookingPatientRequest;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -660,8 +664,10 @@ public class BookingService {
     }
 
     /**
-     * Bemor tarixi: status=1, status_payment=1, start_time &lt; now bo'lgan bronlar va ularning xizmatlari.
-     * Har bir xizmat uchun bitta qator: №, Doctor FIO, yaratilgan vaqt, qabul vaqti, xizmat nomi, narx, book_type.
+     * Bemor tarixi: status=1, status_payment=1, start_time &lt; now bo'lgan bronlar
+     * va ularning xizmatlari.
+     * Har bir xizmat uchun bitta qator: №, Doctor FIO, yaratilgan vaqt, qabul
+     * vaqti, xizmat nomi, narx, book_type.
      */
     public Map<String, Object> getPatientHistory(String patientId) {
         Map<String, Object> result = new HashMap<>();
@@ -687,13 +693,15 @@ public class BookingService {
         Set<String> doctorIds = new HashSet<>();
         Set<Long> lowCategoryIds = new HashSet<>();
         for (Booking b : bookings) {
-            if (b.getDoctorId() != null) doctorIds.add(b.getDoctorId());
+            if (b.getDoctorId() != null)
+                doctorIds.add(b.getDoctorId());
         }
         List<BookingServiceItem> allItems = new ArrayList<>();
         for (Booking b : bookings) {
             List<BookingServiceItem> items = bookingServiceItemRepository.findAllByBookingId(b.getId());
             for (BookingServiceItem item : items) {
-                if (item.getLowCategoryId() != null) lowCategoryIds.add(item.getLowCategoryId());
+                if (item.getLowCategoryId() != null)
+                    lowCategoryIds.add(item.getLowCategoryId());
             }
             allItems.addAll(items);
         }
@@ -725,7 +733,8 @@ public class BookingService {
             String startTimeStr = b.getStartTime() != null ? b.getStartTime().toString() : "";
             String bookType = b.getBookType() != null ? b.getBookType() : "";
             for (BookingServiceItem item : items) {
-                if (item.getIsDeleted() == 1) continue;
+                if (item.getIsDeleted() == 1)
+                    continue;
                 Map<String, Object> row = new HashMap<>();
                 row.put("rowNum", rowNum++);
                 row.put("doctorFio", doctorFio);
@@ -4896,4 +4905,96 @@ public class BookingService {
         }
     }
 
+    @Transactional
+    public Map<String, Object> changePatient(String bookingId, ChangeBookingPatientRequest request) {
+        Booking booking = bookingRepository.findById(bookingId).orElse(null);
+        if (booking == null)
+            return null;
+
+        User patient;
+
+        String targetPatientId = request.getPatientId();
+        System.out.println("DEBUG changePatient: incoming request -> " +
+                "patientId=" + request.getPatientId() +
+                ", firstname=" + request.getFirstname() +
+                ", lastname=" + request.getLastname() +
+                ", middlename=" + request.getMiddlename());
+
+        if ((targetPatientId == null || targetPatientId.trim().isEmpty()) && booking.getPatientId() != null) {
+            targetPatientId = booking.getPatientId();
+            System.out.println("DEBUG changePatient: using booking's patientId=" + targetPatientId);
+        }
+
+        if (targetPatientId != null && !targetPatientId.trim().isEmpty()) {
+            // Use existing patient
+            patient = userRepository.findById(targetPatientId)
+                    .orElseThrow(() -> new RuntimeException("Bemor topilmadi"));
+            boolean updated = false;
+
+            if (request.getFirstname() != null && !request.getFirstname().equals(patient.getFirstname())) {
+                patient.setFirstname(request.getFirstname());
+                updated = true;
+            }
+            if (request.getLastname() != null && !request.getLastname().equals(patient.getLastname())) {
+                patient.setLastname(request.getLastname());
+                updated = true;
+            }
+            if (request.getMiddlename() != null && !request.getMiddlename().equals(patient.getMiddlename())) {
+                patient.setMiddlename(request.getMiddlename());
+                updated = true;
+            }
+            if (request.getPhone() != null && !request.getPhone().equals(patient.getPhone())) {
+                patient.setPhone(request.getPhone());
+                updated = true;
+            }
+            if (request.getGender() != null && !request.getGender().isEmpty()
+                    && !request.getGender().equals(patient.getGender())) {
+                patient.setGender(request.getGender());
+                updated = true;
+            }
+            if (request.getBirthDate() != null && !request.getBirthDate().isEmpty()
+                    && !request.getBirthDate().equals(patient.getBirthDate())) {
+                patient.setBirthDate(request.getBirthDate());
+                updated = true;
+            }
+
+            System.out.println("DEBUG changePatient: updated=" + updated + " final patient state -> " +
+                    "firstname=" + patient.getFirstname() +
+                    ", lastname=" + patient.getLastname() +
+                    ", middlename=" + patient.getMiddlename());
+
+            if (updated) {
+                patient = userRepository.save(patient);
+            }
+        } else {
+            // Create new patient
+            String login = request.getPhone() != null && !request.getPhone().isEmpty() ? request.getPhone()
+                    : "user_" + System.currentTimeMillis();
+
+            // Generate basic unique login if phone is already taken
+            if (userRepository.findByLogin(login).isPresent()) {
+                login = login + "_" + System.currentTimeMillis();
+            }
+
+            patient = User.builder()
+                    .firstname(request.getFirstname() != null ? request.getFirstname() : "")
+                    .lastname(request.getLastname() != null ? request.getLastname() : "")
+                    .middlename(request.getMiddlename() != null ? request.getMiddlename() : "")
+                    .phone(request.getPhone() != null ? request.getPhone() : "")
+                    .gender(request.getGender() != null ? request.getGender() : "")
+                    .birthDate(request.getBirthDate() != null ? request.getBirthDate() : "")
+                    .userType("patient")
+                    .login(login)
+                    .password("$2a$10$wTfVn9R.B/P6dIqzUvO0d.E5uAHzbUoM8AOVVpW6B2V6P5wQZ0v4O") // Default '123456'
+                                                                                              // encoded
+                    .build();
+            patient = userRepository.save(patient);
+        }
+
+        booking.setPatient(patient);
+        booking.setPatientId(patient.getId());
+        Booking savedBooking = bookingRepository.save(booking);
+
+        return getEnhancedBookingById(savedBooking.getId());
+    }
 }

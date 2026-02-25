@@ -104,7 +104,8 @@ public class UserService implements UserDetailsService {
     }
 
     /**
-     * Get doctors by list of IDs (for reschedule modal: doctors who provide given low_category_id service).
+     * Get doctors by list of IDs (for reschedule modal: doctors who provide given
+     * low_category_id service).
      */
     public List<User> getDoctorsByIds(List<String> ids) {
         if (ids == null || ids.isEmpty()) {
@@ -596,6 +597,25 @@ public class UserService implements UserDetailsService {
             User responseUser = createResponseUser(savedUser);
             return responseUser;
         }
+    }
+
+    @Transactional
+    public User updateUserFioOnly(User user) {
+        if (user.getId() == null || user.getId().trim().isEmpty()) {
+            throw new RuntimeException("User ID is required for FIO update");
+        }
+        Optional<User> existingUserOpt = userRepository.findById(user.getId());
+        if (!existingUserOpt.isPresent()) {
+            throw new RuntimeException("User not found");
+        }
+        User existing = existingUserOpt.get();
+        existing.setFirstname(user.getFirstname() != null ? user.getFirstname().trim() : existing.getFirstname());
+        existing.setLastname(user.getLastname() != null ? user.getLastname().trim() : existing.getLastname());
+        existing.setMiddlename(user.getMiddlename() != null ? user.getMiddlename().trim() : existing.getMiddlename());
+        existing.setUpdTime(new Date());
+
+        User savedUser = userRepository.save(existing);
+        return createResponseUser(savedUser);
     }
 
     // Method for saving with photo (calls saveUser after setting photo)

@@ -425,8 +425,10 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
                         {/* Removed Time Icon Column */}
                         {weekDays.map((dayObj, index) => {
                             const dayBookings = bookings.filter(b => {
-                                if (!b.startTime) return false;
-                                const d = new Date(b.startTime);
+                                const timeToUse = b.insTime || b.startTime;
+                                if (!timeToUse) return false;
+                                const d = new Date(timeToUse);
+                                d.setHours(d.getHours() - 3); // Shift back by 3 hours to align with 03:00 shift boundary
                                 return d.getDate() === dayObj.fullDate.getDate() &&
                                     d.getMonth() === dayObj.fullDate.getMonth() &&
                                     d.getFullYear() === dayObj.fullDate.getFullYear();
@@ -521,12 +523,18 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
                         {weekDays.map((dayObj, index) => {
                             // Find bookings for this day
                             const dayBookings = bookings.filter(b => {
-                                if (!b.startTime) return false;
-                                const d = new Date(b.startTime);
+                                const timeToUse = b.insTime || b.startTime;
+                                if (!timeToUse) return false;
+                                const d = new Date(timeToUse);
+                                d.setHours(d.getHours() - 3); // Shift back by 3 hours for 03:00 shift boundary
                                 return d.getDate() === dayObj.fullDate.getDate() &&
                                     d.getMonth() === dayObj.fullDate.getMonth() &&
                                     d.getFullYear() === dayObj.fullDate.getFullYear();
-                            }).sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
+                            }).sort((a, b) => {
+                                const timeA = a.insTime || a.startTime;
+                                const timeB = b.insTime || b.startTime;
+                                return new Date(timeA) - new Date(timeB);
+                            });
 
                             return (
                                 <Box key={index} sx={{ flex: 1, borderRight: index !== weekDays.length - 1 ? 1 : 0, borderColor: 'divider', position: 'relative', minWidth: 150 }}>

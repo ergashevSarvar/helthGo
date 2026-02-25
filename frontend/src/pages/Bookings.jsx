@@ -38,6 +38,7 @@ import {
     FormLabel,
     Switch,
     Tooltip,
+    Popper,
 } from '@mui/material';
 import {
     DataGrid,
@@ -68,7 +69,8 @@ import {
     Dns as DnsIcon,
     History as HistoryIcon,
     CalendarMonth as CalendarMonthIcon,
-    InfoOutlined as InfoOutlinedIcon
+    InfoOutlined as InfoOutlinedIcon,
+    MoreVert as MoreVertIcon
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import DoctorScheduleBoard from '../components/DoctorScheduleBoard';
@@ -485,6 +487,107 @@ const PaymentStatusChip = ({ params, t, getPaymentStatusText, getPaymentStatusCo
     );
 };
 
+const HoverActions = ({ params, isSuperAdmin, handleQrCodeClick, handleHistoryClick, handleDeleteClick, handleRescheduleClick, handleEditPatientClick }) => {
+    const [anchorEl, setAnchorEl] = useState(null);
+    const timeoutRef = useRef(null);
+
+    const handleMouseEnter = (event) => {
+        if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        setAnchorEl(event.currentTarget);
+    };
+
+    const handleMouseLeave = () => {
+        timeoutRef.current = setTimeout(() => {
+            setAnchorEl(null);
+        }, 150);
+    };
+
+    const open = Boolean(anchorEl);
+
+    // Qabul vaqtini o'zgartirish qoidalari
+    const startRaw = params.row.startTime || params.row.start_time;
+    const isPast = startRaw ? new Date(startRaw).getTime() < Date.now() : false;
+    const isTg = String(params.row.bookType ?? params.row.book_type ?? '').toUpperCase() === 'TG';
+    const notCompleted = (params.row.status ?? 0) !== 1;
+    const canReschedule = isTg && notCompleted; // TG orqali qilingan, hali yakunlanmagan (ham kelajakdagi, ham o'tib ketgan)
+
+    // QR logic
+    const priceElectronVal = params.row.priceElectron ?? params.row.price_electron ?? 0;
+    const noElectronAmount = (priceElectronVal <= 0 || !priceElectronVal);
+    const isQrDisabled = params.row.statusPayment === 1 || noElectronAmount;
+
+    return (
+        <Box
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+            sx={{ display: 'inline-flex', alignItems: 'center', ml: 0.5 }}
+        >
+            <IconButton
+                size="small"
+                sx={{
+                    color: 'grey.700',
+                    bgcolor: 'rgba(158, 158, 158, 0.15)',
+                    '&:hover': { bgcolor: 'rgba(158, 158, 158, 0.25)' }
+                }}
+            >
+                <MoreVertIcon fontSize="small" />
+            </IconButton>
+            <Popper
+                open={open}
+                anchorEl={anchorEl}
+                placement="bottom-end"
+                style={{ zIndex: 1300 }}
+                modifiers={[
+                    {
+                        name: 'offset',
+                        options: {
+                            offset: [0, 8],
+                        },
+                    },
+                ]}
+            >
+                <Paper
+                    elevation={4}
+                    sx={{
+                        minWidth: 220,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        py: 1,
+                        borderRadius: '16px',
+                        overflow: 'hidden',
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
+                    }}
+                    onMouseEnter={() => { if (timeoutRef.current) clearTimeout(timeoutRef.current); }}
+                    onMouseLeave={handleMouseLeave}
+                >
+                    <MenuItem onClick={() => { if (!isQrDisabled) handleQrCodeClick(params.row); }} disabled={isQrDisabled} sx={{ py: 1.2 }}>
+                        <QrCodeIcon sx={{ mr: 1.5, fontSize: 20 }} color={isQrDisabled ? "disabled" : "success"} />
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>QR KOD</Typography>
+                    </MenuItem>
+                    {isSuperAdmin && (
+                        <MenuItem onClick={() => handleHistoryClick(params.row)} sx={{ py: 1.2 }}>
+                            <HistoryIcon sx={{ mr: 1.5, fontSize: 20, color: '#29B6F6' }} />
+                            <Typography variant="body2" sx={{ fontWeight: 500 }}>O'zgarishlar tarixi</Typography>
+                        </MenuItem>
+                    )}
+                    <MenuItem onClick={() => { if (canReschedule) handleRescheduleClick(params.row); }} disabled={!canReschedule} sx={{ py: 1.2 }}>
+                        <AccessTimeIcon sx={{ mr: 1.5, fontSize: 20 }} color={canReschedule ? "primary" : "disabled"} />
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>Qabul vaqtini o'zgartirish</Typography>
+                    </MenuItem>
+                    <MenuItem onClick={() => handleEditPatientClick(params.row)} sx={{ py: 1.2 }}>
+                        <EditIcon sx={{ mr: 1.5, fontSize: 20 }} color="secondary" />
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>Bemorni o'zgartirish</Typography>
+                    </MenuItem>
+                    <MenuItem onClick={() => { if (isSuperAdmin) handleDeleteClick(params.row); }} disabled={!isSuperAdmin} sx={{ py: 1.2 }}>
+                        <DeleteIcon sx={{ mr: 1.5, fontSize: 20 }} color={isSuperAdmin ? "error" : "disabled"} />
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>O'chirish</Typography>
+                    </MenuItem>
+                </Paper>
+            </Popper>
+        </Box>
+    );
+};
+
 export default function Bookings() {
     const [scheduleBoardOpen, setScheduleBoardOpen] = useState(false);
     const [activeItem, setActiveItem] = useState('bookings');
@@ -509,6 +612,85 @@ export default function Bookings() {
 
     // Reschedule modal: bemor vaqtida kelmasa navbatni boshqa kunga ko'chirish
     const [rescheduleModalOpen, setRescheduleModalOpen] = useState(false);
+
+    // Change Patient FIO Modal
+    const [editPatientModalOpen, setEditPatientModalOpen] = useState(false);
+    const [editPatientData, setEditPatientData] = useState({
+        id: '', // Booking ID
+        patientId: '', // Selected Patient ID
+        firstname: '',
+        lastname: '',
+        middlename: '',
+        phone: '',
+        gender: 'Ayol',
+        birthDate: ''
+    });
+    const [editPatientSearchValue, setEditPatientSearchValue] = useState('');
+    const [editPatientLoading, setEditPatientLoading] = useState(false);
+
+    const handleEditPatientClick = (row) => {
+        const pName = row.patientName || '';
+        const nameParts = pName.split(' ');
+
+        let pPhone = row.patientPhone || row.patient?.phone || row.patient?.phone1 || row.patient?.login || '';
+        if (pPhone && !pPhone.startsWith('+')) {
+            pPhone = '+' + pPhone;
+        }
+
+        let pGender = row.patient?.gender || 'Ayol';
+        if (pGender.toLowerCase() === 'erkak' || pGender.toLowerCase() === 'mujskoy' || pGender.toLowerCase() === 'mujskoy jins') pGender = 'Erkak';
+        else if (pGender.toLowerCase() === 'ayol' || pGender.toLowerCase() === 'jenskiy' || pGender.toLowerCase() === 'jenskiy jins') pGender = 'Ayol';
+
+        let pBirthDate = row.patient?.birthDate || row.patient?.birth_date || '';
+        if (pBirthDate && pBirthDate.includes('-')) {
+            const parts = pBirthDate.split('-');
+            if (parts[0].length === 4) pBirthDate = `${parts[2]}.${parts[1]}.${parts[0]}`;
+            else pBirthDate = pBirthDate.replace(/-/g, '.');
+        }
+
+        setEditPatientData({
+            id: row.id,
+            patientId: row.patientId || row.patient?.id || '',
+            firstname: row.patient?.firstname || nameParts[1] || '',
+            lastname: row.patient?.lastname || nameParts[0] || '',
+            middlename: row.patient?.middlename || nameParts[2] || '',
+            phone: pPhone,
+            gender: pGender,
+            birthDate: pBirthDate
+        });
+        setEditPatientSearchValue(pName);
+        setEditPatientModalOpen(true);
+    };
+
+    const handleEditPatientSave = async () => {
+        try {
+            setEditPatientLoading(true);
+
+            // Construct payload based on whether it's an existing patient or new
+            const payload = {
+                patientId: editPatientData.patientId || null,
+                firstname: editPatientData.firstname,
+                lastname: editPatientData.lastname,
+                middlename: editPatientData.middlename,
+                phone: editPatientData.phone,
+                gender: editPatientData.gender,
+                birthDate: editPatientData.birthDate
+            };
+
+            const res = await api.put(`/api/booking/${editPatientData.id}/change-patient`, payload);
+            if (res.data.resultCode === 0) {
+                toast.success("Bemor muvaffaqiyatli o'zgartirildi");
+                setEditPatientModalOpen(false);
+                fetchBookings(); // Refresh grid
+            } else {
+                toast.error(res.data.message || "Xatolik yuz berdi");
+            }
+        } catch (err) {
+            toast.error("Xatolik: " + err.message);
+        } finally {
+            setEditPatientLoading(false);
+        }
+    };
     const [rescheduleBooking, setRescheduleBooking] = useState(null);
     const [rescheduleDoctors, setRescheduleDoctors] = useState([]);
     const [rescheduleSelectedDoctor, setRescheduleSelectedDoctor] = useState(null);
@@ -1716,6 +1898,11 @@ export default function Bookings() {
         // First try to use the nested patient object from the row (Optimizatsiya)
         if (row && row.patient) {
             return row.patient.fullName || [row.patient.lastname, row.patient.firstname, row.patient.middlename].filter(Boolean).join(' ') || '--';
+        }
+
+        // Second fallback: Use patientName from the booking entity directly (populated by the backend)
+        if (row && row.patientName) {
+            return row.patientName;
         }
 
         if (!patientId) return '--';
@@ -4051,24 +4238,6 @@ export default function Bookings() {
                     return (
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: '100%' }}>
                             <Typography variant="body2">{formatVisitDateTime(params.row.startTime)}</Typography>
-                            {showReschedule && (
-                                <Tooltip title={t('reschedule_tooltip') || "Navbatni boshqa kunga ko'chirish"}>
-                                    <IconButton
-                                        size="small"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setRescheduleBooking(params.row);
-                                            setRescheduleSelectedDoctor(null);
-                                            setRescheduleSelectedDate('');
-                                            setRescheduleSelectedTime('');
-                                            setRescheduleModalOpen(true);
-                                        }}
-                                        sx={{ p: 0.25, color: 'primary.main' }}
-                                    >
-                                        <EditIcon sx={{ fontSize: 16 }} />
-                                    </IconButton>
-                                </Tooltip>
-                            )}
                         </Box>
                     );
                 },
@@ -4323,76 +4492,21 @@ export default function Bookings() {
                                         ? <CircularProgress size={16} thickness={5} color="inherit" />
                                         : <EditIcon fontSize="small" />}
                                 </IconButton>
-                                {(() => {
-                                    const priceElectronVal = params.row.priceElectron ?? params.row.price_electron ?? 0;
-                                    const noElectronAmount = (priceElectronVal <= 0 || !priceElectronVal);
-                                    const isQrDisabled = params.row.statusPayment === 1 || noElectronAmount;
-                                    return (
-                                        <IconButton
-                                            size="small"
-                                            onClick={() => {
-                                                if (!isQrDisabled) handleQrCodeClick(params.row);
-                                            }}
-                                            disabled={isQrDisabled}
-                                            sx={{
-                                                color: isQrDisabled ? 'grey.500' : 'success.main',
-                                                bgcolor: isQrDisabled ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.1)',
-                                                '&:hover': {
-                                                    bgcolor: isQrDisabled ? 'rgba(158, 158, 158, 0.1)' : 'rgba(76, 175, 80, 0.2)',
-                                                },
-                                                '&.Mui-disabled': {
-                                                    color: 'grey.500',
-                                                    bgcolor: 'rgba(158, 158, 158, 0.1)',
-                                                },
-                                            }}
-                                            title={
-                                                params.row.statusPayment === 1
-                                                    ? 'To\'lov to\'langan, QR kod yaratib bo\'lmaydi'
-                                                    : noElectronAmount
-                                                        ? 'Elektron to\'lov summasi yo\'q (price_electron=0), QR kod ko\'rsatilmaydi'
-                                                        : 'QR kod yaratish'
-                                            }
-                                        >
-                                            <QrCodeIcon fontSize="small" />
-                                        </IconButton>
-                                    );
-                                })()}
-                                {isSuperAdmin && (
-                                    <IconButton
-                                        size="small"
-                                        onClick={() => handleHistoryClick(params.row)}
-                                        sx={{
-                                            color: theme.colors.info,
-                                            bgcolor: isDark ? 'rgba(41, 182, 246, 0.1)' : '#E1F5FE',
-                                            '&:hover': { bgcolor: isDark ? 'rgba(41, 182, 246, 0.2)' : '#B3E5FC' }
-                                        }}
-                                        title={t('history') || "Tarix"}
-                                    >
-                                        <HistoryIcon fontSize="small" />
-                                    </IconButton>
-                                )}
-
-                                <IconButton
-                                    size="small"
-                                    onClick={() => {
-                                        if (isSuperAdmin) handleDeleteClick(params.row);
+                                <HoverActions
+                                    params={params}
+                                    isSuperAdmin={isSuperAdmin}
+                                    handleQrCodeClick={handleQrCodeClick}
+                                    handleHistoryClick={handleHistoryClick}
+                                    handleDeleteClick={handleDeleteClick}
+                                    handleRescheduleClick={(row) => {
+                                        setRescheduleBooking(row);
+                                        setRescheduleSelectedDoctor(null);
+                                        setRescheduleSelectedDate('');
+                                        setRescheduleSelectedTime('');
+                                        setRescheduleModalOpen(true);
                                     }}
-                                    disabled={!isSuperAdmin}
-                                    sx={{
-                                        color: !isSuperAdmin ? 'grey.500' : 'error.main',
-                                        bgcolor: !isSuperAdmin ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.1)',
-                                        '&:hover': {
-                                            bgcolor: !isSuperAdmin ? 'rgba(158, 158, 158, 0.1)' : 'rgba(244, 67, 54, 0.2)',
-                                        },
-                                        '&.Mui-disabled': {
-                                            color: 'grey.500',
-                                            bgcolor: 'rgba(158, 158, 158, 0.1)',
-                                        },
-                                    }}
-                                    title={!isSuperAdmin ? (t('delete_only_superadmin') || 'O\'chirish faqat Admin/Super Admin uchun') : (params.row.statusPayment === 1 ? 'Bronni ochirish (Barcha ruxsatlar)' : 'Bronni ochirish')}
-                                >
-                                    <DeleteIcon fontSize="small" />
-                                </IconButton>
+                                    handleEditPatientClick={handleEditPatientClick}
+                                />
                             </>
                         )}
                     </Box>
@@ -7740,6 +7854,190 @@ export default function Bookings() {
             </Dialog>
 
             <ToastContainer position="top-right" autoClose={3000} />
+            <Dialog
+                open={editPatientModalOpen}
+                onClose={() => setEditPatientModalOpen(false)}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{
+                    sx: { borderRadius: '20px', p: 1 }
+                }}
+            >
+                <DialogTitle sx={{ fontWeight: 600, fontSize: '1.25rem', pb: 1, color: '#333' }}>
+                    Bemorni o'zgartirish
+                </DialogTitle>
+                <DialogContent>
+                    <Grid container spacing={2} sx={{ mt: 0.5 }}>
+                        <Grid item xs={12} sm={12}>
+                            <Autocomplete
+                                freeSolo
+                                options={allPatients}
+                                loading={loadingPatients}
+                                getOptionLabel={(option) => {
+                                    if (typeof option === 'string') return option;
+                                    const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
+                                    return name;
+                                }}
+                                filterOptions={(options, params) => {
+                                    const { inputValue } = params;
+                                    const searchTerm = (inputValue || '').toLowerCase().trim();
+                                    if (!searchTerm) return options;
+                                    return options.filter(option => {
+                                        const phone = (option.phone || option.phone1 || option.login || '').toLowerCase();
+                                        const fullName = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ').toLowerCase();
+                                        return phone.includes(searchTerm) || fullName.includes(searchTerm);
+                                    });
+                                }}
+                                value={editPatientData.patientId ? allPatients.find(p => p.id === editPatientData.patientId || String(p.id) === String(editPatientData.patientId)) : editPatientSearchValue}
+                                inputValue={editPatientSearchValue}
+                                onInputChange={(event, newInputValue, reason) => {
+                                    setEditPatientSearchValue(newInputValue);
+                                    if (reason !== 'reset') {
+                                        const parts = newInputValue.split(' ');
+                                        setEditPatientData(prev => ({
+                                            ...prev,
+                                            patientId: '',
+                                            lastname: parts[0] || '',
+                                            firstname: parts[1] || '',
+                                            middlename: parts[2] || ''
+                                        }));
+                                    }
+                                }}
+                                onChange={(event, newValue) => {
+                                    if (newValue && typeof newValue === 'object' && newValue.id) {
+                                        let pPhone = newValue.phone || newValue.phone1 || newValue.login || '';
+                                        if (pPhone && !pPhone.startsWith('+')) pPhone = '+' + pPhone;
+
+                                        let pGender = newValue.gender || 'Ayol';
+                                        if (pGender.toLowerCase() === 'erkak' || pGender.toLowerCase() === 'mujskoy' || pGender.toLowerCase() === 'mujskoy jins') pGender = 'Erkak';
+                                        else if (pGender.toLowerCase() === 'ayol' || pGender.toLowerCase() === 'jenskiy' || pGender.toLowerCase() === 'jenskiy jins') pGender = 'Ayol';
+
+                                        let pBirthDate = newValue.birthDate || newValue.birth_date || '';
+                                        if (pBirthDate && pBirthDate.includes('-')) {
+                                            const parts = pBirthDate.split('-');
+                                            if (parts[0].length === 4) pBirthDate = `${parts[2]}.${parts[1]}.${parts[0]}`;
+                                            else pBirthDate = pBirthDate.replace(/-/g, '.');
+                                        }
+
+                                        const name = [newValue.lastname, newValue.firstname, newValue.middlename].filter(Boolean).join(' ');
+                                        setEditPatientData(prev => ({
+                                            ...prev,
+                                            patientId: newValue.id,
+                                            lastname: newValue.lastname || '',
+                                            firstname: newValue.firstname || '',
+                                            middlename: newValue.middlename || '',
+                                            phone: pPhone,
+                                            gender: pGender,
+                                            birthDate: pBirthDate
+                                        }));
+                                        setEditPatientSearchValue(name);
+                                    } else if (typeof newValue === 'string') {
+                                        const parts = newValue.split(' ');
+                                        setEditPatientData(prev => ({
+                                            ...prev,
+                                            patientId: '',
+                                            lastname: parts[0] || '',
+                                            firstname: parts[1] || '',
+                                            middlename: parts[2] || ''
+                                        }));
+                                        setEditPatientSearchValue(newValue);
+                                    } else {
+                                        setEditPatientData(prev => ({
+                                            ...prev,
+                                            patientId: '',
+                                            lastname: '',
+                                            firstname: '',
+                                            middlename: '',
+                                            phone: '',
+                                            gender: 'Ayol',
+                                            birthDate: ''
+                                        }));
+                                        setEditPatientSearchValue('');
+                                    }
+                                }}
+                                renderInput={(params) => (
+                                    <TextField
+                                        {...params}
+                                        label="Bemor F.I.Sh. *"
+                                        fullWidth
+                                        variant="outlined"
+                                        InputProps={{ ...params.InputProps, sx: { borderRadius: '12px', bgcolor: '#F4F6F8' } }}
+                                        helperText="Bemor ismini qidiring yoki yangisini kiriting"
+                                    />
+                                )}
+                                renderOption={(props, option) => {
+                                    const name = [option.lastname, option.firstname, option.middlename].filter(Boolean).join(' ') || option.login || '';
+                                    const phone = option.phone || option.phone1 || option.login || '';
+                                    return (
+                                        <li {...props} key={option.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', padding: '8px 16px' }}>
+                                            <Typography variant="body1" sx={{ fontWeight: 600 }}>{name}</Typography>
+                                            {phone && (
+                                                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
+                                                    {phone}
+                                                </Typography>
+                                            )}
+                                        </li>
+                                    );
+                                }}
+                            />
+                        </Grid>
+                        <Grid item xs={12} sm={4}>
+                            <TextField
+                                label="Telefon raqami"
+                                fullWidth
+                                variant="outlined"
+                                value={editPatientData.phone}
+                                onChange={(e) => setEditPatientData({ ...editPatientData, phone: e.target.value })}
+                                InputProps={{ sx: { borderRadius: '12px', bgcolor: '#F4F6F8' } }}
+                                placeholder="+998"
+                            />
+                        </Grid>
+                        <Grid item xs={12} sm={4}>
+                            <FormControl fullWidth variant="outlined">
+                                <InputLabel>Jinsi</InputLabel>
+                                <Select
+                                    value={editPatientData.gender}
+                                    onChange={(e) => setEditPatientData({ ...editPatientData, gender: e.target.value })}
+                                    label="Jinsi"
+                                    sx={{ borderRadius: '12px', bgcolor: '#F4F6F8' }}
+                                >
+                                    <MenuItem value="Erkak">Erkak</MenuItem>
+                                    <MenuItem value="Ayol">Ayol</MenuItem>
+                                </Select>
+                            </FormControl>
+                        </Grid>
+                        <Grid item xs={12} sm={4}>
+                            <TextField
+                                label="Tug'ilgan sana"
+                                fullWidth
+                                variant="outlined"
+                                value={editPatientData.birthDate}
+                                onChange={(e) => setEditPatientData({ ...editPatientData, birthDate: e.target.value })}
+                                InputProps={{ sx: { borderRadius: '12px', bgcolor: '#F4F6F8' } }}
+                                placeholder="dd.mm.yyyy"
+                            />
+                        </Grid>
+                    </Grid>
+                </DialogContent>
+                <DialogActions sx={{ p: 2, pt: 0, mt: 2 }}>
+                    <Button
+                        onClick={() => setEditPatientModalOpen(false)}
+                        color="inherit"
+                        sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3 }}
+                    >
+                        Bekor qilish
+                    </Button>
+                    <Button
+                        onClick={handleEditPatientSave}
+                        disabled={editPatientLoading}
+                        variant="contained"
+                        color="primary"
+                        sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 4, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                    >
+                        {editPatientLoading ? <CircularProgress size={24} color="inherit" /> : "Saqlash"}
+                    </Button>
+                </DialogActions>
+            </Dialog>
             {/* History Modal */}
             <BookingHistoryModal
                 open={historyModalOpen}
