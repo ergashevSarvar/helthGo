@@ -641,6 +641,11 @@ const resources = {
             "wh_label_rows_per_page": "Саҳифада:",
             "wh_error_overlay": "Хатолик юз берди",
 
+            // Partner Tooltip
+            "partner_share_percentage": "Улуш фоизи:",
+            "partner_current_amount": "Ҳозирги сумма:",
+            "data_not_found": "Маълумот топилмади",
+
             // DoctorPatients (Bemorlar sahifasi)
             "treatment_finished_success": "Қабул якунланди",
             "template_deleted_success": "Шаблон ўчирилди",

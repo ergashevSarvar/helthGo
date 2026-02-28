@@ -644,16 +644,16 @@ const PartnerTooltipCell = ({ params, t, getPatientDisplayName }) => {
                     </Typography>
                     <Divider sx={{ my: 0.5, borderColor: 'rgba(255,255,255,0.2)' }} />
                     <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-                        <span>Ulush foizi:</span>
+                        <span>{t('partner_share_percentage')}</span>
                         <b>{bonusPercent}%</b>
                     </Typography>
                     <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-                        <span>Hozirgi summa:</span>
-                        <b>{calculatedAmount.toLocaleString()} so'm</b>
+                        <span>{t('partner_current_amount')}</span>
+                        <b>{calculatedAmount.toLocaleString()} {t('currency_sum')}</b>
                     </Typography>
                 </>
             ) : (
-                <Typography variant="caption">Ma'lumot topilmadi</Typography>
+                <Typography variant="caption">{t('data_not_found')}</Typography>
             )}
         </Box>
     );

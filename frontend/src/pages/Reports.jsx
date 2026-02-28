@@ -758,10 +758,14 @@ export default function Reports() {
         try {
             setLoadingSummaryBookings(true);
             const requestData = {
-                statuses: [1, 3], // 1=completed, 3=arrived — hammasini hisobotga
+                statuses: activeTab === 3 ? [0, 1, 3, 4] : [1, 3], // 1=completed, 3=arrived — hammasini hisobotga
                 dateFrom: summaryDateFrom || null,
                 dateTo: summaryDateTo || null,
             };
+
+            if (activeTab === 3) {
+                requestData.statusPayment = 1;
+            }
 
             if (summaryPartnerFilter?.id) {
                 requestData.partnerId = summaryPartnerFilter.id;
@@ -954,8 +958,13 @@ export default function Reports() {
 
     // Status 1 (completed) va 3 (arrived) bo'lgan barcha bronlar — hisobotda hammasi
     const paidCompletedSummary = useMemo(() => {
-        return (summaryBookings || []).filter((booking) => booking.status === 1 || booking.status === 3);
-    }, [summaryBookings]);
+        return (summaryBookings || []).filter((booking) => {
+            if (activeTab === 3) {
+                return [0, 1, 3, 4].includes(booking.status) && booking.statusPayment === 1 && booking.isDeleted !== 1;
+            }
+            return booking.status === 1 || booking.status === 3;
+        });
+    }, [summaryBookings, activeTab]);
 
     const getPartnerDisplayName = useCallback((partner) => {
         if (!partner) return '-';
