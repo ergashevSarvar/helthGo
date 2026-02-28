@@ -11,7 +11,8 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/partner")
-@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000", "https://mermaid.uz", "https://www.mermaid.uz", "https://mctac.uz", "https://www.mctac.uz", "http://www.mctac.uz"})
+@CrossOrigin(origins = { "http://localhost:3000", "http://127.0.0.1:3000", "https://mermaid.uz",
+        "https://www.mermaid.uz", "https://mctac.uz", "https://www.mctac.uz", "http://www.mctac.uz" })
 public class PartnerController {
 
     @Autowired
@@ -23,7 +24,21 @@ public class PartnerController {
             List<Partner> partners = partnerService.getAllPartners();
             return ResponseEntity.ok(ApiResponse.success(partners, "Hamkorlar muvaffaqiyatli olindi"));
         } catch (Exception e) {
-            return ResponseEntity.ok(ApiResponse.error(100, "Hamkorlarni olishda xatolik yuz berdi: " + e.getMessage()));
+            return ResponseEntity
+                    .ok(ApiResponse.error(100, "Hamkorlarni olishda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<Partner>> getPartnerById(@PathVariable String id) {
+        try {
+            java.util.Optional<Partner> partner = partnerService.getPartnerById(id);
+            if (partner.isPresent()) {
+                return ResponseEntity.ok(ApiResponse.success(partner.get(), "Hamkor muvaffaqiyatli olindi"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(114, "Hamkor topilmadi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(115, "Hamkorni olishda xatolik yuz berdi: " + e.getMessage()));
         }
     }
 
@@ -79,7 +94,8 @@ public class PartnerController {
             }
             boolean deleted = partnerService.deletePartner(partner.getId());
             if (deleted) {
-                return ResponseEntity.ok(ApiResponse.success("Hamkor muvaffaqiyatli o'chirildi", "Hamkor muvaffaqiyatli o'chirildi"));
+                return ResponseEntity.ok(
+                        ApiResponse.success("Hamkor muvaffaqiyatli o'chirildi", "Hamkor muvaffaqiyatli o'chirildi"));
             }
             return ResponseEntity.ok(ApiResponse.error(112, "Hamkor topilmadi"));
         } catch (Exception e) {

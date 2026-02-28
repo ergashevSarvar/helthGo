@@ -70,7 +70,8 @@ import {
     History as HistoryIcon,
     CalendarMonth as CalendarMonthIcon,
     InfoOutlined as InfoOutlinedIcon,
-    MoreVert as MoreVertIcon
+    MoreVert as MoreVertIcon,
+    Handshake as HandshakeIcon
 } from '@mui/icons-material';
 import { toast, ToastContainer } from 'react-toastify';
 import DoctorScheduleBoard from '../components/DoctorScheduleBoard';
@@ -584,6 +585,98 @@ const HoverActions = ({ params, isSuperAdmin, handleQrCodeClick, handleHistoryCl
                     </MenuItem>
                 </Paper>
             </Popper>
+        </Box>
+    );
+};
+
+const PartnerTooltipCell = ({ params, t, getPatientDisplayName }) => {
+    const [partnerData, setPartnerData] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [open, setOpen] = useState(false);
+
+    const partnerId = params.row.partnerId || params.row.partner_id;
+
+    const handleOpen = async () => {
+        setOpen(true);
+        if (partnerData || !partnerId) return;
+
+        try {
+            setLoading(true);
+            const res = await api.get(`/api/partner/${partnerId}`);
+            if (res.data && res.data.resultCode === 0 && res.data.data) {
+                setPartnerData(res.data.data);
+            }
+        } catch (e) {
+            console.error("Error fetching partner data", e);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleClose = () => {
+        setOpen(false);
+    };
+
+    const patientName = getPatientDisplayName(params.row.patientId, params.row);
+
+    if (!partnerId) {
+        return (
+            <Box sx={{ width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <Typography variant="body2">{patientName}</Typography>
+            </Box>
+        );
+    }
+
+    const price = params.row.price || 0;
+    const bonusPercent = partnerData ? partnerData.bonusPercent : 0;
+    const calculatedAmount = (price * bonusPercent) / 100;
+
+    const tooltipContent = (
+        <Box sx={{ textAlign: 'left', p: 0.5, minWidth: 200 }}>
+            {loading ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', p: 1 }}>
+                    <CircularProgress size={16} color="inherit" />
+                </Box>
+            ) : partnerData ? (
+                <>
+                    <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 1 }}>
+                        {partnerData.lastname} {partnerData.firstname} {partnerData.middlename || ''}
+                    </Typography>
+                    <Divider sx={{ my: 0.5, borderColor: 'rgba(255,255,255,0.2)' }} />
+                    <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                        <span>Ulush foizi:</span>
+                        <b>{bonusPercent}%</b>
+                    </Typography>
+                    <Typography variant="caption" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                        <span>Hozirgi summa:</span>
+                        <b>{calculatedAmount.toLocaleString()} so'm</b>
+                    </Typography>
+                </>
+            ) : (
+                <Typography variant="caption">Ma'lumot topilmadi</Typography>
+            )}
+        </Box>
+    );
+
+    return (
+        <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', overflow: 'hidden' }}>
+            <Typography variant="body2" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {patientName}
+            </Typography>
+            <Tooltip
+                title={tooltipContent}
+                open={open}
+                onOpen={handleOpen}
+                onClose={handleClose}
+                arrow
+                placement="right"
+                enterDelay={200}
+                leaveDelay={200}
+            >
+                <IconButton size="small" sx={{ p: 0.2, ml: 0.5, color: '#1976d2', flexShrink: 0 }}>
+                    <HandshakeIcon sx={{ fontSize: '1.2rem' }} />
+                </IconButton>
+            </Tooltip>
         </Box>
     );
 };
@@ -4180,6 +4273,7 @@ export default function Bookings() {
                 flex: 1.2,
                 minWidth: 150,
                 valueGetter: (params) => getPatientDisplayName(params.row.patientId, params.row),
+                renderCell: (params) => <PartnerTooltipCell params={params} t={t} getPatientDisplayName={getPatientDisplayName} />,
             },
             {
                 field: 'doctorName',
