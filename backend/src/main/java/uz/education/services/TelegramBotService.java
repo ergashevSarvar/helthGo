@@ -95,21 +95,22 @@ public class TelegramBotService extends TelegramLongPollingBot {
                             return;
                         }
 
-                        switch (text) {
-                            case "/start" -> {
-                                System.out.println("Handling /start command");
-                                handleStart(chatId, msg);
-                            }
-                            case "🇺🇿 O'zbek tili" -> {
-                                System.out.println("Handling Uzbek language selection");
+                        if (text.startsWith("/start")) {
+                            System.out.println("Handling /start command");
+                            handleStart(chatId, msg);
+                        } else if (text.equals("🇺🇿 O'zbek tili")) {
+                            System.out.println("Handling Uzbek language selection");
+                            requestPhone(chatId, "uz");
+                        } else if (text.equals("🇷🇺 Русский язык")) {
+                            System.out.println("Handling Russian language selection");
+                            requestPhone(chatId, "ru");
+                        } else {
+                            System.out.println("Unknown text command: " + text);
+                            // Fallback in case of slightly different characters
+                            if (text.contains("O'zbek") || text.contains("Uzbek")) {
                                 requestPhone(chatId, "uz");
-                            }
-                            case "🇷🇺 Русский язык" -> {
-                                System.out.println("Handling Russian language selection");
+                            } else if (text.contains("Русский") || text.contains("Russian")) {
                                 requestPhone(chatId, "ru");
-                            }
-                            default -> {
-                                System.out.println("Unknown text command: " + text);
                             }
                         }
                     }
@@ -162,7 +163,11 @@ public class TelegramBotService extends TelegramLongPollingBot {
                 User u = userOpt.get();
                 System.out.println("Existing user found with phone: " + u.getPhone());
                 String lang = u.getLang() != null && !u.getLang().isEmpty() ? u.getLang() : "uz";
-                sendWebAppButton(chatId, u.getPhone(), telegramId, lang);
+                boolean sent = sendWebAppButton(chatId, u.getPhone(), telegramId, lang);
+                if (!sent) {
+                    safe(new SendMessage(chatId, lang.equals("ru") ? "⚠️ Произошла ошибка при отправке кнопки."
+                            : "⚠️ Tugmani yuborishda xatolik yuz berdi."));
+                }
                 return;
             }
 
@@ -211,7 +216,8 @@ public class TelegramBotService extends TelegramLongPollingBot {
         chatLanguageMap.put(chatId, lang);
 
         SendMessage msg = new SendMessage(chatId,
-                lang.equals("ru") ? "📱 Отправьте ваш номер телефона через кнопку ниже:" : "📱 Telefon raqamingizni pastdagi tugma orqali yuboring:");
+                lang.equals("ru") ? "📱 Отправьте ваш номер телефона через кнопку ниже:"
+                        : "📱 Telefon raqamingizni pastdagi tugma orqali yuboring:");
 
         KeyboardButton phone = new KeyboardButton(
                 lang.equals("ru") ? "📱 Отправить номер" : "📱 Telefonni yuborish");
@@ -386,20 +392,22 @@ public class TelegramBotService extends TelegramLongPollingBot {
     // ------------------------------
     // INLINE WEBAPP BUTTON (FULLSCREEN)
     // ------------------------------
-    private void sendWebAppButton(String chatId, String phone, String telegramId, String lang) {
+    private boolean sendWebAppButton(String chatId, String phone, String telegramId, String lang) {
 
         String base = webAppUrl.startsWith("http") ? webAppUrl : null;
         String host = base != null ? base : webAppUrl;
         if (base == null) {
-            // Use http for localhost and local IPs so bot works on 192.168.x.x; https for production
-            boolean isLocal = host.equals("localhost") || host.startsWith("localhost:")
-                    || host.matches("127\\.0\\.0\\.1(:.*)?")
-                    || host.matches("192\\.168\\.\\d{1,3}\\.\\d{1,3}(:.*)?")
-                    || host.matches("10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}(:.*)?")
-                    || host.matches("172\\.(1[6-9]|2[0-9]|3[0-1])\\.\\d{1,3}\\.\\d{1,3}(:.*)?");
-            base = isLocal ? "http://" + host : "https://" + host;
+            // Telegram strictly requires https for WebAppInfo.
+            // If we use http:// to test on local IPs, the Telegram API server will throw
+            // Bad Request.
+            base = "https://" + host;
         }
         String url = base + "/telegram/login?phone=" + phone + "&telegram_id=" + telegramId + "&lang=" + lang;
+
+        // Ensure https scheme just in case the provided webAppUrl is http
+        if (url.startsWith("http://")) {
+            url = url.replaceFirst("http://", "https://");
+        }
 
         SendMessage msg = new SendMessage(chatId,
                 lang.equals("ru") ? "🌐 Запись на онлайн приём:" : "🌐 Online qabulga yozilish:");
@@ -414,7 +422,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
 
         msg.setReplyMarkup(markup);
 
-        safe(msg);
+        return safe(msg);
     }
 
     private void handleCallbackQuery(CallbackQuery callbackQuery) {

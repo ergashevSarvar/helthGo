@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import uz.education.dto.ApiResponse;
 import uz.education.dto.BookingRequest;
+import uz.education.dto.ChangeBookingPatientRequest;
 import uz.education.entity.Booking;
 import uz.education.entity.BookingHistory;
 import uz.education.services.BookingService;
@@ -156,6 +157,24 @@ public class BookingController {
             return ResponseEntity.ok(ApiResponse.success(result, "Bron aktivlashtirildi va navbat raqami berildi"));
         } catch (Exception e) {
             return ResponseEntity.ok(ApiResponse.error(66, "Aktivlashtirishda xatolik: " + e.getMessage()));
+        }
+    }
+
+    @PutMapping("/{id}/change-patient")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> changePatient(
+            @PathVariable String id,
+            @RequestBody ChangeBookingPatientRequest request) {
+        try {
+            if (id == null || id.isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(60, "Bron ID topilmadi"));
+            }
+            Map<String, Object> result = bookingService.changePatient(id, request);
+            if (result != null) {
+                return ResponseEntity.ok(ApiResponse.success(result, "Navbat bemori muvaffaqiyatli o'zgartirildi"));
+            }
+            return ResponseEntity.ok(ApiResponse.error(62, "Bron topilmadi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(66, "Bemorni o'zgartirishda xatolik: " + e.getMessage()));
         }
     }
 

@@ -52,6 +52,7 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [bookingCounts, setBookingCounts] = useState({});
     const [expandedBookings, setExpandedBookings] = useState(new Set());
+    const [doctorWH, setDoctorWH] = useState(null);
 
     const toggleBookingExpansion = (e, bookingId) => {
         e.stopPropagation();
@@ -172,6 +173,22 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
     useEffect(() => {
         if (selectedDoctorId && weekDays.length > 0) {
             fetchBookings();
+
+            // Fetch doctor working hours
+            const fetchDoctorWH = async () => {
+                try {
+                    const response = await api.post('/api/wh/getByUserId', { userId: selectedDoctorId });
+                    if (response.data.resultCode === 0) {
+                        setDoctorWH(response.data.data);
+                    } else {
+                        setDoctorWH(null);
+                    }
+                } catch (error) {
+                    console.error('Error fetching doctor working hours:', error);
+                    setDoctorWH(null);
+                }
+            };
+            fetchDoctorWH();
         }
     }, [selectedDoctorId, weekDays]);
 
@@ -408,8 +425,10 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
                         {/* Removed Time Icon Column */}
                         {weekDays.map((dayObj, index) => {
                             const dayBookings = bookings.filter(b => {
-                                if (!b.startTime) return false;
-                                const d = new Date(b.startTime);
+                                const timeToUse = b.insTime || b.startTime;
+                                if (!timeToUse) return false;
+                                const d = new Date(timeToUse);
+                                d.setHours(d.getHours() - 3); // Shift back by 3 hours to align with 03:00 shift boundary
                                 return d.getDate() === dayObj.fullDate.getDate() &&
                                     d.getMonth() === dayObj.fullDate.getMonth() &&
                                     d.getFullYear() === dayObj.fullDate.getFullYear();
@@ -427,7 +446,50 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
                                         bgcolor: index === 0 ? (isDark ? 'rgba(33, 150, 243, 0.1)' : '#E3F2FD') : 'transparent' // Highlight today
                                     }}
                                 >
-                                    <Typography variant="subtitle2" color="text.secondary" fontWeight="bold">{dayObj.day}</Typography>
+                                    <Typography variant="subtitle2" color="text.secondary" fontWeight="bold">
+                                        {dayObj.day}
+                                        {(() => {
+                                            if (!doctorWH) return null;
+
+                                            // JS getDay(): 0=Sun, 1=Mon, ..., 6=Sat
+                                            const jsDay = dayObj.fullDate.getDay();
+                                            let isWorking = false;
+
+                                            switch (jsDay) {
+                                                case 0: isWorking = doctorWH.sunday > 0; break;
+                                                case 1: isWorking = doctorWH.monday > 0; break;
+                                                case 2: isWorking = doctorWH.tuesday > 0; break;
+                                                case 3: isWorking = doctorWH.wednesday > 0; break;
+                                                case 4: isWorking = doctorWH.thursday > 0; break;
+                                                case 5: isWorking = doctorWH.friday > 0; break;
+                                                case 6: isWorking = doctorWH.saturday > 0; break;
+                                                default: break;
+                                            }
+
+                                            const text = isWorking ? (i18n.language === 'ru' ? 'Рабочий день' : 'Ish kuni') : (i18n.language === 'ru' ? 'Выходной' : 'Dam');
+                                            const color = isWorking ? 'success.main' : 'error.main';
+
+                                            return (
+                                                <Typography
+                                                    component="span"
+                                                    sx={{
+                                                        ml: 1,
+                                                        fontSize: '0.7rem',
+                                                        fontWeight: 'bold',
+                                                        color: color,
+                                                        border: `1px solid`,
+                                                        borderColor: color,
+                                                        borderRadius: '12px',
+                                                        px: 0.8,
+                                                        py: 0.2,
+                                                        display: 'inline-block'
+                                                    }}
+                                                >
+                                                    {text}
+                                                </Typography>
+                                            );
+                                        })()}
+                                    </Typography>
                                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
                                         <Typography variant="h6" fontWeight="bold">{dayObj.date}</Typography>
                                         {dayBookings.length > 0 && (
@@ -461,12 +523,18 @@ const DoctorScheduleBoard = ({ open, onClose }) => {
                         {weekDays.map((dayObj, index) => {
                             // Find bookings for this day
                             const dayBookings = bookings.filter(b => {
-                                if (!b.startTime) return false;
-                                const d = new Date(b.startTime);
+                                const timeToUse = b.insTime || b.startTime;
+                                if (!timeToUse) return false;
+                                const d = new Date(timeToUse);
+                                d.setHours(d.getHours() - 3); // Shift back by 3 hours for 03:00 shift boundary
                                 return d.getDate() === dayObj.fullDate.getDate() &&
                                     d.getMonth() === dayObj.fullDate.getMonth() &&
                                     d.getFullYear() === dayObj.fullDate.getFullYear();
-                            }).sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
+                            }).sort((a, b) => {
+                                const timeA = a.insTime || a.startTime;
+                                const timeB = b.insTime || b.startTime;
+                                return new Date(timeA) - new Date(timeB);
+                            });
 
                             return (
                                 <Box key={index} sx={{ flex: 1, borderRight: index !== weekDays.length - 1 ? 1 : 0, borderColor: 'divider', position: 'relative', minWidth: 150 }}>

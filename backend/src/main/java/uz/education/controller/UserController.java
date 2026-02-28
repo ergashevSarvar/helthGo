@@ -139,6 +139,38 @@ public class UserController {
         }
     }
 
+    @PostMapping("/update-fio")
+    public ResponseEntity<ApiResponse<User>> updatePatientFio(@RequestBody Map<String, String> request) {
+        try {
+            String userId = request.get("userId");
+            if (userId == null || userId.trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error(1, "Foydalanuvchi ID kiritilishi shart"));
+            }
+
+            String firstname = request.get("firstname");
+            String lastname = request.get("lastname");
+            String middlename = request.get("middlename");
+
+            Optional<User> userOpt = userService.findByUserId(userId);
+            if (!userOpt.isPresent()) {
+                return ResponseEntity.ok(ApiResponse.error(2, "Foydalanuvchi topilmadi"));
+            }
+
+            User user = userOpt.get();
+            if (firstname != null)
+                user.setFirstname(firstname.trim());
+            if (lastname != null)
+                user.setLastname(lastname.trim());
+            if (middlename != null)
+                user.setMiddlename(middlename.trim());
+
+            User updatedUser = userService.updateUserFioOnly(user);
+            return ResponseEntity.ok(ApiResponse.success(updatedUser, "Bemor FIO muvaffaqiyatli saqlandi"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.error(3, "Bemor FIO saqlashda xatolik yuz berdi: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/all")
     public ResponseEntity<ApiResponse<List<User>>> getAllUsers() {
         try {
