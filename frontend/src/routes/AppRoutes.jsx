@@ -1,5 +1,7 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Login from '../pages/Login';
+import Register from '../pages/Register';
+import LandingPage from '../pages/LandingPage';
 import Dashboard from '../pages/ModernDashboard';
 import Profile from '../pages/Profile';
 import Settings from '../pages/Settings';
@@ -201,7 +203,8 @@ export default function AppRoutes() {
             <Route path="/telegram/*" element={<TelegramRoutes />} />
             {/* Public Medical Report - QR code orqali */}
             <Route path="/xulosa/:id" element={<PublicMedicalReport />} />
-            <Route path="/" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/" element={<LandingPage />} />
         </Routes>
     );
 }
